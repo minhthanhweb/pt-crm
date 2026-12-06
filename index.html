@@ -535,6 +535,10 @@
                             <i class="fa-solid fa-file-excel"></i>
                             <span>Xuất File Plan Tập (.xlsx)</span>
                         </button>
+                        <span class="hidden sm:block w-px h-7 bg-slate-300 mx-1.5" aria-hidden="true"></span>
+                        <button type="button" id="wpBtnReset" onclick="wpOpenResetModal()" title="Xóa toàn bộ plan tập của khách đang chọn" class="ml-auto sm:ml-4 px-3 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 font-bold text-[11px] rounded-lg flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i><span>Reset Plan</span>
+                        </button>
                     </div>
                 </div>
 
@@ -848,6 +852,20 @@
                         <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden">
                     </label>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN RESET PLAN TẬP CỦA 1 KHÁCH -->
+    <div id="wpResetModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-200">
+            <h3 class="font-extrabold text-sm text-rose-600 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation"></i> Reset Plan Tập?
+            </h3>
+            <p id="wpResetText" class="text-xs text-slate-600 leading-relaxed"></p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="wpCloseResetModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Hủy</button>
+                <button type="button" onclick="wpConfirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Đồng ý Reset</button>
             </div>
         </div>
     </div>
@@ -1901,6 +1919,23 @@
             renderWp();
             showToast(pl.planLocked ? 'Đã khóa Plan Tập — không thể chỉnh sửa nhầm nữa.' : 'Đã mở khóa Plan Tập — có thể chỉnh sửa.', 'info');
         }
+        /* Reset Plan Tập của khách đang chọn (có hộp xác nhận; bị chặn khi Plan đang khóa) */
+        function wpOpenResetModal() {
+            if (wpBlocked()) return;
+            const c = appState.clients.find(x => x.id === selectedWpClientId), pl = getWpPlan(selectedWpClientId);
+            const nEx = pl.days.reduce((n, d) => n + wpGetExList(d, 1).length + wpGetExList(d, 2).length, 0);
+            document.getElementById('wpResetText').innerHTML = `Toàn bộ plan tập của <strong>${esc(c ? c.name : '')}</strong> (${pl.days.length} ngày, ${nEx} bài) sẽ bị xóa và đưa về trạng thái trống (Chế độ 1 Ca). Thư viện bài tập và dữ liệu khách khác không bị ảnh hưởng. Không thể hoàn tác.`;
+            document.getElementById('wpResetModal').classList.replace('hidden', 'flex');
+        }
+        function wpCloseResetModal() { document.getElementById('wpResetModal').classList.replace('flex', 'hidden'); }
+        function wpConfirmReset() {
+            if (wpBlocked()) { wpCloseResetModal(); return; }
+            appState.workoutPlans[selectedWpClientId] = { shiftMode: 1, isShiftModeLocked: false, planLocked: false, days: [] };
+            saveState();
+            wpCloseResetModal();
+            renderWp();
+            showToast('Đã reset Plan Tập của khách này.');
+        }
         function wpGetExList(day, sNum) {
             if (sNum === 2) { if (!Array.isArray(day.exercisesShift2)) day.exercisesShift2 = []; return day.exercisesShift2; }
             if (!Array.isArray(day.exercises)) day.exercises = [];
@@ -2628,6 +2663,9 @@
             addBtn.classList.toggle('cursor-not-allowed', planL);
             ['wpBtnShift1', 'wpBtnShift2', 'wpBtnShiftLock'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = planL; b.style.opacity = planL ? '0.55' : ''; b.style.cursor = planL ? 'not-allowed' : ''; } });
             document.getElementById('wpDaysContainer').classList.toggle('wp-locked', planL);
+            const rsBtn = document.getElementById('wpBtnReset');
+            rsBtn.style.opacity = planL ? '0.4' : '';
+            rsBtn.style.cursor = planL ? 'not-allowed' : '';
 
             document.getElementById('wpBtnShift1').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${!isM2 ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
             document.getElementById('wpBtnShift2').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${isM2 ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
