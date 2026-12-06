@@ -189,6 +189,12 @@
         .dnd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 9px 8px; display: inline-flex; align-items: center; justify-content: center; }
         .wp-dnd-src[data-kind="lib"] { user-select: none; -webkit-user-select: none; cursor: grab; }
         .wp-dnd-lifted { opacity: 0.35; }
+        /* ====== KHÓA PLAN TẬP ====== */
+        .wp-locked input, .wp-locked textarea { cursor: default; caret-color: transparent; }
+        .wp-locked .dnd-handle, .wp-locked .wp-add-bar,
+        .wp-locked [onclick^="wpMoveEx"], .wp-locked [onclick^="wpRemoveEx"], .wp-locked [onclick^="wpRemoveDay"],
+        .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"] { display: none !important; }
+        .wp-lockbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--acc); background: var(--acc-tint); color: var(--acc-text); font-size: 12px; font-weight: 700; }
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
         .wp-zone-on { outline: 3px solid var(--acc2); outline-offset: -3px; }
         #wpDropLine { position: fixed; height: 4px; background: var(--acc); border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
@@ -518,7 +524,10 @@
                         <select id="wpClientSelect" onchange="selectedWpClientId=this.value; renderWp();" class="w-full sm:w-96 px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="wpAddDay()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
+                        <button type="button" id="wpBtnPlanLock" onclick="wpTogglePlanLock()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-lock"></i><span>Khóa Plan</span>
+                        </button>
+                        <button type="button" id="wpBtnAddDay" onclick="wpAddDay()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-circle-plus"></i>
                             <span>+ Thêm Ngày Tập (<span id="wpDayCount">0</span>/7)</span>
                         </button>
@@ -1869,12 +1878,28 @@
             if (!appState.workoutPlans[cid]) appState.workoutPlans[cid] = { shiftMode: 1, isShiftModeLocked: false, days: [] };
             const pl = appState.workoutPlans[cid];
             if (!pl.shiftMode) pl.shiftMode = 1;
+            if (typeof pl.planLocked !== 'boolean') pl.planLocked = false;
             if (!Array.isArray(pl.days)) pl.days = [];
             pl.days.forEach(d => {
                 if (d.shift1Title === 'Ca 1 (Sáng / Chiều)') d.shift1Title = 'Ca 1';
                 if (d.shift2Title === 'Ca 2 (Tối)') d.shift2Title = 'Ca 2';
             });
             return pl;
+        }
+        /* Khóa toàn bộ Plan Tập của khách đang chọn: chỉ xem, không sửa / xóa / thêm / kéo thả */
+        function wpIsLocked() { return !!getWpPlan(selectedWpClientId).planLocked; }
+        function wpBlocked() {
+            if (!wpIsLocked()) return false;
+            showToast('Plan đang khóa — bấm "Mở khóa Plan" để chỉnh sửa.', 'error');
+            return true;
+        }
+        function wpTogglePlanLock() {
+            const pl = getWpPlan(selectedWpClientId);
+            pl.planLocked = !pl.planLocked;
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            saveState();
+            renderWp();
+            showToast(pl.planLocked ? 'Đã khóa Plan Tập — không thể chỉnh sửa nhầm nữa.' : 'Đã mở khóa Plan Tập — có thể chỉnh sửa.', 'info');
         }
         function wpGetExList(day, sNum) {
             if (sNum === 2) { if (!Array.isArray(day.exercisesShift2)) day.exercisesShift2 = []; return day.exercisesShift2; }
@@ -1883,6 +1908,7 @@
         }
 
         function wpSetShiftMode(mode) {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             if (pl.isShiftModeLocked) { showToast('Cấu hình đang khóa! Bấm "Mở Khóa Chỉnh Sửa" trước.', 'error'); return; }
             pl.shiftMode = mode === 2 ? 2 : 1;
@@ -1892,6 +1918,7 @@
         }
 
         function wpToggleShiftLock() {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             pl.isShiftModeLocked = !pl.isShiftModeLocked;
             saveState();
@@ -1900,6 +1927,7 @@
         }
 
         function wpAddDay() {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             if (pl.days.length >= 7) { showToast('Tối đa 7 ngày tập trong 1 tuần!', 'error'); return; }
             const is2 = pl.shiftMode === 2;
@@ -1918,6 +1946,7 @@
         }
 
         function wpRemoveDay(dayId) {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             pl.days = pl.days.filter(d => d.id !== dayId);
             saveState();
@@ -1925,6 +1954,7 @@
         }
 
         function wpRemoveShift2(dayId) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             day.hasShift2 = false;
@@ -1935,6 +1965,7 @@
         }
 
         function wpRestoreShift2(dayId) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             day.hasShift2 = true;
@@ -1946,6 +1977,7 @@
         }
 
         function wpUpdateDayMeta(dayId, field, val) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             day[field] = val;
@@ -1960,6 +1992,7 @@
         function wpRelabel(list) { list.forEach((ex, i) => { ex.code = wpLetter(i); }); }
 
         function wpAddExercise(dayId, sNum, libId = null, index = null) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             const list = wpGetExList(day, sNum);
@@ -1996,6 +2029,7 @@
         }
 
         function wpRemoveEx(dayId, sNum, exId) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             if (sNum === 2) day.exercisesShift2 = wpGetExList(day, 2).filter(e => e.id !== exId);
@@ -2006,6 +2040,7 @@
         }
 
         function wpUpdateEx(dayId, sNum, exId, field, val) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             const ex = wpGetExList(day, sNum).find(e => e.id === exId);
@@ -2016,6 +2051,7 @@
         }
 
         function wpMoveEx(dayId, sNum, exId, dir) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             const list = wpGetExList(day, sNum);
@@ -2038,6 +2074,7 @@
             const src = t && t.closest ? t.closest('.wp-dnd-src') : null;
             if (!src) return;
             const onHandle = Boolean(t.closest('.dnd-handle'));
+            if (wpIsLocked()) { if (onHandle) wpBlocked(); return; }
             if (!onHandle) {
                 if (e.pointerType === 'touch') return; // cảm ứng: chỉ kéo bằng biểu tượng ⠿ để vẫn cuộn trang được
                 if (t.closest('input,select,textarea,button,a,label')) return;
@@ -2168,6 +2205,7 @@
 
         // Đổi chỗ bài trong cùng ca, hoặc chuyển sang ca / ngày khác; tự đánh lại A, B, C...
         function wpMoveExTo(src, t) {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             const sDay = pl.days.find(x => x.id === src.dayId), tDay = pl.days.find(x => x.id === t.dayId);
             if (!sDay || !tDay) return;
@@ -2199,6 +2237,7 @@
         }, true);
 
         function wpToggleVidEdit(exId, editing) {
+            if (wpIsLocked()) return;
             const v = document.getElementById('wpVidV_' + exId), e = document.getElementById('wpVidE_' + exId);
             if (!v || !e) return;
             v.classList.toggle('hidden', editing);
@@ -2559,7 +2598,7 @@
                             <tbody>${rowsHtml}</tbody>
                         </table>
                     </div>
-                    <div class="p-2.5 bg-[#e89f71] border-t border-[#c58b62] grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <div class="wp-add-bar p-2.5 bg-[#e89f71] border-t border-[#c58b62] grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <input id="wpSearch_${day.id}_s${sNum}" oninput="wpFilterDaySelect('${day.id}',${sNum})" placeholder="${single ? 'Tìm bài tập...' : 'Tìm bài cho Ca ' + sNum + '...'}" class="sm:col-span-4 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-700 bg-white">
                         <select id="wpSel_${day.id}_s${sNum}" class="sm:col-span-5 px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-700 bg-sky-50">${libOpts}</select>
                         <div class="sm:col-span-3 flex gap-1.5">
@@ -2574,18 +2613,28 @@
         function renderWp() {
             document.getElementById('wpClientSelect').innerHTML = appState.clients.map(c => {
                 const pl = getWpPlan(c.id);
-                return `<option value="${c.id}" ${c.id === selectedWpClientId ? 'selected' : ''}>${esc(c.name)} (Chế độ ${pl.shiftMode} Ca • ${pl.days.length} ngày)</option>`;
+                return `<option value="${c.id}" ${c.id === selectedWpClientId ? 'selected' : ''}>${pl.planLocked ? '🔒 ' : ''}${esc(c.name)} (Chế độ ${pl.shiftMode} Ca • ${pl.days.length} ngày)</option>`;
             }).join('');
             const pl = getWpPlan(selectedWpClientId);
             const isM2 = pl.shiftMode === 2, isL = Boolean(pl.isShiftModeLocked);
+            const planL = Boolean(pl.planLocked);
             document.getElementById('wpDayCount').textContent = pl.days.length;
+            const plBtn = document.getElementById('wpBtnPlanLock');
+            plBtn.className = `px-4 py-2.5 font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer ${planL ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-900 text-white'}`;
+            plBtn.innerHTML = planL ? '<i class="fa-solid fa-lock-open"></i><span>Mở khóa Plan</span>' : '<i class="fa-solid fa-lock"></i><span>Khóa Plan</span>';
+            const addBtn = document.getElementById('wpBtnAddDay');
+            addBtn.disabled = planL;
+            addBtn.classList.toggle('opacity-50', planL);
+            addBtn.classList.toggle('cursor-not-allowed', planL);
+            ['wpBtnShift1', 'wpBtnShift2', 'wpBtnShiftLock'].forEach(id => { const b = document.getElementById(id); if (b) { b.disabled = planL; b.style.opacity = planL ? '0.55' : ''; b.style.cursor = planL ? 'not-allowed' : ''; } });
+            document.getElementById('wpDaysContainer').classList.toggle('wp-locked', planL);
 
             document.getElementById('wpBtnShift1').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${!isM2 ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
             document.getElementById('wpBtnShift2').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${isM2 ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
             const showShifts = wpShowShifts(pl);
             document.getElementById('wpShiftLockBadge').textContent = isL ? `ĐÃ KHÓA (${pl.shiftMode} CA)` : `Đang mở chọn (${pl.shiftMode} Ca)`;
             const libHint = document.getElementById('wpLibHint');
-            if (libHint) libHint.textContent = showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày';
+            if (libHint) libHint.textContent = planL ? '(Plan đang khóa — mở khóa để thêm bài)' : (showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày');
             document.getElementById('wpBtnShiftLock').innerHTML = isL ? '<i class="fa-solid fa-lock-open mr-1"></i>Mở Khóa Chỉnh Sửa' : `<i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa (${pl.shiftMode} Ca)`;
 
             wpRenderLib();
@@ -2598,7 +2647,10 @@
             }
             const pendingBanner = (pl.shiftMode === 2 && !isL)
                 ? `<div class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Bạn đang chọn Chế độ 2 Ca nhưng chưa chốt. Bấm <strong>Chọn &amp; Khóa (2 Ca)</strong> ở phía trên để hiện Ca 1 và Ca 2.</div>` : '';
-            wrap.innerHTML = pendingBanner + pl.days.map((day, idx) => {
+            const lockBar = planL
+                ? `<div class="wp-lockbar"><span><i class="fa-solid fa-lock mr-1.5"></i>Plan Tập đã khóa — chỉ xem, không thể sửa / xóa / thêm bài.</span><button type="button" onclick="wpTogglePlanLock()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer"><i class="fa-solid fa-lock-open mr-1"></i>Mở khóa</button></div>`
+                : '';
+            wrap.innerHTML = lockBar + pendingBanner + pl.days.map((day, idx) => {
                 const dn = idx + 1;
                 const hiddenS2 = (!showShifts && day.hasShift2) ? wpGetExList(day, 2).length : 0;
                 return `
@@ -2617,6 +2669,7 @@
                     </div>
                 `;
             }).join('');
+            if (planL) wrap.querySelectorAll('input,textarea').forEach(el => { el.readOnly = true; el.tabIndex = -1; });
         }
 
         function wpExportExcel() {
