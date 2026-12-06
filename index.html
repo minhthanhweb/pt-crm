@@ -34,6 +34,9 @@
             color: #ffffff !important;
             box-shadow: 0 4px 12px rgba(var(--acc-rgb), 0.38);
         }
+        .tab-ico { width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; background: rgba(255,255,255,0.08); color: var(--acc2); transition: background .2s, color .2s; }
+        .tab-btn:hover .tab-ico { background: rgba(255,255,255,0.14); }
+        .tab-active .tab-ico { background: rgba(255,255,255,0.22); color: #ffffff; }
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
         ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
@@ -213,7 +216,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-md shrink-0">
-                        <i class="fa-solid fa-dumbbell text-lg"></i>
+                        <i class="fa-solid fa-clipboard-check text-lg"></i>
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
@@ -259,27 +262,27 @@
             <!-- Hàng 2: Thanh Điều Hướng 6 Mục Chuẩn Thứ Tự -->
             <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-bold">
                 <button type="button" onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
-                    <span class="w-5 h-5 rounded-md bg-white/15 flex items-center justify-center text-[11px] shrink-0">1</span>
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-address-card"></i></span>
                     <span class="truncate">Thông Tin Khách</span>
                 </button>
                 <button type="button" onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
-                    <span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[11px] shrink-0">2</span>
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-utensils"></i></span>
                     <span class="truncate">Meal Plan (1 & 2)</span>
                 </button>
                 <button type="button" onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
-                    <span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[11px] shrink-0">3</span>
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-dumbbell"></i></span>
                     <span class="truncate">Plan Tập (1/2 Ca)</span>
                 </button>
                 <button type="button" onclick="switchTab('tab4')" id="btn-tab4" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
-                    <span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[11px] shrink-0">4</span>
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                     <span class="truncate">Tiến Độ Tăng Tạ</span>
                 </button>
                 <button type="button" onclick="switchTab('tab5')" id="btn-tab5" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
-                    <span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[11px] shrink-0">5</span>
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>
                     <span class="truncate">Lịch Tập & Lùi Buổi</span>
                 </button>
                 <button type="button" onclick="switchTab('tab6')" id="btn-tab6" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
-                    <span class="w-5 h-5 rounded-md bg-white/10 flex items-center justify-center text-[11px] shrink-0">6</span>
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
                     <span class="truncate">Tổng Kết Thu Nhập</span>
                 </button>
             </nav>
