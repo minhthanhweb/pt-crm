@@ -80,6 +80,16 @@
         html.dark .bg-\[\#fbe5d6\] .text-slate-700 {
             color: #334155 !important;
         }
+
+        /* ====== KÉO THẢ BÀI TẬP (chuột + cảm ứng) ====== */
+        button.dnd-handle { background: none; border: 0; font: inherit; line-height: 1; }
+        .dnd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 9px 8px; display: inline-flex; align-items: center; justify-content: center; }
+        .wp-dnd-src[data-kind="lib"] { user-select: none; -webkit-user-select: none; cursor: grab; }
+        .wp-dnd-lifted { opacity: 0.35; }
+        body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+        .wp-zone-on { outline: 3px solid #6366f1; outline-offset: -3px; }
+        #wpDropLine { position: fixed; height: 4px; background: #4f46e5; border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
+        #wpDragGhost { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: #312e81; color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -457,15 +467,23 @@
                     <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-dumbbell text-sky-400"></i>Thư Viện Bài Tập (<span id="wpLibCount">0</span>)</h3>
-                            <p class="text-[11px] text-slate-300">Mặc định thêm bài: 2 Sets • 10 Reps • 2RIR • 90s</p>
+                            <p class="text-[11px] text-slate-300">Kéo biểu tượng <i class="fa-solid fa-grip-vertical"></i> thả vào Ca 1 / Ca 2 để thêm bài • Mặc định: 2 Sets • 10 Reps • 2RIR • 90s</p>
                         </div>
                     </div>
-                    <form onsubmit="wpSaveLib(event)" class="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
+                    <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="inline-flex items-center gap-1 bg-white p-1 rounded-lg border border-slate-200">
+                            <button type="button" id="wpLibViewList" onclick="wpSetLibView('list')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white cursor-pointer"><i class="fa-solid fa-list mr-1"></i>Danh sách</button>
+                            <button type="button" id="wpLibViewBoard" onclick="wpSetLibView('board')" class="px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 cursor-pointer"><i class="fa-solid fa-table-cells-large mr-1"></i>Bảng nhóm cơ</button>
+                        </div>
+                        <button type="button" id="wpLibEditBtn" onclick="wpToggleLibEdit()" class="px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-800 text-white cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button>
+                    </div>
+                    <form id="wpLibForm" onsubmit="wpSaveLib(event)" class="hidden p-3 bg-slate-50 border-b border-slate-200 space-y-2">
                         <div class="grid grid-cols-12 gap-1.5">
                             <input id="wpLibName" required placeholder="Tên bài tập *" class="col-span-8 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
                             <input id="wpLibGroup" placeholder="Nhóm cơ" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
-                            <input id="wpLibRest" value="90s" placeholder="Rest" class="col-span-4 px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white">
-                            <input id="wpLibVid" placeholder="Link video (https://...)" class="col-span-8 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                            <select id="wpLibCat" class="col-span-5 px-1.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
+                            <input id="wpLibRest" value="90s" placeholder="Rest" class="col-span-3 px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white">
+                            <input id="wpLibVid" placeholder="Link video" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
                             <input id="wpLibNote" placeholder="Ghi chú kỹ thuật..." class="col-span-9 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
                             <button type="submit" class="col-span-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg cursor-pointer">+ Lưu</button>
                         </div>
@@ -473,14 +491,7 @@
                     <div class="p-2.5 border-b border-slate-200">
                         <input id="wpLibSearch" oninput="wpRenderLib()" placeholder="Tìm nhanh bài tập hoặc nhóm cơ..." class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 outline-none">
                     </div>
-                    <div class="max-h-[450px] overflow-y-auto">
-                        <table class="w-full text-left text-xs border-collapse">
-                            <thead class="sticky top-0 bg-slate-100 text-[10px] font-bold uppercase text-slate-600 border-b border-slate-200">
-                                <tr><th class="py-2 px-3">Bài tập</th><th class="py-2 px-2 text-center">Nhóm</th><th class="py-2 px-2 text-center">Vid</th><th class="py-2 px-2 text-center">Xóa</th></tr>
-                            </thead>
-                            <tbody id="wpLibTbody" class="divide-y divide-slate-100"></tbody>
-                        </table>
-                    </div>
+                    <div id="wpLibBody" class="max-h-[450px] overflow-y-auto"></div>
                 </div>
 
                 <!-- Cột Phải: Danh sách các ngày tập DAY 1 -> DAY 7 -->
@@ -947,9 +958,9 @@
                         shiftMode: 2, isShiftModeLocked: false,
                         days: [
                             {
-                                id: 'd_c1_1', dayTitle: 'Upper Anterior #1', shift1Title: 'Ca 1 (Sáng / Chiều)',
+                                id: 'd_c1_1', dayTitle: 'Upper Anterior #1', shift1Title: 'Ca 1',
                                 exercises: [{ id: 'ex_c1_1', code: 'A', name: 'Incline Dumbell Bench Press', sets: '2', reps: '10', rir: '2RIR', rest: '120s', note: 'Hạ chậm kiểm soát', vid: '' }],
-                                hasShift2: true, shift2Title: 'Ca 2 (Tối)',
+                                hasShift2: true, shift2Title: 'Ca 2',
                                 exercisesShift2: [{ id: 'ex_c1_2', code: 'A', name: 'Rope Triceps Pushdown', sets: '2', reps: '10', rir: '2RIR', rest: '90s', note: 'Tách dây ở đáy', vid: '' }]
                             }
                         ]
@@ -1708,6 +1719,10 @@
             const pl = appState.workoutPlans[cid];
             if (!pl.shiftMode) pl.shiftMode = 1;
             if (!Array.isArray(pl.days)) pl.days = [];
+            pl.days.forEach(d => {
+                if (d.shift1Title === 'Ca 1 (Sáng / Chiều)') d.shift1Title = 'Ca 1';
+                if (d.shift2Title === 'Ca 2 (Tối)') d.shift2Title = 'Ca 2';
+            });
             return pl;
         }
         function wpGetExList(day, sNum) {
@@ -1739,10 +1754,10 @@
             pl.days.push({
                 id: 'wpd_' + Date.now(),
                 dayTitle: '',
-                shift1Title: 'Ca 1 (Sáng / Chiều)',
+                shift1Title: 'Ca 1',
                 exercises: [],
                 hasShift2: is2,
-                shift2Title: 'Ca 2 (Tối)',
+                shift2Title: 'Ca 2',
                 exercisesShift2: []
             });
             saveState();
@@ -1772,7 +1787,7 @@
             if (!day) return;
             day.hasShift2 = true;
             if (!Array.isArray(day.exercisesShift2)) day.exercisesShift2 = [];
-            if (!day.shift2Title) day.shift2Title = 'Ca 2 (Tối)';
+            if (!day.shift2Title) day.shift2Title = 'Ca 2';
             saveState();
             renderWp();
             showToast('Đã thêm Ca 2 cho ngày tập này!');
@@ -1785,21 +1800,30 @@
             saveState();
         }
 
-        function wpAddExercise(dayId, sNum, libId = null) {
+        function wpLetter(i) {
+            let t = '';
+            do { t = String.fromCharCode(65 + (i % 26)) + t; i = Math.floor(i / 26) - 1; } while (i >= 0);
+            return t;
+        }
+        function wpRelabel(list) { list.forEach((ex, i) => { ex.code = wpLetter(i); }); }
+
+        function wpAddExercise(dayId, sNum, libId = null, index = null) {
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             const list = wpGetExList(day, sNum);
-            const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P'];
             let name = '', rest = '90s', note = '', vid = '';
             if (libId) {
                 const it = appState.exLibrary.find(x => x.id === libId);
                 if (it) { name = it.name; rest = it.rest || '90s'; note = it.note || ''; vid = it.vid || ''; }
             }
-            list.push({
+            const item = {
                 id: 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-                code: letters[list.length] || '',
+                code: '',
                 name, sets: '2', reps: '10', rir: '2RIR', rest, note, vid
-            });
+            };
+            if (index == null || index >= list.length) list.push(item);
+            else list.splice(Math.max(0, index), 0, item);
+            wpRelabel(list);
             saveState();
             renderWp();
         }
@@ -1824,6 +1848,7 @@
             if (!day) return;
             if (sNum === 2) day.exercisesShift2 = wpGetExList(day, 2).filter(e => e.id !== exId);
             else day.exercises = wpGetExList(day, 1).filter(e => e.id !== exId);
+            wpRelabel(wpGetExList(day, sNum));
             saveState();
             renderWp();
         }
@@ -1846,28 +1871,180 @@
             if (i === -1 || ti < 0 || ti >= list.length) return;
             const [m] = list.splice(i, 1);
             list.splice(ti, 0, m);
+            wpRelabel(list);
             saveState();
             renderWp();
         }
 
-        let wpDragInfo = null;
-        function wpDragStart(e, dayId, sNum, exId) { wpDragInfo = { dayId, sNum, exId }; if (e.currentTarget) e.currentTarget.classList.add('opacity-50'); }
-        function wpDragEnd(e) { wpDragInfo = null; if (e.currentTarget) e.currentTarget.classList.remove('opacity-50'); }
-        function wpDragOver(e, dayId, sNum) { if (wpDragInfo && wpDragInfo.dayId === dayId && wpDragInfo.sNum === sNum) e.preventDefault(); }
-        function wpDrop(e, dayId, sNum, targetExId) {
-            e.preventDefault();
-            if (!wpDragInfo || wpDragInfo.dayId !== dayId || wpDragInfo.sNum !== sNum || wpDragInfo.exId === targetExId) return;
-            const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
-            if (!day) return;
-            const list = wpGetExList(day, sNum);
-            const f = list.findIndex(x => x.id === wpDragInfo.exId), t = list.findIndex(x => x.id === targetExId);
-            if (f === -1 || t === -1) return;
-            const [m] = list.splice(f, 1);
-            list.splice(t, 0, m);
-            wpDragInfo = null;
+        /* ---------- KÉO THẢ: chuột + cảm ứng (điện thoại) ---------- */
+        let wpDnd = null, wpDndSuppressClick = false;
+
+        function wpDndPointerDown(e) {
+            if (wpDnd) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            const t = e.target;
+            const src = t && t.closest ? t.closest('.wp-dnd-src') : null;
+            if (!src) return;
+            const onHandle = Boolean(t.closest('.dnd-handle'));
+            if (!onHandle) {
+                if (e.pointerType === 'touch') return; // cảm ứng: chỉ kéo bằng biểu tượng ⠿ để vẫn cuộn trang được
+                if (t.closest('input,select,textarea,button,a,label')) return;
+            }
+            wpDnd = {
+                src, kind: src.dataset.kind, libId: src.dataset.libid,
+                dayId: src.dataset.day, sNum: Number(src.dataset.snum), exId: src.dataset.exid,
+                pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
+                active: false, target: null, zone: null, raf: 0
+            };
+        }
+
+        function wpDndPointerMove(e) {
+            if (!wpDnd || e.pointerId !== wpDnd.pointerId) return;
+            wpDnd.x = e.clientX; wpDnd.y = e.clientY;
+            if (!wpDnd.active) {
+                if (Math.hypot(e.clientX - wpDnd.sx, e.clientY - wpDnd.sy) < 6) return;
+                wpDndBegin();
+            }
+        }
+
+        function wpDndBegin() {
+            const d = wpDnd;
+            d.active = true;
+            try { window.getSelection().removeAllRanges(); } catch (err) {}
+            document.body.classList.add('wp-dragging');
+            d.src.classList.add('wp-dnd-lifted');
+            let label = 'Bài tập';
+            if (d.kind === 'lib') {
+                const it = appState.exLibrary.find(x => x.id === d.libId);
+                if (it) label = it.name;
+            } else {
+                const day = getWpPlan(selectedWpClientId).days.find(x => x.id === d.dayId);
+                const ex = day ? wpGetExList(day, d.sNum).find(x => x.id === d.exId) : null;
+                if (ex) label = (ex.code ? ex.code + '. ' : '') + (ex.name || '(bài trống)');
+            }
+            const g = document.createElement('div');
+            g.id = 'wpDragGhost';
+            g.textContent = label;
+            document.body.appendChild(g);
+            const ln = document.createElement('div');
+            ln.id = 'wpDropLine';
+            document.body.appendChild(ln);
+            d.ghost = g; d.line = ln;
+            d.raf = requestAnimationFrame(wpDndTick);
+        }
+
+        function wpDndTick() {
+            const d = wpDnd;
+            if (!d || !d.active) return;
+            const hdr = document.querySelector('header');
+            const topEdge = (hdr ? hdr.getBoundingClientRect().bottom : 0) + 40;
+            const botEdge = window.innerHeight - 70;
+            if (d.y < topEdge) window.scrollBy(0, -Math.max(2, Math.ceil((topEdge - d.y) / 5)));
+            else if (d.y > botEdge) window.scrollBy(0, Math.max(2, Math.ceil((d.y - botEdge) / 5)));
+            d.ghost.style.left = (d.x + 12) + 'px';
+            d.ghost.style.top = (d.y - 42) + 'px';
+            d.target = wpDndFindTarget(d.x, d.y);
+            wpDndShowTarget(d);
+            d.raf = requestAnimationFrame(wpDndTick);
+        }
+
+        function wpDndFindTarget(x, y) {
+            const el = document.elementFromPoint(x, y);
+            const zone = el && el.closest ? el.closest('[data-wp-zone]') : null;
+            if (!zone) return null;
+            const rows = Array.from(zone.querySelectorAll('tbody tr[data-exid]'));
+            const index = rows.filter(r => { const b = r.getBoundingClientRect(); return y > b.top + b.height / 2; }).length;
+            return { zone, dayId: zone.dataset.day, sNum: Number(zone.dataset.snum), index, rows };
+        }
+
+        function wpDndShowTarget(d) {
+            const t = d.target, line = d.line;
+            if (d.zone && (!t || d.zone !== t.zone)) { d.zone.classList.remove('wp-zone-on'); d.zone = null; }
+            if (!t) { line.style.display = 'none'; return; }
+            if (d.zone !== t.zone) { t.zone.classList.add('wp-zone-on'); d.zone = t.zone; }
+            const tb = t.zone.querySelector('table').getBoundingClientRect();
+            let top;
+            if (t.rows.length === 0) top = t.zone.querySelector('thead').getBoundingClientRect().bottom;
+            else if (t.index < t.rows.length) top = t.rows[t.index].getBoundingClientRect().top;
+            else top = t.rows[t.rows.length - 1].getBoundingClientRect().bottom;
+            line.style.display = 'block';
+            line.style.left = tb.left + 'px';
+            line.style.width = tb.width + 'px';
+            line.style.top = (top - 2) + 'px';
+        }
+
+        function wpDndCleanup() {
+            const d = wpDnd;
+            wpDnd = null;
+            if (!d) return;
+            cancelAnimationFrame(d.raf);
+            if (d.ghost) d.ghost.remove();
+            if (d.line) d.line.remove();
+            if (d.zone) d.zone.classList.remove('wp-zone-on');
+            if (d.src) d.src.classList.remove('wp-dnd-lifted');
+            document.body.classList.remove('wp-dragging');
+        }
+
+        function wpDndPointerUp(e) {
+            if (!wpDnd || e.pointerId !== wpDnd.pointerId) return;
+            const d = wpDnd;
+            if (!d.active) { wpDndCleanup(); return; }
+            wpDndSuppressClick = true;
+            setTimeout(() => { wpDndSuppressClick = false; }, 80);
+            const t = d.target;
+            wpDndCleanup();
+            if (t) wpDndDrop(d, t);
+        }
+
+        function wpDndCancel() {
+            if (wpDnd && wpDnd.active) {
+                wpDndSuppressClick = true;
+                setTimeout(() => { wpDndSuppressClick = false; }, 80);
+            }
+            wpDndCleanup();
+        }
+
+        function wpDndDrop(d, t) {
+            if (d.kind === 'lib') {
+                const it = appState.exLibrary.find(x => x.id === d.libId);
+                wpAddExercise(t.dayId, t.sNum, d.libId, t.index);
+                if (it) showToast(`Đã thêm "${it.name}" vào Ca ${t.sNum}`);
+                return;
+            }
+            wpMoveExTo({ dayId: d.dayId, sNum: d.sNum, exId: d.exId }, t);
+        }
+
+        // Đổi chỗ bài trong cùng ca, hoặc chuyển sang ca / ngày khác; tự đánh lại A, B, C...
+        function wpMoveExTo(src, t) {
+            const pl = getWpPlan(selectedWpClientId);
+            const sDay = pl.days.find(x => x.id === src.dayId), tDay = pl.days.find(x => x.id === t.dayId);
+            if (!sDay || !tDay) return;
+            const sList = wpGetExList(sDay, src.sNum), tList = wpGetExList(tDay, t.sNum);
+            const from = sList.findIndex(x => x.id === src.exId);
+            if (from === -1) return;
+            const same = sList === tList;
+            let to = t.index;
+            if (same) {
+                if (to === from || to === from + 1) return;
+                if (from < to) to -= 1;
+            }
+            const [m] = sList.splice(from, 1);
+            tList.splice(Math.min(to, tList.length), 0, m);
+            wpRelabel(sList);
+            if (!same) wpRelabel(tList);
             saveState();
             renderWp();
         }
+
+        document.addEventListener('pointerdown', wpDndPointerDown);
+        document.addEventListener('pointermove', wpDndPointerMove);
+        document.addEventListener('pointerup', wpDndPointerUp);
+        document.addEventListener('pointercancel', wpDndCancel);
+        window.addEventListener('blur', wpDndCancel);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') wpDndCancel(); });
+        document.addEventListener('click', e => {
+            if (wpDndSuppressClick) { e.preventDefault(); e.stopPropagation(); wpDndSuppressClick = false; }
+        }, true);
 
         function wpToggleVidEdit(exId, editing) {
             const v = document.getElementById('wpVidV_' + exId), e = document.getElementById('wpVidE_' + exId);
@@ -1877,17 +2054,59 @@
             if (editing) e.querySelector('input')?.focus();
         }
 
+        /* ---------- THƯ VIỆN BÀI TẬP: dạng danh sách + dạng bảng theo nhóm cơ + sửa bài đã lưu ---------- */
+        const WP_CATS = [
+            { id: 'chest', label: 'Ngực', head: 'bg-sky-600', kw: /nguc|chest/ },
+            { id: 'back', label: 'Lưng', head: 'bg-indigo-600', kw: /lung|back|\blat\b/ },
+            { id: 'shoulder', label: 'Vai', head: 'bg-amber-500', kw: /vai|shoulder|delt/ },
+            { id: 'arm', label: 'Tay', head: 'bg-rose-600', kw: /\btay\b|\barm\b|bicep|tricep|curl/ },
+            { id: 'leg', label: 'Chân', head: 'bg-emerald-600', kw: /chan|dui|mong|\bleg\b|quad|hamstring|calf|bap/ },
+            { id: 'core', label: 'Bụng', head: 'bg-fuchsia-600', kw: /bung|core|\babs\b/ },
+            { id: 'other', label: 'Khác', head: 'bg-slate-600', kw: null }
+        ];
+        let wpLibView = (function () { try { return safeGet('pt_crm_wp_libview') === 'board' ? 'board' : 'list'; } catch (e) { return 'list'; } })();
+        let wpLibEdit = false, wpLibEditingId = null, wpLibAddingCat = null;
+
+        function wpLibCat(x) {
+            if (x.cat && WP_CATS.some(c => c.id === x.cat)) return x.cat;
+            const g = normVN(x.group);
+            const hit = WP_CATS.find(c => c.kw && c.kw.test(g));
+            return hit ? hit.id : 'other';
+        }
+
+        function wpLibCatOptions(sel) {
+            return '<option value="">Tự động theo nhóm cơ</option>' +
+                WP_CATS.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>${c.label}</option>`).join('');
+        }
+
+        function wpSetLibView(v) {
+            wpLibView = v === 'board' ? 'board' : 'list';
+            wpLibAddingCat = null;
+            safeSet('pt_crm_wp_libview', wpLibView);
+            wpRenderLib();
+        }
+
+        function wpToggleLibEdit() {
+            wpLibEdit = !wpLibEdit;
+            if (!wpLibEdit) { wpLibEditingId = null; wpLibAddingCat = null; }
+            wpRenderLib();
+            showToast(wpLibEdit ? 'Đang mở chỉnh sửa Thư viện (vẫn kéo thả được)' : 'Đã khóa chỉnh sửa Thư viện', 'info');
+        }
+
         function wpSaveLib(e) {
             e.preventDefault();
             const name = document.getElementById('wpLibName').value.trim();
             if (!name) return;
-            appState.exLibrary.unshift({
+            const item = {
                 id: 'l_' + Date.now(), name,
                 group: document.getElementById('wpLibGroup').value.trim() || 'Chung',
                 rest: document.getElementById('wpLibRest').value.trim() || '90s',
                 vid: document.getElementById('wpLibVid').value.trim(),
                 note: document.getElementById('wpLibNote').value.trim()
-            });
+            };
+            const cat = document.getElementById('wpLibCat').value;
+            if (cat) item.cat = cat;
+            appState.exLibrary.unshift(item);
             e.target.reset();
             document.getElementById('wpLibRest').value = '90s';
             saveState();
@@ -1897,28 +2116,180 @@
 
         function wpDelLib(id) {
             appState.exLibrary = appState.exLibrary.filter(x => x.id !== id);
+            if (wpLibEditingId === id) wpLibEditingId = null;
             saveState();
             renderWp();
+            showToast('Đã xóa bài khỏi Thư viện (các bài đã thêm vào plan không bị ảnh hưởng)', 'info');
         }
 
-        function wpRenderLib() {
-            const kw = normVN(document.getElementById('wpLibSearch')?.value || '');
-            const filtered = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
-            document.getElementById('wpLibCount').textContent = appState.exLibrary.length;
-            document.getElementById('wpLibTbody').innerHTML = filtered.map(x => {
+        function wpLibStartEdit(id) {
+            wpLibEditingId = id;
+            wpLibAddingCat = null;
+            wpRenderLib();
+            const n = document.getElementById('wpLE_name_' + id);
+            if (n) { n.scrollIntoView({ block: 'nearest' }); n.focus(); }
+        }
+
+        function wpLibEditCancel() { wpLibEditingId = null; wpRenderLib(); }
+
+        function wpLibEditSave(id) {
+            const g = k => (document.getElementById(`wpLE_${k}_${id}`)?.value || '').trim();
+            const name = g('name');
+            if (!name) { showToast('Tên bài tập không được để trống!', 'error'); return; }
+            const it = appState.exLibrary.find(x => x.id === id);
+            if (!it) return;
+            it.name = name;
+            it.group = g('group') || 'Chung';
+            it.rest = g('rest') || '90s';
+            it.vid = g('vid');
+            it.note = g('note');
+            const cat = g('cat');
+            if (cat) it.cat = cat; else delete it.cat;
+            wpLibEditingId = null;
+            saveState();
+            renderWp();
+            showToast('Đã cập nhật bài trong Thư viện! (bài đã thêm vào plan trước đó giữ nguyên)');
+        }
+
+        function wpLibToggleQuickAdd(catId) {
+            wpLibAddingCat = wpLibAddingCat === catId ? null : catId;
+            wpLibEditingId = null;
+            wpRenderLib(true);
+        }
+
+        function wpLibQuickAddSave(catId) {
+            const name = (document.getElementById('wpQA_name')?.value || '').trim();
+            if (!name) { showToast('Nhập tên bài tập trước!', 'error'); return; }
+            const cat = WP_CATS.find(c => c.id === catId);
+            const group = (document.getElementById('wpQA_group')?.value || '').trim() || (cat ? cat.label : 'Chung');
+            appState.exLibrary.unshift({ id: 'l_' + Date.now(), name, group, cat: catId, rest: '90s', vid: '', note: '' });
+            saveState();
+            renderWp();
+            wpRenderLib(true);
+            showToast(`Đã thêm "${name}" vào nhóm ${cat ? cat.label : ''}`);
+        }
+
+        function wpLibEditorHtml(x) {
+            const id = x.id;
+            const f = 'px-2 py-1 text-[11px] font-semibold rounded-lg border border-slate-300 bg-white';
+            return `
+                <div class="p-2.5 bg-indigo-50 space-y-1.5">
+                    <div class="grid grid-cols-12 gap-1.5">
+                        <input id="wpLE_name_${id}" value="${esc(x.name)}" placeholder="Tên bài tập *" class="col-span-12 ${f}">
+                        <input id="wpLE_group_${id}" value="${esc(x.group)}" placeholder="Nhóm cơ" class="col-span-7 ${f}">
+                        <select id="wpLE_cat_${id}" class="col-span-5 ${f}">${wpLibCatOptions(x.cat || '')}</select>
+                        <input id="wpLE_rest_${id}" value="${esc(x.rest || '90s')}" placeholder="Rest" class="col-span-3 text-center ${f}">
+                        <input id="wpLE_vid_${id}" value="${esc(x.vid || '')}" placeholder="Link video" class="col-span-9 ${f}">
+                        <input id="wpLE_note_${id}" value="${esc(x.note || '')}" placeholder="Ghi chú kỹ thuật..." class="col-span-12 ${f}">
+                    </div>
+                    <div class="flex justify-end gap-1.5">
+                        <button type="button" onclick="wpLibEditCancel()" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer">Hủy</button>
+                        <button type="button" onclick="wpLibEditSave('${id}')" class="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] cursor-pointer">Lưu thay đổi</button>
+                    </div>
+                </div>`;
+        }
+
+        function wpLibListHtml(filtered) {
+            const cols = wpLibEdit ? 5 : 4;
+            const rows = filtered.map(x => {
+                if (wpLibEdit && wpLibEditingId === x.id) return `<tr><td colspan="${cols}" class="p-0">${wpLibEditorHtml(x)}</td></tr>`;
                 const vUrl = normVidUrl(x.vid);
                 return `
-                    <tr class="hover:bg-sky-50">
-                        <td class="py-2 px-3">
+                    <tr class="wp-dnd-src hover:bg-sky-50" data-kind="lib" data-libid="${x.id}">
+                        <td class="py-1 px-0.5 text-center w-9"><button type="button" tabindex="-1" aria-label="Kéo thả vào plan" class="dnd-handle text-slate-400" title="Kéo thả vào plan"><i class="fa-solid fa-grip-vertical"></i></button></td>
+                        <td class="py-2 px-2">
                             <div class="font-bold text-slate-800">${esc(x.name)}</div>
                             ${x.note ? `<div class="text-[10px] text-slate-500">${esc(x.note)}</div>` : ''}
                         </td>
                         <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold">${esc(x.group)}</span></td>
-                        <td class="py-2 px-2 text-center">${vUrl ? `<a href="${esc(vUrl)}" target="_blank" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold underline">vid</a>` : '-'}</td>
-                        <td class="py-2 px-2 text-center"><button type="button" onclick="wpDelLib('${x.id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></td>
-                    </tr>
-                `;
+                        <td class="py-2 px-2 text-center">${vUrl ? `<a href="${esc(vUrl)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold underline">vid</a>` : '-'}</td>
+                        ${wpLibEdit ? `<td class="py-2 px-2 text-center whitespace-nowrap">
+                            <button type="button" onclick="wpLibStartEdit('${x.id}')" title="Sửa" class="text-slate-500 hover:text-indigo-600 cursor-pointer mr-1.5"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" onclick="wpDelLib('${x.id}')" title="Xóa" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                        </td>` : ''}
+                    </tr>`;
+            }).join('') || `<tr><td colspan="${cols}" class="py-6 text-center text-slate-400">Không có bài tập nào.</td></tr>`;
+            return `
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead class="sticky top-0 bg-slate-100 text-[10px] font-bold uppercase text-slate-600 border-b border-slate-200">
+                        <tr><th class="py-2 px-1 w-9"></th><th class="py-2 px-2">Bài tập</th><th class="py-2 px-2 text-center">Nhóm</th><th class="py-2 px-2 text-center">Vid</th>${wpLibEdit ? '<th class="py-2 px-2 text-center">Sửa</th>' : ''}</tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">${rows}</tbody>
+                </table>`;
+        }
+
+        function wpLibBoardHtml(filtered, kw) {
+            const buckets = {};
+            WP_CATS.forEach(c => { buckets[c.id] = []; });
+            filtered.forEach(x => buckets[wpLibCat(x)].push(x));
+
+            let editor = '';
+            if (wpLibEdit && wpLibEditingId) {
+                const it = appState.exLibrary.find(x => x.id === wpLibEditingId);
+                if (it) editor = `<div class="m-2 rounded-xl border-2 border-indigo-300 overflow-hidden"><div class="px-2.5 py-1 bg-indigo-600 text-white text-[11px] font-bold">Đang sửa: ${esc(it.name)}</div>${wpLibEditorHtml(it)}</div>`;
+            }
+
+            const cards = WP_CATS.filter(c => buckets[c.id].length > 0 || (!kw && c.id !== 'other')).map(c => {
+                const items = buckets[c.id].map(x => {
+                    const vUrl = normVidUrl(x.vid);
+                    return `
+                        <div class="wp-dnd-src flex items-start gap-0.5 pr-1.5 py-0.5 rounded-lg border bg-white ${wpLibEditingId === x.id ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-slate-200 hover:border-indigo-300'}" data-kind="lib" data-libid="${x.id}">
+                            <button type="button" tabindex="-1" aria-label="Kéo thả vào plan" class="dnd-handle text-slate-400" title="Kéo thả vào plan"><i class="fa-solid fa-grip-vertical text-[10px]"></i></button>
+                            <div class="flex-1 min-w-0 py-0.5">
+                                <div class="font-bold text-[11px] leading-tight break-words text-slate-800">${esc(x.name)}</div>
+                                <div class="text-[9px] leading-tight text-slate-500">${esc(x.group)} • ${esc(x.rest || '90s')}</div>
+                            </div>
+                            ${vUrl ? `<a href="${esc(vUrl)}" target="_blank" rel="noopener noreferrer" class="mt-0.5 px-1 rounded bg-indigo-100 text-indigo-800 text-[9px] font-bold underline">vid</a>` : ''}
+                            ${wpLibEdit ? `<span class="flex flex-col gap-0.5 mt-0.5 text-[10px]">
+                                <button type="button" onclick="wpLibStartEdit('${x.id}')" title="Sửa" class="text-slate-500 hover:text-indigo-600 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="wpDelLib('${x.id}')" title="Xóa" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                            </span>` : ''}
+                        </div>`;
+                }).join('') || '<div class="text-[10px] text-slate-400 text-center py-2">Chưa có bài</div>';
+                const adding = wpLibEdit && wpLibAddingCat === c.id;
+                return `
+                    <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-100 ${c.id === 'other' ? 'col-span-2' : ''}">
+                        <div class="${c.head} text-white px-2 py-1 flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wide">${c.label} <span class="opacity-80">(${buckets[c.id].length})</span></span>
+                            ${wpLibEdit && c.id !== 'other' ? `<button type="button" onclick="wpLibToggleQuickAdd('${c.id}')" title="Thêm bài vào nhóm ${c.label}" class="w-5 h-5 leading-none rounded bg-white/25 hover:bg-white/40 text-xs font-black cursor-pointer">${adding ? '−' : '+'}</button>` : ''}
+                        </div>
+                        ${adding ? `
+                            <div class="p-1.5 bg-indigo-50 border-b border-indigo-200 space-y-1">
+                                <input id="wpQA_name" placeholder="Tên bài tập *" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] font-semibold rounded border border-slate-300 bg-white">
+                                <input id="wpQA_group" placeholder="Nhóm nhỏ (VD: ${c.label} trên)" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white">
+                                <button type="button" onclick="wpLibQuickAddSave('${c.id}')" class="w-full py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] cursor-pointer">+ Thêm vào ${c.label}</button>
+                            </div>` : ''}
+                        <div class="p-1.5 space-y-1">${items}</div>
+                    </div>`;
             }).join('');
+            return `${editor}<div class="grid grid-cols-2 gap-2 p-2">${cards || '<div class="col-span-2 py-6 text-center text-xs text-slate-400">Không có bài tập nào.</div>'}</div>`;
+        }
+
+        function wpRenderLib(focusQuickAdd) {
+            const kw = normVN(document.getElementById('wpLibSearch')?.value || '');
+            const filtered = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
+            document.getElementById('wpLibCount').textContent = appState.exLibrary.length;
+
+            const on = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow cursor-pointer';
+            const off = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-200 cursor-pointer';
+            document.getElementById('wpLibViewList').className = wpLibView === 'list' ? on : off;
+            document.getElementById('wpLibViewBoard').className = wpLibView === 'board' ? on : off;
+
+            const eb = document.getElementById('wpLibEditBtn');
+            eb.className = wpLibEdit
+                ? 'px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500 hover:bg-amber-600 text-slate-950 cursor-pointer'
+                : 'px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer';
+            eb.innerHTML = wpLibEdit ? '<i class="fa-solid fa-lock mr-1"></i>Khóa chỉnh sửa' : '<i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa';
+
+            const form = document.getElementById('wpLibForm');
+            form.classList.toggle('hidden', !(wpLibEdit && wpLibView === 'list'));
+            const catSel = document.getElementById('wpLibCat');
+            if (catSel && !catSel.options.length) catSel.innerHTML = wpLibCatOptions('');
+
+            const body = document.getElementById('wpLibBody');
+            body.className = (wpLibView === 'board' ? 'max-h-[max(360px,calc(100vh-20rem))]' : 'max-h-[450px]') + ' overflow-y-auto';
+            body.innerHTML = wpLibView === 'board' ? wpLibBoardHtml(filtered, kw) : wpLibListHtml(filtered);
+            if (focusQuickAdd && wpLibAddingCat) document.getElementById('wpQA_name')?.focus();
         }
 
         function buildWpShiftTableHtml(day, dayNum, sNum, libOpts) {
@@ -1926,17 +2297,16 @@
             const rowsHtml = list.length === 0 ? `
                 <tr class="border-b border-[#c58b62] bg-[#f4b084] text-slate-900">
                     <td colspan="9" class="py-4 px-3 text-center text-xs font-semibold">
-                        Chưa có bài tập cho <strong>DAY ${dayNum} — Ca ${sNum}</strong>. Chọn bài từ thư viện bên dưới hoặc bấm <strong>+Trống</strong>!
+                        Chưa có bài tập cho <strong>DAY ${dayNum} — Ca ${sNum}</strong>. <strong>Kéo bài từ Thư viện thả vào đây</strong>, hoặc chọn bài ở ô bên dưới, hoặc bấm <strong>+Trống</strong>!
                     </td>
                 </tr>
             ` : list.map((ex, i) => {
                 const vUrl = normVidUrl(ex.vid);
                 return `
-                    <tr draggable="true" ondragstart="wpDragStart(event,'${day.id}',${sNum},'${ex.id}')" ondragend="wpDragEnd(event)" ondragover="wpDragOver(event,'${day.id}',${sNum})" ondrop="wpDrop(event,'${day.id}',${sNum},'${ex.id}')"
-                        class="border-b border-[#c58b62] bg-[#f4b084] hover:bg-[#f1a675] text-slate-900">
+                    <tr class="wp-dnd-src border-b border-[#c58b62] bg-[#f4b084] hover:bg-[#f1a675] text-slate-900" data-kind="plan" data-day="${day.id}" data-snum="${sNum}" data-exid="${ex.id}">
                         <td class="py-1.5 px-1.5 text-center font-bold border-r border-[#c58b62] w-20">
                             <div class="flex items-center justify-center gap-1">
-                                <span class="cursor-grab text-slate-700"><i class="fa-solid fa-grip-vertical text-[11px]"></i></span>
+                                <button type="button" tabindex="-1" aria-label="Kéo để đổi chỗ" class="dnd-handle text-slate-700" title="Kéo để đổi chỗ / chuyển ca"><i class="fa-solid fa-grip-vertical text-[13px]"></i></button>
                                 <input value="${esc(ex.code)}" onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','code',this.value)" class="w-8 text-center font-bold bg-[#fbe5d6] rounded px-0.5 py-0.5 border border-[#b3774e] text-xs">
                                 <div class="flex flex-col leading-none">
                                     <button type="button" onclick="wpMoveEx('${day.id}',${sNum},'${ex.id}',-1)" ${i === 0 ? 'disabled' : ''} class="text-[9px] disabled:opacity-25 cursor-pointer"><i class="fa-solid fa-caret-up"></i></button>
@@ -1983,11 +2353,11 @@
             }).join('');
 
             return `
-                <div class="${isS2 ? 'border-t-2 border-slate-900' : ''}">
+                <div data-wp-zone data-day="${day.id}" data-snum="${sNum}" class="${isS2 ? 'border-t-2 border-slate-900' : ''}">
                     <div class="${isS2 ? 'bg-[#b4c6e7]' : 'bg-[#9bc2e6]'} px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-slate-950">
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase ${isS2 ? 'bg-rose-700 text-white' : 'bg-indigo-900 text-white'}">CA ${sNum}</span>
-                            <input value="${esc(isS2 ? (day.shift2Title || 'Ca 2 (Tối)') : (day.shift1Title || 'Ca 1 (Sáng / Chiều)'))}"
+                            <input value="${esc(isS2 ? (day.shift2Title || 'Ca 2') : (day.shift1Title || 'Ca 1'))}"
                                 onchange="wpUpdateDayMeta('${day.id}','${isS2 ? 'shift2Title' : 'shift1Title'}',this.value)"
                                 class="text-xs font-bold bg-white/80 px-2.5 py-1 rounded-lg border border-slate-500 w-44">
                         </div>
