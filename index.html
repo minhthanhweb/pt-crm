@@ -167,6 +167,23 @@
         /* Giữ nguyên chữ trên bảng màu Excel của Plan Tập */
         .bg-\[\#f4b084\] .text-indigo-600, .bg-\[\#9bc2e6\] .text-indigo-600 { color: inherit !important; }
 
+
+        /* ====== MOBILE DỌC: thanh đầu trang không dính, thu nhỏ dần khi vuốt xuống ====== */
+        #toTopBtn { display: none; }
+        @media (max-width: 767px) {
+            #appHeader { position: relative !important; transform: scale(var(--hs, 1)); transform-origin: 50% 0; opacity: var(--ho, 1); will-change: transform, opacity; }
+            #toTopBtn { display: flex; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 9999px; border: 0;
+                background: var(--acc); color: #fff; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; z-index: 40;
+                box-shadow: 0 6px 18px rgba(0,0,0,0.3); opacity: 0; pointer-events: none; transform: translateY(12px); transition: opacity .25s ease, transform .25s ease; }
+            #toTopBtn.show { opacity: 1; pointer-events: auto; transform: none; }
+        }
+        /* ====== BẢNG LỊCH TUẦN ====== */
+        :root { --ovline: #e3e8ef; }
+        html.dark { --ovline: #2a2a2e; }
+        .ov-col { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--ph) - 1px), var(--ovline) calc(var(--ph) - 1px), var(--ovline) var(--ph)); border-left: 1px solid var(--ovline); }
+        .ov-block { transition: transform .12s ease, filter .12s ease; }
+        .ov-block:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
         /* ====== KÉO THẢ BÀI TẬP (chuột + cảm ứng) ====== */
         button.dnd-handle { background: none; border: 0; font: inherit; line-height: 1; }
         .dnd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 9px 8px; display: inline-flex; align-items: center; justify-content: center; }
@@ -179,11 +196,12 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+    <button id="toTopBtn" type="button" aria-label="Lên đầu trang" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><i class="fa-solid fa-chevron-up"></i></button>
 
     <!-- =========================================================================
          HEADER CHÍNH & THANH ĐIỀU HƯỚNG 6 MỤC
          ========================================================================= -->
-    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-lg border-b border-slate-800">
+    <header id="appHeader" class="bg-slate-900 text-white sticky top-0 z-30 shadow-lg border-b border-slate-800">
         <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 space-y-3">
             <!-- Hàng 1: Logo + Thống kê nhanh + Tài khoản Cloud + Dark/Light Mode -->
             <div class="flex flex-wrap items-center justify-between gap-2.5">
@@ -629,8 +647,25 @@
              MỤC 5: LỊCH TẬP & LÙI BUỔI TỰ ĐỘNG
              ========================================================================= -->
         <section id="tab5" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Bảng lịch làm việc cả tuần -->
+            <div class="lg:col-span-12 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-extrabold text-sm sm:text-base text-slate-800"><i class="fa-solid fa-table-cells text-indigo-600 mr-1.5"></i>Lịch Làm Việc Cả Tuần</h2>
+                        <p id="schedOvSummary" class="text-xs text-slate-500 mt-0.5"></p>
+                    </div>
+                    <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px]">
+                        <button type="button" id="schedOvAll" onclick="setSchedOvMode('all')" class="px-3 py-1.5 rounded-lg font-extrabold cursor-pointer">Tất cả khách</button>
+                        <button type="button" id="schedOvOne" onclick="setSchedOvMode('one')" class="px-3 py-1.5 rounded-lg font-extrabold cursor-pointer">Khách đang chọn</button>
+                    </div>
+                </div>
+                <div id="schedOvLegend" class="flex flex-wrap gap-1.5"></div>
+                <div id="schedOvGrid"></div>
+            </div>
+
+            <!-- Cấu hình -->
             <div class="lg:col-span-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
-                <h2 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-calendar-days text-indigo-600 mr-1.5"></i>Cấu Hình Lộ Trình Khách Hàng</h2>
+                <h2 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-sliders text-indigo-600 mr-1.5"></i>Cấu Hình Lộ Trình Khách Hàng</h2>
                 <select id="schedClientSel" onchange="selectedSchedClientId=this.value; renderSchedule();" class="w-full px-3 py-2 text-xs font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
@@ -643,23 +678,43 @@
                     </div>
                 </div>
                 <div class="space-y-1.5 pt-1">
-                    <div class="text-[11px] font-bold text-slate-600">Chọn ngày tập & Khung giờ trong tuần:</div>
+                    <div class="text-[11px] font-bold text-slate-600">Ngày tập & giờ bắt đầu / thời lượng (bước 30 phút, muộn nhất đến 23:00):</div>
                     <div id="schedDaysBox" class="space-y-1.5"></div>
                 </div>
             </div>
 
+            <!-- Tiến độ & lộ trình -->
             <div class="lg:col-span-8 space-y-5">
                 <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                        <div>
-                            <h3 class="font-extrabold text-sm">Lộ Trình: <span id="schedClientTitle" class="text-indigo-600"></span></h3>
-                            <p id="schedSummary" class="text-xs text-slate-500 mt-0.5"></p>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div id="schedAvatar" class="w-12 h-12 rounded-2xl text-white font-black text-xl flex items-center justify-center shrink-0 shadow"></div>
+                            <div class="min-w-0">
+                                <h3 id="schedClientTitle" class="font-extrabold text-base text-slate-900 truncate"></h3>
+                                <p id="schedSummary" class="text-xs text-slate-500 mt-0.5"></p>
+                            </div>
                         </div>
                         <button type="button" onclick="exportScheduleExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer">
                             <i class="fa-solid fa-file-excel mr-1"></i>Xuất Lịch Tập (.xlsx)
                         </button>
                     </div>
-                    <div id="schedTimelineList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[480px] overflow-y-auto pr-1"></div>
+                    <div id="schedStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 mb-1"><span>Tiến độ hoàn thành</span><span id="schedPct"></span></div>
+                        <div class="h-2.5 rounded-full overflow-hidden" style="background: rgba(128,128,128,0.25)"><div id="schedBar" class="h-full rounded-full transition-all duration-500" style="width:0%; background: var(--acc)"></div></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-route text-indigo-600 mr-1.5"></i>Lộ trình chi tiết theo tuần</h3>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-500">
+                            <span><i class="fa-solid fa-circle text-emerald-500 mr-1"></i>Đã tập</span>
+                            <span><i class="fa-solid fa-circle text-rose-500 mr-1"></i>Vắng (tự lùi)</span>
+                            <span><i class="fa-solid fa-circle text-amber-500 mr-1"></i>Chưa điểm danh</span>
+                        </div>
+                    </div>
+                    <div id="schedTimelineList" class="space-y-4 lg:max-h-[700px] lg:overflow-y-auto lg:pr-1"></div>
                 </div>
             </div>
         </section>
@@ -1006,7 +1061,7 @@
         }
 
         function createDefaultState() {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = localYMD(new Date());
             return {
                 account: '',
                 clients: [
@@ -1189,7 +1244,7 @@
                 appState.clients.push(obj);
                 appState.mealConfigs[obj.id] = { mode: 1, isLocked: false, mainRatio: { p: 40, c: 30, f: 30 }, cardioRatio: { p: 45, c: 20, f: 35 }, main: [], cardio: [] };
                 appState.workoutPlans[obj.id] = { shiftMode: 1, isShiftModeLocked: false, days: [] };
-                appState.schedules[obj.id] = { target: 12, start: new Date().toISOString().slice(0, 10), days: { 1: { on: true, slot: '18:00 - 19:00' }, 3: { on: true, slot: '18:00 - 19:00' }, 5: { on: true, slot: '18:00 - 19:00' } }, statuses: {}, price: 450000, includeRev: true };
+                appState.schedules[obj.id] = { target: 12, start: localYMD(new Date()), days: { 1: { on: true, slot: '18:00 - 19:00' }, 3: { on: true, slot: '18:00 - 19:00' }, 5: { on: true, slot: '18:00 - 19:00' } }, statuses: {}, price: 450000, includeRev: true };
                 if (!selectedMealClientId) selectedMealClientId = obj.id;
                 if (!selectedWpClientId) selectedWpClientId = obj.id;
                 if (!selectedSchedClientId) selectedSchedClientId = obj.id;
@@ -2791,26 +2846,58 @@
            9. MỤC 5: LỊCH TẬP & LÙI BUỔI TỰ ĐỘNG
            ========================================================================= */
         const WEEK_DAYS = [{ i: 1, l: 'Thứ 2' }, { i: 2, l: 'Thứ 3' }, { i: 3, l: 'Thứ 4' }, { i: 4, l: 'Thứ 5' }, { i: 5, l: 'Thứ 6' }, { i: 6, l: 'Thứ 7' }, { i: 0, l: 'Chủ Nhật' }];
-        const TIME_SLOTS = ['06:00 - 07:00', '07:00 - 08:00', '08:00 - 09:00', '09:00 - 10:00', '16:00 - 17:00', '17:00 - 18:00', '18:00 - 19:00', '19:00 - 20:00', '20:00 - 21:00'];
+        const WD_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        const WD_LONG = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        const SLOT_DURS = [30, 60, 90, 120];
+        const SLOT_FIRST = 5 * 60, SLOT_LAST_END = 23 * 60;
+        const CLIENT_COLORS = ['#059669', '#2563eb', '#d97706', '#db2777', '#7c3aed', '#0891b2', '#dc2626', '#4d7c0f'];
+        let schedOvMode = 'all';
+
+        /* ---- Ngày giờ (theo giờ địa phương, tránh lệch 1 ngày do UTC) ---- */
+        function localYMD(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        function ymdToDate(str) { return new Date(str + 'T00:00:00'); }
+        function addDaysStr(str, n) { const d = ymdToDate(str); d.setDate(d.getDate() + n); return localYMD(d); }
+        function fmtDM(str) { const p = str.split('-'); return p[2] + '/' + p[1]; }
+        function fmtDMY(str) { const p = str.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+        function fmtMin(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+        function parseSlot(slot) {
+            const m = String(slot || '').match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+            if (!m) return { s: 18 * 60, e: 19 * 60 };
+            return { s: (+m[1]) * 60 + (+m[2]), e: (+m[3]) * 60 + (+m[4]) };
+        }
+        function durLabel(m) { return m === 30 ? '30 phút' : m === 60 ? '60 phút (1 giờ)' : m === 90 ? '90 phút (1,5 giờ)' : m === 120 ? '120 phút (2 giờ)' : m + ' phút'; }
+        function clientColor(cid) { const i = Math.max(0, appState.clients.findIndex(c => c.id === cid)); return CLIENT_COLORS[i % CLIENT_COLORS.length]; }
 
         function getSched(cid) {
             if (!appState.schedules[cid]) {
-                appState.schedules[cid] = { target: 12, start: new Date().toISOString().slice(0, 10), days: { 1: { on: true, slot: '18:00 - 19:00' }, 3: { on: true, slot: '18:00 - 19:00' }, 5: { on: true, slot: '18:00 - 19:00' } }, statuses: {}, price: 450000, includeRev: true };
+                appState.schedules[cid] = { target: 12, start: localYMD(new Date()), days: { 1: { on: true, slot: '18:00 - 19:00' }, 3: { on: true, slot: '18:00 - 19:00' }, 5: { on: true, slot: '18:00 - 19:00' } }, statuses: {}, price: 450000, includeRev: true, dk2: true };
             }
-            return appState.schedules[cid];
+            const sc = appState.schedules[cid];
+            if (!sc.dk2) {
+                /* Bản cũ lưu ngày bằng giờ UTC nên lệch 1 ngày ở múi giờ phía đông (VN): chuyển các mốc đã điểm danh sang ngày đúng, chỉ làm 1 lần */
+                sc.dk2 = true;
+                if (new Date().getTimezoneOffset() < 0 && sc.statuses) {
+                    const fixed = {};
+                    Object.keys(sc.statuses).forEach(k => { fixed[/^\d{4}-\d{2}-\d{2}$/.test(k) ? addDaysStr(k, 1) : k] = sc.statuses[k]; });
+                    sc.statuses = fixed;
+                }
+                setTimeout(saveState, 0);
+            }
+            return sc;
         }
 
-        function generateTimeline(s) {
+        function generateTimeline(sc) {
             const res = [];
-            if (!Object.values(s.days || {}).some(x => x && x.on)) return res;
-            let valid = 0, cur = new Date((s.start || new Date().toISOString().slice(0, 10)) + 'T00:00:00'), guard = 0;
-            while (valid < (s.target || 12) && guard++ < 600) {
-                const d = cur.getDay(), cfg = s.days[d];
+            if (!Object.values(sc.days || {}).some(x => x && x.on)) return res;
+            let valid = 0, cur = ymdToDate(sc.start || localYMD(new Date())), guard = 0;
+            if (isNaN(cur.getTime())) cur = ymdToDate(localYMD(new Date()));
+            while (valid < (sc.target || 12) && guard++ < 800) {
+                const d = cur.getDay(), cfg = sc.days[d];
                 if (cfg && cfg.on) {
-                    const ds = cur.toISOString().slice(0, 10);
-                    const st = s.statuses[ds] || 'scheduled';
+                    const ds = localYMD(cur);
+                    const st = sc.statuses[ds] || 'scheduled';
                     if (st !== 'absent') valid++;
-                    res.push({ idx: res.length + 1, num: st === 'absent' ? null : valid, ds, slot: cfg.slot, st });
+                    res.push({ idx: res.length + 1, num: st === 'absent' ? null : valid, ds, dow: d, slot: cfg.slot, st });
                 }
                 cur.setDate(cur.getDate() + 1);
             }
@@ -2818,35 +2905,120 @@
         }
 
         function updateSchedConfig() {
-            const s = getSched(selectedSchedClientId);
-            s.target = Math.max(1, parseInt(document.getElementById('schedTotal').value, 10) || 12);
-            s.start = document.getElementById('schedStart').value;
+            const sc = getSched(selectedSchedClientId);
+            sc.target = Math.max(1, parseInt(document.getElementById('schedTotal').value, 10) || 12);
+            sc.start = document.getElementById('schedStart').value || sc.start;
             saveState();
             renderSchedule();
             renderRevenue();
         }
 
         function toggleSchedDay(d, on) {
-            const s = getSched(selectedSchedClientId);
-            if (!s.days[d]) s.days[d] = { on, slot: '18:00 - 19:00' };
-            else s.days[d].on = on;
+            const sc = getSched(selectedSchedClientId);
+            if (!sc.days[d]) sc.days[d] = { on, slot: '18:00 - 19:00' };
+            else sc.days[d].on = on;
             saveState();
             renderSchedule();
         }
 
-        function changeSchedSlot(d, slot) {
-            const s = getSched(selectedSchedClientId);
-            if (!s.days[d]) s.days[d] = { on: true, slot };
-            else s.days[d].slot = slot;
+        function wpSlotFrom(startMin, dur) {
+            let d = dur;
+            while (startMin + d > SLOT_LAST_END && d > SLOT_DURS[0]) d -= 30;
+            return fmtMin(startMin) + ' - ' + fmtMin(startMin + d);
+        }
+        function changeSchedStart(d, val) {
+            const sc = getSched(selectedSchedClientId);
+            const cur = parseSlot((sc.days[d] || {}).slot);
+            const m = String(val).split(':');
+            const startMin = (+m[0]) * 60 + (+m[1]);
+            const slot = wpSlotFrom(startMin, cur.e - cur.s);
+            if (!sc.days[d]) sc.days[d] = { on: true, slot }; else sc.days[d].slot = slot;
+            saveState();
+            renderSchedule();
+        }
+        function changeSchedDur(d, val) {
+            const sc = getSched(selectedSchedClientId);
+            const cur = parseSlot((sc.days[d] || {}).slot);
+            const slot = wpSlotFrom(cur.s, parseInt(val, 10) || 60);
+            if (!sc.days[d]) sc.days[d] = { on: true, slot }; else sc.days[d].slot = slot;
             saveState();
             renderSchedule();
         }
 
         function setSessionStatus(ds, st) {
-            const s = getSched(selectedSchedClientId);
-            s.statuses[ds] = s.statuses[ds] === st ? 'scheduled' : st;
+            const sc = getSched(selectedSchedClientId);
+            sc.statuses[ds] = sc.statuses[ds] === st ? 'scheduled' : st;
             saveState();
             renderSchedule();
+        }
+
+        function setSchedOvMode(m) { schedOvMode = m; renderScheduleOverview(); }
+        function schedPickClient(cid) { selectedSchedClientId = cid; renderSchedule(); }
+
+        /* ---- Bảng lịch làm việc cả tuần (dạng lịch tuần, khối màu theo khách) ---- */
+        function renderScheduleOverview() {
+            const on = 'px-3 py-1.5 rounded-lg font-extrabold cursor-pointer text-white shadow', off = 'px-3 py-1.5 rounded-lg font-bold text-slate-600 cursor-pointer';
+            const bAll = document.getElementById('schedOvAll'), bOne = document.getElementById('schedOvOne');
+            bAll.className = schedOvMode === 'all' ? on : off; bOne.className = schedOvMode === 'one' ? on : off;
+            bAll.style.background = schedOvMode === 'all' ? 'var(--acc)' : ''; bOne.style.background = schedOvMode === 'one' ? 'var(--acc)' : '';
+
+            const clients = appState.clients.filter(c => schedOvMode === 'all' || c.id === selectedSchedClientId);
+            const blocks = [];
+            clients.forEach(c => {
+                const sc = getSched(c.id);
+                WEEK_DAYS.forEach(d => {
+                    const cfg = sc.days[d.i];
+                    if (cfg && cfg.on) { const p = parseSlot(cfg.slot); blocks.push({ day: d.i, s: p.s, e: Math.max(p.e, p.s + 30), cid: c.id, name: c.name, color: clientColor(c.id) }); }
+                });
+            });
+
+            document.getElementById('schedOvLegend').innerHTML = clients.map(c => {
+                const n = blocks.filter(b => b.cid === c.id).length;
+                return `<button type="button" onclick="schedPickClient('${c.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 text-[11px] font-bold cursor-pointer ${n ? '' : 'opacity-50'}"><span style="width:10px;height:10px;border-radius:9999px;background:${clientColor(c.id)};display:inline-block"></span>${esc(c.name)}<span class="text-slate-500 font-semibold">${n} buổi/tuần</span></button>`;
+            }).join('');
+
+            const box = document.getElementById('schedOvGrid');
+            if (!blocks.length) {
+                document.getElementById('schedOvSummary').textContent = 'Chưa có ngày tập nào được chọn.';
+                box.innerHTML = '<div class="py-8 text-center text-xs text-slate-500 border-2 border-dashed border-slate-300 rounded-xl">Hãy tích chọn ngày tập ở khung "Cấu Hình Lộ Trình" bên dưới để lịch tuần hiện ra.</div>';
+                return;
+            }
+            const totalMin = blocks.reduce((t, b) => t + (b.e - b.s), 0);
+            document.getElementById('schedOvSummary').textContent = `${blocks.length} buổi / tuần • ${(totalMin / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ / tuần • ${new Set(blocks.map(b => b.cid)).size} khách`;
+
+            let startH = Math.floor(Math.min(...blocks.map(b => b.s)) / 60), endH = Math.ceil(Math.max(...blocks.map(b => b.e)) / 60);
+            if (endH - startH < 4) endH = Math.min(24, startH + 4);
+            const PX = 56, H = (endH - startH) * PX, todayDow = new Date().getDay();
+
+            const cols = WEEK_DAYS.map(d => {
+                const list = blocks.filter(b => b.day === d.i).sort((x, y) => x.s - y.s || x.e - y.e);
+                let cluster = [], laneEnds = [], clusterEnd = 0;
+                const flush = () => { const n = Math.max(1, laneEnds.length); cluster.forEach(b => { b.lanes = n; }); };
+                list.forEach(b => {
+                    if (cluster.length && b.s >= clusterEnd) { flush(); cluster = []; laneEnds = []; clusterEnd = 0; }
+                    let li = laneEnds.findIndex(e => e <= b.s);
+                    if (li < 0) { li = laneEnds.length; laneEnds.push(0); }
+                    laneEnds[li] = b.e; b.lane = li; clusterEnd = Math.max(clusterEnd, b.e); cluster.push(b);
+                });
+                flush();
+                const isToday = d.i === todayDow;
+                const inner = list.map(b => {
+                    const top = (b.s - startH * 60) / 60 * PX, h = (b.e - b.s) / 60 * PX - 2;
+                    return `<div class="ov-block" onclick="schedPickClient('${b.cid}')" title="${esc(b.name)} • ${fmtMin(b.s)} - ${fmtMin(b.e)}" style="position:absolute;top:${top + 1}px;height:${h}px;left:calc(${b.lane * 100 / b.lanes}% + 2px);width:calc(${100 / b.lanes}% - 4px);background:${b.color};color:#fff;border-radius:8px;padding:3px 6px;overflow:hidden;font-size:11px;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,0.25);cursor:pointer"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>${h >= 34 ? `<div style="opacity:.92;font-weight:600">${fmtMin(b.s)}–${fmtMin(b.e)}</div>` : ''}</div>`;
+                }).join('');
+                const head = `<div class="text-center py-2 border-b border-slate-200" style="${isToday ? 'background:rgba(var(--acc-rgb),0.12);' : ''}"><div class="text-[11px] font-extrabold ${isToday ? '' : 'text-slate-700'}" ${isToday ? 'style="color:var(--acc-text)"' : ''}>${d.l}${isToday ? ' • Hôm nay' : ''}</div><div class="text-[10px] text-slate-500 font-semibold">${list.length ? list.length + ' buổi' : 'Nghỉ'}</div></div>`;
+                const body = `<div class="ov-col" style="position:relative;height:${H}px;--ph:${PX}px;${isToday ? 'background-color:rgba(var(--acc-rgb),0.06);' : ''}">${inner}</div>`;
+                return { head, body };
+            });
+            let axis = '';
+            for (let h = startH; h <= endH; h++) axis += `<div class="text-[10px] font-bold text-slate-500" style="position:absolute;right:6px;top:${(h - startH) * PX - 7}px">${String(h).padStart(2, '0')}:00</div>`;
+            const gridCols = 'display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));';
+            box.innerHTML = `<div class="overflow-x-auto"><div class="border border-slate-200 rounded-xl overflow-hidden" style="min-width:620px">
+                <div style="${gridCols}" class="bg-slate-50"><div></div>${cols.map(c => c.head).join('')}</div>
+                <div style="height:8px"></div>
+                <div style="${gridCols}"><div style="position:relative;height:${H}px">${axis}</div>${cols.map(c => c.body).join('')}</div>
+                <div style="height:10px"></div>
+            </div></div>`;
         }
 
         function renderSchedule() {
@@ -2854,44 +3026,107 @@
             const client = appState.clients.find(c => c.id === selectedSchedClientId) || appState.clients[0];
             if (!client) return;
             selectedSchedClientId = client.id;
-            const s = getSched(client.id);
+            const sc = getSched(client.id);
 
             document.getElementById('schedClientTitle').textContent = client.name;
-            document.getElementById('schedTotal').value = s.target;
-            document.getElementById('schedStart').value = s.start;
+            const av = document.getElementById('schedAvatar');
+            av.textContent = (client.name || '?').trim().charAt(0).toUpperCase();
+            av.style.background = clientColor(client.id);
+            document.getElementById('schedTotal').value = sc.target;
+            document.getElementById('schedStart').value = sc.start;
 
+            /* --- Cấu hình ngày / giờ --- */
             document.getElementById('schedDaysBox').innerHTML = WEEK_DAYS.map(d => {
-                const cfg = s.days[d.i] || { on: false, slot: '18:00 - 19:00' };
+                const cfg = sc.days[d.i] || { on: false, slot: '18:00 - 19:00' };
+                const p = parseSlot(cfg.slot), dur = p.e - p.s;
+                let starts = [];
+                for (let m = SLOT_FIRST; m <= SLOT_LAST_END - 30; m += 30) starts.push(m);
+                if (!starts.includes(p.s)) { starts.push(p.s); starts.sort((a, b) => a - b); }
+                let durs = SLOT_DURS.filter(x => p.s + x <= SLOT_LAST_END);
+                if (!durs.includes(dur)) { durs.push(dur); durs.sort((a, b) => a - b); }
+                const sel = 'w-full text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-slate-300 bg-white';
                 return `
-                    <div class="flex items-center justify-between gap-2 text-xs bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">
-                        <label class="font-bold flex items-center gap-1.5 cursor-pointer">
-                            <input type="checkbox" ${cfg.on ? 'checked' : ''} onchange="toggleSchedDay(${d.i}, this.checked)" class="accent-indigo-600">
-                            <span>${d.l}</span>
-                        </label>
-                        <select onchange="changeSchedSlot(${d.i}, this.value)" class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-300 bg-white">
-                            ${TIME_SLOTS.map(sl => `<option value="${sl}" ${sl === cfg.slot ? 'selected' : ''}>${sl}</option>`).join('')}
-                        </select>
-                    </div>
-                `;
+                    <div class="rounded-xl border ${cfg.on ? 'border-indigo-400' : 'border-slate-200'} bg-slate-50 px-2.5 py-2">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <label class="font-bold flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" ${cfg.on ? 'checked' : ''} onchange="toggleSchedDay(${d.i}, this.checked)" class="w-4 h-4 accent-indigo-600">
+                                <span>${d.l}</span>
+                            </label>
+                            ${cfg.on ? `<span class="text-[11px] font-extrabold" style="color:var(--acc-text)">${fmtMin(p.s)} – ${fmtMin(p.e)}</span>` : '<span class="text-[11px] text-slate-400 font-semibold">Nghỉ</span>'}
+                        </div>
+                        ${cfg.on ? `
+                        <div class="grid grid-cols-2 gap-2 mt-2">
+                            <select onchange="changeSchedStart(${d.i}, this.value)" class="${sel}">${starts.map(m => `<option value="${fmtMin(m)}" ${m === p.s ? 'selected' : ''}>Bắt đầu ${fmtMin(m)}</option>`).join('')}</select>
+                            <select onchange="changeSchedDur(${d.i}, this.value)" class="${sel}">${durs.map(m => `<option value="${m}" ${m === dur ? 'selected' : ''}>${durLabel(m)}</option>`).join('')}</select>
+                        </div>` : ''}
+                    </div>`;
             }).join('');
 
-            const tl = generateTimeline(s);
+            /* --- Tổng quan tiến độ --- */
+            const tl = generateTimeline(sc);
             const abs = tl.filter(x => x.st === 'absent').length;
             const done = tl.filter(x => x.st === 'done').length;
-            document.getElementById('schedSummary').textContent = `Hoàn thành: ${done}/${s.target} buổi • Vắng (tự lùi): ${abs} buổi • Dự kiến kết thúc: ${tl[tl.length - 1]?.ds || '--'}`;
+            const remain = Math.max(0, sc.target - done);
+            const pct = sc.target ? Math.min(100, Math.round(done / sc.target * 100)) : 0;
+            const todayStr = localYMD(new Date());
+            const endDs = tl.length ? tl[tl.length - 1].ds : '';
+            const perWeek = WEEK_DAYS.filter(d => sc.days[d.i] && sc.days[d.i].on).length;
+            document.getElementById('schedSummary').textContent = `${sc.target} buổi • ${perWeek} buổi / tuần • bắt đầu ${sc.start ? fmtDMY(sc.start) : '--'}`;
+            document.getElementById('schedPct').textContent = `${pct}% • ${done}/${sc.target} buổi`;
+            document.getElementById('schedBar').style.width = pct + '%';
+            let endSub = '';
+            if (endDs) { const left = Math.round((ymdToDate(endDs) - ymdToDate(todayStr)) / 86400000); endSub = left > 0 ? `còn ${left} ngày` : (left === 0 ? 'hôm nay' : 'đã qua'); }
+            const tile = (icon, label, val, sub, col) => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="flex items-center gap-1.5 text-[10px] font-bold uppercase text-slate-500"><i class="fa-solid ${icon}" style="color:${col}"></i>${label}</div><div class="text-lg font-black mt-1 leading-tight">${val}</div><div class="text-[10px] text-slate-500 font-semibold mt-0.5">${sub || '&nbsp;'}</div></div>`;
+            document.getElementById('schedStats').innerHTML =
+                tile('fa-circle-check', 'Đã tập', done, `trên ${sc.target} buổi`, '#10b981') +
+                tile('fa-user-clock', 'Vắng (lùi buổi)', abs, abs ? 'đã tự lùi lịch' : 'chưa có buổi vắng', '#f43f5e') +
+                tile('fa-hourglass-half', 'Còn lại', remain, 'buổi cần tập', '#f59e0b') +
+                tile('fa-flag-checkered', 'Dự kiến kết thúc', endDs ? fmtDM(endDs) : '--', endDs ? `${WD_LONG[ymdToDate(endDs).getDay()]} • ${endSub}` : '', 'var(--acc)');
 
-            document.getElementById('schedTimelineList').innerHTML = tl.map(x => `
-                <div class="p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${x.st === 'absent' ? 'bg-rose-50 border-rose-300' : (x.st === 'done' ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200')}">
-                    <div>
-                        <div class="font-extrabold">${x.st === 'absent' ? `Mốc #${x.idx} (Vắng — Đã lùi buổi)` : `Buổi #${x.num}`}</div>
-                        <div class="text-[11px] text-slate-600 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${x.ds} • ${x.slot}</div>
+            /* --- Lộ trình theo tuần --- */
+            const weekStart = (ds) => { const d = ymdToDate(ds); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localYMD(d); };
+            const groups = [], gmap = {};
+            tl.forEach(x => { const k = weekStart(x.ds); if (!gmap[k]) { gmap[k] = { k, items: [] }; groups.push(gmap[k]); } gmap[k].items.push(x); });
+
+            const stOf = (x) => x.st === 'done' ? 'done' : x.st === 'absent' ? 'absent' : (x.ds < todayStr ? 'overdue' : (x.ds === todayStr ? 'today' : 'upcoming'));
+            const BAR = { done: '#10b981', absent: '#f43f5e', overdue: '#f59e0b', today: 'var(--acc)', upcoming: '#94a3b8' };
+            const BADGE = { done: ['Đã tập', '#10b981'], absent: ['Vắng • đã lùi', '#f43f5e'], overdue: ['Chưa điểm danh', '#d97706'], today: ['Hôm nay', 'var(--acc)'], upcoming: ['Sắp tới', '#64748b'] };
+            document.getElementById('schedTimelineList').innerHTML = groups.length ? groups.map((g, gi) => {
+                const gDone = g.items.filter(x => x.st === 'done').length;
+                const rows = g.items.map(x => {
+                    const st = stOf(x), p = parseSlot(x.slot), dd = x.ds.split('-');
+                    const title = x.st === 'absent' ? `Mốc #${x.idx} — nghỉ, tự lùi buổi` : `Buổi ${x.num}/${sc.target}`;
+                    const bg = st === 'done' ? 'bg-emerald-50' : st === 'absent' ? 'bg-rose-50' : 'bg-slate-50';
+                    const okOn = x.st === 'done', abOn = x.st === 'absent';
+                    const btn = (on, rgb, hex, icon, label, fn) => `<button type="button" onclick="${fn}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap" style="${on ? `background:${hex};color:#fff;border:1px solid ${hex}` : `background:rgba(${rgb},0.12);color:${hex};border:1px solid rgba(${rgb},0.4)`}"><i class="fa-solid ${icon} mr-1"></i>${label}</button>`;
+                    return `
+                        <div class="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl border border-slate-200 ${bg}" style="border-left:4px solid ${BAR[st]}">
+                            <div class="w-12 shrink-0 text-center rounded-lg py-1" style="background:rgba(128,128,128,0.14)">
+                                <div class="text-[10px] font-extrabold uppercase text-slate-500">${WD_SHORT[x.dow]}</div>
+                                <div class="text-lg font-black leading-none">${dd[2]}</div>
+                                <div class="text-[10px] text-slate-500 font-semibold">Th${dd[1]}</div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-extrabold text-sm truncate ${x.st === 'absent' ? 'line-through opacity-70' : ''}">${title}</div>
+                                <div class="text-[11px] text-slate-500 font-semibold mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${fmtMin(p.s)} – ${fmtMin(p.e)} • ${p.e - p.s} phút</div>
+                                <span class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full" style="background:rgba(128,128,128,0.15);color:${BADGE[st][1]}">${BADGE[st][0]}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
+                                ${btn(okOn, '16,185,129', '#059669', 'fa-check', 'Đã tập', `setSessionStatus('${x.ds}','done')`)}
+                                ${btn(abOn, '244,63,94', '#e11d48', 'fa-xmark', 'Vắng', `setSessionStatus('${x.ds}','absent')`)}
+                            </div>
+                        </div>`;
+                }).join('');
+                return `<div>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="text-xs font-extrabold text-slate-700"><span class="px-2 py-0.5 rounded-md text-white text-[10px] mr-1.5" style="background:var(--acc)">TUẦN ${gi + 1}</span>${fmtDM(g.k)} – ${fmtDM(addDaysStr(g.k, 6))}</div>
+                        <div class="text-[10px] font-bold text-slate-500">${gDone}/${g.items.length} buổi đã tập</div>
                     </div>
-                    <div class="flex gap-1.5 shrink-0">
-                        <button type="button" onclick="setSessionStatus('${x.ds}','done')" class="px-2.5 py-1 rounded-lg ${x.st === 'done' ? 'bg-emerald-700 ring-2 ring-emerald-300' : 'bg-emerald-600 hover:bg-emerald-700'} text-white text-[11px] font-bold cursor-pointer">Đã tập</button>
-                        <button type="button" onclick="setSessionStatus('${x.ds}','absent')" class="px-2.5 py-1 rounded-lg ${x.st === 'absent' ? 'bg-rose-700 ring-2 ring-rose-300' : 'bg-rose-600 hover:bg-rose-700'} text-white text-[11px] font-bold cursor-pointer">Vắng</button>
-                    </div>
-                </div>
-            `).join('');
+                    <div class="space-y-2">${rows}</div>
+                </div>`;
+            }).join('') : '<div class="py-8 text-center text-xs text-slate-500 border-2 border-dashed border-slate-300 rounded-xl">Chưa chọn ngày tập nào. Hãy tích chọn ngày ở khung cấu hình.</div>';
+
+            renderScheduleOverview();
         }
 
         function exportScheduleExcel() {
@@ -3221,6 +3456,28 @@
             renderSchedule();
             renderRevenue();
         }
+
+
+        /* Thanh đầu trang (mobile dọc): thu nhỏ & mờ dần theo mức cuộn, chỉ hiện lại khi về gần đầu trang */
+        (function () {
+            const hdr = document.getElementById('appHeader'), fab = document.getElementById('toTopBtn');
+            const mq = window.matchMedia('(max-width: 767px)');
+            let ticking = false;
+            function update() {
+                ticking = false;
+                if (!hdr) return;
+                if (!mq.matches) { hdr.style.removeProperty('--hs'); hdr.style.removeProperty('--ho'); if (fab) fab.classList.remove('show'); return; }
+                const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+                const h = hdr.offsetHeight || 1;
+                const p = Math.min(1, y / h);
+                hdr.style.setProperty('--hs', (1 - 0.1 * p).toFixed(3));
+                hdr.style.setProperty('--ho', (1 - 0.85 * p).toFixed(3));
+                if (fab) fab.classList.toggle('show', y > h * 1.2);
+            }
+            window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+            window.addEventListener('resize', update);
+            update();
+        })();
 
         window.onload = function () {
             const savedTheme = safeGet('pt_crm_theme_ggsites');
