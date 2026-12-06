@@ -2,8 +2,18 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PT CRM Pro — Quản Lý Khách Hàng, Meal Plan, Plan Tập & Tăng Tạ (All-in-One)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- PWA: cài lên màn hình điện thoại như app thật -->
+    <meta name="theme-color" id="metaThemeColor" content="#0f2a43">
+    <meta name="application-name" content="Coaching Management Pro">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Coaching Pro">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <title>Coaching Management Pro — Quản Lý Khách Hàng, Meal Plan, Plan Tập & Tăng Tạ</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome 6 Icons -->
@@ -11,16 +21,18 @@
     <!-- SheetJS Style (xlsx-js-style) xuất Excel có màu sắc, khung viền & Hyperlink -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <style>
+        html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
         body {
+            padding-bottom: env(safe-area-inset-bottom);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             background-color: #f8fafc;
             color: #0f172a;
             transition: background-color 0.2s ease, color 0.2s ease;
         }
         .tab-active {
-            background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+            background: linear-gradient(135deg, var(--acc2), var(--acc-d)) !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+            box-shadow: 0 4px 12px rgba(var(--acc-rgb), 0.38);
         }
         ::-webkit-scrollbar { width: 7px; height: 7px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -81,15 +93,89 @@
             color: #334155 !important;
         }
 
+
+        /* ==========================================
+           THEME MÀU: SÁNG = Clean Emerald • TỐI = Black Crimson
+           ========================================== */
+        :root {
+            --acc: #059669; --acc2: #10b981; --acc-d: #047857; --acc-dd: #065f46;
+            --acc-text: #047857; --acc-l: #a7f3d0; --acc-tint: #ecfdf5; --acc-rgb: 16, 185, 129;
+            --head: #0f2a43; --chip: #16385a; --chip-line: #24507a;
+            --card-grad: linear-gradient(135deg, #0f2a43, #15405f);
+        }
+        html.dark {
+            --acc: #dc2626; --acc2: #ef4444; --acc-d: #b91c1c; --acc-dd: #7f1d1d;
+            --acc-text: #f87171; --acc-l: #fca5a5; --acc-tint: rgba(239, 68, 68, 0.16); --acc-rgb: 239, 68, 68;
+            --head: #141416; --chip: #1c1c20; --chip-line: #2a2a2e;
+            --card-grad: linear-gradient(135deg, #141416, #2a1417);
+        }
+        /* Nền & chữ — Light */
+        html:not(.dark) body { background-color: #f4f6f9 !important; color: #0f2a43; }
+        html:not(.dark) .bg-slate-50 { background-color: #f4f6f9 !important; }
+        html:not(.dark) .bg-slate-100 { background-color: #eef2f6 !important; }
+        html:not(.dark) .border-slate-100, html:not(.dark) .border-slate-200 { border-color: #e3e8ef !important; }
+        html:not(.dark) ::-webkit-scrollbar-track { background: #eef2f6; }
+        html:not(.dark) .text-slate-900, html:not(.dark) .text-slate-800 { color: #0f2a43; }
+        /* Nền & chữ — Dark (đen trung tính thay vì xanh đen) */
+        html.dark body { background-color: #0d0d0f !important; }
+        html.dark ::-webkit-scrollbar-track { background: #141416; }
+        html.dark ::-webkit-scrollbar-thumb { background: #3f3f46; }
+        html.dark .bg-white { background-color: #18181b !important; }
+        html.dark .bg-slate-50, html.dark .bg-slate-100 { background-color: #131316 !important; }
+        html.dark .bg-slate-800 { background-color: #1c1c20 !important; }
+        html.dark .bg-slate-700 { background-color: #26262b !important; }
+        html.dark .hover\:bg-slate-700:hover, html.dark .hover\:bg-slate-50:hover, html.dark .hover\:bg-sky-50:hover { background-color: #26262b !important; }
+        html.dark .bg-slate-800\/90, html.dark .bg-slate-900\/80 { background-color: rgba(28, 28, 32, 0.9) !important; }
+        html.dark .border-slate-100, html.dark .border-slate-200, html.dark .border-slate-300,
+        html.dark .border-slate-700, html.dark .border-slate-800 { border-color: #2a2a2e !important; }
+        html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+        html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) { border-color: #2a2a2e !important; }
+        html.dark .text-slate-700 { color: #e4e4e7 !important; }
+        html.dark .text-slate-600, html.dark .text-slate-300 { color: #d4d4d8 !important; }
+        html.dark .text-slate-500, html.dark .text-slate-400 { color: #a1a1aa !important; }
+        html.dark input:not([type="checkbox"]):not([type="radio"]), html.dark select, html.dark textarea {
+            background-color: #131316 !important; border-color: #3f3f46 !important;
+        }
+        /* Thanh đầu trang & các thanh tối */
+        .bg-slate-900 { background-color: var(--head) !important; }
+        header .bg-slate-800, header .bg-slate-800\/90 { background-color: var(--chip) !important; }
+        header .border-slate-700, header .border-slate-800 { border-color: var(--chip-line) !important; }
+        header .hover\:bg-slate-700:hover { background-color: var(--chip-line) !important; }
+        .bg-gradient-to-r.via-\[\#1e1b4b\] { background-image: var(--card-grad) !important; }
+        /* Màu nhấn: indigo / blue cũ -> màu theme */
+        .bg-indigo-500, .bg-indigo-600, .bg-blue-600 { background-color: var(--acc) !important; }
+        .bg-indigo-700, .bg-indigo-800, .bg-blue-700,
+        .hover\:bg-indigo-700:hover, .hover\:bg-indigo-600:hover { background-color: var(--acc-d) !important; }
+        .bg-indigo-900, .bg-indigo-950 { background-color: var(--acc-dd) !important; }
+        .bg-indigo-500\/20, .bg-indigo-500\/30 { background-color: rgba(var(--acc-rgb), 0.22) !important; }
+        .bg-indigo-50, .bg-indigo-50\/40, .bg-indigo-50\/50, .bg-indigo-100, .bg-blue-50, .bg-blue-100 {
+            background-color: var(--acc-tint) !important; color: var(--acc-text) !important;
+        }
+        .text-indigo-600, .text-indigo-700, .text-indigo-800, .text-indigo-900, .text-blue-700, .text-blue-800 { color: var(--acc-text) !important; }
+        .text-indigo-200, .text-indigo-300, .text-indigo-400, .text-blue-300 { color: var(--acc-l) !important; }
+        .border-indigo-100, .border-indigo-200, .border-indigo-300 { border-color: rgba(var(--acc-rgb), 0.35) !important; }
+        .border-indigo-400, .border-indigo-500, .border-indigo-500\/30, .border-indigo-600 { border-color: var(--acc) !important; }
+        .hover\:text-indigo-600:hover, .hover\:text-indigo-800:hover { color: var(--acc-d) !important; }
+        .bg-gradient-to-br.from-indigo-500, .bg-gradient-to-r.from-indigo-600 {
+            background-image: linear-gradient(135deg, var(--acc2), var(--acc-d)) !important;
+        }
+        .bg-gradient-to-r.from-indigo-600:hover { filter: brightness(1.1); }
+        html.dark .bg-indigo-50, html.dark .bg-indigo-50\/40, html.dark .bg-indigo-50\/50, html.dark .bg-indigo-100, html.dark .bg-blue-50, html.dark .bg-blue-100 {
+            background-color: var(--acc-tint) !important; color: var(--acc-text) !important;
+        }
+        html.dark .bg-white .text-indigo-600, html.dark .bg-white .text-indigo-700 { color: var(--acc-text) !important; }
+        /* Giữ nguyên chữ trên bảng màu Excel của Plan Tập */
+        .bg-\[\#f4b084\] .text-indigo-600, .bg-\[\#9bc2e6\] .text-indigo-600 { color: inherit !important; }
+
         /* ====== KÉO THẢ BÀI TẬP (chuột + cảm ứng) ====== */
         button.dnd-handle { background: none; border: 0; font: inherit; line-height: 1; }
         .dnd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 9px 8px; display: inline-flex; align-items: center; justify-content: center; }
         .wp-dnd-src[data-kind="lib"] { user-select: none; -webkit-user-select: none; cursor: grab; }
         .wp-dnd-lifted { opacity: 0.35; }
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
-        .wp-zone-on { outline: 3px solid #6366f1; outline-offset: -3px; }
-        #wpDropLine { position: fixed; height: 4px; background: #4f46e5; border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
-        #wpDragGhost { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: #312e81; color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wp-zone-on { outline: 3px solid var(--acc2); outline-offset: -3px; }
+        #wpDropLine { position: fixed; height: 4px; background: var(--acc); border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
+        #wpDragGhost { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: var(--acc-dd); color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -107,7 +193,7 @@
                     </div>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h1 class="text-sm sm:text-base font-extrabold tracking-tight">PT CRM PRO</h1>
+                            <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
@@ -441,7 +527,7 @@
                                 Chọn Chế Độ Ca Tập Trong Ngày: <span class="text-amber-300">(1: 1 Ca / Ngày • 2: 2 Ca — Hiện Ca 1 & Ca 2)</span>
                             </h2>
                             <p class="text-[11px] sm:text-xs text-slate-300 leading-relaxed max-w-2xl">
-                                Ở chế độ <strong>2 Ca</strong>, mỗi khi bấm <strong>+ Thêm Ngày Tập</strong> sẽ tự tạo cả <strong>Ca 1</strong> và <strong>Ca 2</strong>; bạn vẫn có thể bấm nút <strong>Xóa Ca 2</strong> chủ động trên từng ngày bất kỳ lúc nào.
+                                Ở chế độ <strong>1 Ca</strong>, mỗi ngày chỉ có <strong>1 buổi</strong> và không hiện nhãn Ca. Chọn <strong>2 Ca</strong> rồi bấm <strong>Chọn &amp; Khóa</strong> để chốt — khi đó mỗi ngày mới hiện <strong>Ca 1</strong> và <strong>Ca 2</strong> (có nút <strong>Xóa Ca 2</strong> trên từng ngày).
                             </p>
                         </div>
                         <div class="flex flex-col sm:items-end gap-2 shrink-0">
@@ -467,7 +553,7 @@
                     <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-dumbbell text-sky-400"></i>Thư Viện Bài Tập (<span id="wpLibCount">0</span>)</h3>
-                            <p class="text-[11px] text-slate-300">Kéo biểu tượng <i class="fa-solid fa-grip-vertical"></i> thả vào Ca 1 / Ca 2 để thêm bài • Mặc định: 2 Sets • 10 Reps • 2RIR • 90s</p>
+                            <p class="text-[11px] text-slate-300">Kéo biểu tượng <i class="fa-solid fa-grip-vertical"></i> <span id="wpLibHint">thả vào bảng bài tập của ngày</span> để thêm bài • Mặc định: 2 Sets • 10 Reps • 2RIR • 90s</p>
                         </div>
                     </div>
                     <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -1046,6 +1132,8 @@
             const label = document.getElementById('themeToggleLabel');
             if (icon) icon.className = isDarkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
             if (label) label.textContent = isDarkMode ? 'Light' : 'Dark';
+            const mt = document.getElementById('metaThemeColor');
+            if (mt) mt.setAttribute('content', isDarkMode ? '#141416' : '#0f2a43');
         }
         function toggleThemeMode() {
             applyThemeMode(!isDarkMode);
@@ -1714,6 +1802,9 @@
         /* =========================================================================
            7. MỤC 3: PLAN TẬP (CẤU HÌNH 1 CA / 2 CA • XÓA CA 2 • KÉO THẢ • LINK VID)
            ========================================================================= */
+        /* Chỉ hiện nhãn Ca 1 / Ca 2 khi đã chọn VÀ chốt (khóa) Chế độ 2 Ca */
+        function wpShowShifts(pl) { return !!pl && pl.shiftMode === 2 && !!pl.isShiftModeLocked; }
+
         function getWpPlan(cid) {
             if (!appState.workoutPlans[cid]) appState.workoutPlans[cid] = { shiftMode: 1, isShiftModeLocked: false, days: [] };
             const pl = appState.workoutPlans[cid];
@@ -1737,7 +1828,7 @@
             pl.shiftMode = mode === 2 ? 2 : 1;
             saveState();
             renderWp();
-            showToast(pl.shiftMode === 2 ? 'Đã chọn Chế độ 2 Ca (Tạo ngày mới tự hiện Ca 1 & Ca 2)' : 'Đã chọn Chế độ 1 Ca tiêu chuẩn', 'info');
+            showToast(pl.shiftMode === 2 ? 'Đã chọn Chế độ 2 Ca. Bấm "Chọn & Khóa" để chốt và hiện Ca 1 / Ca 2' : 'Đã chọn Chế độ 1 Ca (mỗi ngày 1 buổi)', 'info');
         }
 
         function wpToggleShiftLock() {
@@ -1745,6 +1836,7 @@
             pl.isShiftModeLocked = !pl.isShiftModeLocked;
             saveState();
             renderWp();
+            if (pl.isShiftModeLocked) showToast(pl.shiftMode === 2 ? 'Đã chốt Chế độ 2 Ca — mỗi ngày hiện Ca 1 & Ca 2' : 'Đã chốt Chế độ 1 Ca — mỗi ngày 1 buổi', 'info');
         }
 
         function wpAddDay() {
@@ -1762,7 +1854,7 @@
             });
             saveState();
             renderWp();
-            showToast(is2 ? `Đã thêm DAY ${pl.days.length} (gồm Ca 1 & Ca 2)!` : `Đã thêm DAY ${pl.days.length} (Ca 1)!`);
+            showToast(wpShowShifts(pl) ? `Đã thêm DAY ${pl.days.length} (gồm Ca 1 & Ca 2)!` : `Đã thêm DAY ${pl.days.length}!`);
         }
 
         function wpRemoveDay(dayId) {
@@ -2008,7 +2100,7 @@
             if (d.kind === 'lib') {
                 const it = appState.exLibrary.find(x => x.id === d.libId);
                 wpAddExercise(t.dayId, t.sNum, d.libId, t.index);
-                if (it) showToast(`Đã thêm "${it.name}" vào Ca ${t.sNum}`);
+                if (it) showToast(wpShowShifts(getWpPlan(selectedWpClientId)) ? `Đã thêm "${it.name}" vào Ca ${t.sNum}` : `Đã thêm "${it.name}" vào plan`);
                 return;
             }
             wpMoveExTo({ dayId: d.dayId, sNum: d.sNum, exId: d.exId }, t);
@@ -2292,12 +2384,12 @@
             if (focusQuickAdd && wpLibAddingCat) document.getElementById('wpQA_name')?.focus();
         }
 
-        function buildWpShiftTableHtml(day, dayNum, sNum, libOpts) {
-            const list = wpGetExList(day, sNum), isS2 = sNum === 2;
+        function buildWpShiftTableHtml(day, dayNum, sNum, libOpts, single) {
+            const list = wpGetExList(day, sNum), isS2 = sNum === 2 && !single;
             const rowsHtml = list.length === 0 ? `
                 <tr class="border-b border-[#c58b62] bg-[#f4b084] text-slate-900">
                     <td colspan="9" class="py-4 px-3 text-center text-xs font-semibold">
-                        Chưa có bài tập cho <strong>DAY ${dayNum} — Ca ${sNum}</strong>. <strong>Kéo bài từ Thư viện thả vào đây</strong>, hoặc chọn bài ở ô bên dưới, hoặc bấm <strong>+Trống</strong>!
+                        Chưa có bài tập cho <strong>DAY ${dayNum}${single ? '' : ' — Ca ' + sNum}</strong>. <strong>Kéo bài từ Thư viện thả vào đây</strong>, hoặc chọn bài ở ô bên dưới, hoặc bấm <strong>+Trống</strong>!
                     </td>
                 </tr>
             ` : list.map((ex, i) => {
@@ -2354,7 +2446,7 @@
 
             return `
                 <div data-wp-zone data-day="${day.id}" data-snum="${sNum}" class="${isS2 ? 'border-t-2 border-slate-900' : ''}">
-                    <div class="${isS2 ? 'bg-[#b4c6e7]' : 'bg-[#9bc2e6]'} px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-slate-950">
+                    ${single ? '' : `<div class="${isS2 ? 'bg-[#b4c6e7]' : 'bg-[#9bc2e6]'} px-3 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-slate-950">
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase ${isS2 ? 'bg-rose-700 text-white' : 'bg-indigo-900 text-white'}">CA ${sNum}</span>
                             <input value="${esc(isS2 ? (day.shift2Title || 'Ca 2') : (day.shift1Title || 'Ca 1'))}"
@@ -2370,13 +2462,13 @@
                                 + Thêm Ca 2 cho ngày này
                             </button>
                         ` : '')}
-                    </div>
+                    </div>`}
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="${isS2 ? 'bg-[#b4c6e7]' : 'bg-[#9bc2e6]'} text-slate-950 border-b border-slate-800 font-bold">
                                     <th class="py-2 px-2 text-center border-r border-[#7ba4cc] w-20">Thứ tự</th>
-                                    <th class="py-2 px-2 border-r border-[#7ba4cc]">Bài tập (Ca ${sNum})</th>
+                                    <th class="py-2 px-2 border-r border-[#7ba4cc]">Bài tập${single ? '' : ' (Ca ' + sNum + ')'}</th>
                                     <th class="py-2 px-1 text-center border-r border-[#7ba4cc] w-12">Sets</th>
                                     <th class="py-2 px-1 text-center border-r border-[#7ba4cc] w-12">Reps</th>
                                     <th class="py-2 px-1 text-center border-r border-[#7ba4cc] w-16">RIR</th>
@@ -2390,10 +2482,10 @@
                         </table>
                     </div>
                     <div class="p-2.5 bg-[#e89f71] border-t border-[#c58b62] grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <input id="wpSearch_${day.id}_s${sNum}" oninput="wpFilterDaySelect('${day.id}',${sNum})" placeholder="Tìm bài cho Ca ${sNum}..." class="sm:col-span-4 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-700 bg-white">
+                        <input id="wpSearch_${day.id}_s${sNum}" oninput="wpFilterDaySelect('${day.id}',${sNum})" placeholder="${single ? 'Tìm bài tập...' : 'Tìm bài cho Ca ' + sNum + '...'}" class="sm:col-span-4 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-700 bg-white">
                         <select id="wpSel_${day.id}_s${sNum}" class="sm:col-span-5 px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-700 bg-sky-50">${libOpts}</select>
                         <div class="sm:col-span-3 flex gap-1.5">
-                            <button type="button" onclick="wpAddFromDaySelect('${day.id}',${sNum})" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-950 text-white font-bold text-xs cursor-pointer">+ Thêm Ca ${sNum}</button>
+                            <button type="button" onclick="wpAddFromDaySelect('${day.id}',${sNum})" class="flex-1 py-1.5 px-2 rounded-lg bg-indigo-950 text-white font-bold text-xs cursor-pointer">${single ? '+ Thêm bài' : '+ Thêm Ca ' + sNum}</button>
                             <button type="button" onclick="wpAddExercise('${day.id}',${sNum})" class="py-1.5 px-2 rounded-lg bg-slate-800 text-amber-200 font-bold text-xs cursor-pointer">+Trống</button>
                         </div>
                     </div>
@@ -2412,7 +2504,10 @@
 
             document.getElementById('wpBtnShift1').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${!isM2 ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
             document.getElementById('wpBtnShift2').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${isM2 ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
+            const showShifts = wpShowShifts(pl);
             document.getElementById('wpShiftLockBadge').textContent = isL ? `ĐÃ KHÓA (${pl.shiftMode} CA)` : `Đang mở chọn (${pl.shiftMode} Ca)`;
+            const libHint = document.getElementById('wpLibHint');
+            if (libHint) libHint.textContent = showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày';
             document.getElementById('wpBtnShiftLock').innerHTML = isL ? '<i class="fa-solid fa-lock-open mr-1"></i>Mở Khóa Chỉnh Sửa' : `<i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa (${pl.shiftMode} Ca)`;
 
             wpRenderLib();
@@ -2423,20 +2518,24 @@
                 wrap.innerHTML = `<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Chưa có ngày tập nào cho khách hàng này. Hãy bấm nút <strong>+ Thêm Ngày Tập</strong> ở trên để bắt đầu!</div>`;
                 return;
             }
-            wrap.innerHTML = pl.days.map((day, idx) => {
+            const pendingBanner = (pl.shiftMode === 2 && !isL)
+                ? `<div class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Bạn đang chọn Chế độ 2 Ca nhưng chưa chốt. Bấm <strong>Chọn &amp; Khóa (2 Ca)</strong> ở phía trên để hiện Ca 1 và Ca 2.</div>` : '';
+            wrap.innerHTML = pendingBanner + pl.days.map((day, idx) => {
                 const dn = idx + 1;
+                const hiddenS2 = (!showShifts && day.hasShift2) ? wpGetExList(day, 2).length : 0;
                 return `
                     <div class="rounded-2xl overflow-hidden shadow-md border-2 border-slate-900 bg-[#f4b084]">
                         <div class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
                                 <span class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-black text-xs">DAY ${dn}</span>
                                 <input value="${esc(day.dayTitle)}" onchange="wpUpdateDayMeta('${day.id}','dayTitle',this.value)" placeholder="Tên buổi tập (VD: Upper Anterior #1)..." class="font-bold text-xs sm:text-sm bg-slate-800 text-white px-3 py-1 rounded-lg border border-slate-700 w-52 sm:w-64">
-                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${day.hasShift2 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'}">${day.hasShift2 ? '2 Ca' : '1 Ca'}</span>
+                                ${showShifts ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${day.hasShift2 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'}">${day.hasShift2 ? '2 Ca' : '1 Ca'}</span>` : ''}
                             </div>
                             <button type="button" onclick="wpRemoveDay('${day.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-trash-can mr-1"></i>Xóa DAY ${dn}</button>
                         </div>
-                        ${buildWpShiftTableHtml(day, dn, 1, libOpts)}
-                        ${day.hasShift2 ? buildWpShiftTableHtml(day, dn, 2, libOpts) : ''}
+                        ${buildWpShiftTableHtml(day, dn, 1, libOpts, !showShifts)}
+                        ${showShifts && day.hasShift2 ? buildWpShiftTableHtml(day, dn, 2, libOpts, false) : ''}
+                        ${hiddenS2 > 0 ? `<div class="px-3 py-1.5 text-[11px] font-semibold bg-amber-100 text-amber-900 border-t border-[#c58b62]">Ca 2 của ngày này còn ${hiddenS2} bài đang ẩn — chốt Chế độ 2 Ca để xem lại.</div>` : ''}
                     </div>
                 `;
             }).join('');
@@ -2450,6 +2549,7 @@
             const info = buildClientInfoExcelRows(client, 0, 8);
             rows.push(...info.rows, []); merges.push(...info.merges);
 
+            const showS = wpShowShifts(pl);
             const hBlue = xlStyle({ bg: '9BC2E6', bold: true }), hBlueL = xlStyle({ bg: '9BC2E6', bold: true, align: 'left' }),
                   hS2 = xlStyle({ bg: 'B4C6E7', bold: true }), hS2L = xlStyle({ bg: 'B4C6E7', bold: true, align: 'left' }),
                   oC = xlStyle({ bg: 'F4B084', bold: true }), oL = xlStyle({ bg: 'F4B084', bold: true, align: 'left' }),
@@ -2462,8 +2562,8 @@
                     const is2 = sNum === 2;
                     const sTitle = is2 ? (day.shift2Title || 'Ca 2') : (day.shift1Title || 'Ca 1');
                     rows.push([
-                        xlCell(`DAY ${dn} - CA ${sNum}`, is2 ? hS2 : hBlue),
-                        xlCell(`${day.dayTitle || `DAY ${dn}`} (${sTitle})`, is2 ? hS2L : hBlueL),
+                        xlCell(showS ? `DAY ${dn} - CA ${sNum}` : `DAY ${dn}`, is2 ? hS2 : hBlue),
+                        xlCell(showS ? `${day.dayTitle || `DAY ${dn}`} (${sTitle})` : `${day.dayTitle || `DAY ${dn}`}`, is2 ? hS2L : hBlueL),
                         xlCell('Sets', is2 ? hS2 : hBlue), xlCell('Reps', is2 ? hS2 : hBlue),
                         xlCell('RIR', is2 ? hS2 : hBlue), xlCell('Rest', is2 ? hS2 : hBlue),
                         xlCell('Ghi chú', is2 ? hS2 : hBlue), xlCell('(Vid)', is2 ? hS2 : hBlue)
@@ -2476,7 +2576,7 @@
                     rows.push([]);
                 };
                 pushShift(1);
-                if (day.hasShift2) pushShift(2);
+                if (showS && day.hasShift2) pushShift(2);
             });
 
             const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -2579,9 +2679,10 @@
                 daysToShow = mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle} (${d.shift || 'Ca 1'})`, exercises: d.exercises }));
             } else {
                 const pl = getWpPlan(selectedProgOwnerId);
+                const sh = wpShowShifts(pl);
                 pl.days.forEach((d, i) => {
-                    daysToShow.push({ label: `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 1) });
-                    if (d.hasShift2) daysToShow.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 2) });
+                    daysToShow.push({ label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 1) });
+                    if (sh && d.hasShift2) daysToShow.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 2) });
                 });
             }
 
@@ -2664,8 +2765,9 @@
             const days = isSelf
                 ? mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle}`, exs: d.exercises }))
                 : getWpPlan(selectedProgOwnerId).days.flatMap((d, i) => {
-                    const arr = [{ label: `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}`, exs: wpGetExList(d, 1) }];
-                    if (d.hasShift2) arr.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exs: wpGetExList(d, 2) });
+                    const sh = wpShowShifts(getWpPlan(selectedProgOwnerId));
+                    const arr = [{ label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exs: wpGetExList(d, 1) }];
+                    if (sh && d.hasShift2) arr.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exs: wpGetExList(d, 2) });
                     return arr;
                 });
 
@@ -3287,6 +3389,15 @@ window.FB = {
     },
     push
 };
+</script>
+
+<script>
+    /* PWA: đăng ký service worker (chỉ chạy khi mở qua https hoặc localhost) */
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () {});
+        });
+    }
 </script>
 </body>
 </html>
