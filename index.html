@@ -571,7 +571,7 @@
                     <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-dumbbell text-sky-400"></i>Thư Viện Bài Tập (<span id="wpLibCount">0</span>)</h3>
-                            <p class="text-[11px] text-slate-300">Kéo biểu tượng <i class="fa-solid fa-grip-vertical"></i> <span id="wpLibHint">thả vào bảng bài tập của ngày</span> để thêm bài • Mặc định: 2 Sets • 10 Reps • 2RIR • 90s</p>
+                            <p class="text-[11px] text-slate-300">Kéo biểu tượng <i class="fa-solid fa-grip-vertical"></i> <span id="wpLibHint">thả vào bảng bài tập của ngày</span> để thêm bài • Mỗi bài có Sets / Reps / Rest riêng (mặc định 2 • 10 • 90s)</p>
                         </div>
                     </div>
                     <div class="p-2.5 bg-slate-100 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
@@ -585,9 +585,14 @@
                         <div class="grid grid-cols-12 gap-1.5">
                             <input id="wpLibName" required placeholder="Tên bài tập *" class="col-span-8 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
                             <input id="wpLibGroup" placeholder="Nhóm cơ" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
-                            <select id="wpLibCat" class="col-span-5 px-1.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
-                            <input id="wpLibRest" value="90s" placeholder="Rest" class="col-span-3 px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white">
-                            <input id="wpLibVid" placeholder="Link video" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                            <select id="wpLibCat" class="col-span-12 px-1.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
+                            <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Sets
+                                <input id="wpLibSets" value="2" inputmode="numeric" placeholder="2" class="mt-0.5 w-full px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white normal-case"></label>
+                            <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Reps
+                                <input id="wpLibReps" value="10" placeholder="10 hoặc 8-12" class="mt-0.5 w-full px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white normal-case"></label>
+                            <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Rest
+                                <input id="wpLibRest" value="90s" placeholder="90s" class="mt-0.5 w-full px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white normal-case"></label>
+                            <input id="wpLibVid" placeholder="Link video" class="col-span-12 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
                             <input id="wpLibNote" placeholder="Ghi chú kỹ thuật..." class="col-span-9 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
                             <button type="submit" class="col-span-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg cursor-pointer">+ Lưu</button>
                         </div>
@@ -1958,15 +1963,15 @@
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
             const list = wpGetExList(day, sNum);
-            let name = '', rest = '90s', note = '', vid = '';
+            let name = '', rest = '90s', note = '', vid = '', sets = '2', reps = '10';
             if (libId) {
                 const it = appState.exLibrary.find(x => x.id === libId);
-                if (it) { name = it.name; rest = it.rest || '90s'; note = it.note || ''; vid = it.vid || ''; }
+                if (it) { name = it.name; rest = it.rest || '90s'; note = it.note || ''; vid = it.vid || ''; sets = String(it.sets || '2'); reps = String(it.reps || '10'); }
             }
             const item = {
                 id: 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 999),
                 code: '',
-                name, sets: '2', reps: '10', rir: '2RIR', rest, note, vid
+                name, sets, reps, rir: '2RIR', rest, note, vid
             };
             if (index == null || index >= list.length) list.push(item);
             else list.splice(Math.max(0, index), 0, item);
@@ -1986,7 +1991,7 @@
             if (!sel) return;
             const matched = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
             sel.innerHTML = matched.length
-                ? matched.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.rest || '90s')}]</option>`).join('')
+                ? matched.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}]</option>`).join('')
                 : '<option value="">-- Không tìm thấy bài --</option>';
         }
 
@@ -2247,6 +2252,8 @@
             const item = {
                 id: 'l_' + Date.now(), name,
                 group: document.getElementById('wpLibGroup').value.trim() || 'Chung',
+                sets: document.getElementById('wpLibSets').value.trim() || '2',
+                reps: document.getElementById('wpLibReps').value.trim() || '10',
                 rest: document.getElementById('wpLibRest').value.trim() || '90s',
                 vid: document.getElementById('wpLibVid').value.trim(),
                 note: document.getElementById('wpLibNote').value.trim()
@@ -2256,6 +2263,8 @@
             appState.exLibrary.unshift(item);
             e.target.reset();
             document.getElementById('wpLibRest').value = '90s';
+            document.getElementById('wpLibSets').value = '2';
+            document.getElementById('wpLibReps').value = '10';
             saveState();
             renderWp();
             showToast('Đã thêm bài vào Thư viện!');
@@ -2287,6 +2296,8 @@
             if (!it) return;
             it.name = name;
             it.group = g('group') || 'Chung';
+            it.sets = g('sets') || '2';
+            it.reps = g('reps') || '10';
             it.rest = g('rest') || '90s';
             it.vid = g('vid');
             it.note = g('note');
@@ -2309,7 +2320,9 @@
             if (!name) { showToast('Nhập tên bài tập trước!', 'error'); return; }
             const cat = WP_CATS.find(c => c.id === catId);
             const group = (document.getElementById('wpQA_group')?.value || '').trim() || (cat ? cat.label : 'Chung');
-            appState.exLibrary.unshift({ id: 'l_' + Date.now(), name, group, cat: catId, rest: '90s', vid: '', note: '' });
+            const sets = (document.getElementById('wpQA_sets')?.value || '').trim() || '2';
+            const reps = (document.getElementById('wpQA_reps')?.value || '').trim() || '10';
+            appState.exLibrary.unshift({ id: 'l_' + Date.now(), name, group, cat: catId, sets, reps, rest: '90s', vid: '', note: '' });
             saveState();
             renderWp();
             wpRenderLib(true);
@@ -2325,8 +2338,13 @@
                         <input id="wpLE_name_${id}" value="${esc(x.name)}" placeholder="Tên bài tập *" class="col-span-12 ${f}">
                         <input id="wpLE_group_${id}" value="${esc(x.group)}" placeholder="Nhóm cơ" class="col-span-7 ${f}">
                         <select id="wpLE_cat_${id}" class="col-span-5 ${f}">${wpLibCatOptions(x.cat || '')}</select>
-                        <input id="wpLE_rest_${id}" value="${esc(x.rest || '90s')}" placeholder="Rest" class="col-span-3 text-center ${f}">
-                        <input id="wpLE_vid_${id}" value="${esc(x.vid || '')}" placeholder="Link video" class="col-span-9 ${f}">
+                        <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Sets
+                            <input id="wpLE_sets_${id}" value="${esc(x.sets || '2')}" inputmode="numeric" placeholder="2" class="mt-0.5 w-full text-center font-bold normal-case ${f}"></label>
+                        <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Reps
+                            <input id="wpLE_reps_${id}" value="${esc(x.reps || '10')}" placeholder="10 hoặc 8-12" class="mt-0.5 w-full text-center font-bold normal-case ${f}"></label>
+                        <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Rest
+                            <input id="wpLE_rest_${id}" value="${esc(x.rest || '90s')}" placeholder="90s" class="mt-0.5 w-full text-center font-bold normal-case ${f}"></label>
+                        <input id="wpLE_vid_${id}" value="${esc(x.vid || '')}" placeholder="Link video" class="col-span-12 ${f}">
                         <input id="wpLE_note_${id}" value="${esc(x.note || '')}" placeholder="Ghi chú kỹ thuật..." class="col-span-12 ${f}">
                     </div>
                     <div class="flex justify-end gap-1.5">
@@ -2346,6 +2364,7 @@
                         <td class="py-1 px-0.5 text-center w-9"><button type="button" tabindex="-1" aria-label="Kéo thả vào plan" class="dnd-handle text-slate-400" title="Kéo thả vào plan"><i class="fa-solid fa-grip-vertical"></i></button></td>
                         <td class="py-2 px-2">
                             <div class="font-bold text-slate-800">${esc(x.name)}</div>
+                            <div class="text-[10px] font-bold" style="color:var(--acc-text)">${esc(x.sets || '2')} sets × ${esc(x.reps || '10')} reps • ${esc(x.rest || '90s')}</div>
                             ${x.note ? `<div class="text-[10px] text-slate-500">${esc(x.note)}</div>` : ''}
                         </td>
                         <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold">${esc(x.group)}</span></td>
@@ -2384,7 +2403,7 @@
                             <button type="button" tabindex="-1" aria-label="Kéo thả vào plan" class="dnd-handle text-slate-400" title="Kéo thả vào plan"><i class="fa-solid fa-grip-vertical text-[10px]"></i></button>
                             <div class="flex-1 min-w-0 py-0.5">
                                 <div class="font-bold text-[11px] leading-tight break-words text-slate-800">${esc(x.name)}</div>
-                                <div class="text-[9px] leading-tight text-slate-500">${esc(x.group)} • ${esc(x.rest || '90s')}</div>
+                                <div class="text-[9px] leading-tight text-slate-500">${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}</div>
                             </div>
                             ${vUrl ? `<a href="${esc(vUrl)}" target="_blank" rel="noopener noreferrer" class="mt-0.5 px-1 rounded bg-indigo-100 text-indigo-800 text-[9px] font-bold underline">vid</a>` : ''}
                             ${wpLibEdit ? `<span class="flex flex-col gap-0.5 mt-0.5 text-[10px]">
@@ -2404,6 +2423,10 @@
                             <div class="p-1.5 bg-indigo-50 border-b border-indigo-200 space-y-1">
                                 <input id="wpQA_name" placeholder="Tên bài tập *" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] font-semibold rounded border border-slate-300 bg-white">
                                 <input id="wpQA_group" placeholder="Nhóm nhỏ (VD: ${c.label} trên)" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white">
+                                <div class="grid grid-cols-2 gap-1">
+                                    <input id="wpQA_sets" value="2" inputmode="numeric" title="Số set" placeholder="Sets" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="px-2 py-1 text-[11px] text-center font-bold rounded border border-slate-300 bg-white">
+                                    <input id="wpQA_reps" value="10" title="Số rep (VD: 10 hoặc 8-12)" placeholder="Reps" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="px-2 py-1 text-[11px] text-center font-bold rounded border border-slate-300 bg-white">
+                                </div>
                                 <button type="button" onclick="wpLibQuickAddSave('${c.id}')" class="w-full py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] cursor-pointer">+ Thêm vào ${c.label}</button>
                             </div>` : ''}
                         <div class="p-1.5 space-y-1">${items}</div>
@@ -2566,7 +2589,7 @@
             document.getElementById('wpBtnShiftLock').innerHTML = isL ? '<i class="fa-solid fa-lock-open mr-1"></i>Mở Khóa Chỉnh Sửa' : `<i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa (${pl.shiftMode} Ca)`;
 
             wpRenderLib();
-            const libOpts = appState.exLibrary.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.rest || '90s')}]</option>`).join('');
+            const libOpts = appState.exLibrary.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}]</option>`).join('');
             const wrap = document.getElementById('wpDaysContainer');
 
             if (pl.days.length === 0) {
