@@ -192,6 +192,22 @@
         .dnd-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 9px 8px; display: inline-flex; align-items: center; justify-content: center; }
         .wp-dnd-src[data-kind="lib"] { user-select: none; -webkit-user-select: none; cursor: grab; }
         .wp-dnd-lifted { opacity: 0.35; }
+        /* ====== ĐIỆN THOẠI XOAY NGANG: Plan Tập chia 2 cột (thư viện | plan) như bản web ====== */
+        @media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+            #wpLayout { grid-template-columns: minmax(230px, 36%) minmax(0, 1fr); gap: 10px; }
+            #wpLibCol { position: sticky; top: 6px; max-height: calc(100vh - 12px); display: flex; flex-direction: column; }
+            #wpLibCol > * { flex-shrink: 0; }
+            #wpLibCol #wpLibBody { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+            #wpLibCol > div:first-child { padding: 8px 12px; }
+            #wpLibCol > div:first-child p { display: none; }
+            #wpLibCol .wp-board-grid { grid-template-columns: 1fr; }
+            #wpLibCol .wp-board-grid > .col-span-2 { grid-column: auto; }
+            #wpLibCol #wpLibForm { max-height: 45vh; overflow-y: auto; }
+            #wpDaysContainer td[class*="min-w-[175px]"], #wpDaysContainer th[class*="min-w-[175px]"] { min-width: 110px !important; }
+            #wpDaysContainer td[class*="min-w-[130px]"], #wpDaysContainer th[class*="min-w-[130px]"] { min-width: 84px !important; }
+            #wpDaysContainer td[class*="min-w-[95px]"], #wpDaysContainer th[class*="min-w-[95px]"] { min-width: 52px !important; }
+            #wpDaysContainer { min-width: 0; }
+        }
         /* ====== KHÓA PLAN TẬP ====== */
         .wp-locked input, .wp-locked textarea { cursor: default; caret-color: transparent; }
         .wp-locked .dnd-handle, .wp-locked .wp-add-bar,
@@ -581,9 +597,9 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div id="wpLayout" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 <!-- Cột Trái: Thư Viện Bài Tập -->
-                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-28">
+                <div id="wpLibCol" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-28">
                     <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                         <div>
                             <h3 class="text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-dumbbell text-sky-400"></i>Thư Viện Bài Tập (<span id="wpLibCount">0</span>)</h3>
@@ -755,6 +771,49 @@
                     <i class="fa-solid fa-file-excel mr-1"></i>Xuất Báo Cáo Thu Nhập (.xlsx)
                 </button>
             </div>
+            <!-- THU NHẬP THEO THÁNG -->
+            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0" style="background:linear-gradient(135deg,var(--acc2),var(--acc-d))"><i class="fa-solid fa-calendar-days"></i></span>
+                        <div>
+                            <h3 class="font-extrabold text-sm sm:text-base leading-tight">Thu Nhập Tháng <span id="revMonthLabel"></span></h3>
+                            <p id="revMonthSub" class="text-[11px] text-slate-500"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="revShiftMonth(-1)" title="Tháng trước" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button type="button" id="revMonthNow" onclick="revGoThisMonth()" class="px-3 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer">Tháng này</button>
+                        <button type="button" onclick="revShiftMonth(1)" title="Tháng sau" class="w-9 h-9 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 cursor-pointer"><i class="fa-solid fa-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div id="revMonthTiles" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                <div>
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1"><span>Tiến độ doanh thu tháng</span><span id="revMonthPct"></span></div>
+                    <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div id="revMonthBar" class="h-full rounded-full transition-all" style="width:0%;background:linear-gradient(90deg,var(--acc2),var(--acc-d))"></div></div>
+                </div>
+                <div id="revMonthCards" class="sm:hidden space-y-2.5"></div>
+                <div class="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left text-xs border-collapse" style="min-width:680px">
+                        <thead class="bg-slate-100 border-b border-slate-200 uppercase text-[10px] font-bold text-slate-600">
+                            <tr>
+                                <th class="p-3">Khách Hàng</th>
+                                <th class="p-3 text-center">Buổi Trong Tháng</th>
+                                <th class="p-3 text-center">Đã Dạy</th>
+                                <th class="p-3 text-center">Còn Lại</th>
+                                <th class="p-3 text-center">Vắng / Lùi</th>
+                                <th class="p-3 text-right">Giá / Buổi</th>
+                                <th class="p-3 text-right">Thực Thu</th>
+                                <th class="p-3 text-right">Dự Kiến Cả Tháng</th>
+                            </tr>
+                        </thead>
+                        <tbody id="revMonthTbody" class="divide-y divide-slate-200"></tbody>
+                        <tfoot id="revMonthTfoot" class="bg-slate-900 text-white font-extrabold"></tfoot>
+                    </table>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-relaxed"><strong>Thực thu</strong> = số buổi đã bấm "Đã tập" × giá / buổi. <strong>Dự kiến</strong> = tất cả buổi có lịch trong tháng (trừ buổi vắng) × giá / buổi. Khách bỏ tích ở bảng gói bên dưới sẽ không được cộng vào tổng tháng.</p>
+            </div>
+            <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wide text-slate-600"><i class="fa-solid fa-box-open mr-1.5"></i>Tổng kết theo gói (toàn bộ số buổi của từng khách)</div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead class="bg-slate-100 border-b border-slate-200 uppercase text-[10px] font-bold text-slate-600">
@@ -2509,7 +2568,7 @@
                         <div class="p-1.5 space-y-1">${items}</div>
                     </div>`;
             }).join('');
-            return `${editor}<div class="grid grid-cols-2 gap-2 p-2">${cards || '<div class="col-span-2 py-6 text-center text-xs text-slate-400">Không có bài tập nào.</div>'}</div>`;
+            return `${editor}<div class="wp-board-grid grid grid-cols-2 gap-2 p-2">${cards || '<div class="col-span-2 py-6 text-center text-xs text-slate-400">Không có bài tập nào.</div>'}</div>`;
         }
 
         function wpRenderLib(focusQuickAdd) {
@@ -3283,7 +3342,92 @@
             renderRevenue();
         }
 
+        /* ---- Thu nhập theo tháng (mặc định tháng hiện tại) ---- */
+        let revMonth = localYMD(new Date()).slice(0, 7);   // 'YYYY-MM'
+        function revShiftMonth(delta) {
+            const [y, m] = revMonth.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            revMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            renderRevenueMonth();
+        }
+        function revGoThisMonth() { revMonth = localYMD(new Date()).slice(0, 7); renderRevenueMonth(); }
+        function revMonthStats(cid, ym) {
+            const s = getSched(cid);
+            const items = generateTimeline(s).filter(it => it.ds.slice(0, 7) === ym);
+            const done = items.filter(it => it.st === 'done').length;
+            const absent = items.filter(it => it.st === 'absent').length;
+            const paid = items.length - absent;                  // buổi tính tiền (không gồm buổi vắng)
+            const price = Number(s.price || 0);
+            return { total: items.length, done, absent, left: paid - done, paid, price, real: done * price, plan: paid * price, on: s.includeRev !== false };
+        }
+        function revMonthRows(ym) {
+            return appState.clients.map(c => Object.assign({ id: c.id, name: c.name }, revMonthStats(c.id, ym)));
+        }
+        function renderRevenueMonth() {
+            const ym = revMonth, [y, m] = ym.split('-');
+            const rows = revMonthRows(ym);
+            const isNow = ym === localYMD(new Date()).slice(0, 7);
+            document.getElementById('revMonthLabel').textContent = `${m}/${y}`;
+            document.getElementById('revMonthSub').textContent = isNow ? 'Tháng hiện tại' : 'Bấm "Tháng này" để quay về tháng hiện tại';
+            document.getElementById('revMonthNow').style.display = isNow ? 'none' : '';
+            const T = rows.filter(r => r.on).reduce((a, r) => ({ total: a.total + r.total, done: a.done + r.done, left: a.left + r.left, absent: a.absent + r.absent, paid: a.paid + r.paid, real: a.real + r.real, plan: a.plan + r.plan }), { total: 0, done: 0, left: 0, absent: 0, paid: 0, real: 0, plan: 0 });
+            const tile = (icon, label, val, sub, strong) => `
+                <div class="rounded-xl border p-3 ${strong ? 'text-white border-transparent' : 'bg-white border-slate-200'}" ${strong ? 'style="background:linear-gradient(135deg,var(--acc2),var(--acc-d))"' : ''}>
+                    <div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wide ${strong ? 'text-white/80' : 'text-slate-500'}"><i class="fa-solid ${icon}"></i>${label}</div>
+                    <div class="mt-1 text-lg sm:text-xl font-extrabold leading-tight ${strong ? '' : 'text-slate-900'}">${val}</div>
+                    <div class="text-[10px] font-semibold ${strong ? 'text-white/80' : 'text-slate-500'}">${sub}</div>
+                </div>`;
+            document.getElementById('revMonthTiles').innerHTML =
+                tile('fa-sack-dollar', 'Thực thu', fmtVND(T.real), `${T.done} buổi đã dạy`, true) +
+                tile('fa-hourglass-half', 'Dự kiến cả tháng', fmtVND(T.plan), `${T.paid} buổi tính tiền`, false) +
+                tile('fa-circle-check', 'Đã dạy / Còn lại', `${T.done} / ${T.left}`, 'buổi trong tháng', false) +
+                tile('fa-user-clock', 'Vắng / Lùi', `${T.absent}`, 'buổi bị dời sang sau', false);
+            const pct = T.plan > 0 ? Math.round(T.real * 100 / T.plan) : 0;
+            document.getElementById('revMonthPct').textContent = `${pct}% (${fmtVND(T.real)} / ${fmtVND(T.plan)})`;
+            document.getElementById('revMonthBar').style.width = pct + '%';
+            document.getElementById('revMonthTbody').innerHTML = rows.length ? rows.map(r => `
+                <tr class="${r.on ? '' : 'opacity-40 grayscale'} ${r.total ? '' : 'text-slate-400'}">
+                    <td class="p-3 font-extrabold"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle" style="background:${clientColor(r.id)}"></span>${esc(r.name)}</td>
+                    <td class="p-3 text-center font-bold">${r.total}</td>
+                    <td class="p-3 text-center font-extrabold text-emerald-600">${r.done}</td>
+                    <td class="p-3 text-center font-bold">${r.left}</td>
+                    <td class="p-3 text-center font-bold ${r.absent ? 'text-amber-600' : ''}">${r.absent}</td>
+                    <td class="p-3 text-right">${fmtVND(r.price)}</td>
+                    <td class="p-3 text-right font-extrabold text-emerald-600">${fmtVND(r.real)}</td>
+                    <td class="p-3 text-right font-bold text-slate-700">${fmtVND(r.plan)}</td>
+                </tr>`).join('') : `<tr><td colspan="8" class="p-4 text-center text-slate-400">Chưa có khách hàng.</td></tr>`;
+            document.getElementById('revMonthCards').innerHTML = rows.map(r => `
+                <div class="rounded-xl border border-slate-200 bg-white p-3 ${r.on ? '' : 'opacity-40 grayscale'}">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="font-extrabold text-sm"><span class="inline-block w-2.5 h-2.5 rounded-full mr-2 align-middle" style="background:${clientColor(r.id)}"></span>${esc(r.name)}</div>
+                        <div class="text-[11px] text-slate-500 font-semibold">${fmtVND(r.price)} / buổi</div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1.5 mt-2.5 text-center">
+                        <div class="rounded-lg bg-slate-100 py-1.5"><div class="text-sm font-extrabold">${r.total}</div><div class="text-[9px] font-bold uppercase text-slate-500">Trong tháng</div></div>
+                        <div class="rounded-lg bg-slate-100 py-1.5"><div class="text-sm font-extrabold text-emerald-600">${r.done}</div><div class="text-[9px] font-bold uppercase text-slate-500">Đã dạy</div></div>
+                        <div class="rounded-lg bg-slate-100 py-1.5"><div class="text-sm font-extrabold">${r.left}</div><div class="text-[9px] font-bold uppercase text-slate-500">Còn lại</div></div>
+                        <div class="rounded-lg bg-slate-100 py-1.5"><div class="text-sm font-extrabold ${r.absent ? 'text-amber-600' : ''}">${r.absent}</div><div class="text-[9px] font-bold uppercase text-slate-500">Vắng/Lùi</div></div>
+                    </div>
+                    <div class="flex items-center justify-between mt-2.5 text-xs">
+                        <span class="font-semibold text-slate-500">Thực thu <strong class="text-emerald-600 text-sm">${fmtVND(r.real)}</strong></span>
+                        <span class="font-semibold text-slate-500">Dự kiến <strong class="text-slate-800">${fmtVND(r.plan)}</strong></span>
+                    </div>
+                </div>`).join('');
+            document.getElementById('revMonthTfoot').innerHTML = `
+                <tr>
+                    <td class="p-3.5">TỔNG THÁNG ${m}/${y}</td>
+                    <td class="p-3.5 text-center">${T.total}</td>
+                    <td class="p-3.5 text-center text-emerald-400">${T.done}</td>
+                    <td class="p-3.5 text-center">${T.left}</td>
+                    <td class="p-3.5 text-center text-amber-300">${T.absent}</td>
+                    <td></td>
+                    <td class="p-3.5 text-right text-emerald-400">${fmtVND(T.real)}</td>
+                    <td class="p-3.5 text-right text-indigo-300">${fmtVND(T.plan)}</td>
+                </tr>`;
+        }
+
         function renderRevenue() {
+            renderRevenueMonth();
             let sumS = 0, sumV = 0, allChecked = true;
             document.getElementById('revTbody').innerHTML = appState.clients.map((c, idx) => {
                 const s = getSched(c.id);
@@ -3333,6 +3477,16 @@
             const ws = XLSX.utils.aoa_to_sheet(rows);
             ws['!cols'] = [{ wch: 6 }, { wch: 26 }, { wch: 12 }, { wch: 18 }, { wch: 20 }];
             XLSX.utils.book_append_sheet(wb, ws, 'Thu Nhap');
+            const mrows = [['Khách hàng', 'Buổi trong tháng', 'Đã dạy', 'Còn lại', 'Vắng / Lùi', 'Giá / buổi (VNĐ)', 'Thực thu (VNĐ)', 'Dự kiến cả tháng (VNĐ)']];
+            let tt = 0, td = 0, tl = 0, ta = 0, tr = 0, tp = 0;
+            revMonthRows(revMonth).filter(r => r.on).forEach(r => {
+                mrows.push([r.name, r.total, r.done, r.left, r.absent, r.price, r.real, r.plan]);
+                tt += r.total; td += r.done; tl += r.left; ta += r.absent; tr += r.real; tp += r.plan;
+            });
+            mrows.push(['TỔNG CỘNG', tt, td, tl, ta, '', tr, tp]);
+            const ws2 = XLSX.utils.aoa_to_sheet(mrows);
+            ws2['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 22 }];
+            XLSX.utils.book_append_sheet(wb, ws2, 'Thang ' + revMonth.slice(5) + '-' + revMonth.slice(0, 4));
             XLSX.writeFile(wb, 'Tong_Ket_Thu_Nhap_PT.xlsx');
             showToast('Đã xuất Báo cáo Thu nhập (.xlsx)!');
         }
