@@ -193,7 +193,7 @@
         .wp-dnd-src[data-kind="lib"] { user-select: none; -webkit-user-select: none; cursor: grab; }
         .wp-dnd-lifted { opacity: 0.35; }
         /* ====== ĐIỆN THOẠI XOAY NGANG: Plan Tập chia 2 cột (thư viện | plan) như bản web ====== */
-        @media (orientation: landscape) and (max-height: 600px) and (max-width: 1023px) {
+        @media (orientation: landscape) and (max-width: 1023px) {
             #wpLayout { grid-template-columns: minmax(230px, 36%) minmax(0, 1fr); gap: 10px; }
             #wpLibCol { position: sticky; top: 6px; max-height: calc(100vh - 12px); display: flex; flex-direction: column; }
             #wpLibCol > * { flex-shrink: 0; }
@@ -238,6 +238,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-D</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -276,7 +277,7 @@
             </div>
 
             <!-- Hàng 2: Thanh Điều Hướng 6 Mục Chuẩn Thứ Tự -->
-            <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs font-bold">
+            <nav class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-bold">
                 <button type="button" onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-address-card"></i></span>
                     <span class="truncate">Thông Tin Khách</span>
@@ -300,6 +301,11 @@
                 <button type="button" onclick="switchTab('tab6')" id="btn-tab6" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
                     <span class="truncate">Tổng Kết Thu Nhập</span>
+                </button>
+                <button type="button" onclick="switchTab('tab7')" id="btn-tab7" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                    <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
+                    <span class="truncate">Check-in Khách</span>
+                    <span id="ckBadge" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
             </nav>
         </div>
@@ -451,10 +457,17 @@
                             </label>
                             <select id="mealClientSel" onchange="selectedMealClientId=this.value; renderMealPlan();" class="w-full sm:w-96 px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                         </div>
-                        <button type="button" onclick="exportMealExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Xuất Meal Plan (.xlsx)</span>
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" id="btnShareClient" onclick="openShareModal()" class="relative px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-share-nodes"></i>
+                                <span>Gửi cho khách</span>
+                                <span id="shareDot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-white" title="Thực đơn đã sửa, chưa đăng cho khách"></span>
+                            </button>
+                            <button type="button" onclick="exportMealExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Xuất Meal Plan (.xlsx)</span>
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Thẻ Cấu Hình Thực Đơn Theo Khách (Chế độ 1 / Chế độ 2) -->
@@ -834,6 +847,30 @@
             </div>
         </section>
 
+
+        <!-- =========================================================================
+             MỤC 7: CHECK-IN KHÁCH (khách tự ghi gram đã ăn + thể trạng qua web khách)
+             ========================================================================= -->
+        <section id="tab7" class="tab-panel hidden space-y-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                    <div class="flex-1">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1"><i class="fa-solid fa-heart-pulse mr-1"></i> Check-in của khách</label>
+                        <select id="ckClientSel" onchange="selectedCkClientId=this.value; renderCheckins();" class="w-full sm:w-96 px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-share-nodes"></i> Link khách</button>
+                        <button type="button" id="ckApplyW" onclick="ckApplyWeight()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-weight-scale"></i> Cập nhật cân nặng vào Thông Tin Khách</button>
+                    </div>
+                </div>
+                <div id="ckStatus" class="text-[11px] text-slate-500"></div>
+                <div id="ckTiles" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 bg-slate-900 text-white text-sm font-bold flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-emerald-400"></i> Lịch sử theo ngày</div>
+                <div id="ckList" class="divide-y divide-slate-100"></div>
+            </div>
+        </section>
     </main>
 
     <!-- =========================================================================
@@ -943,6 +980,18 @@
                 <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Hủy</button>
                 <button type="button" onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Đồng ý Reset</button>
             </div>
+        </div>
+    </div>
+
+
+    <!-- Modal Gửi cho khách (link web khách) -->
+    <div id="shareModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3">
+                <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2"><i class="fa-solid fa-share-nodes text-indigo-600"></i> <span id="shareModalTitle">Gửi cho khách</span></h3>
+                <button type="button" onclick="closeShareModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">&times;</button>
+            </div>
+            <div id="shareModalBody" class="space-y-3 text-xs text-slate-700"></div>
         </div>
     </div>
 
@@ -1253,6 +1302,8 @@
             if (tabId === 'tab4') renderProgression();
             if (tabId === 'tab5') renderSchedule();
             if (tabId === 'tab6') renderRevenue();
+            if (tabId !== 'tab7') ckSeenSnap = {};
+            if (tabId === 'tab7') renderCheckins();
         }
 
         function updateHeaderStats() {
@@ -1743,6 +1794,7 @@
                     <td class="p-1.5 bg-[#CFE2F3]">${esc(r[8])}</td>
                 </tr>
             `).join('');
+            if (window.updateShareDot) updateShareDot();
         }
 
         /* =========================================================================
@@ -3563,6 +3615,285 @@
             showToast('Đã khôi phục dữ liệu mẫu ban đầu!');
         }
 
+        /* =========================================================================
+           WEB KHÁCH: GỬI THỰC ĐƠN (LINK RIÊNG) + NHẬN CHECK-IN CỦA KHÁCH
+           - Thực đơn khách thấy là bản "đã đăng" (snapshot) lấy đúng gram trong Meal Plan đã chốt.
+           - Khách ghi vào shares/{token}/checkins/{ngày}; HLV đọc lại qua đăng nhập Cloud.
+           ========================================================================= */
+        const CLIENT_PAGE_FALLBACK = 'https://minhthanhweb.github.io/pt-crm/client.html';
+        let selectedCkClientId = '';
+        let ckTok = {};        // token -> mảng check-in (mới nhất trước)
+        let ckWatch = {};      // token -> hàm hủy theo dõi
+        let ckSeenSnap = {};   // cid -> mốc "đã xem" trước khi mở tab (để tô sáng ngày mới)
+        let shareRegenArmed = false;
+
+        function ckShares() { if (!appState.clientShares) appState.clientShares = {}; return appState.clientShares; }
+        function ckTokensOf(cid) { const sh = ckShares()[cid]; if (!sh) return []; return [sh.token].concat(sh.old || []).filter(Boolean); }
+        function genShareToken() {
+            const al = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+            const a = new Uint8Array(20);
+            (window.crypto || window.msCrypto).getRandomValues(a);
+            return Array.from(a, x => al[x % al.length]).join('');
+        }
+        function shareUrl(token) {
+            let base = CLIENT_PAGE_FALLBACK;
+            if (/^https?:$/.test(location.protocol)) { try { base = new URL('client.html', location.href).href.split('#')[0]; } catch (e) {} }
+            return base + '#' + token;
+        }
+        function r2(n) { return Math.round(n * 100) / 100; }
+        function buildShareSnapshot(cid) {
+            const cfg = getMealCfg(cid);
+            const conv = (arr) => (arr || []).map(it => {
+                const f = appState.foods.find(x => x.id === it.foodId);
+                if (!f) return null;
+                const b = Number(f.baseGram) || 100;
+                return { id: String(it.id), name: f.name, g: Math.round(Number(it.grams) || 0), p: r2((Number(f.pro) || 0) / b * 100), c: r2((Number(f.carb) || 0) / b * 100), f: r2((Number(f.fat) || 0) / b * 100), k: r2((Number(f.cal) || 0) / b * 100) };
+            }).filter(x => x && x.g > 0);
+            const plans = { main: conv(cfg.main) };
+            if (cfg.mode === 2) plans.cardio = conv(cfg.cardio);
+            return { mode: cfg.mode, plans };
+        }
+        function strHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h); }
+        function sharePlanHash(cid) { return strHash(JSON.stringify(buildShareSnapshot(cid))); }
+
+        function updateShareDot() {
+            const dot = document.getElementById('shareDot'); if (!dot) return;
+            const sh = ckShares()[selectedMealClientId];
+            dot.classList.toggle('hidden', !(sh && sh.active !== false && sh.pubHash && sh.pubHash !== sharePlanHash(selectedMealClientId)));
+        }
+
+        function openShareModal(cid) {
+            if (cid) selectedMealClientId = cid;
+            shareRegenArmed = false;
+            document.getElementById('shareModal').classList.replace('hidden', 'flex');
+            renderShareModal();
+        }
+        function closeShareModal() { document.getElementById('shareModal').classList.replace('flex', 'hidden'); }
+        function ckOpenShare() { if (selectedCkClientId) selectedMealClientId = selectedCkClientId; openShareModal(selectedCkClientId); }
+
+        function fmtDT(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        }
+
+        function renderShareModal() {
+            const cid = selectedMealClientId;
+            const client = appState.clients.find(c => c.id === cid);
+            const body = document.getElementById('shareModalBody');
+            if (!client) { body.innerHTML = '<p>Chưa có khách hàng.</p>'; return; }
+            document.getElementById('shareModalTitle').textContent = 'Gửi cho khách: ' + client.name;
+            const logged = Boolean(window.FB && window.FB.user && window.FB.user());
+            const sh = ckShares()[cid];
+            let h = '';
+            if (!logged) {
+                body.innerHTML = '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed"><b>Cần đăng nhập Cloud</b> (nút tài khoản ở đầu trang) để tạo link và nhận check-in của khách.</div>';
+                return;
+            }
+            const cfg = getMealCfg(cid);
+            const mealCount = (cfg.main || []).length + (cfg.mode === 2 ? (cfg.cardio || []).length : 0);
+            if (!sh) {
+                h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
+                h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : '') + '.</p>';
+                h += '<button type="button" onclick="shareCreate()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">Tạo link cho ' + esc(client.name) + '</button>';
+                body.innerHTML = h; return;
+            }
+            const url = shareUrl(sh.token);
+            const active = sh.active !== false;
+            const changed = sh.pubHash && sh.pubHash !== sharePlanHash(cid);
+            h += '<div class="flex gap-2"><input id="shareUrlInp" readonly value="' + esc(url) + '" onclick="this.select()" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-[11px]">';
+            h += '<button type="button" onclick="shareCopy()" class="px-4 rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold cursor-pointer whitespace-nowrap" id="shareCopyBtn">Chép link</button></div>';
+            if (navigator.share) h += '<button type="button" onclick="shareNative()" class="w-full py-2.5 rounded-xl border-2 border-indigo-200 text-indigo-700 font-bold cursor-pointer"><i class="fa-solid fa-paper-plane mr-1"></i>Gửi qua Zalo, Messenger…</button>';
+            h += '<div class="p-3 rounded-xl ' + (active ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-800') + ' leading-relaxed">';
+            h += active ? ('Link đang <b>bật</b>. Đã đăng thực đơn lần cuối: <b>' + (sh.publishedAt ? fmtDT(sh.publishedAt) : 'chưa đăng') + '</b>.') : 'Link đang <b>tắt</b>, khách mở sẽ thấy thông báo hết hiệu lực.';
+            h += '</div>';
+            if (active && changed) h += '<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold leading-relaxed"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Bạn đã sửa Meal Plan sau lần đăng cuối. Bấm "Đăng thực đơn" để khách thấy bản mới.</div>';
+            h += '<div class="grid grid-cols-1 gap-2">';
+            if (active) h += '<button type="button" onclick="sharePublish()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đăng thực đơn mới nhất</button>';
+            else h += '<button type="button" onclick="shareSetActive(true)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Bật lại link và đăng thực đơn</button>';
+            h += '<button type="button" onclick="shareRegen()" class="py-2.5 rounded-xl border-2 border-rose-300 text-rose-700 font-bold cursor-pointer">' + (shareRegenArmed ? 'Bấm lần nữa để thu hồi link cũ và tạo link mới' : 'Tạo link mới (thu hồi link cũ)') + '</button>';
+            if (active) h += '<button type="button" onclick="shareSetActive(false)" class="py-2 rounded-xl text-slate-600 hover:text-slate-900 font-bold cursor-pointer">Tắt link</button>';
+            h += '</div>';
+            h += '<p class="text-[11px] text-slate-500 leading-relaxed">Ai có link thì xem được thực đơn và ghi check-in cho khách này, nên chỉ gửi riêng cho khách. Lịch sử check-in cũ vẫn giữ khi bạn đổi link.</p>';
+            body.innerHTML = h;
+        }
+
+        async function shareCreate() {
+            const cid = selectedMealClientId;
+            if (!(window.FB && window.FB.user())) return showToast('Cần đăng nhập Cloud trước.', 'error');
+            ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: 0, old: [] };
+            const ok = await sharePublish(true);
+            if (!ok) delete ckShares()[cid];
+            saveState(); renderShareModal(); ckUpdateBadge();
+        }
+        async function sharePublish(quiet) {
+            const cid = selectedMealClientId, sh = ckShares()[cid], user = window.FB && window.FB.user();
+            const client = appState.clients.find(c => c.id === cid);
+            if (!sh || !user || !client) return false;
+            const snap = buildShareSnapshot(cid);
+            if (!snap.plans.main.length && !(snap.plans.cardio || []).length) { showToast('Meal Plan của khách đang trống, hãy thêm món trước khi đăng.', 'error'); return false; }
+            const now = Date.now();
+            try {
+                await window.FB.publishShare(sh.token, { ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans });
+            } catch (e) {
+                showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
+                return false;
+            }
+            sh.active = true; sh.publishedAt = now; sh.pubHash = strHash(JSON.stringify(snap));
+            saveState();
+            if (!quiet) showToast('Đã đăng thực đơn cho khách.');
+            else showToast('Đã tạo link và đăng thực đơn.');
+            renderShareModal(); updateShareDot(); ckSyncSoon();
+            return true;
+        }
+        async function shareSetActive(on) {
+            const cid = selectedMealClientId, sh = ckShares()[cid];
+            if (!sh) return;
+            if (on) return sharePublish();
+            try { await window.FB.setShareActive(sh.token, false); } catch (e) { return showToast('Không tắt được link. Kiểm tra mạng và Rules.', 'error'); }
+            sh.active = false; saveState(); renderShareModal(); updateShareDot();
+            showToast('Đã tắt link. Khách mở sẽ không xem được nữa.', 'info');
+        }
+        async function shareRegen() {
+            if (!shareRegenArmed) { shareRegenArmed = true; renderShareModal(); setTimeout(() => { if (shareRegenArmed) { shareRegenArmed = false; if (!document.getElementById('shareModal').classList.contains('hidden')) renderShareModal(); } }, 5000); return; }
+            shareRegenArmed = false;
+            const cid = selectedMealClientId, sh = ckShares()[cid];
+            if (!sh) return;
+            try { await window.FB.setShareActive(sh.token, false); } catch (e) { return showToast('Không thu hồi được link cũ. Kiểm tra mạng và Rules.', 'error'); }
+            const old = (sh.old || []).concat([sh.token]);
+            ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: sh.seenAt || 0, old };
+            const ok = await sharePublish(true);
+            if (ok) showToast('Đã thu hồi link cũ và tạo link mới.');
+            saveState(); renderShareModal();
+        }
+        function shareCopy() {
+            const sh = ckShares()[selectedMealClientId]; if (!sh) return;
+            const url = shareUrl(sh.token);
+            const done = () => { const b = document.getElementById('shareCopyBtn'); if (b) b.textContent = 'Đã chép'; showToast('Đã chép link cho khách.'); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => { const i = document.getElementById('shareUrlInp'); if (i) { i.select(); document.execCommand('copy'); done(); } });
+            else { const i = document.getElementById('shareUrlInp'); if (i) { i.select(); try { document.execCommand('copy'); } catch (e) {} done(); } }
+        }
+        function shareNative() {
+            const cid = selectedMealClientId, sh = ckShares()[cid], client = appState.clients.find(c => c.id === cid);
+            if (!sh || !navigator.share) return;
+            navigator.share({ title: 'Meal Plan của bạn', text: 'Chào ' + (client ? client.name : '') + ', đây là link thực đơn và check-in hằng ngày của bạn:', url: shareUrl(sh.token) }).catch(() => {});
+        }
+
+        /* ---- Nhận check-in của khách (theo dõi realtime) ---- */
+        let ckSyncTimer = null;
+        function ckSyncSoon() { clearTimeout(ckSyncTimer); ckSyncTimer = setTimeout(ckSync, 200); }
+        function ckSync() {
+            const logged = Boolean(window.FB && window.FB.watchCheckins && window.FB.user && window.FB.user());
+            const want = new Set();
+            if (logged) appState.clients.forEach(c => ckTokensOf(c.id).forEach(t => want.add(t)));
+            Object.keys(ckWatch).forEach(t => { if (!want.has(t)) { try { ckWatch[t](); } catch (e) {} delete ckWatch[t]; delete ckTok[t]; } });
+            want.forEach(t => {
+                if (ckWatch[t]) return;
+                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckTok[t] = docs; ckUpdateBadge(); if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
+                    (err) => { if (err && err.code === 'permission-denied') showToast('Chưa đọc được check-in: cần thêm Rules cho khách.', 'error'); });
+            });
+            if (!logged) { ckTok = {}; }
+            ckUpdateBadge();
+        }
+        window.ckSync = ckSync;
+        function ckDocsOf(cid) {
+            const byDay = {};
+            ckTokensOf(cid).forEach(t => (ckTok[t] || []).forEach(d => { if (!byDay[d.day] || (d.updatedAt || 0) > (byDay[d.day].updatedAt || 0)) byDay[d.day] = d; }));
+            return Object.values(byDay).sort((a, b) => (a.day < b.day ? 1 : -1));
+        }
+        function ckNewCount(cid) {
+            const sh = ckShares()[cid]; if (!sh) return 0;
+            return ckDocsOf(cid).filter(d => (d.updatedAt || 0) > (sh.seenAt || 0)).length;
+        }
+        function ckUpdateBadge() {
+            const b = document.getElementById('ckBadge'); if (!b) return;
+            const n = appState.clients.reduce((a, c) => a + ckNewCount(c.id), 0);
+            b.textContent = n > 99 ? '99+' : String(n);
+            b.classList.toggle('hidden', n === 0);
+        }
+
+        function ymdParse(ds) { const p = String(ds).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+        const CK_DOW = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+        function dmComma(n) { return (Math.round(Number(n) * 10) / 10).toFixed(1).replace('.', ','); }
+
+        function ckLatestWeight(docs) { const w = docs.filter(d => d.weight != null); return { cur: w[0] || null, prev: w[1] || null }; }
+
+        function renderCheckins() {
+            const sel = document.getElementById('ckClientSel');
+            if (!appState.clients.length) { sel.innerHTML = ''; document.getElementById('ckList').innerHTML = '<div class="p-6 text-center text-xs text-slate-500">Chưa có khách hàng.</div>'; return; }
+            if (!appState.clients.find(c => c.id === selectedCkClientId)) selectedCkClientId = (appState.clients.find(c => ckShares()[c.id]) || appState.clients[0]).id;
+            sel.innerHTML = appState.clients.map(c => { const n = ckNewCount(c.id); return `<option value="${c.id}" ${c.id === selectedCkClientId ? 'selected' : ''}>${esc(c.name)}${ckShares()[c.id] ? (n ? ` (${n} mới)` : '') : ' (chưa có link)'}</option>`; }).join('');
+            const cid = selectedCkClientId, sh = ckShares()[cid];
+            const status = document.getElementById('ckStatus'), tiles = document.getElementById('ckTiles'), list = document.getElementById('ckList');
+            const applyBtn = document.getElementById('ckApplyW');
+            if (!sh) {
+                status.textContent = '';
+                tiles.innerHTML = ''; applyBtn.classList.add('hidden');
+                list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 space-y-3"><p>Khách này chưa có link web khách.</p><button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">Tạo link cho khách</button></div>';
+                return;
+            }
+            const docs = ckDocsOf(cid);
+            const seenBefore = ckSeenSnap[cid] != null ? ckSeenSnap[cid] : (sh.seenAt || 0);
+            const logged = Boolean(window.FB && window.FB.user && window.FB.user());
+            status.innerHTML = logged ? ('Link ' + (sh.active === false ? '<b class="text-rose-600">đang tắt</b>' : '<b class="text-emerald-600">đang bật</b>') + (sh.publishedAt ? ' · đăng thực đơn lần cuối ' + fmtDT(sh.publishedAt) : '') + ' · tổng ' + docs.length + ' ngày có check-in') : 'Cần đăng nhập Cloud để xem check-in.';
+            // tiles
+            const lw = ckLatestWeight(docs);
+            const today = new Date(); const last7 = [];
+            for (let i = 0; i < 7; i++) { const d = new Date(today); d.setDate(d.getDate() - i); last7.push(localYMD(d)); }
+            const d7 = docs.filter(d => last7.includes(d.day) && d.planKcal > 0);
+            const avg = d7.length ? Math.round(d7.reduce((a, d) => a + Math.min(130, d.kcal / d.planKcal * 100), 0) / d7.length) : null;
+            const newN = docs.filter(d => (d.updatedAt || 0) > seenBefore).length;
+            const tile = (label, val, sub, cls) => `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5"><div class="text-[11px] font-bold text-slate-500">${label}</div><div class="text-xl font-extrabold mt-0.5 ${cls || 'text-slate-900'}">${val}</div><div class="text-[11px] text-slate-500 mt-0.5">${sub || ''}</div></div>`;
+            const wDiff = (lw.cur && lw.prev) ? lw.cur.weight - lw.prev.weight : null;
+            tiles.innerHTML =
+                tile('Cân nặng gần nhất', lw.cur ? dmComma(lw.cur.weight) + ' kg' : '--', lw.cur ? CK_DOW[ymdParse(lw.cur.day).getDay()] + ' ' + lw.cur.day.slice(8) + '/' + lw.cur.day.slice(5, 7) : 'Khách cân vào Thứ 7 hoặc Chủ nhật', 'text-emerald-700') +
+                tile('So với lần cân trước', wDiff == null ? '--' : (wDiff > 0 ? '+' : wDiff < 0 ? '−' : '') + dmComma(Math.abs(wDiff)) + ' kg', lw.prev ? 'Lần trước ' + dmComma(lw.prev.weight) + ' kg' : '') +
+                tile('Đủ kcal TB 7 ngày', avg == null ? '--' : avg + '%', d7.length + '/7 ngày có ghi nhận') +
+                tile('Báo cáo mới', String(newN), newN ? 'Từ lần bạn xem trước' : 'Không có gì mới', newN ? 'text-amber-600' : '');
+            applyBtn.classList.toggle('hidden', !lw.cur);
+            // list
+            if (!docs.length) { list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">Khách chưa ghi gì. Hãy gửi link cho khách và nhắc họ mở mỗi ngày.</div>'; }
+            else list.innerHTML = docs.map(d => ckRowHtml(d, (d.updatedAt || 0) > seenBefore)).join('');
+            // đánh dấu đã xem
+            const maxU = docs.reduce((a, d) => Math.max(a, d.updatedAt || 0), 0);
+            if (ckSeenSnap[cid] == null) ckSeenSnap[cid] = sh.seenAt || 0;
+            if (maxU > (sh.seenAt || 0)) { sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
+        }
+
+        function ckRowHtml(d, isNew) {
+            const dt = ymdParse(d.day);
+            const pct = d.planKcal > 0 ? Math.round(d.kcal / d.planKcal * 100) : 0;
+            const bar = pct > 105 ? '#d97706' : pct >= 85 ? '#059669' : pct >= 60 ? '#d97706' : '#e11d48';
+            const sc = (k, label) => d[k] != null ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-bold">${label} ${d[k]}/5</span>` : '';
+            const meas = [d.waist != null ? 'Eo ' + dmComma(d.waist) : '', d.chest != null ? 'Ngực ' + dmComma(d.chest) : '', d.hip != null ? 'Mông ' + dmComma(d.hip) : ''].filter(Boolean).join(' · ');
+            const others = Array.isArray(d.others) ? d.others : [];
+            const detail = Array.isArray(d.detail) ? d.detail : [];
+            const modeName = d.mode === 'cardio' ? 'Ngày cardio' : 'Ngày tập';
+            let h = `<details class="group"><summary class="list-none cursor-pointer px-4 py-3 grid grid-cols-12 gap-x-3 gap-y-1 items-center hover:bg-slate-50">`;
+            h += `<div class="col-span-5 sm:col-span-2"><div class="text-sm font-extrabold">${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold align-middle">MỚI</span>' : ''}</div><div class="text-[11px] text-slate-500">${CK_DOW[dt.getDay()]} · ${modeName}</div></div>`;
+            h += `<div class="col-span-3 sm:col-span-2 text-sm font-extrabold ${d.weight != null ? 'text-emerald-700' : 'text-slate-400 font-medium text-xs'}">${d.weight != null ? dmComma(d.weight) + ' kg' : 'Không cân'}</div>`;
+            h += `<div class="col-span-4 sm:col-span-3"><div class="text-xs font-bold">${fmtNum(d.kcal)} / ${fmtNum(d.planKcal)} kcal <span class="text-slate-500">(${pct}%)</span></div><div class="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1"><div style="width:${Math.min(100, pct)}%;background:${bar}" class="h-full"></div></div></div>`;
+            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${sc('hunger', 'Đói')}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}</div>`;
+            h += `</summary><div class="px-4 pb-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">`;
+            h += `<div><div class="font-bold mb-1">Gram đã ăn so với thực đơn</div>${detail.length ? '<table class="w-full text-[11px]"><tbody>' + detail.map(x => { const ok = x.ate >= x.plan, over = x.ate > x.plan; return `<tr class="border-b border-slate-100"><td class="py-1">${esc(x.n)}</td><td class="py-1 text-right font-bold ${over ? 'text-amber-600' : ok ? 'text-emerald-700' : x.ate === 0 ? 'text-rose-600' : 'text-slate-800'}">${x.ate} / ${x.plan} g</td></tr>`; }).join('') + '</tbody></table>' : '<div class="text-slate-500">Không có dữ liệu món.</div>'}</div>`;
+            h += `<div class="space-y-2">`;
+            if (others.length) h += `<div><div class="font-bold mb-1">Ăn ngoài / món khác</div>${others.map(o => `<div class="py-1 border-b border-slate-100">${esc(o.name)} · ${esc(o.s)} · ${o.g} g · ~${o.k || 0} kcal</div>`).join('')}</div>`;
+            if (meas) h += `<div><span class="font-bold">Số đo (cm):</span> ${meas}</div>`;
+            if (d.note) h += `<div><span class="font-bold">Ghi chú:</span> ${esc(d.note)}</div>`;
+            h += `<div class="text-slate-500">Đạm ${d.p || 0}g · Bột ${d.c || 0}g · Mỡ ${d.f || 0}g${d.updatedAt ? ' · cập nhật ' + fmtDT(d.updatedAt) : ''}</div>`;
+            h += `</div></div></details>`;
+            return h;
+        }
+
+        function ckApplyWeight() {
+            const cid = selectedCkClientId, client = appState.clients.find(c => c.id === cid);
+            const lw = ckLatestWeight(ckDocsOf(cid));
+            if (!client || !lw.cur) return;
+            client.weight = lw.cur.weight;
+            saveState(); renderClients();
+            showToast('Đã cập nhật cân nặng ' + dmComma(lw.cur.weight) + ' kg vào Thông Tin Khách.');
+        }
+
         // Cầu nối giữa script chính và module Firebase (cuối trang)
         window.PTApp = {
             getState: () => appState,
@@ -3726,6 +4057,8 @@
             renderProgression();
             renderSchedule();
             renderRevenue();
+            if (window.ckSync) ckSync();
+            ckUpdateBadge();
         }
 
 
@@ -3768,7 +4101,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, doc, setDoc, onSnapshot }
+import { initializeFirestore, doc, setDoc, onSnapshot, collection, query, orderBy, limit }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -3901,6 +4234,7 @@ onAuthStateChanged(auth, (user) => {
         PT.setBadge('LOCAL', 'off');
     }
     PT.updateAccountUI();
+    if (window.ckSync) setTimeout(window.ckSync, 0);
 });
 
 window.FB = {
@@ -3915,8 +4249,16 @@ window.FB = {
         await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
         await updatePassword(u, next);
     },
-    push
+    push,
+    publishShare: (token, data) => setDoc(doc(db, 'shares', token), data),
+    setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
+    watchCheckins: (token, cb, onErr) => onSnapshot(
+        query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(60)),
+        (snap) => cb(snap.docs.map((d) => d.data())),
+        (err) => { if (onErr) onErr(err); }
+    )
 };
+if (window.ckSync) window.ckSync();
 </script>
 
 <script>
