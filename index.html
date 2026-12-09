@@ -350,7 +350,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-S</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-T</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -2609,6 +2609,7 @@
         function wpShowShifts(pl) { return !!pl && pl.shiftMode === 2 && !!pl.isShiftModeLocked; }
 
         function getWpPlan(cid) {
+            if (!cid) { if (appState.workoutPlans && appState.workoutPlans['']) delete appState.workoutPlans['']; return { shiftMode: 1, isShiftModeLocked: false, planLocked: false, days: [] }; }
             if (!appState.workoutPlans[cid]) appState.workoutPlans[cid] = { shiftMode: 1, isShiftModeLocked: false, days: [] };
             const pl = appState.workoutPlans[cid];
             if (!pl.shiftMode) pl.shiftMode = 1;
@@ -3554,9 +3555,15 @@
             purgeOldWeeks();
             const mp = appState.myProgression;
             const vw = mp.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, mp.currentWeek - 3);
+            // Plan Gốc PT chỉ hiện trên tài khoản chủ web
+            const ptSelfOk = adminOn;
+            if (!ptSelfOk && (selectedProgOwnerId === 'PT_SELF' || !appState.clients.some(c => c.id === selectedProgOwnerId))) {
+                selectedProgOwnerId = appState.clients[0] ? appState.clients[0].id : '';
+            }
 
             document.getElementById('progOwnerSel').innerHTML =
-                `<option value="PT_SELF" ${selectedProgOwnerId === 'PT_SELF' ? 'selected' : ''}>⭐ Plan Gốc Của Tôi (PT — 6 Ngày Mẫu)</option>` +
+                (ptSelfOk ? `<option value="PT_SELF" ${selectedProgOwnerId === 'PT_SELF' ? 'selected' : ''}>⭐ Plan Gốc Của Tôi (PT — 6 Ngày Mẫu)</option>` : '') +
+                (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
                 appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>👤 Plan Khách: ${esc(c.name)}</option>`).join('');
 
             document.getElementById('progWeekLabel').textContent = `TUẦN ${vw}${vw === mp.currentWeek ? ' (Hiện tại)' : ''}`;
@@ -3565,6 +3572,10 @@
             document.getElementById('progPurgeNotice').textContent = mp.currentWeek > 4 ? `Đã tự xóa dữ liệu Tuần 1 → Tuần ${mp.currentWeek - 4}` : '';
             document.getElementById('progAddDayBtn').classList.toggle('hidden', selectedProgOwnerId !== 'PT_SELF');
 
+            if (!selectedProgOwnerId) {
+                document.getElementById('progDaysContainer').innerHTML = `<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Chưa có khách hàng. Hãy thêm khách ở <strong>Mục 1: Thông Tin Khách</strong> và tạo Plan Tập ở <strong>Mục 3</strong> để theo dõi tạ.</div>`;
+                return;
+            }
             let daysToShow = [];
             if (selectedProgOwnerId === 'PT_SELF') {
                 daysToShow = mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle} (${d.shift || 'Ca 1'})`, exercises: d.exercises }));
@@ -3645,6 +3656,7 @@
         function exportProgressionExcel() {
             const mp = appState.myProgression;
             const vw = mp.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, mp.currentWeek - 3);
+            if (!selectedProgOwnerId) { showToast('Chưa có khách hàng để xuất', 'info'); return; }
             const isSelf = selectedProgOwnerId === 'PT_SELF';
             const client = isSelf ? null : appState.clients.find(c => c.id === selectedProgOwnerId);
             const rows = [];
@@ -4351,7 +4363,7 @@ service cloud.firestore {
 }
 `;
         }
-        function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); }
+        function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); try { renderProgression(); } catch (e) {} }
         function setAdminData(kind, data) {
             if (kind === 'error') adminData.err = data || 'error'; else { adminData.err = null; adminData[kind] = data; }
             adminBadgeUpdate();
