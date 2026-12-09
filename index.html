@@ -299,6 +299,23 @@
         @keyframes pvNudge{0%,100%{transform:translate(0,0)}50%{transform:translate(var(--nx,-1.4cqw),var(--ny,0))}}
         .pv-stage.paused *{animation-play-state:paused!important}
         @media (prefers-reduced-motion:reduce){.play .pv-in,.play .pv-pop{animation-duration:.01s}}
+        /* ===== Khung đăng nhập kiểu gradient liquid (v07.12-N) ===== */
+        .gate-liquid{position:relative;isolation:isolate;overflow:hidden;background:#ecfdf5;color:#0f172a;border-color:rgba(255,255,255,.7)!important}
+        .gate-liquid::before{content:"";position:absolute;inset:-45%;z-index:-2;pointer-events:none;
+            background:radial-gradient(circle at 28% 30%,#34d399 0,transparent 32%),radial-gradient(circle at 72% 32%,#818cf8 0,transparent 32%),
+            radial-gradient(circle at 42% 74%,#22d3ee 0,transparent 32%),radial-gradient(circle at 78% 78%,#f0abfc 0,transparent 28%),
+            radial-gradient(circle at 18% 82%,#a7f3d0 0,transparent 30%),linear-gradient(135deg,#d1fae5,#e0e7ff);
+            filter:blur(28px);animation:gLiq 16s ease-in-out infinite alternate;will-change:transform}
+        .gate-liquid::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+            background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.34) 55%,rgba(255,255,255,.5));
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.45)}
+        @keyframes gLiq{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(140deg) scale(1.18)}100%{transform:rotate(280deg) scale(1.05)}}
+        .gate-liquid input:not([type="checkbox"]):not([type="radio"]){background-color:rgba(255,255,255,.78)!important;border-color:rgba(255,255,255,.9)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+        html.dark .gate-liquid{background:#0f172a;color:#f1f5f9;border-color:rgba(255,255,255,.12)!important}
+        html.dark .gate-liquid::before{opacity:.75}
+        html.dark .gate-liquid::after{background:linear-gradient(160deg,rgba(15,23,42,.72),rgba(15,23,42,.5) 55%,rgba(15,23,42,.66));box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+        html.dark .gate-liquid input:not([type="checkbox"]):not([type="radio"]){background-color:rgba(15,23,42,.65)!important;border-color:rgba(148,163,184,.4)!important}
+        @media (prefers-reduced-motion:reduce){.gate-liquid::before{animation:none}}
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -319,7 +336,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-M</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-N</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -1084,7 +1101,7 @@
     <!-- Cổng xác thực: chỉ tài khoản được chủ web duyệt mới dùng được -->
     <div id="accessGate" class="fixed inset-0 z-[200] bg-slate-900 flex items-center justify-center p-4 overflow-y-auto">
       <div class="gate-wrap">
-        <div class="gate-card bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+        <div class="gate-card gate-liquid rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl"><i class="fa-solid fa-clipboard-check"></i></div>
                 <div><div class="font-extrabold text-sm leading-tight">COACHING MANAGEMENT PRO</div><div class="text-[11px] text-slate-500">Chỉ tài khoản được chủ web duyệt mới dùng được</div></div>
