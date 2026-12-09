@@ -350,7 +350,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-R</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-S</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -1498,56 +1498,14 @@
             const today = localYMD(new Date());
             return {
                 account: '',
-                clients: [
-                    { id: 'c1', name: 'Nhật Minh', age: 27, weight: 72, bodyfat: 23.5, goal: 'Tăng cơ giảm mỡ (Body Recomp)', tdee: 2482 },
-                    { id: 'c2', name: 'Trần Ngọc Mai', age: 24, weight: 56, bodyfat: 24, goal: 'Giảm mỡ siết cơ (Cutting)', tdee: 1750 }
-                ],
+                clients: [],
                 foods: JSON.parse(JSON.stringify(DEFAULT_FOODS)),
-                mealConfigs: {
-                    c1: {
-                        mode: 1, isLocked: false,
-                        mainRatio: { p: 40, c: 30, f: 30 }, cardioRatio: { p: 45, c: 20, f: 35 },
-                        main: [
-                            { id: 'mi1', foodId: 'f_1', grams: 300 },
-                            { id: 'mi2', foodId: 'f_8', grams: 500 },
-                            { id: 'mi3', foodId: 'f_15', grams: 100 },
-                            { id: 'mi4', foodId: 'f_19', grams: 200 },
-                            { id: 'mi5', foodId: 'f_22', grams: 15 }
-                        ],
-                        cardio: [
-                            { id: 'ci1', foodId: 'f_2', grams: 180 },
-                            { id: 'ci2', foodId: 'f_8', grams: 500 },
-                            { id: 'ci3', foodId: 'f_18', grams: 250 }
-                        ]
-                    },
-                    c2: {
-                        mode: 2, isLocked: false,
-                        mainRatio: { p: 35, c: 35, f: 30 }, cardioRatio: { p: 40, c: 25, f: 35 },
-                        main: [{ id: 'mi6', foodId: 'f_3', grams: 250 }, { id: 'mi7', foodId: 'f_8', grams: 350 }],
-                        cardio: [{ id: 'ci4', foodId: 'f_2', grams: 150 }, { id: 'ci5', foodId: 'f_12', grams: 200 }]
-                    }
-                },
+                mealConfigs: {},
                 exLibrary: JSON.parse(JSON.stringify(DEFAULT_EX_LIBRARY)),
-                workoutPlans: {
-                    c1: {
-                        shiftMode: 2, isShiftModeLocked: false,
-                        days: [
-                            {
-                                id: 'd_c1_1', dayTitle: 'Upper Anterior #1', shift1Title: 'Ca 1',
-                                exercises: [{ id: 'ex_c1_1', code: 'A', name: 'Incline Dumbell Bench Press', sets: '2', reps: '10', rir: '2RIR', rest: '120s', note: 'Hạ chậm kiểm soát', vid: '' }],
-                                hasShift2: true, shift2Title: 'Ca 2',
-                                exercisesShift2: [{ id: 'ex_c1_2', code: 'A', name: 'Rope Triceps Pushdown', sets: '2', reps: '10', rir: '2RIR', rest: '90s', note: 'Tách dây ở đáy', vid: '' }]
-                            }
-                        ]
-                    },
-                    c2: { shiftMode: 1, isShiftModeLocked: false, days: [] }
-                },
+                workoutPlans: {},
                 myProgression: buildDefaultMyProgression(),
                 clientWeights: {},
-                schedules: {
-                    c1: { target: 12, start: today, days: { 1: { on: true, slot: '18:00 - 19:00' }, 3: { on: true, slot: '18:00 - 19:00' }, 5: { on: true, slot: '18:00 - 19:00' } }, statuses: {}, price: 450000, includeRev: true },
-                    c2: { target: 12, start: today, days: { 2: { on: true, slot: '19:00 - 20:00' }, 4: { on: true, slot: '19:00 - 20:00' }, 6: { on: true, slot: '09:00 - 10:00' } }, statuses: {}, price: 400000, includeRev: true }
-                }
+                schedules: {}
             };
         }
 
