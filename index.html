@@ -256,7 +256,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-J</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-K</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -276,6 +276,11 @@
                     <button type="button" onclick="openAccountModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 font-bold shadow-sm transition cursor-pointer">
                         <i class="fa-solid fa-user-shield"></i>
                         <span id="hdrAccountLabel">Đăng nhập / Cloud</span>
+                    </button>
+
+                    <!-- Nút quản lý quyền (chỉ chủ web thấy) -->
+                    <button type="button" id="btnAdmin" onclick="openAdminModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-users-gear"></i><span>Người dùng</span><span id="adminBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] leading-[18px] text-center"></span>
                     </button>
 
                     <!-- Nút Dark / Light Mode -->
@@ -1013,6 +1018,27 @@
     </div>
 
     <!-- MODAL XÁC NHẬN RESET DỮ LIỆU MẪU (KHÔNG DÙNG confirm()) -->
+    <!-- Cổng xác thực: chỉ tài khoản được chủ web duyệt mới dùng được -->
+    <div id="accessGate" class="fixed inset-0 z-[200] bg-slate-900 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200 my-auto">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl"><i class="fa-solid fa-clipboard-check"></i></div>
+                <div><div class="font-extrabold text-sm leading-tight">COACHING MANAGEMENT PRO</div><div class="text-[11px] text-slate-500">Chỉ tài khoản được chủ web duyệt mới dùng được</div></div>
+            </div>
+            <div id="gateBody" class="space-y-3 text-sm"><div class="text-center text-slate-500 py-6"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang kiểm tra đăng nhập…</div></div>
+        </div>
+    </div>
+
+    <div id="adminModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 class="font-extrabold text-sm sm:text-base flex items-center gap-2"><i class="fa-solid fa-users-gear text-amber-600"></i> Quản lý người dùng</h3>
+                <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-rose-600 text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="adminBody" class="space-y-4 text-xs"></div>
+        </div>
+    </div>
+
     <div id="resetModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-200">
             <h3 class="font-extrabold text-sm text-rose-600 flex items-center gap-2">
@@ -3975,6 +4001,170 @@
             return m[code] || ('Lỗi: ' + (code || 'không xác định'));
         }
 
+
+        /* =========================================================================
+           CỔNG QUYỀN: chỉ tài khoản được chủ web duyệt mới dùng được (kiểm tra thật bằng Firestore Rules)
+           ========================================================================= */
+        const ADMIN_EMAIL = 'minhthanh120206@gmail.com';
+        let adminData = { requests: [], approved: [], err: null };
+        let adminOn = false, adminArm = '';
+        function gateEl() { return document.getElementById('accessGate'); }
+        // Nếu thư viện Firebase không tải được (mất mạng lần đầu): dùng bản đã duyệt gần nhất, nếu không thì báo cần mạng
+        setTimeout(() => {
+            const g = gateEl();
+            if (g && !g.classList.contains('hidden') && !window.FB) {
+                let c = null; try { c = JSON.parse(localStorage.getItem('pt_access_ok') || 'null'); } catch (e) {}
+                if (c) renderGate('open'); else renderGate('offline', {});
+            }
+        }, 20000);
+        function renderGate(state, info) {
+            const g = gateEl(), body = document.getElementById('gateBody'); if (!g || !body) return;
+            if (state === 'open') { g.classList.add('hidden'); return; }
+            g.classList.remove('hidden');
+            const email = info && info.email ? esc(info.email) : '';
+            const logoutBtn = '<button type="button" onclick="gateLogout()" class="w-full py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-right-from-bracket mr-1"></i>Đăng xuất</button>';
+            const recheck = '<button type="button" onclick="location.reload()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-rotate mr-1"></i>Kiểm tra lại</button>';
+            if (state === 'checking') body.innerHTML = '<div class="text-center text-slate-500 py-6"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang kiểm tra quyền truy cập…</div>';
+            else if (state === 'login') body.innerHTML = `
+                <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-900 leading-relaxed">Đăng nhập để dùng web. Tài khoản <b>mới</b> (đăng ký lần đầu) cần được chủ web duyệt trước khi sử dụng.</div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Email</label><input id="gEmail" type="email" autocomplete="email" placeholder="ten@gmail.com" class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-300"></div>
+                <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label><input id="gPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){gateAuth(false)}" class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-300"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="gateAuth(false)" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-right-to-bracket mr-1"></i>Đăng nhập</button>
+                    <button type="button" onclick="gateAuth(true)" class="py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-user-plus mr-1"></i>Tạo tài khoản</button>
+                </div>
+                <button type="button" onclick="gateForgot()" class="text-xs font-bold text-indigo-600 underline cursor-pointer">Quên mật khẩu? Gửi email đặt lại</button>
+                <div id="gErr" class="text-xs font-semibold text-rose-600 min-h-[16px]"></div><div id="gInfo" class="text-xs font-semibold text-emerald-700 min-h-[16px]"></div>`;
+            else if (state === 'pending') body.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed"><b><i class="fa-solid fa-hourglass-half mr-1"></i>Đang chờ chủ web duyệt</b><br>Tài khoản <b>${email}</b> đã gửi yêu cầu. Khi chủ web bấm Duyệt, bạn bấm "Kiểm tra lại" là dùng được.</div>${recheck}${logoutBtn}`;
+            else if (state === 'denied') body.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 leading-relaxed"><b><i class="fa-solid fa-ban mr-1"></i>Tài khoản không có quyền sử dụng</b><br>Tài khoản <b>${email}</b> ${info && info.status === 'revoked' ? 'đã bị chủ web thu hồi quyền.' : 'đã bị từ chối.'} Hãy liên hệ chủ web nếu cần dùng lại.</div>${recheck}${logoutBtn}`;
+            else if (state === 'norules') body.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed"><b>Chưa kiểm tra được quyền</b><br>Hệ thống chưa cấp quyền cho tài khoản <b>${email}</b>. Hãy báo chủ web duyệt tài khoản này.</div>${recheck}${logoutBtn}`;
+            else body.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 leading-relaxed"><b>Không kết nối được mạng</b><br>Cần Internet để kiểm tra quyền lần đầu.</div>${recheck}${email ? logoutBtn : ''}`;
+        }
+        async function gateAuth(isRegister) {
+            const email = document.getElementById('gEmail').value.trim(), pw = document.getElementById('gPass').value, err = document.getElementById('gErr');
+            err.textContent = '';
+            if (!email || !pw) { err.textContent = 'Nhập email và mật khẩu.'; return; }
+            if (!window.FB) { err.textContent = 'Firebase đang tải hoặc bị chặn mạng, thử lại sau vài giây.'; return; }
+            try { if (isRegister) await window.FB.register(email, pw); else await window.FB.login(email, pw); }
+            catch (e) { err.textContent = cloudErrMsg(e && e.code); }
+        }
+        async function gateForgot() {
+            const email = document.getElementById('gEmail').value.trim(), err = document.getElementById('gErr'), inf = document.getElementById('gInfo');
+            err.textContent = ''; inf.textContent = '';
+            if (!email) { err.textContent = 'Nhập email trước.'; return; }
+            try { await window.FB.resetPassword(email); inf.textContent = 'Đã gửi email đặt lại mật khẩu (kiểm tra cả mục Spam).'; } catch (e) { err.textContent = cloudErrMsg(e && e.code); }
+        }
+        async function gateLogout() { if (window.FB) await window.FB.logout(); }
+
+        function buildRulesText(uid) {
+            return `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == '${uid}'; }
+    function approvedUid(u) { return u == '${uid}' || exists(/databases/$(database)/documents/approved/$(u)); }
+    function isApproved() { return signedIn() && approvedUid(request.auth.uid); }
+
+    // Danh sách tài khoản đã được duyệt (chỉ chủ web ghi)
+    match /approved/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow write: if isAdmin();
+    }
+    // Yêu cầu xin quyền (người dùng tự gửi 1 lần, chủ web xử lý)
+    match /requests/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && request.auth.uid == uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.keys().hasOnly(['email','status','requestedAt']));
+      allow update, delete: if isAdmin();
+    }
+
+    // Dữ liệu riêng: chỉ chủ tài khoản VÀ đã được duyệt
+    match /users/{uid}/{document=**} {
+      allow read, write: if isApproved() && request.auth.uid == uid;
+    }
+
+    // WEB KHÁCH: mỗi khách một link bí mật (token)
+    match /shares/{token} {
+      allow get: if true;
+      allow list: if isApproved() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isApproved() && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if (isApproved() && resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow delete: if (isApproved() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+
+      match /checkins/{day} {
+        allow get: if true;
+        allow list: if isApproved()
+                    && get(/databases/$(database)/documents/shares/$(token)).data.ownerUid == request.auth.uid;
+        allow create, update: if get(/databases/$(database)/documents/shares/$(token)).data.active == true
+                    && approvedUid(get(/databases/$(database)/documents/shares/$(token)).data.ownerUid)
+                    && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                    && request.resource.data.day == day
+                    && request.resource.data.keys().hasOnly(['day','updatedAt','name','planVer','mode','logs','others','detail','kcal','planKcal','p','c','f','submitted','submittedAt','weight','waist','chest','hip','energy','sleep','hunger','note','meas']);
+        allow delete: if isApproved()
+                    && get(/databases/$(database)/documents/shares/$(token)).data.ownerUid == request.auth.uid;
+      }
+    }
+  }
+}
+`;
+        }
+        function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); }
+        function setAdminData(kind, data) {
+            if (kind === 'error') adminData.err = data || 'error'; else { adminData.err = null; adminData[kind] = data; }
+            adminBadgeUpdate();
+            if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdmin();
+        }
+        function adminBadgeUpdate() {
+            const n = adminData.requests.filter(r => r.status === 'pending').length, b = document.getElementById('adminBadge'); if (!b) return;
+            b.textContent = String(n); b.classList.toggle('hidden', !(adminOn && n > 0));
+        }
+        function openAdminModal() { adminArm = ''; document.getElementById('adminModal').classList.replace('hidden', 'flex'); renderAdmin(); }
+        function closeAdminModal() { document.getElementById('adminModal').classList.replace('flex', 'hidden'); }
+        function adminCopyRules() {
+            const u = window.FB && window.FB.rawUser && window.FB.rawUser(); if (!u) return;
+            const t = buildRulesText(u.uid), done = () => showToast('Đã chép Rules. Dán vào Firebase > Firestore > Rules rồi bấm Publish.');
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { const a = document.getElementById('adminRulesTxt'); if (a) { a.select(); document.execCommand('copy'); done(); } });
+            else { const a = document.getElementById('adminRulesTxt'); if (a) { a.select(); try { document.execCommand('copy'); } catch (e) {} done(); } }
+        }
+        function renderAdmin() {
+            const body = document.getElementById('adminBody'); if (!body) return;
+            const u = window.FB && window.FB.rawUser && window.FB.rawUser();
+            const row = (r, btns) => `<div class="flex flex-wrap items-center gap-2 py-2 border-b border-slate-100"><div class="flex-1 min-w-0"><div class="font-bold text-sm break-all">${esc(r.email || r.uid)}</div><div class="text-[11px] text-slate-500">${r.at ? fmtDT(r.at) : ''}</div></div>${btns}</div>`;
+            const btn = (label, cls, act) => `<button type="button" onclick="${act}" class="px-3 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer ${cls}">${label}</button>`;
+            let h = '';
+            if (adminData.err) {
+                h += `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 leading-relaxed space-y-2.5">
+                    <div class="font-extrabold">Việc cần làm 1 lần: cập nhật Firestore Rules</div>
+                    <ol class="list-decimal pl-5 space-y-1"><li>Bấm <b>Sao chép Rules</b> bên dưới.</li><li>Mở Firebase Console, vào <b>Firestore Database > Rules</b>, xóa hết nội dung cũ rồi dán vào.</li><li>Bấm <b>Publish</b>, quay lại đây tải lại trang.</li></ol>
+                    <button type="button" onclick="adminCopyRules()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold cursor-pointer"><i class="fa-solid fa-copy mr-1"></i>Sao chép Rules</button>
+                    <textarea id="adminRulesTxt" readonly rows="4" class="w-full text-[10px] font-mono p-2 rounded-lg border border-amber-300 bg-white text-slate-800">${esc(u ? buildRulesText(u.uid) : '')}</textarea>
+                    <div class="text-[11px]">Cho tới khi bạn Publish, mọi tài khoản cũ vẫn dùng như trước (chưa có chặn thật).</div></div>`;
+            } else h += '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>Quyền truy cập đang được bảo vệ bởi Rules. Tài khoản chưa được duyệt không đọc/ghi được dữ liệu.</div>';
+            const pend = adminData.requests.filter(r => r.status === 'pending').sort((a, b) => (b.requestedAt || 0) - (a.requestedAt || 0));
+            const deny = adminData.requests.filter(r => r.status !== 'pending');
+            const appr = adminData.approved.slice().sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
+            h += `<div><div class="font-extrabold text-sm mb-1">Chờ duyệt (${pend.length})</div>${pend.length ? pend.map(r => row({ email: r.email, uid: r.uid, at: r.requestedAt }, btn('Duyệt', 'bg-emerald-600 text-white', `adminAct('approve','${r.uid}')`) + btn('Từ chối', 'bg-slate-200 text-slate-700', `adminAct('reject','${r.uid}')`))).join('') : '<div class="text-slate-500 py-2">Không có yêu cầu nào.</div>'}</div>`;
+            h += `<div><div class="font-extrabold text-sm mb-1">Đang được dùng (${appr.length + 1})</div>${row({ email: (u && u.email || ADMIN_EMAIL) + '  (chủ web, bạn)', uid: '' }, '<span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">Chủ</span>')}${appr.map(r => row({ email: r.email, uid: r.uid, at: r.approvedAt }, btn(adminArm === 'revoke:' + r.uid ? 'Bấm lại để thu hồi' : 'Thu hồi', adminArm === 'revoke:' + r.uid ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700', `adminAct('revoke','${r.uid}')`))).join('')}</div>`;
+            if (deny.length) h += `<div><div class="font-extrabold text-sm mb-1">Bị từ chối / đã thu hồi (${deny.length})</div>${deny.map(r => row({ email: r.email, uid: r.uid, at: r.decidedAt || r.requestedAt }, `<span class="text-[11px] font-bold text-slate-500">${r.status === 'revoked' ? 'Đã thu hồi' : 'Từ chối'}</span>` + btn('Duyệt lại', 'bg-emerald-600 text-white', `adminAct('approve','${r.uid}')`) + btn('Xóa', 'bg-slate-200 text-slate-700', `adminAct('remove','${r.uid}')`))).join('')}</div>`;
+            h += '<div class="text-[11px] text-slate-500 leading-relaxed">Thu hồi: tài khoản đó bị khóa ngay (không đọc/ghi được dữ liệu Cloud, web khách của họ ngừng nhận check-in). Dữ liệu của họ vẫn nằm trên Cloud, duyệt lại là dùng tiếp được.</div>';
+            body.innerHTML = h;
+        }
+        async function adminAct(act, uid) {
+            if (!window.FB) return;
+            const r = adminData.requests.find(x => x.uid === uid) || adminData.approved.find(x => x.uid === uid) || {};
+            try {
+                if (act === 'revoke') { if (adminArm !== 'revoke:' + uid) { adminArm = 'revoke:' + uid; renderAdmin(); return; } adminArm = ''; await window.FB.adminRevoke(uid, r.email); showToast('Đã thu hồi quyền của ' + (r.email || 'tài khoản này') + '.'); }
+                else if (act === 'approve') { await window.FB.adminApprove(uid, r.email); showToast('Đã duyệt ' + (r.email || 'tài khoản') + '.'); }
+                else if (act === 'reject') { await window.FB.adminReject(uid, r.email); showToast('Đã từ chối.', 'info'); }
+                else if (act === 'remove') { await window.FB.adminRemove(uid); showToast('Đã xóa khỏi danh sách.', 'info'); }
+            } catch (e) { showToast('Không thực hiện được: ' + ((e && e.code) || 'lỗi'), 'error'); }
+        }
+
         function updateAccountUI() {
             const user = window.FB && window.FB.user();
             const out = document.getElementById('accLoggedOut');
@@ -4456,7 +4646,7 @@
                 safeSet(STORAGE_KEY, JSON.stringify(appState));
                 updateHeaderStats();
             },
-            setBadge, updateAccountUI, toast: showToast
+            setBadge, updateAccountUI, toast: showToast, gate: renderGate, adminData: setAdminData, setAdmin: setAdminOn
         };
 
         async function pushToCloudSilent() {
@@ -4643,7 +4833,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, doc, setDoc, onSnapshot, collection, query, orderBy, limit }
+import { initializeFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -4669,6 +4859,89 @@ let ready = false;
 let lastStamp = 0;
 let pendingRemote = null;
 let applyTimer = null;
+
+
+/* ---------- Cổng quyền: chủ web duyệt thì mới dùng được ---------- */
+const ADMIN_EMAIL = 'minhthanh120206@gmail.com';
+const isAdminUser = (u) => !!u && String(u.email || '').toLowerCase() === ADMIN_EMAIL;
+const CACHE_KEY = 'pt_access_ok';
+let accUnsubs = [];
+let accessOk = false;
+let openedUid = null;
+let reqStatus = null;
+function stopAccess() { accUnsubs.forEach((f) => { try { f(); } catch (e) {} }); accUnsubs = []; }
+function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
+function openApp(user) {
+    accessOk = true;
+    PT.gate('open');
+    if (openedUid === user.uid) return;
+    openedUid = user.uid;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: user.uid, email: user.email, ts: Date.now() })); } catch (e) {}
+    PT.setBadge('ĐANG KẾT NỐI…', 'busy');
+    listen(user);
+    PT.updateAccountUI();
+    if (window.ckSync) setTimeout(window.ckSync, 0);
+}
+function lockApp(user, state, info) {
+    accessOk = false;
+    openedUid = null;
+    if (unsub) { unsub(); unsub = null; }
+    ready = false;
+    pendingRemote = null;
+    PT.setAccount('');
+    PT.setBadge('LOCAL', 'off');
+    PT.gate(state, Object.assign({ email: user ? user.email : '' }, info || {}));
+    PT.updateAccountUI();
+    if (window.ckSync) setTimeout(window.ckSync, 0);
+}
+function showPendingOrDenied(user) {
+    if (reqStatus === 'revoked' || reqStatus === 'rejected') lockApp(user, 'denied', { status: reqStatus });
+    else lockApp(user, 'pending');
+}
+async function ensureRequest(user) {
+    try {
+        const r = doc(db, 'requests', user.uid);
+        const snap = await getDoc(r);
+        if (!snap.exists()) await setDoc(r, { email: user.email, status: 'pending', requestedAt: Date.now() });
+    } catch (e) { /* rules chưa cập nhật: giữ màn hình chờ */ }
+}
+function startAdminWatch() {
+    PT.setAdmin(true);
+    accUnsubs.push(onSnapshot(collection(db, 'requests'),
+        (snap) => PT.adminData('requests', snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()))),
+        (err) => PT.adminData('error', err && err.code)));
+    accUnsubs.push(onSnapshot(collection(db, 'approved'),
+        (snap) => PT.adminData('approved', snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()))),
+        (err) => PT.adminData('error', err && err.code)));
+}
+function accessFlow(user) {
+    stopAccess();
+    openedUid = null;
+    accessOk = false;
+    reqStatus = null;
+    PT.setAdmin(false);
+    PT.adminData('requests', []); PT.adminData('approved', []);
+    if (!user) { lockApp(null, 'login'); return; }
+    PT.gate('checking');
+    if (isAdminUser(user)) { openApp(user); startAdminWatch(); return; }
+    let serverSeen = false, fallbackTimer = null;
+    const tryCache = () => { const c = readCache(); if (c && c.uid === user.uid) openApp(user); else lockApp(user, 'offline'); };
+    accUnsubs.push(onSnapshot(doc(db, 'requests', user.uid), (snap) => {
+        reqStatus = snap.exists() ? snap.data().status : null;
+        if (!accessOk && serverSeen) showPendingOrDenied(user);
+    }, () => {}));
+    accUnsubs.push(onSnapshot(doc(db, 'approved', user.uid), { includeMetadataChanges: true }, (snap) => {
+        if (snap.exists()) { serverSeen = true; clearTimeout(fallbackTimer); openApp(user); return; }
+        if (snap.metadata.fromCache) { clearTimeout(fallbackTimer); fallbackTimer = setTimeout(tryCache, 7000); return; }
+        serverSeen = true; clearTimeout(fallbackTimer);
+        showPendingOrDenied(user);
+        ensureRequest(user);
+    }, (err) => {
+        clearTimeout(fallbackTimer);
+        if (err && err.code === 'permission-denied') lockApp(user, 'norules');
+        else tryCache();
+    }));
+}
 
 const stripAcc = (st) => JSON.stringify(Object.assign({}, st, { account: '' }));
 
@@ -4768,19 +5041,24 @@ onAuthStateChanged(auth, (user) => {
     if (unsub) { unsub(); unsub = null; }
     ready = false;
     pendingRemote = null;
-    if (user) {
-        PT.setBadge('ĐANG KẾT NỐI…', 'busy');
-        listen(user);
-    } else {
-        PT.setAccount('');
-        PT.setBadge('LOCAL', 'off');
-    }
-    PT.updateAccountUI();
-    if (window.ckSync) setTimeout(window.ckSync, 0);
+    accessFlow(user);
 });
+// Nếu Firebase không phản hồi (mất mạng lần đầu): dùng bản đã duyệt gần nhất nếu có
+setTimeout(() => {
+    const g = document.getElementById('accessGate');
+    if (g && !g.classList.contains('hidden') && /Đang kiểm tra/.test(g.textContent || '') && !auth.currentUser) {
+        const c = readCache();
+        if (c && c.ok !== false) PT.gate('open'); else PT.gate('offline', {});
+    }
+}, 15000);
 
 window.FB = {
-    user: () => auth.currentUser,
+    user: () => (accessOk ? auth.currentUser : null),
+    rawUser: () => auth.currentUser,
+    adminApprove: async (uid, email) => { await setDoc(doc(db, 'approved', uid), { email: email || '', approvedAt: Date.now() }); await deleteDoc(doc(db, 'requests', uid)); },
+    adminRevoke: async (uid, email) => { await deleteDoc(doc(db, 'approved', uid)); await setDoc(doc(db, 'requests', uid), { email: email || '', status: 'revoked', requestedAt: Date.now(), decidedAt: Date.now() }); },
+    adminReject: (uid, email) => setDoc(doc(db, 'requests', uid), { email: email || '', status: 'rejected', requestedAt: Date.now(), decidedAt: Date.now() }),
+    adminRemove: (uid) => deleteDoc(doc(db, 'requests', uid)),
     login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
     register: (email, pw) => createUserWithEmailAndPassword(auth, email, pw),
     logout: () => signOut(auth),
