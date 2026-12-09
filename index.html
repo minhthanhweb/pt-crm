@@ -359,7 +359,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-U</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-V</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -813,7 +813,7 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-indigo-600 mb-1">Chọn Plan Theo Dõi Tạ</label>
-                            <select id="progOwnerSel" onchange="selectedProgOwnerId=this.value; renderProgression();" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                            <select id="progOwnerSel" onchange="selectedProgOwnerId=this.value; progDayPick=1; renderProgression();" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" id="progRetentionLabel">Lưu 4 tuần gần nhất</label>
@@ -841,6 +841,7 @@
                     <span id="progPurgeNotice" class="font-bold text-rose-700"></span>
                 </div>
             </div>
+            <div id="progDayTabs" class="hidden flex gap-2 overflow-x-auto pb-1 -mb-2" style="scrollbar-width:none"></div>
             <div id="progDaysContainer" class="space-y-6"></div>
         </section>
 
@@ -1532,6 +1533,8 @@
         let selectedMealClientId = appState.clients[0]?.id || '';
         let selectedWpClientId = appState.clients[0]?.id || '';
         let selectedProgOwnerId = 'PT_SELF';
+        let progDayPick = 1; // 0 = cả tuần, n = buổi n
+        function progPickDay(n) { progDayPick = n; renderProgression(); }
         let selectedSchedClientId = appState.clients[0]?.id || '';
 
         let cloudPushTimer = null;
@@ -3581,20 +3584,34 @@
             document.getElementById('progPurgeNotice').textContent = mp.currentWeek > 4 ? `Đã tự xóa dữ liệu Tuần 1 → Tuần ${mp.currentWeek - 4}` : '';
             document.getElementById('progAddDayBtn').classList.toggle('hidden', selectedProgOwnerId !== 'PT_SELF');
 
+            const dayTabs = document.getElementById('progDayTabs');
+            dayTabs.classList.add('hidden');
             if (!selectedProgOwnerId) {
                 document.getElementById('progDaysContainer').innerHTML = `<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Chưa có khách hàng. Hãy thêm khách ở <strong>Mục 1: Thông Tin Khách</strong> và tạo Plan Tập ở <strong>Mục 3</strong> để theo dõi tạ.</div>`;
                 return;
             }
             let daysToShow = [];
             if (selectedProgOwnerId === 'PT_SELF') {
-                daysToShow = mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle} (${d.shift || 'Ca 1'})`, exercises: d.exercises }));
+                daysToShow = mp.days.map((d, i) => ({ no: i + 1, title: d.dayTitle, label: `DAY ${i + 1}: ${d.dayTitle} (${d.shift || 'Ca 1'})`, exercises: d.exercises }));
             } else {
                 const pl = getWpPlan(selectedProgOwnerId);
                 const sh = wpShowShifts(pl);
                 pl.days.forEach((d, i) => {
-                    daysToShow.push({ label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 1) });
-                    if (sh && d.hasShift2) daysToShow.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 2) });
+                    daysToShow.push({ no: i + 1, title: d.dayTitle, label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 1) });
+                    if (sh && d.hasShift2) daysToShow.push({ no: i + 1, title: d.dayTitle, label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 2) });
                 });
+            }
+
+            /* Thanh chọn: Cả tuần / Buổi 1 / Buổi 2 ... theo số buổi trong plan */
+            const nDays = daysToShow.reduce((m, d) => Math.max(m, d.no), 0);
+            if (nDays > 0) {
+                if (progDayPick > nDays) progDayPick = 1;
+                const chip = (n, text, sub) => `<button type="button" onclick="progPickDay(${n})" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold border cursor-pointer text-left leading-tight ${progDayPick === n ? 'bg-indigo-600 border-indigo-600 text-white shadow' : 'bg-white border-slate-200 text-slate-600'}">${text}${sub ? `<span class="block text-[10px] font-semibold opacity-80 max-w-[150px] truncate">${esc(sub)}</span>` : ''}</button>`;
+                const titles = {};
+                daysToShow.forEach(d => { if (!(d.no in titles)) titles[d.no] = d.title || ''; });
+                dayTabs.innerHTML = chip(0, 'Cả tuần', `${nDays} buổi`) + Array.from({ length: nDays }, (_, k) => chip(k + 1, `Buổi ${k + 1}`, titles[k + 1])).join('');
+                dayTabs.classList.remove('hidden');
+                if (progDayPick > 0) daysToShow = daysToShow.filter(d => d.no === progDayPick);
             }
 
             const wrap = document.getElementById('progDaysContainer');
