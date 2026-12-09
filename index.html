@@ -217,6 +217,18 @@
             #schedDaysBox .sd-sel select { padding: 3px 4px; }
             #schedDaysBox .sd-card:not(:has(.sd-sel)) .sd-head { flex: 1 1 auto; }
         }
+        /* ====== THANH HOÀN TÁC ====== */
+        .undo-bar { position: fixed; left: 12px; right: 72px; margin-inline: auto; max-width: 460px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 300; display: flex; align-items: center; gap: 10px;
+            background: #0f172a; color: #fff; padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 13px; font-weight: 600;
+            overflow: hidden; animation: undoIn .2s ease; }
+        .undo-bar .undo-msg { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .undo-bar .undo-btn { flex-shrink: 0; background: #facc15; color: #0f172a; border: 0; border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 800; cursor: pointer; min-height: 38px; }
+        .undo-bar .undo-sec { display: inline-block; min-width: 1.4em; text-align: center; }
+        .undo-bar .undo-prog { position: absolute; left: 0; bottom: 0; height: 3px; background: #facc15; width: 100%; transform-origin: left; animation: undoProg 10s linear forwards; }
+        .undo-bar.undo-out { opacity: 0; transition: opacity .2s; }
+        @keyframes undoIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @keyframes undoProg { to { transform: scaleX(0); } }
+        @media (prefers-reduced-motion: reduce) { .undo-bar { animation: none; } }
         /* ====== BIỂU ĐỒ TĂNG TẠ ====== */
         :root { --pc1: #257de0; --pc2: #f47230; --pc3: #00b894; --pc4: #f2a600; }
         html.dark { --pc1: #338ced; --pc2: #e76624; --pc3: #00a888; --pc4: #d28e05; }
@@ -368,7 +380,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-W</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-X</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -1777,15 +1789,14 @@
         }
 
         function deleteClient(id) {
-            if (appState.clients.length <= 1) { showToast('Cần giữ lại ít nhất 1 khách hàng!', 'error'); return; }
             appState.clients = appState.clients.filter(c => c.id !== id);
-            if (selectedMealClientId === id) selectedMealClientId = appState.clients[0].id;
-            if (selectedWpClientId === id) selectedWpClientId = appState.clients[0].id;
-            if (selectedSchedClientId === id) selectedSchedClientId = appState.clients[0].id;
+            const firstId = appState.clients[0]?.id || '';
+            if (selectedMealClientId === id) selectedMealClientId = firstId;
+            if (selectedWpClientId === id) selectedWpClientId = firstId;
+            if (selectedSchedClientId === id) selectedSchedClientId = firstId;
             if (selectedProgOwnerId === id) selectedProgOwnerId = 'PT_SELF';
             saveState();
             renderAll();
-            showToast('Đã xóa khách hàng!');
         }
 
         function renderClients() {
@@ -4535,9 +4546,9 @@ service cloud.firestore {
             const acc = appState.account || '';
             appState = createDefaultState();
             appState.account = acc;
-            selectedMealClientId = appState.clients[0].id;
-            selectedWpClientId = appState.clients[0].id;
-            selectedSchedClientId = appState.clients[0].id;
+            selectedMealClientId = appState.clients[0]?.id || '';
+            selectedWpClientId = appState.clients[0]?.id || '';
+            selectedSchedClientId = appState.clients[0]?.id || '';
             selectedProgOwnerId = 'PT_SELF';
             saveState();
             renderAll();
@@ -5137,6 +5148,58 @@ service cloud.firestore {
         /* =========================================================================
            12. KHỞI CHẠY ỨNG DỤNG
            ========================================================================= */
+        /* ====== HOÀN TÁC 10 GIÂY CHO MỌI THAO TÁC XÓA ====== */
+        let undoState = null;
+        function undoHide() {
+            if (!undoState) return;
+            clearInterval(undoState.tick); clearTimeout(undoState.timer);
+            undoState.el.classList.add('undo-out'); const el = undoState.el; setTimeout(() => el.remove(), 250);
+            undoState = null;
+        }
+        function undoShow(label, snap, sel) {
+            undoHide();
+            const el = document.createElement('div');
+            el.className = 'undo-bar';
+            el.setAttribute('role', 'status');
+            el.innerHTML = `<i class="fa-solid fa-trash-can"></i><span class="undo-msg"></span><button type="button" class="undo-btn"><i class="fa-solid fa-rotate-left mr-1"></i>Hoàn tác <b class="undo-sec">10</b></button><i class="undo-prog"></i>`;
+            el.querySelector('.undo-msg').textContent = 'Đã xóa ' + label;
+            el.querySelector('.undo-btn').onclick = () => undoApply();
+            document.body.appendChild(el);
+            const end = Date.now() + 10000;
+            const st = { el, snap, sel };
+            st.tick = setInterval(() => { const n = Math.max(0, Math.ceil((end - Date.now()) / 1000)); const b = el.querySelector('.undo-sec'); if (b) b.textContent = n; }, 250);
+            st.timer = setTimeout(undoHide, 10000);
+            undoState = st;
+        }
+        function undoApply() {
+            if (!undoState) return;
+            const { snap, sel } = undoState;
+            undoHide();
+            appState = JSON.parse(snap);
+            selectedMealClientId = sel.meal; selectedWpClientId = sel.wp; selectedSchedClientId = sel.sched; selectedProgOwnerId = sel.prog;
+            saveState();
+            renderAll();
+            showToast('Đã hoàn tác');
+        }
+        function withUndo(fn, label) {
+            return function () {
+                const snap = JSON.stringify(appState);
+                const sel = { meal: selectedMealClientId, wp: selectedWpClientId, sched: selectedSchedClientId, prog: selectedProgOwnerId };
+                const r = fn.apply(this, arguments);
+                if (JSON.stringify(appState) !== snap) undoShow(typeof label === 'function' ? label.apply(null, [JSON.parse(snap)].concat([].slice.call(arguments))) : label, snap, sel);
+                return r;
+            };
+        }
+        deleteClient = withUndo(deleteClient, (old, id) => 'khách ' + ((old.clients.find(c => c.id === id) || {}).name || ''));
+        deleteFoodItem = withUndo(deleteFoodItem, (old, id) => 'món "' + ((old.foods.find(f => f.id === id) || {}).name || '') + '"');
+        deleteMealItem = withUndo(deleteMealItem, 'món khỏi Meal Plan');
+        wpRemoveDay = withUndo(wpRemoveDay, 'ngày tập');
+        wpRemoveShift2 = withUndo(wpRemoveShift2, 'Ca 2');
+        wpRemoveEx = withUndo(wpRemoveEx, 'bài tập khỏi plan');
+        wpDelLib = withUndo(wpDelLib, (old, id) => 'bài "' + ((old.exLibrary.find(x => x.id === id) || {}).name || '') + '" khỏi thư viện');
+        wpConfirmReset = withUndo(wpConfirmReset, 'toàn bộ Plan Tập của khách');
+        confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');
+
         function renderAll() {
             updateHeaderStats();
             renderClients();
