@@ -256,7 +256,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-I</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-J</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -377,6 +377,17 @@
                         <option>Tăng cơ nạc (Lean Bulk)</option>
                         <option>Duy trì vóc dáng & Sức khỏe</option>
                     </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Cường độ tập luyện / vận động</label>
+                    <select id="cActivity" onchange="onActivityChange()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
+                        <option value="1.2">Ít vận động (không tập, ngồi nhiều)</option>
+                        <option value="1.375">Nhẹ (tập 1–3 buổi/tuần)</option>
+                        <option value="1.55" selected>Vừa (tập 3–5 buổi/tuần)</option>
+                        <option value="1.725">Nặng (tập 6–7 buổi/tuần)</option>
+                        <option value="1.9">Rất nặng (2 buổi/ngày hoặc lao động nặng)</option>
+                    </select>
+                    <div class="text-[10px] text-slate-500 mt-1">TDEE = (370 + 21,6 × khối lượng nạc) × hệ số vận động.</div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Chỉ số TDEE (kcal/ngày) *</label>
@@ -1376,6 +1387,7 @@
         /* =========================================================================
            4. MỤC 1: QUẢN LÝ KHÁCH HÀNG & TDEE
            ========================================================================= */
+        const ACTIVITY_NAMES = { 1.2: 'Ít', 1.375: 'Nhẹ (1–3 buổi/tuần)', 1.55: 'Vừa (3–5 buổi/tuần)', 1.725: 'Nặng (6–7 buổi/tuần)', 1.9: 'Rất nặng' };
         function calcBMR(client) {
             const lbm = Number(client.weight || 65) * (1 - Number(client.bodyfat || 20) / 100);
             return Math.round(370 + 21.6 * lbm);
@@ -1385,9 +1397,16 @@
             const w = parseFloat(document.getElementById('cWeight').value) || 0;
             const bf = parseFloat(document.getElementById('cBf').value) || 20;
             if (!w) { showToast('Hãy nhập cân nặng trước!', 'error'); return; }
-            const tdee = Math.round((370 + 21.6 * w * (1 - bf / 100)) * 1.55);
+            const mult = parseFloat(document.getElementById('cActivity').value) || 1.55;
+            const tdee = Math.round((370 + 21.6 * w * (1 - bf / 100)) * mult);
             document.getElementById('cTdee').value = tdee;
-            showToast(`Ước tính TDEE: ${tdee} kcal/ngày`, 'info');
+            renderSuggest();
+            showToast(`Ước tính TDEE: ${tdee} kcal/ngày (hệ số ${mult})`, 'info');
+        }
+        // Đổi cường độ: nếu đã có cân nặng + bodyfat thì tính lại TDEE ngay
+        function onActivityChange() {
+            const w = parseFloat(document.getElementById('cWeight').value), bf = parseFloat(document.getElementById('cBf').value);
+            if (w > 0 && bf > 0) estimateTdee(); else renderSuggest();
         }
 
 
@@ -1464,6 +1483,7 @@
             document.getElementById('cBf').value = '';
             document.getElementById('cTdee').value = '';
             document.getElementById('cTarget').value = '';
+            document.getElementById('cActivity').value = '1.55';
             document.getElementById('cGender').value = '';
             document.getElementById('cApplyRatio').checked = false;
             renderSuggest();
@@ -1480,7 +1500,8 @@
                 bodyfat: parseFloat(document.getElementById('cBf').value) || 20,
                 goal: document.getElementById('cGoal').value,
                 tdee: parseInt(document.getElementById('cTdee').value, 10) || 2000,
-                targetKcal: parseInt(document.getElementById('cTarget').value, 10) || 0
+                targetKcal: parseInt(document.getElementById('cTarget').value, 10) || 0,
+                activity: parseFloat(document.getElementById('cActivity').value) || 1.55
             };
             const gSel = document.getElementById('cGender').value;
             if (gSel) obj.gender = gSel;
@@ -1519,6 +1540,7 @@
             document.getElementById('cGoal').value = c.goal;
             document.getElementById('cTdee').value = c.tdee;
             document.getElementById('cTarget').value = c.targetKcal || '';
+            document.getElementById('cActivity').value = String(c.activity || 1.55);
             document.getElementById('cGender').value = c.gender === 'M' || c.gender === 'F' ? c.gender : '';
             document.getElementById('cApplyRatio').checked = false;
             renderSuggest();
@@ -1543,7 +1565,7 @@
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
-                    <td class="p-3 text-slate-600">${esc(c.goal)}</td>
+                    <td class="p-3 text-slate-600">${esc(c.goal)}${c.activity ? `<div class="text-[11px] text-slate-500">Vận động: ${ACTIVITY_NAMES[c.activity] || 'x' + c.activity}</div>` : ''}</td>
                     <td class="p-3 text-right font-extrabold text-indigo-700">${c.tdee} kcal${c.targetKcal > 0 && c.targetKcal !== c.tdee ? `<div class="text-[11px] text-emerald-700">ăn ${c.targetKcal} kcal</div>` : ''}</td>
                     <td class="p-3 text-center space-x-1 whitespace-nowrap">
                         <button type="button" onclick="editClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">Sửa</button>
