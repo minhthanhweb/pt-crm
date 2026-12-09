@@ -142,7 +142,8 @@ const S = {
     token: '', share: null, day: '', date: new Date(), mode: 'main',
     logs: { main: {}, cardio: {} }, others: [],
     sent: null,            // phần thể trạng đã gửi (đã lưu lên cloud)
-    body: { weight: null, waist: '', chest: '', hip: '', energy: null, sleep: null, hunger: null, note: '' },
+    body: { weight: null, meas: {}, energy: null, sleep: null, hunger: null, note: '' },
+    prevMeas: {},          // số đo lần gần nhất (để gợi ý)
     prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
     openId: null, addVal: '', slot: defaultSlot(),
     oName: '', oG: '', oK: '', oSlot: defaultSlot(),
@@ -241,6 +242,7 @@ async function load() {
     const docs = await Promise.all(days.map((dd) => getDoc(doc(db, 'shares', S.token, 'checkins', dd)).then((s) => s.exists() ? s.data() : null).catch(() => null)));
     const today = docs[0];
     for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].weight != null) { S.prevWeight = { v: docs[i].weight, day: days[i] }; break; } }
+    for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].meas && typeof docs[i].meas === 'object') { S.prevMeas = docs[i].meas; break; } }
     if (today) applyDoc(today);
     // bản lưu tạm trên máy mới hơn (chưa kịp đẩy lên)
     try {
@@ -259,10 +261,14 @@ function applyDoc(d) {
     S.others = Array.isArray(d.others) ? d.others : [];
     S.mode = d.mode === 'cardio' ? 'cardio' : 'main';
     if (d.submitted) {
-        S.sent = { submitted: true, submittedAt: d.submittedAt || d.updatedAt || 0, weight: d.weight == null ? null : d.weight, waist: d.waist == null ? null : d.waist, chest: d.chest == null ? null : d.chest, hip: d.hip == null ? null : d.hip, energy: d.energy == null ? null : d.energy, sleep: d.sleep == null ? null : d.sleep, hunger: d.hunger == null ? null : d.hunger, note: d.note || '' };
-        S.body = { weight: d.weight == null ? null : d.weight, waist: d.waist == null ? '' : String(d.waist).replace('.', ','), chest: d.chest == null ? '' : String(d.chest).replace('.', ','), hip: d.hip == null ? '' : String(d.hip).replace('.', ','), energy: d.energy == null ? null : d.energy, sleep: d.sleep == null ? null : d.sleep, hunger: d.hunger == null ? null : d.hunger, note: d.note || '' };
+        const m = (d.meas && typeof d.meas === 'object') ? d.meas : null;
+        S.sent = { submitted: true, submittedAt: d.submittedAt || d.updatedAt || 0, weight: d.weight == null ? null : d.weight, meas: m, energy: d.energy == null ? null : d.energy, sleep: d.sleep == null ? null : d.sleep, hunger: d.hunger == null ? null : d.hunger, note: d.note || '' };
+        const bm = {}; if (m) Object.keys(m).forEach((k) => { bm[k] = m[k] == null ? '' : String(m[k]).replace('.', ','); });
+        S.body = { weight: d.weight == null ? null : d.weight, meas: bm, energy: d.energy == null ? null : d.energy, sleep: d.sleep == null ? null : d.sleep, hunger: d.hunger == null ? null : d.hunger, note: d.note || '' };
     }
 }
+
+const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.length) ? S.share.meas.slice(0, 6).map(String) : ['Ngực', 'Eo', 'Mông'];
 
 /* ---------- giao diện ---------- */
 function render() {
@@ -324,10 +330,14 @@ function render() {
         h += '<div class="stepper"><button data-act="wdown" aria-label="Giảm 0,1 kg">−</button><div class="wbox"><input id="wval" type="text" inputmode="decimal" autocomplete="off" placeholder="--,-" aria-label="Cân nặng (kg)" value="' + (cur != null ? dmy(cur) : '') + '"> <span>kg</span><div class="note" id="wdiff">' + (diff == null ? (S.prevWeight ? 'Tuần trước: ' + dmy(S.prevWeight.v) + ' kg' : 'Chưa có số cân tuần trước') : (diff === 0 ? 'Bằng' : diff < 0 ? 'Giảm ' : 'Tăng ') + dmy(Math.abs(diff)) + ' kg so với tuần trước (' + dmy(S.prevWeight.v) + ' kg)') + '</div></div><button data-act="wup" aria-label="Tăng 0,1 kg">+</button></div></div>';
     } else {
         const nd = new Date(S.date); nd.setDate(nd.getDate() + (6 - S.date.getDay()));
-        h += '<div class="card"><div class="lock"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5b6b7b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><div style="display:flex;flex-direction:column;gap:6px"><div class="h2">Cân nặng cập nhật mỗi cuối tuần</div><div class="note" style="font-size:13px">Bạn cân vào Thứ 7 hoặc Chủ nhật. Các ngày còn lại không cần lo số cân, chỉ cần ăn theo thực đơn.</div><div style="font-size:13px;line-height:1.5"><strong>Lần cân gần nhất:</strong> ' + (S.prevWeight ? dmy(S.prevWeight.v) + ' kg (' + lastLabel(S.prevWeight.day) + ')' : 'chưa có') + '<br><strong>Lần tới:</strong> Thứ Bảy, ' + dm(nd) + '</div></div></div></div>';
+        h += '<div class="card"><div class="lock"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5b6b7b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><div style="display:flex;flex-direction:column;gap:6px"><div class="h2">Cân nặng và số đo cập nhật mỗi cuối tuần</div><div class="note" style="font-size:13px">Bạn cân và đo vào Thứ 7 hoặc Chủ nhật. Các ngày còn lại không cần lo số cân hay số đo, chỉ cần ăn theo thực đơn.</div><div style="font-size:13px;line-height:1.5"><strong>Lần cân gần nhất:</strong> ' + (S.prevWeight ? dmy(S.prevWeight.v) + ' kg (' + lastLabel(S.prevWeight.day) + ')' : 'chưa có') + '<br><strong>Lần tới:</strong> Thứ Bảy, ' + dm(nd) + '</div></div></div></div>';
     }
-    h += '<div class="card"><div class="row" style="align-items:baseline"><div class="h2">Số đo</div><div class="note">Không bắt buộc · đơn vị cm</div></div><div class="grid3">' +
-        [['waist', 'Eo'], ['chest', 'Ngực'], ['hip', 'Mông']].map((f) => '<div class="field"><label class="lbl" style="font-size:12px;color:var(--mute)" for="b_' + f[0] + '">' + f[1] + '</label><input id="b_' + f[0] + '" data-body="' + f[0] + '" type="text" inputmode="decimal" autocomplete="off" style="height:48px;font-weight:700" value="' + esc(S.body[f[0]]) + '"></div>').join('') + '</div></div>';
+    if (isWeekend()) {
+        const ml = measList();
+        h += '<div class="card"><div class="row" style="align-items:baseline"><div class="h2">Số đo toàn thân</div><div class="note">Không bắt buộc · đơn vị cm</div></div><div class="' + (ml.length === 3 ? 'grid3' : 'grid2') + '">' +
+            ml.map((lab, i) => '<div class="field"><label class="lbl" style="font-size:12px;color:var(--mute)" for="m_' + i + '">' + esc(lab) + '</label><input id="m_' + i + '" data-meas="' + esc(lab) + '" type="text" inputmode="decimal" autocomplete="off" placeholder="' + (S.prevMeas && S.prevMeas[lab] != null ? esc(dmy(S.prevMeas[lab])) : '0') + '" style="height:48px;font-weight:700" value="' + esc(S.body.meas[lab] || '') + '"></div>').join('') + '</div>' +
+            (S.prevMeas && Object.keys(S.prevMeas).length ? '<div class="note">Số mờ trong ô là số đo lần trước của bạn.</div>' : '') + '</div>';
+    }
     const scales = [['energy', 'Năng lượng', '1 thấp · 5 dồi dào'], ['sleep', 'Giấc ngủ đêm qua', '1 tệ · 5 rất ngon'], ['hunger', 'Cảm giác đói', '1 no · 5 rất đói']];
     h += '<div class="card"><div class="h2">Hôm nay bạn thấy thế nào?</div>' + scales.map((s) => '<div style="display:flex;flex-direction:column;gap:8px"><div class="row" style="font-size:13px"><b>' + s[1] + '</b><span class="note">' + s[2] + '</span></div><div class="scale">' + [1, 2, 3, 4, 5].map((n) => '<button data-act="scale" data-k="' + s[0] + '" data-v="' + n + '" aria-label="' + s[1] + ' ' + n + ' trên 5" class="' + (S.body[s[0]] === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>').join('') + '</div>';
     h += '<div class="card"><label class="h2" for="bnote">Ghi chú cho HLV</label><div class="field"><textarea id="bnote" maxlength="500" placeholder="Ví dụ: thèm ngọt buổi chiều, tập chân xong mỏi nhiều…">' + esc(S.body.note) + '</textarea></div></div>';
@@ -362,7 +372,7 @@ document.addEventListener('input', (e) => {
     else if (el.id === 'ok') { const v = el.value.replace(/\D/g, '').slice(0, 4); if (v !== el.value) el.value = v; S.oK = v; }
     else if (el.id === 'oname') { S.oName = el.value; updateOtherUi(); }
     else if (el.id === 'wval') { const v = dec(el.value); if (v != null && v >= 20 && v <= 300) setWeight(v); }
-    else if (el.dataset && el.dataset.body) { S.body[el.dataset.body] = el.value.replace(/[^0-9.,]/g, '').slice(0, 6); if (S.body[el.dataset.body] !== el.value) el.value = S.body[el.dataset.body]; }
+    else if (el.dataset && el.dataset.meas != null && el.dataset.meas !== '') { const lab = el.dataset.meas; const v = el.value.replace(/[^0-9.,]/g, '').slice(0, 6); S.body.meas[lab] = v; if (v !== el.value) el.value = v; }
     else if (el.id === 'bnote') { S.body.note = el.value; }
 });
 
@@ -403,17 +413,19 @@ async function submit() {
     const ws = $('wval'); if (ws) { const v = dec(ws.value); if (v != null && v >= 20 && v <= 300) S.body.weight = Math.round(v * 10) / 10; }
     if (wk && S.body.weight == null) return setMsg('Hôm nay là ngày cân, hãy nhập cân nặng rồi gửi.', true);
     const meas = {};
-    for (const k of ['waist', 'chest', 'hip']) {
-        const raw = String(S.body[k] || '').trim();
-        if (!raw) { meas[k] = null; continue; }
-        const v = dec(raw);
-        if (v == null || v < 20 || v > 250) return setMsg('Số đo ' + ({ waist: 'eo', chest: 'ngực', hip: 'mông' })[k] + ' chưa hợp lý (20 đến 250 cm).', true);
-        meas[k] = Math.round(v * 10) / 10;
+    if (wk) {
+        for (const lab of measList()) {
+            const raw = String(S.body.meas[lab] || '').trim();
+            if (!raw) continue;
+            const v = dec(raw);
+            if (v == null || v < 10 || v > 250) return setMsg('Số đo "' + lab + '" chưa hợp lý (10 đến 250 cm).', true);
+            meas[lab] = Math.round(v * 10) / 10;
+        }
     }
     S.sent = {
         submitted: true, submittedAt: Date.now(),
         weight: wk ? S.body.weight : null,
-        waist: meas.waist, chest: meas.chest, hip: meas.hip,
+        meas: (wk && Object.keys(meas).length) ? meas : null,
         energy: S.body.energy, sleep: S.body.sleep, hunger: S.body.hunger,
         note: String(S.body.note || '').trim().slice(0, 500)
     };

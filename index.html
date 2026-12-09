@@ -238,7 +238,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-D</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-E</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -3641,6 +3641,8 @@
             return base + '#' + token;
         }
         function r2(n) { return Math.round(n * 100) / 100; }
+        // Số đo toàn thân khách điền (chỉ vào Thứ 7 / Chủ nhật) theo giới tính
+        const SHARE_MEAS = { F: ['Ngực', 'Eo', 'Mông'], M: ['Ngực', 'Bụng', 'Bắp tay', 'Đùi'] };
         function buildShareSnapshot(cid) {
             const cfg = getMealCfg(cid);
             const conv = (arr) => (arr || []).map(it => {
@@ -3651,7 +3653,9 @@
             }).filter(x => x && x.g > 0);
             const plans = { main: conv(cfg.main) };
             if (cfg.mode === 2) plans.cardio = conv(cfg.cardio);
-            return { mode: cfg.mode, plans };
+            const client = appState.clients.find(c => c.id === cid) || {};
+            const g = client.gender === 'M' || client.gender === 'F' ? client.gender : '';
+            return { mode: cfg.mode, plans, gender: g, meas: g ? SHARE_MEAS[g].slice() : [] };
         }
         function strHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h); }
         function sharePlanHash(cid) { return strHash(JSON.stringify(buildShareSnapshot(cid))); }
@@ -3695,7 +3699,8 @@
             if (!sh) {
                 h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
                 h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : '') + '.</p>';
-                h += '<button type="button" onclick="shareCreate()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">Tạo link cho ' + esc(client.name) + '</button>';
+                h += shareGenderHtml(client);
+                h += '<button type="button" onclick="shareCreate()" ' + ((client.gender === 'M' || client.gender === 'F') ? '' : 'disabled ') + 'class="w-full py-3 rounded-xl text-white font-extrabold ' + ((client.gender === 'M' || client.gender === 'F') ? 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer' : 'bg-slate-400 cursor-not-allowed') + '">Tạo link cho ' + esc(client.name) + '</button>';
                 body.innerHTML = h; return;
             }
             const url = shareUrl(sh.token);
@@ -3704,10 +3709,11 @@
             h += '<div class="flex gap-2"><input id="shareUrlInp" readonly value="' + esc(url) + '" onclick="this.select()" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-[11px]">';
             h += '<button type="button" onclick="shareCopy()" class="px-4 rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold cursor-pointer whitespace-nowrap" id="shareCopyBtn">Chép link</button></div>';
             if (navigator.share) h += '<button type="button" onclick="shareNative()" class="w-full py-2.5 rounded-xl border-2 border-indigo-200 text-indigo-700 font-bold cursor-pointer"><i class="fa-solid fa-paper-plane mr-1"></i>Gửi qua Zalo, Messenger…</button>';
+            h += shareGenderHtml(client);
             h += '<div class="p-3 rounded-xl ' + (active ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-800') + ' leading-relaxed">';
             h += active ? ('Link đang <b>bật</b>. Đã đăng thực đơn lần cuối: <b>' + (sh.publishedAt ? fmtDT(sh.publishedAt) : 'chưa đăng') + '</b>.') : 'Link đang <b>tắt</b>, khách mở sẽ thấy thông báo hết hiệu lực.';
             h += '</div>';
-            if (active && changed) h += '<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold leading-relaxed"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Bạn đã sửa Meal Plan sau lần đăng cuối. Bấm "Đăng thực đơn" để khách thấy bản mới.</div>';
+            if (active && changed) h += '<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold leading-relaxed"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Bạn đã sửa Meal Plan hoặc giới tính sau lần đăng cuối. Bấm "Đăng thực đơn" để khách thấy bản mới.</div>';
             h += '<div class="grid grid-cols-1 gap-2">';
             if (active) h += '<button type="button" onclick="sharePublish()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đăng thực đơn mới nhất</button>';
             else h += '<button type="button" onclick="shareSetActive(true)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Bật lại link và đăng thực đơn</button>';
@@ -3718,9 +3724,23 @@
             body.innerHTML = h;
         }
 
+        function shareSetGender(g) {
+            const client = appState.clients.find(c => c.id === selectedMealClientId);
+            if (!client || (g !== 'M' && g !== 'F')) return;
+            client.gender = g; saveState(); renderShareModal(); updateShareDot();
+        }
+        function shareGenderHtml(client) {
+            const g = client.gender;
+            const btn = (v, label) => `<button type="button" onclick="shareSetGender('${v}')" aria-pressed="${g === v}" class="flex-1 py-2.5 rounded-xl font-extrabold border-2 cursor-pointer ${g === v ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-indigo-400'}">${label}</button>`;
+            return `<div class="space-y-1.5"><div class="font-extrabold text-slate-900">Giới tính khách <span class="text-rose-600">*</span></div><div class="flex gap-2">${btn('M', 'Nam')}${btn('F', 'Nữ')}</div>` +
+                `<div class="text-[11px] text-slate-500 leading-relaxed">${g ? 'Khách sẽ điền số đo cuối tuần: <b>' + SHARE_MEAS[g].join(', ') + '</b>.' : 'Chọn để quyết định các chỉ số khách phải đo (Nữ: ' + SHARE_MEAS.F.join(', ') + '. Nam: ' + SHARE_MEAS.M.join(', ') + ').'}</div></div>`;
+        }
+
         async function shareCreate() {
             const cid = selectedMealClientId;
             if (!(window.FB && window.FB.user())) return showToast('Cần đăng nhập Cloud trước.', 'error');
+            const cl = appState.clients.find(c => c.id === cid);
+            if (!cl || !(cl.gender === 'M' || cl.gender === 'F')) return showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước.', 'error');
             ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: 0, old: [] };
             const ok = await sharePublish(true);
             if (!ok) delete ckShares()[cid];
@@ -3731,10 +3751,11 @@
             const client = appState.clients.find(c => c.id === cid);
             if (!sh || !user || !client) return false;
             const snap = buildShareSnapshot(cid);
+            if (!snap.gender) { showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước khi đăng.', 'error'); return false; }
             if (!snap.plans.main.length && !(snap.plans.cardio || []).length) { showToast('Meal Plan của khách đang trống, hãy thêm món trước khi đăng.', 'error'); return false; }
             const now = Date.now();
             try {
-                await window.FB.publishShare(sh.token, { ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans });
+                await window.FB.publishShare(sh.token, { ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas });
             } catch (e) {
                 showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
                 return false;
@@ -3865,7 +3886,10 @@
             const pct = d.planKcal > 0 ? Math.round(d.kcal / d.planKcal * 100) : 0;
             const bar = pct > 105 ? '#d97706' : pct >= 85 ? '#059669' : pct >= 60 ? '#d97706' : '#e11d48';
             const sc = (k, label) => d[k] != null ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-bold">${label} ${d[k]}/5</span>` : '';
-            const meas = [d.waist != null ? 'Eo ' + dmComma(d.waist) : '', d.chest != null ? 'Ngực ' + dmComma(d.chest) : '', d.hip != null ? 'Mông ' + dmComma(d.hip) : ''].filter(Boolean).join(' · ');
+            const measParts = [];
+            if (d.meas && typeof d.meas === 'object') Object.keys(d.meas).forEach(k => { if (d.meas[k] != null) measParts.push(esc(k) + ' ' + dmComma(d.meas[k])); });
+            if (d.waist != null) measParts.push('Eo ' + dmComma(d.waist)); if (d.chest != null) measParts.push('Ngực ' + dmComma(d.chest)); if (d.hip != null) measParts.push('Mông ' + dmComma(d.hip));
+            const meas = measParts.join(' · ');
             const others = Array.isArray(d.others) ? d.others : [];
             const detail = Array.isArray(d.detail) ? d.detail : [];
             const modeName = d.mode === 'cardio' ? 'Ngày cardio' : 'Ngày tập';
@@ -3873,12 +3897,12 @@
             h += `<div class="col-span-5 sm:col-span-2"><div class="text-sm font-extrabold">${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold align-middle">MỚI</span>' : ''}</div><div class="text-[11px] text-slate-500">${CK_DOW[dt.getDay()]} · ${modeName}</div></div>`;
             h += `<div class="col-span-3 sm:col-span-2 text-sm font-extrabold ${d.weight != null ? 'text-emerald-700' : 'text-slate-400 font-medium text-xs'}">${d.weight != null ? dmComma(d.weight) + ' kg' : 'Không cân'}</div>`;
             h += `<div class="col-span-4 sm:col-span-3"><div class="text-xs font-bold">${fmtNum(d.kcal)} / ${fmtNum(d.planKcal)} kcal <span class="text-slate-500">(${pct}%)</span></div><div class="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1"><div style="width:${Math.min(100, pct)}%;background:${bar}" class="h-full"></div></div></div>`;
-            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${sc('hunger', 'Đói')}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}</div>`;
+            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${sc('hunger', 'Đói')}${meas ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">Có số đo</span>' : ''}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}</div>`;
             h += `</summary><div class="px-4 pb-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">`;
             h += `<div><div class="font-bold mb-1">Gram đã ăn so với thực đơn</div>${detail.length ? '<table class="w-full text-[11px]"><tbody>' + detail.map(x => { const ok = x.ate >= x.plan, over = x.ate > x.plan; return `<tr class="border-b border-slate-100"><td class="py-1">${esc(x.n)}</td><td class="py-1 text-right font-bold ${over ? 'text-amber-600' : ok ? 'text-emerald-700' : x.ate === 0 ? 'text-rose-600' : 'text-slate-800'}">${x.ate} / ${x.plan} g</td></tr>`; }).join('') + '</tbody></table>' : '<div class="text-slate-500">Không có dữ liệu món.</div>'}</div>`;
             h += `<div class="space-y-2">`;
             if (others.length) h += `<div><div class="font-bold mb-1">Ăn ngoài / món khác</div>${others.map(o => `<div class="py-1 border-b border-slate-100">${esc(o.name)} · ${esc(o.s)} · ${o.g} g · ~${o.k || 0} kcal</div>`).join('')}</div>`;
-            if (meas) h += `<div><span class="font-bold">Số đo (cm):</span> ${meas}</div>`;
+            if (meas) h += `<div><span class="font-bold">Số đo toàn thân (cm):</span> ${meas}</div>`;
             if (d.note) h += `<div><span class="font-bold">Ghi chú:</span> ${esc(d.note)}</div>`;
             h += `<div class="text-slate-500">Đạm ${d.p || 0}g · Bột ${d.c || 0}g · Mỡ ${d.f || 0}g${d.updatedAt ? ' · cập nhật ' + fmtDT(d.updatedAt) : ''}</div>`;
             h += `</div></div></details>`;
