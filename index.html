@@ -207,6 +207,15 @@
             #appHeader nav::-webkit-scrollbar { display: none; }
             #appHeader nav .tab-btn { flex: 0 0 auto; padding: 5px 12px 5px 6px; scroll-snap-align: start; }
             #appHeader nav .tab-ico { width: 24px; height: 24px; font-size: 12px; }
+            /* Lịch Tập: chọn ngày tập gọn 2 cột, mỗi ngày 1 dòng */
+            #schedDaysBox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+            #schedDaysBox > * + * { margin-top: 0 !important; }
+            #schedDaysBox .sd-card { display: flex; align-items: center; gap: 6px; padding: 4px 8px; min-height: 38px; }
+            #schedDaysBox .sd-head { flex: 0 0 auto; }
+            #schedDaysBox .sd-card:has(.sd-sel) .sd-time { display: none; }
+            #schedDaysBox .sd-sel { flex: 1 1 auto; margin-top: 0; gap: 4px; min-width: 0; }
+            #schedDaysBox .sd-sel select { padding: 3px 4px; }
+            #schedDaysBox .sd-card:not(:has(.sd-sel)) .sd-head { flex: 1 1 auto; }
         }
         /* ====== BẢNG LỊCH TUẦN ====== */
         :root { --ovline: #e3e8ef; }
@@ -350,7 +359,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-T</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-U</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -3894,16 +3903,16 @@
                 if (!durs.includes(dur)) { durs.push(dur); durs.sort((a, b) => a - b); }
                 const sel = 'w-full text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-slate-300 bg-white';
                 return `
-                    <div class="rounded-xl border ${cfg.on ? 'border-indigo-400' : 'border-slate-200'} bg-slate-50 px-2.5 py-2">
-                        <div class="flex items-center justify-between gap-2 text-xs">
+                    <div class="sd-card rounded-xl border ${cfg.on ? 'border-indigo-400' : 'border-slate-200'} bg-slate-50 px-2.5 py-2">
+                        <div class="sd-head flex items-center justify-between gap-2 text-xs">
                             <label class="font-bold flex items-center gap-2 cursor-pointer">
                                 <input type="checkbox" ${cfg.on ? 'checked' : ''} onchange="toggleSchedDay(${d.i}, this.checked)" class="w-4 h-4 accent-indigo-600">
                                 <span>${d.l}</span>
                             </label>
-                            ${cfg.on ? `<span class="text-[11px] font-extrabold" style="color:var(--acc-text)">${fmtMin(p.s)} – ${fmtMin(p.e)}</span>` : '<span class="text-[11px] text-slate-400 font-semibold">Nghỉ</span>'}
+                            ${cfg.on ? `<span class="sd-time text-[11px] font-extrabold" style="color:var(--acc-text)">${fmtMin(p.s)} – ${fmtMin(p.e)}</span>` : '<span class="text-[11px] text-slate-400 font-semibold">Nghỉ</span>'}
                         </div>
                         ${cfg.on ? `
-                        <div class="grid grid-cols-2 gap-2 mt-2">
+                        <div class="sd-sel grid grid-cols-2 gap-2 mt-2">
                             <select onchange="changeSchedStart(${d.i}, this.value)" class="${sel}">${starts.map(m => `<option value="${fmtMin(m)}" ${m === p.s ? 'selected' : ''}>Bắt đầu ${fmtMin(m)}</option>`).join('')}</select>
                             <select onchange="changeSchedDur(${d.i}, this.value)" class="${sel}">${durs.map(m => `<option value="${m}" ${m === dur ? 'selected' : ''}>${durLabel(m)}</option>`).join('')}</select>
                         </div>` : ''}
