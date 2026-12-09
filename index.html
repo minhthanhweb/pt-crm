@@ -217,6 +217,15 @@
             #schedDaysBox .sd-sel select { padding: 3px 4px; }
             #schedDaysBox .sd-card:not(:has(.sd-sel)) .sd-head { flex: 1 1 auto; }
         }
+        /* ====== BIỂU ĐỒ TĂNG TẠ ====== */
+        :root { --pc1: #257de0; --pc2: #f47230; --pc3: #00b894; --pc4: #f2a600; }
+        html.dark { --pc1: #338ced; --pc2: #e76624; --pc3: #00a888; --pc4: #d28e05; }
+        .pc-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+        .pc-val { font-size: 10px; font-weight: 700; fill: #334155; }
+        .pc-ax { font-size: 10px; font-weight: 600; fill: #64748b; }
+        .pc-base { stroke: #cbd5e1; stroke-width: 1; }
+        html.dark .pc-val { fill: #e2e8f0; } html.dark .pc-ax { fill: #94a3b8; } html.dark .pc-base { stroke: #475569; }
+        .pc-wrap > summary::-webkit-details-marker { display: none; } .pc-wrap > summary { list-style: none; }
         /* ====== BẢNG LỊCH TUẦN ====== */
         :root { --ovline: #e3e8ef; }
         html.dark { --ovline: #2a2a2e; }
@@ -359,7 +368,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-V</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-W</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -3563,6 +3572,67 @@
             saveState();
         }
 
+        /* ====== BIỂU ĐỒ TĂNG TẠ (phần Cả tuần): gộp bài trùng tên, mỗi buổi 1 cột, so tuần này với tuần trước ====== */
+        function progKg(v) { const m = String(v == null ? '' : v).replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+        function progGetW(ex, wn, sn) {
+            if (selectedProgOwnerId === 'PT_SELF') return (sn === 2 ? ex.s2?.[String(wn)] : ex.s1?.[String(wn)]) || '';
+            return appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)] || '';
+        }
+        function progChartsHtml(entries, minW, vw) {
+            const weeks = []; for (let w = Math.max(minW, vw - 3); w <= vw; w++) if (w >= 1) weeks.push(w);
+            const groups = new Map(); let skipped = 0;
+            entries.forEach(d => {
+                const ca2 = /CA 2/.test(d.label);
+                (d.exercises || []).forEach(ex => {
+                    if (!ex || !String(ex.name || '').trim()) return;
+                    const key = normVN(ex.name);
+                    const vals = weeks.map(w => { const a = progKg(progGetW(ex, w, 1)), b = progKg(progGetW(ex, w, 2)); return a == null && b == null ? null : Math.max(a ?? -Infinity, b ?? -Infinity); });
+                    if (!groups.has(key)) groups.set(key, { name: ex.name, occ: [] });
+                    groups.get(key).occ.push({ tag: `Buổi ${d.no}${ca2 ? ' · Ca 2' : ''}`, title: d.title || '', vals });
+                });
+            });
+            const COLORS = ['var(--pc1)', 'var(--pc2)', 'var(--pc3)', 'var(--pc4)'];
+            const fmt = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+            const cards = [];
+            groups.forEach(g => {
+                const occ = g.occ.filter(o => o.vals.some(v => v != null)).slice(0, 4);
+                if (!occ.length) { skipped++; return; }
+                const max = Math.max(...occ.flatMap(o => o.vals.filter(v => v != null)), 1);
+                const W = 300, H = 128, PB = 22, PT = 16, gw = W / weeks.length, bw = Math.min(26, (gw - 14) / occ.length - 3);
+                let bars = '';
+                weeks.forEach((w, wi) => {
+                    const x0 = wi * gw + (gw - (bw + 3) * occ.length + 3) / 2;
+                    occ.forEach((o, oi) => {
+                        const v = o.vals[wi]; if (v == null) return;
+                        const h = Math.max(2, (H - PB - PT) * v / max), x = x0 + oi * (bw + 3), y = H - PB - h, r = Math.min(4, h / 2, bw / 2);
+                        bars += `<g><title>${esc(o.tag)} · Tuần ${w}: ${fmt(v)} kg</title><path d="M${x},${H - PB}V${y + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - PB}Z" fill="${COLORS[oi]}"/><text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" class="pc-val">${fmt(v)}</text></g>`;
+                    });
+                    bars += `<text x="${wi * gw + gw / 2}" y="${H - 6}" text-anchor="middle" class="pc-ax">${w === vw ? 'Tuần ' + w : 'T' + w}</text>`;
+                });
+                const cmp = occ.map((o, oi) => {
+                    const cur = o.vals[weeks.length - 1], prev = weeks.length > 1 ? o.vals[weeks.length - 2] : null;
+                    let d = '<span class="text-slate-400">chưa đủ 2 tuần</span>';
+                    if (cur != null && prev != null) {
+                        const df = cur - prev;
+                        d = df > 0 ? `<b class="text-emerald-700">▲ +${fmt(df)} kg</b>` : df < 0 ? `<b class="text-rose-600">▼ ${fmt(df)} kg</b>` : '<b class="text-slate-500">= giữ mức</b>';
+                        d += ` <span class="text-slate-400">(${fmt(prev)} → ${fmt(cur)})</span>`;
+                    } else if (cur == null) d = '<span class="text-slate-400">tuần này chưa nhập</span>';
+                    return `<div class="flex items-center gap-1.5 min-w-0"><i class="pc-dot" style="background:${COLORS[oi]}"></i><span class="font-bold text-slate-700 shrink-0">${esc(o.tag)}</span><span class="truncate">${d}</span></div>`;
+                }).join('');
+                cards.push(`<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm min-w-0">
+                    <div class="text-xs font-extrabold text-slate-800 truncate" title="${esc(g.name)}">${esc(g.name)}${g.occ.length > 1 ? ` <span class="text-[10px] font-bold text-slate-400">· ${g.occ.length} lần/tuần</span>` : ''}</div>
+                    <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto mt-1" role="img" aria-label="Mức tạ ${esc(g.name)} theo tuần"><line x1="0" x2="${W}" y1="${H - PB}" y2="${H - PB}" class="pc-base"/>${bars}</svg>
+                    <div class="space-y-0.5 text-[11px] mt-1">${cmp}</div>
+                </div>`);
+            });
+            if (!cards.length && !skipped) return '';
+            return `<details open class="pc-wrap bg-slate-50 rounded-2xl border border-slate-200 p-3">
+                <summary class="cursor-pointer text-sm font-extrabold text-slate-800"><i class="fa-solid fa-chart-column mr-1.5" style="color:var(--acc)"></i>Biểu đồ tăng tạ · ${cards.length} bài <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-1"></i><span class="block text-[11px] font-semibold text-slate-500 mt-0.5">Mức tạ cao nhất của S1/S2 mỗi buổi, so tuần này với tuần trước. Bài trùng tên ở nhiều buổi được gộp chung.</span></summary>
+                ${cards.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${cards.join('')}</div>` : '<div class="text-xs text-slate-500 mt-2">Chưa có mức tạ nào được nhập bằng số.</div>'}
+                ${skipped ? `<div class="text-[11px] text-slate-500 mt-2">${skipped} bài ghi tạ bằng chữ (vd: Dây xanh, BW) hoặc chưa nhập nên không vẽ biểu đồ.</div>` : ''}
+            </details>`;
+        }
+
         function renderProgression() {
             purgeOldWeeks();
             const mp = appState.myProgression;
@@ -3620,7 +3690,8 @@
                 return;
             }
 
-            wrap.innerHTML = daysToShow.map(d => `
+            const chartsHtml = progDayPick === 0 ? progChartsHtml(daysToShow, minW, vw) : '';
+            wrap.innerHTML = chartsHtml + daysToShow.map(d => `
                 <div class="rounded-xl overflow-hidden shadow-md border-2 border-slate-800 bg-[#f4b084]">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
