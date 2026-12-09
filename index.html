@@ -380,7 +380,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-X</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-Y</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -457,6 +457,8 @@
             </nav>
         </div>
     </header>
+    <!-- Nhắc hạn dùng (còn ≤ 7 ngày) -->
+    <div id="expBanner" class="hidden"></div>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-6">
 
@@ -1088,6 +1090,7 @@
                 <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
                     Đang đăng nhập: <strong id="accWho"></strong><br>
                     Trạng thái: <strong id="accSyncText">LOCAL</strong>
+                    <div id="accExp" class="hidden mt-1"></div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="syncNowCloud()" class="py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">
@@ -1289,6 +1292,18 @@
                 <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-rose-600 text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="adminBody" class="space-y-4 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- Gia hạn tài khoản: chọn gói + mã QR chuyển khoản -->
+    <div id="renewModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-[60]">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h3 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-crown text-amber-500"></i> Gia hạn sử dụng</h3>
+                <button type="button" onclick="closeRenewModal()" class="text-slate-400 hover:text-rose-600 text-lg cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="renewModalInfo" class="text-xs"></div>
+            <div class="renew-box text-sm"></div>
         </div>
     </div>
 
@@ -4315,7 +4330,7 @@
            CỔNG QUYỀN: chỉ tài khoản được chủ web duyệt mới dùng được (kiểm tra thật bằng Firestore Rules)
            ========================================================================= */
         const ADMIN_EMAIL = 'minhthanh120206@gmail.com';
-        let adminData = { requests: [], approved: [], err: null };
+        let adminData = { requests: [], approved: [], payments: [], err: null, errs: {} };
         let adminOn = false, adminArm = '';
         function gateEl() { return document.getElementById('accessGate'); }
         // Nếu thư viện Firebase không tải được (mất mạng lần đầu): dùng bản đã duyệt gần nhất, nếu không thì báo cần mạng
@@ -4395,6 +4410,7 @@
                 <div id="gErr" class="text-xs font-semibold text-rose-600 min-h-[16px]"></div><div id="gInfo" class="text-xs font-semibold text-emerald-700 min-h-[16px]"></div>`;
             else if (state === 'pending') body.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed"><b><i class="fa-solid fa-hourglass-half mr-1"></i>Đang chờ chủ web duyệt</b><br>Tài khoản <b>${email}</b> đã gửi yêu cầu. Khi chủ web bấm Duyệt, bạn bấm "Kiểm tra lại" là dùng được.</div>${recheck}${logoutBtn}`;
             else if (state === 'denied') body.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 leading-relaxed"><b><i class="fa-solid fa-ban mr-1"></i>Tài khoản không có quyền sử dụng</b><br>Tài khoản <b>${email}</b> ${info && info.status === 'revoked' ? 'đã bị chủ web thu hồi quyền.' : 'đã bị từ chối.'} Hãy liên hệ chủ web nếu cần dùng lại.</div>${recheck}${logoutBtn}`;
+            else if (state === 'expired') { body.innerHTML = `<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 leading-relaxed"><b><i class="fa-solid fa-lock mr-1"></i>${info && info.plan === 'trial' ? 'Hết thời gian dùng thử' : 'Tài khoản đã hết hạn'}</b><br>Tài khoản <b>${email}</b> hết hạn ngày ${info && info.exp ? fmtDate(info.exp) : ''}. Dữ liệu của bạn vẫn được giữ nguyên, gia hạn là dùng tiếp.</div><div class="renew-box"></div>${logoutBtn}`; renewRender(); }
             else if (state === 'norules') body.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed"><b>Chưa kiểm tra được quyền</b><br>Hệ thống chưa cấp quyền cho tài khoản <b>${email}</b>. Hãy báo chủ web duyệt tài khoản này.</div>${recheck}${logoutBtn}`;
             else body.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 leading-relaxed"><b>Không kết nối được mạng</b><br>Cần Internet để kiểm tra quyền lần đầu.</div>${recheck}${email ? logoutBtn : ''}`;
         }
@@ -4421,7 +4437,10 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isAdmin() { return signedIn() && request.auth.uid == '${uid}'; }
-    function approvedUid(u) { return u == '${uid}' || exists(/databases/$(database)/documents/approved/$(u)); }
+    // Đã duyệt VÀ chưa hết hạn (expiresAt = 0 hoặc không có: không giới hạn)
+    function notExpired(u) { return get(/databases/$(database)/documents/approved/$(u)).data.get('expiresAt', 0) == 0
+                    || get(/databases/$(database)/documents/approved/$(u)).data.get('expiresAt', 0) > request.time.toMillis(); }
+    function approvedUid(u) { return u == '${uid}' || (exists(/databases/$(database)/documents/approved/$(u)) && notExpired(u)); }
     function isApproved() { return signedIn() && approvedUid(request.auth.uid); }
 
     // Danh sách tài khoản đã được duyệt (chỉ chủ web ghi)
@@ -4438,6 +4457,23 @@ service cloud.firestore {
                     && request.resource.data.status == 'pending'
                     && request.resource.data.keys().hasOnly(['email','status','requestedAt']));
       allow update, delete: if isAdmin();
+    }
+
+    // Báo đã chuyển khoản (coach tự gửi, chủ web xác nhận rồi xóa)
+    match /payments/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if signedIn() && request.auth.uid == uid
+                    && exists(/databases/$(database)/documents/approved/$(uid))
+                    && request.resource.data.keys().hasOnly(['email','months','amount','content','status','at'])
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.months in [1, 3, 6, 12];
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+    // Ngân hàng + giá gói (ai đăng nhập cũng đọc được, chỉ chủ web sửa)
+    match /config/{cfgId} {
+      allow get: if signedIn();
+      allow write: if isAdmin();
     }
 
     // Dữ liệu riêng: chỉ chủ tài khoản VÀ đã được duyệt
@@ -4471,17 +4507,175 @@ service cloud.firestore {
 }
 `;
         }
+        /* =========================================================================
+           HẠN DÙNG + GIA HẠN BẰNG QR (v07.12-Y)
+           approved/{uid}: expiresAt (ms, 0 = không giới hạn), plan ('trial'|'paid'|'unlimited'), trialDays, lastPay
+           payments/{uid}: coach báo "đã chuyển khoản" để chủ web xác nhận
+           config/billing: ngân hàng + giá gói (chủ web sửa trong Quản lý người dùng)
+           ========================================================================= */
+        const DAY_MS = 86400000;
+        const BANKS = [['970407', 'Techcombank'], ['970436', 'Vietcombank'], ['970422', 'MB Bank'], ['970418', 'BIDV'], ['970415', 'VietinBank'], ['970405', 'Agribank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970448', 'OCB'], ['970441', 'VIB']];
+        const DEFAULT_BILLING = { bankBin: '970407', accNo: '2912022006', accName: 'NGUYEN MINH THANH', monthly: 200000, plans: [{ m: 1, off: 0 }, { m: 3, off: 10 }, { m: 6, off: 15 }, { m: 12, off: 25 }], contact: '' };
+        let billingCfg = null, billingLoading = false, accInfo = null, renewPick = 3, renewSent = '';
+        function billCfg() {
+            const c = Object.assign({}, DEFAULT_BILLING, billingCfg || {});
+            if (!Array.isArray(c.plans) || !c.plans.length) c.plans = DEFAULT_BILLING.plans;
+            return c;
+        }
+        function bankName(bin) { const b = BANKS.find(x => x[0] === String(bin)); return b ? b[1] : ('Mã NH ' + bin); }
+        function planPrice(p, cfg) { return Math.round((+cfg.monthly || 0) * p.m * (100 - (+p.off || 0)) / 100 / 1000) * 1000; }
+        function fmtVND(n) { return Math.round(n || 0).toLocaleString('vi-VN') + 'đ'; }
+        function fmtDate(ts) { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
+        function addMonths(ts, m) { const d = new Date(ts); const day = d.getDate(); d.setMonth(d.getMonth() + m); if (d.getDate() < day) d.setDate(0); return d.getTime(); }
+        function daysLeft(exp) { return Math.ceil((exp - Date.now()) / DAY_MS); }
+        function payCode(uid) { return 'CMP' + String(uid || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase(); }
+        function payContent(uid, m) { return payCode(uid) + ' G' + m; }
+        function qrUrl(cfg, amount, content) {
+            return 'https://img.vietqr.io/image/' + encodeURIComponent(cfg.bankBin) + '-' + encodeURIComponent(cfg.accNo) + '-compact2.png?amount=' + amount + '&addInfo=' + encodeURIComponent(content) + '&accountName=' + encodeURIComponent(cfg.accName);
+        }
+        function qrFallback(img) {
+            if (img.dataset.fb) return; img.dataset.fb = '1';
+            img.src = 'https://qr.sepay.vn/img?acc=' + encodeURIComponent(img.dataset.acc) + '&bank=' + encodeURIComponent(img.dataset.bank) + '&amount=' + img.dataset.amt + '&des=' + encodeURIComponent(img.dataset.des);
+        }
+        function copyText(t, label) {
+            const ok = () => showToast('Đã chép ' + (label || '') + ': ' + t);
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => showToast(t, 'info'));
+            else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { showToast(t, 'info'); } a.remove(); }
+        }
+        function loadBilling(force) {
+            if (billingLoading || (billingCfg && !force) || !window.FB || !window.FB.getBilling) return;
+            billingLoading = true;
+            window.FB.getBilling().then((c) => { billingLoading = false; if (c) { billingCfg = c; renewRender(); if (adminOn && !document.getElementById('adminModal').classList.contains('hidden')) renderAdmin(); } }, () => { billingLoading = false; });
+        }
+        function expLine(info) {
+            if (!info || !info.exp) return '';
+            const d = daysLeft(info.exp), kind = info.plan === 'trial' ? 'Dùng thử' : 'Hạn dùng';
+            return d > 0 ? `${kind}: còn <b>${d} ngày</b> (hết ${fmtDate(info.exp)})` : `${kind}: <b>đã hết hạn</b> ngày ${fmtDate(info.exp)}`;
+        }
+        function renewInner() {
+            const cfg = billCfg(), u = window.FB && window.FB.rawUser && window.FB.rawUser();
+            const uid = (accInfo && accInfo.uid) || (u && u.uid) || '';
+            if (!cfg.plans.some(p => p.m === renewPick)) renewPick = cfg.plans[0].m;
+            const p = cfg.plans.find(x => x.m === renewPick), amt = planPrice(p, cfg), content = payContent(uid, p.m);
+            const cards = cfg.plans.map(x => {
+                const pr = planPrice(x, cfg), full = Math.round((+cfg.monthly || 0) * x.m), on = x.m === renewPick;
+                return `<button type="button" onclick="renewChoose(${x.m})" class="relative text-left p-2.5 rounded-xl border-2 cursor-pointer ${on ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white'}">
+                    ${x.off ? `<span class="absolute -top-2 right-2 px-1.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">-${x.off}%</span>` : ''}
+                    <div class="font-extrabold text-sm text-slate-800">${x.m} tháng</div>
+                    <div class="font-extrabold text-emerald-700">${fmtVND(pr)}</div>
+                    <div class="text-[10px] text-slate-500">${x.off ? `<s>${fmtVND(full)}</s> · ` : ''}${fmtVND(Math.round(pr / x.m / 1000) * 1000)}/tháng</div></button>`;
+            }).join('');
+            const line = (k, v, copy) => `<div class="flex items-center gap-2 py-1 border-b border-slate-100"><span class="text-slate-500 w-20 shrink-0">${k}</span><b class="flex-1 min-w-0 break-all text-slate-800">${esc(v)}</b>${copy ? `<button type="button" onclick="copyText('${esc(copy)}','${k}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10px] cursor-pointer"><i class="fa-regular fa-copy"></i> Chép</button>` : ''}</div>`;
+            const sent = renewSent === content;
+            return `<div class="font-extrabold text-xs text-slate-700 mb-1.5">1. Chọn gói gia hạn</div>
+                <div class="grid grid-cols-2 gap-2">${cards}</div>
+                <div class="font-extrabold text-xs text-slate-700 mt-3 mb-1.5">2. Quét mã QR bằng app ngân hàng</div>
+                <div class="flex justify-center"><img alt="Mã QR chuyển khoản" class="w-60 max-w-full rounded-xl border border-slate-200 bg-white" src="${qrUrl(cfg, amt, content)}" data-acc="${esc(cfg.accNo)}" data-bank="${esc(cfg.bankBin)}" data-amt="${amt}" data-des="${esc(content)}" onerror="qrFallback(this)"></div>
+                <div class="text-xs mt-2">${line('Ngân hàng', bankName(cfg.bankBin))}${line('Số TK', cfg.accNo, cfg.accNo)}${line('Chủ TK', cfg.accName)}${line('Số tiền', fmtVND(amt), String(amt))}${line('Nội dung', content, content)}</div>
+                <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2 leading-relaxed">Giữ đúng <b>nội dung chuyển khoản</b> để chủ web nhận ra tài khoản của bạn.</div>
+                <div class="font-extrabold text-xs text-slate-700 mt-3 mb-1.5">3. Báo cho chủ web</div>
+                <button type="button" onclick="renewNotify()" class="w-full py-2.5 rounded-xl font-bold text-xs cursor-pointer ${sent ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}"><i class="fa-solid ${sent ? 'fa-check' : 'fa-paper-plane'} mr-1"></i>${sent ? 'Đã báo, đang chờ chủ web xác nhận' : 'Tôi đã chuyển khoản'}</button>
+                <div class="renew-msg text-[11px] text-slate-500 mt-1.5 leading-relaxed">Chủ web xác nhận đã nhận tiền là app <b>tự mở khóa và cộng thêm thời hạn</b>, không cần đăng nhập lại.${cfg.contact ? ' Liên hệ: <b>' + esc(cfg.contact) + '</b>' : ''}</div>`;
+        }
+        function renewRender() { loadBilling(); document.querySelectorAll('.renew-box').forEach(b => { b.innerHTML = b.closest('#renewModal.hidden') ? '' : renewInner(); }); }
+        function renewChoose(m) { renewPick = m; renewRender(); }
+        async function renewNotify() {
+            const cfg = billCfg(), u = window.FB && window.FB.rawUser && window.FB.rawUser(); if (!u) return;
+            const p = cfg.plans.find(x => x.m === renewPick) || cfg.plans[0], content = payContent(u.uid, p.m);
+            try {
+                await window.FB.sendPayNotice({ email: u.email || '', months: p.m, amount: planPrice(p, cfg), content, status: 'pending', at: Date.now() });
+                renewSent = content; renewRender(); showToast('Đã báo chủ web. App sẽ tự mở khi được xác nhận.');
+            } catch (e) {
+                document.querySelectorAll('.renew-msg').forEach(x => { x.innerHTML = '<span class="text-rose-600 font-bold">Chưa gửi được thông báo.</span> Hãy chụp màn hình giao dịch gửi chủ web' + (cfg.contact ? ' (' + esc(cfg.contact) + ')' : '') + ' để được gia hạn.'; });
+            }
+        }
+        function openRenewModal() {
+            document.getElementById('renewModalInfo').innerHTML = accInfo && accInfo.exp ? `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">${expLine(accInfo)}. Gia hạn sớm thì thời gian mới được cộng nối tiếp, không mất ngày nào.</div>` : '';
+            document.getElementById('renewModal').classList.replace('hidden', 'flex'); renewRender();
+        }
+        function closeRenewModal() { document.getElementById('renewModal').classList.replace('flex', 'hidden'); renewRender(); }
+        let expBannerHide = false;
+        function renderExpInfo() {
+            const ban = document.getElementById('expBanner'), acc = document.getElementById('accExp');
+            const show = accInfo && !accInfo.admin && accInfo.exp > 0;
+            if (acc) { acc.classList.toggle('hidden', !show); if (show) acc.innerHTML = expLine(accInfo) + ' · <button type="button" onclick="openRenewModal()" class="font-bold text-indigo-700 underline cursor-pointer">Gia hạn</button>'; }
+            if (!ban) return;
+            const d = show ? daysLeft(accInfo.exp) : 99;
+            if (!show || d > 7 || d <= 0 || expBannerHide) { ban.className = 'hidden'; return; }
+            ban.className = 'sticky top-0 z-20 bg-amber-400 text-slate-900 text-xs font-semibold';
+            ban.innerHTML = `<div class="max-w-7xl mx-auto px-3 py-2 flex items-center gap-2"><i class="fa-solid fa-hourglass-half"></i><span class="flex-1 min-w-0">${accInfo.plan === 'trial' ? 'Dùng thử' : 'Tài khoản'} còn <b>${d} ngày</b> (hết ${fmtDate(accInfo.exp)}). Gia hạn để không bị gián đoạn.</span><button type="button" onclick="openRenewModal()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold cursor-pointer shrink-0">Gia hạn</button><button type="button" onclick="expBannerHide=true;renderExpInfo()" class="px-1 text-slate-700 cursor-pointer" title="Ẩn"><i class="fa-solid fa-xmark"></i></button></div>`;
+        }
+        function setAccessInfo(info) { accInfo = info || null; renderExpInfo(); }
+        function adminExpText(r) {
+            const e = +r.expiresAt || 0;
+            if (!e) return '<span class="text-emerald-700 font-bold">Không giới hạn</span>';
+            const d = daysLeft(e), kind = r.plan === 'trial' ? 'Dùng thử' : 'Đã trả';
+            if (d <= 0) return `<span class="text-rose-600 font-bold">Hết hạn ${fmtDate(e)}</span>`;
+            return `<span class="${d <= 7 ? 'text-amber-700' : 'text-slate-600'} font-bold">${kind} · còn ${d} ngày (hết ${fmtDate(e)})</span>`;
+        }
+        async function adminSetExp(uid) {
+            const sel = document.getElementById('ex_' + uid); if (!sel || !window.FB) return;
+            const v = sel.value, r = adminData.approved.find(x => x.uid === uid) || {}, cur = +r.expiresAt || 0;
+            const base = Math.max(Date.now(), cur);
+            let exp, plan = r.plan || 'trial';
+            if (v === 'inf') { exp = 0; plan = 'unlimited'; }
+            else if (v === 'lock') exp = Date.now() - 1000;
+            else if (v[0] === 'd') exp = base + (+v.slice(1)) * DAY_MS;
+            else { exp = addMonths(base, +v.slice(1)); plan = 'paid'; }
+            try { await window.FB.adminSetExpiry(uid, { expiresAt: exp, plan }); showToast(v === 'lock' ? 'Đã khóa tài khoản (hết hạn).' : 'Đã lưu hạn dùng cho ' + (r.email || 'tài khoản') + (exp ? ': hết ' + fmtDate(exp) : ': không giới hạn') + '.'); }
+            catch (e) { showToast('Không lưu được: ' + ((e && e.code) || 'lỗi'), 'error'); }
+        }
+        async function adminPay(act, uid) {
+            if (!window.FB) return;
+            const p = (adminData.payments || []).find(x => x.uid === uid); if (!p) return;
+            try {
+                if (act === 'ok') {
+                    const r = adminData.approved.find(x => x.uid === uid) || {}, cur = +r.expiresAt || 0;
+                    const exp = addMonths(Math.max(Date.now(), cur), +p.months || 1);
+                    await window.FB.adminConfirmPay(uid, { expiresAt: exp, plan: 'paid', lastPay: { months: +p.months || 1, amount: +p.amount || 0, content: p.content || '', at: Date.now() } });
+                    showToast('Đã gia hạn ' + (p.email || '') + ' tới ' + fmtDate(exp) + '.');
+                } else { await window.FB.adminDismissPay(uid); showToast('Đã bỏ qua thông báo.', 'info'); }
+            } catch (e) { showToast('Không thực hiện được: ' + ((e && e.code) || 'lỗi'), 'error'); }
+        }
+        async function adminSaveBilling() {
+            const g = (id) => document.getElementById(id), num = (id) => Math.max(0, Math.round(+String(g(id).value).replace(/[^\d.]/g, '') || 0));
+            const cfg = {
+                bankBin: g('bbBank').value, accNo: g('bbAcc').value.replace(/\s+/g, ''), accName: g('bbName').value.trim().toUpperCase(),
+                monthly: num('bbMonthly'), contact: g('bbContact').value.trim(),
+                plans: [1, 3, 6, 12].map(m => ({ m, off: Math.min(90, num('bbOff' + m)) }))
+            };
+            if (!cfg.accNo || !cfg.accName || !cfg.monthly) { showToast('Nhập đủ số TK, chủ TK và giá 1 tháng.', 'error'); return; }
+            try { await window.FB.saveBilling(cfg); billingCfg = cfg; showToast('Đã lưu thông tin thanh toán.'); renderAdmin(); }
+            catch (e) { showToast('Chưa lưu được (' + ((e && e.code) || 'lỗi') + '). Hãy cập nhật Firestore Rules trước.', 'error'); }
+        }
+        function adminBillingHtml() {
+            const c = billCfg(), off = (m) => (c.plans.find(p => p.m === m) || { off: 0 }).off;
+            const inp = 'w-full px-2.5 py-2 text-xs font-semibold rounded-lg border border-slate-300';
+            return `<details class="rounded-xl border border-slate-200 p-3"><summary class="font-extrabold text-sm cursor-pointer"><i class="fa-solid fa-qrcode mr-1 text-emerald-600"></i>Thanh toán & giá gói</summary>
+                <div class="grid grid-cols-2 gap-2 mt-3">
+                    <label class="col-span-2">Ngân hàng<select id="bbBank" class="${inp}">${BANKS.map(b => `<option value="${b[0]}"${b[0] === String(c.bankBin) ? ' selected' : ''}>${b[1]}</option>`).join('')}</select></label>
+                    <label>Số tài khoản<input id="bbAcc" class="${inp}" inputmode="numeric" value="${esc(c.accNo)}"></label>
+                    <label>Chủ tài khoản<input id="bbName" class="${inp}" value="${esc(c.accName)}"></label>
+                    <label class="col-span-2">Giá 1 tháng (đ)<input id="bbMonthly" class="${inp}" inputmode="numeric" value="${c.monthly}"></label>
+                    ${[1, 3, 6, 12].map(m => `<label>Giảm gói ${m} tháng (%)<input id="bbOff${m}" class="${inp}" inputmode="numeric" value="${off(m)}"></label>`).join('')}
+                    <label class="col-span-2">Liên hệ (Zalo / SĐT, không bắt buộc)<input id="bbContact" class="${inp}" value="${esc(c.contact || '')}"></label>
+                </div>
+                <div class="text-[11px] text-slate-500 mt-2">Giá hiện tại: ${c.plans.map(p => `${p.m} tháng ${fmtVND(planPrice(p, c))}`).join(' · ')}</div>
+                <button type="button" onclick="adminSaveBilling()" class="w-full mt-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i>Lưu</button></details>`;
+        }
         function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); try { renderProgression(); } catch (e) {} }
         function setAdminData(kind, data) {
-            if (kind === 'error') adminData.err = data || 'error'; else { adminData.err = null; adminData[kind] = data; }
+            if (kind === 'error') { const k = data && data.k || 'x'; adminData.errs[k] = (data && data.code) || 'error'; }
+            else { delete adminData.errs[kind]; adminData[kind] = data; }
+            adminData.err = Object.keys(adminData.errs).length ? adminData.errs : null;
             adminBadgeUpdate();
             if (!document.getElementById('adminModal').classList.contains('hidden')) renderAdmin();
         }
         function adminBadgeUpdate() {
-            const n = adminData.requests.filter(r => r.status === 'pending').length, b = document.getElementById('adminBadge'); if (!b) return;
+            const n = adminData.requests.filter(r => r.status === 'pending').length + (adminData.payments || []).length, b = document.getElementById('adminBadge'); if (!b) return;
             b.textContent = String(n); b.classList.toggle('hidden', !(adminOn && n > 0));
         }
-        function openAdminModal() { adminArm = ''; document.getElementById('adminModal').classList.replace('hidden', 'flex'); renderAdmin(); }
+        function openAdminModal() { adminArm = ''; loadBilling(); document.getElementById('adminModal').classList.replace('hidden', 'flex'); renderAdmin(); }
         function closeAdminModal() { document.getElementById('adminModal').classList.replace('flex', 'hidden'); }
         function adminCopyRules() {
             const u = window.FB && window.FB.rawUser && window.FB.rawUser(); if (!u) return;
@@ -4492,24 +4686,30 @@ service cloud.firestore {
         function renderAdmin() {
             const body = document.getElementById('adminBody'); if (!body) return;
             const u = window.FB && window.FB.rawUser && window.FB.rawUser();
-            const row = (r, btns) => `<div class="flex flex-wrap items-center gap-2 py-2 border-b border-slate-100"><div class="flex-1 min-w-0"><div class="font-bold text-sm break-all">${esc(r.email || r.uid)}</div><div class="text-[11px] text-slate-500">${r.at ? fmtDT(r.at) : ''}</div></div>${btns}</div>`;
+            const row = (r, btns) => `<div class="flex flex-wrap items-center gap-2 py-2 border-b border-slate-100"><div class="grow basis-[220px] min-w-0"><div class="font-bold text-sm break-all">${esc(r.email || r.uid)}</div><div class="text-[11px] text-slate-500">${r.at ? fmtDT(r.at) : ''}</div>${r.sub ? `<div class="text-[11px]">${r.sub}</div>` : ''}</div><div class="flex flex-wrap items-center gap-1.5">${btns}</div></div>`;
+            const selCls = 'px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-bold bg-white';
+            const trialSel = (uid) => `<select id="tr_${uid}" class="${selCls}" title="Thời gian dùng thử"><option value="7">Thử 7 ngày</option><option value="15">Thử 15 ngày</option><option value="30">Thử 30 ngày</option><option value="0">Không giới hạn</option></select>`;
+            const extSel = (uid) => `<select id="ex_${uid}" class="${selCls}" title="Đổi hạn dùng"><option value="d7">+7 ngày</option><option value="d15">+15 ngày</option><option value="d30">+30 ngày</option><option value="m1" selected>+1 tháng</option><option value="m3">+3 tháng</option><option value="m6">+6 tháng</option><option value="m12">+12 tháng</option><option value="inf">Không giới hạn</option><option value="lock">Khóa ngay (hết hạn)</option></select>`;
             const btn = (label, cls, act) => `<button type="button" onclick="${act}" class="px-3 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer ${cls}">${label}</button>`;
             let h = '';
             if (adminData.err) {
                 h += `<div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 leading-relaxed space-y-2.5">
-                    <div class="font-extrabold">Việc cần làm 1 lần: cập nhật Firestore Rules</div>
+                    <div class="font-extrabold">Việc cần làm 1 lần: cập nhật Firestore Rules${adminData.errs.requests || adminData.errs.approved ? '' : ' (bản mới cho hạn dùng + gia hạn QR)'}</div>
                     <ol class="list-decimal pl-5 space-y-1"><li>Bấm <b>Sao chép Rules</b> bên dưới.</li><li>Mở Firebase Console, vào <b>Firestore Database > Rules</b>, xóa hết nội dung cũ rồi dán vào.</li><li>Bấm <b>Publish</b>, quay lại đây tải lại trang.</li></ol>
                     <button type="button" onclick="adminCopyRules()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold cursor-pointer"><i class="fa-solid fa-copy mr-1"></i>Sao chép Rules</button>
                     <textarea id="adminRulesTxt" readonly rows="4" class="w-full text-[10px] font-mono p-2 rounded-lg border border-amber-300 bg-white text-slate-800">${esc(u ? buildRulesText(u.uid) : '')}</textarea>
-                    <div class="text-[11px]">Cho tới khi bạn Publish, mọi tài khoản cũ vẫn dùng như trước (chưa có chặn thật).</div></div>`;
-            } else h += '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i>Quyền truy cập đang được bảo vệ bởi Rules. Tài khoản chưa được duyệt không đọc/ghi được dữ liệu.</div>';
+                    <div class="text-[11px]">${adminData.errs.requests || adminData.errs.approved ? 'Cho tới khi bạn Publish, mọi tài khoản cũ vẫn dùng như trước (chưa có chặn thật).' : 'Cho tới khi bạn Publish: hạn dùng chỉ được kiểm tra trong app (chưa chặn thật trên Cloud), coach chưa gửi được thông báo đã chuyển khoản và bạn chưa lưu được giá gói.'}</div></div>`;
+            } else h += `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900"><b><i class="fa-solid fa-shield-halved mr-1"></i>Quyền truy cập đang được bảo vệ bởi Rules.</b> Tài khoản chưa duyệt hoặc đã hết hạn không đọc/ghi được dữ liệu. <button type="button" onclick="adminCopyRules()" class="underline font-bold cursor-pointer">Chép lại Rules</button><textarea id="adminRulesTxt" readonly class="hidden">${esc(u ? buildRulesText(u.uid) : '')}</textarea></div>`;
+            const pays = (adminData.payments || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+            if (pays.length) h += `<div class="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3"><div class="font-extrabold text-sm mb-1 text-emerald-900"><i class="fa-solid fa-money-bill-transfer mr-1"></i>Báo đã chuyển khoản (${pays.length})</div>${pays.map(p => `<div class="py-2 border-b border-emerald-200 last:border-0"><div class="font-bold text-sm break-all">${esc(p.email || p.uid)}</div><div class="text-[11px] text-slate-700">Gói <b>${+p.months} tháng</b> · <b>${fmtVND(p.amount)}</b> · nội dung <b>${esc(p.content || '')}</b> · ${fmtDT(p.at)}</div><div class="text-[11px] text-slate-500 mb-1.5">Kiểm tra app ngân hàng thấy tiền về đúng nội dung rồi mới bấm xác nhận.</div><div class="flex gap-2">${btn('Đã nhận tiền, gia hạn ' + (+p.months) + ' tháng', 'bg-emerald-600 text-white', `adminPay('ok','${p.uid}')`)}${btn('Bỏ qua', 'bg-slate-200 text-slate-700', `adminPay('no','${p.uid}')`)}</div></div>`).join('')}</div>`;
             const pend = adminData.requests.filter(r => r.status === 'pending').sort((a, b) => (b.requestedAt || 0) - (a.requestedAt || 0));
             const deny = adminData.requests.filter(r => r.status !== 'pending');
             const appr = adminData.approved.slice().sort((a, b) => (b.approvedAt || 0) - (a.approvedAt || 0));
-            h += `<div><div class="font-extrabold text-sm mb-1">Chờ duyệt (${pend.length})</div>${pend.length ? pend.map(r => row({ email: r.email, uid: r.uid, at: r.requestedAt }, btn('Duyệt', 'bg-emerald-600 text-white', `adminAct('approve','${r.uid}')`) + btn('Từ chối', 'bg-slate-200 text-slate-700', `adminAct('reject','${r.uid}')`))).join('') : '<div class="text-slate-500 py-2">Không có yêu cầu nào.</div>'}</div>`;
-            h += `<div><div class="font-extrabold text-sm mb-1">Đang được dùng (${appr.length + 1})</div>${row({ email: (u && u.email || ADMIN_EMAIL) + '  (chủ web, bạn)', uid: '' }, '<span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">Chủ</span>')}${appr.map(r => row({ email: r.email, uid: r.uid, at: r.approvedAt }, btn(adminArm === 'revoke:' + r.uid ? 'Bấm lại để thu hồi' : 'Thu hồi', adminArm === 'revoke:' + r.uid ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700', `adminAct('revoke','${r.uid}')`))).join('')}</div>`;
-            if (deny.length) h += `<div><div class="font-extrabold text-sm mb-1">Bị từ chối / đã thu hồi (${deny.length})</div>${deny.map(r => row({ email: r.email, uid: r.uid, at: r.decidedAt || r.requestedAt }, `<span class="text-[11px] font-bold text-slate-500">${r.status === 'revoked' ? 'Đã thu hồi' : 'Từ chối'}</span>` + btn('Duyệt lại', 'bg-emerald-600 text-white', `adminAct('approve','${r.uid}')`) + btn('Xóa', 'bg-slate-200 text-slate-700', `adminAct('remove','${r.uid}')`))).join('')}</div>`;
-            h += '<div class="text-[11px] text-slate-500 leading-relaxed">Thu hồi: tài khoản đó bị khóa ngay (không đọc/ghi được dữ liệu Cloud, web khách của họ ngừng nhận check-in). Dữ liệu của họ vẫn nằm trên Cloud, duyệt lại là dùng tiếp được.</div>';
+            h += `<div><div class="font-extrabold text-sm mb-1">Chờ duyệt (${pend.length})</div>${pend.length ? pend.map(r => row({ email: r.email, uid: r.uid, at: r.requestedAt }, trialSel(r.uid) + btn('Duyệt', 'bg-emerald-600 text-white', `adminAct('approve','${r.uid}')`) + btn('Từ chối', 'bg-slate-200 text-slate-700', `adminAct('reject','${r.uid}')`))).join('') : '<div class="text-slate-500 py-2">Không có yêu cầu nào.</div>'}</div>`;
+            h += `<div><div class="font-extrabold text-sm mb-1">Đang được dùng (${appr.length + 1})</div>${row({ email: (u && u.email || ADMIN_EMAIL) + '  (chủ web, bạn)', uid: '' }, '<span class="px-2 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-[11px]">Chủ</span>')}${appr.map(r => row({ email: r.email, uid: r.uid, at: r.approvedAt, sub: adminExpText(r) + (r.lastPay ? ` · lần trả gần nhất ${+r.lastPay.months} tháng ${fmtVND(r.lastPay.amount)}` : '') }, extSel(r.uid) + btn('Lưu hạn', 'bg-indigo-600 text-white', `adminSetExp('${r.uid}')`) + btn(adminArm === 'revoke:' + r.uid ? 'Bấm lại để thu hồi' : 'Thu hồi', adminArm === 'revoke:' + r.uid ? 'bg-rose-600 text-white' : 'bg-rose-100 text-rose-700', `adminAct('revoke','${r.uid}')`))).join('')}</div>`;
+            if (deny.length) h += `<div><div class="font-extrabold text-sm mb-1">Bị từ chối / đã thu hồi (${deny.length})</div>${deny.map(r => row({ email: r.email, uid: r.uid, at: r.decidedAt || r.requestedAt }, `<span class="text-[11px] font-bold text-slate-500">${r.status === 'revoked' ? 'Đã thu hồi' : 'Từ chối'}</span>` + trialSel(r.uid) + btn('Duyệt lại', 'bg-emerald-600 text-white', `adminAct('approve','${r.uid}')`) + btn('Xóa', 'bg-slate-200 text-slate-700', `adminAct('remove','${r.uid}')`))).join('')}</div>`;
+            h += adminBillingHtml();
+            h += '<div class="text-[11px] text-slate-500 leading-relaxed">Hạn dùng: hết hạn thì tài khoản tự khóa và hiện màn gia hạn bằng mã QR; gia hạn sớm được cộng nối tiếp. Tài khoản duyệt trước bản này là Không giới hạn cho tới khi bạn đổi. Thu hồi: tài khoản đó bị khóa ngay (không đọc/ghi được dữ liệu Cloud, web khách của họ ngừng nhận check-in). Dữ liệu của họ vẫn nằm trên Cloud, duyệt lại là dùng tiếp được.</div>';
             body.innerHTML = h;
         }
         async function adminAct(act, uid) {
@@ -4517,7 +4717,7 @@ service cloud.firestore {
             const r = adminData.requests.find(x => x.uid === uid) || adminData.approved.find(x => x.uid === uid) || {};
             try {
                 if (act === 'revoke') { if (adminArm !== 'revoke:' + uid) { adminArm = 'revoke:' + uid; renderAdmin(); return; } adminArm = ''; await window.FB.adminRevoke(uid, r.email); showToast('Đã thu hồi quyền của ' + (r.email || 'tài khoản này') + '.'); }
-                else if (act === 'approve') { await window.FB.adminApprove(uid, r.email); showToast('Đã duyệt ' + (r.email || 'tài khoản') + '.'); }
+                else if (act === 'approve') { const sel = document.getElementById('tr_' + uid), days = sel ? +sel.value : 7; await window.FB.adminApprove(uid, r.email, days); showToast('Đã duyệt ' + (r.email || 'tài khoản') + (days ? ', dùng thử ' + days + ' ngày.' : ', không giới hạn.')); }
                 else if (act === 'reject') { await window.FB.adminReject(uid, r.email); showToast('Đã từ chối.', 'info'); }
                 else if (act === 'remove') { await window.FB.adminRemove(uid); showToast('Đã xóa khỏi danh sách.', 'info'); }
             } catch (e) { showToast('Không thực hiện được: ' + ((e && e.code) || 'lỗi'), 'error'); }
@@ -4531,6 +4731,7 @@ service cloud.firestore {
             if (inn) inn.classList.toggle('hidden', !user);
             const who = document.getElementById('accWho');
             if (who) who.textContent = user ? user.email : '';
+            renderExpInfo();
         }
 
         function openAccountModal() {
@@ -5015,7 +5216,7 @@ service cloud.firestore {
                 safeSet(STORAGE_KEY, JSON.stringify(appState));
                 updateHeaderStats();
             },
-            setBadge, updateAccountUI, toast: showToast, gate: renderGate, adminData: setAdminData, setAdmin: setAdminOn
+            setBadge, updateAccountUI, toast: showToast, gate: renderGate, adminData: setAdminData, setAdmin: setAdminOn, setAccess: setAccessInfo
         };
 
         async function pushToCloudSilent() {
@@ -5290,6 +5491,8 @@ let accUnsubs = [];
 let accessOk = false;
 let openedUid = null;
 let reqStatus = null;
+let apData = null, lastLockKey = '';
+const expOf = (d) => (d && +d.expiresAt > 0 ? +d.expiresAt : 0);
 function stopAccess() { accUnsubs.forEach((f) => { try { f(); } catch (e) {} }); accUnsubs = []; }
 function readCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch (e) { return null; } }
 function openApp(user) {
@@ -5297,7 +5500,7 @@ function openApp(user) {
     PT.gate('open');
     if (openedUid === user.uid) return;
     openedUid = user.uid;
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: user.uid, email: user.email, ts: Date.now() })); } catch (e) {}
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ uid: user.uid, email: user.email, ts: Date.now(), exp: expOf(apData) })); } catch (e) {}
     PT.setBadge('ĐANG KẾT NỐI…', 'busy');
     listen(user);
     PT.updateAccountUI();
@@ -5305,6 +5508,7 @@ function openApp(user) {
 }
 function lockApp(user, state, info) {
     accessOk = false;
+    lastLockKey = state === 'expired' ? 'expired:' + (info && info.exp) : '';
     openedUid = null;
     if (unsub) { unsub(); unsub = null; }
     ready = false;
@@ -5328,12 +5532,21 @@ async function ensureRequest(user) {
 }
 function startAdminWatch() {
     PT.setAdmin(true);
-    accUnsubs.push(onSnapshot(collection(db, 'requests'),
-        (snap) => PT.adminData('requests', snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()))),
-        (err) => PT.adminData('error', err && err.code)));
-    accUnsubs.push(onSnapshot(collection(db, 'approved'),
-        (snap) => PT.adminData('approved', snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()))),
-        (err) => PT.adminData('error', err && err.code)));
+    PT.setAccess({ admin: true });
+    ['requests', 'approved', 'payments'].forEach((k) => accUnsubs.push(onSnapshot(collection(db, k),
+        (snap) => PT.adminData(k, snap.docs.map((d) => Object.assign({ uid: d.id }, d.data()))),
+        (err) => PT.adminData('error', { k, code: err && err.code }))));
+}
+// Kiểm tra hạn dùng: còn hạn thì mở app, hết hạn thì khóa và hiện màn gia hạn
+function evalAccess(user) {
+    const exp = expOf(apData), info = { uid: user.uid, email: user.email, exp, plan: (apData && apData.plan) || '' };
+    PT.setAccess(info);
+    if (exp && exp <= Date.now()) {
+        if (!accessOk && lastLockKey === 'expired:' + exp) return;
+        lockApp(user, 'expired', info);
+        return;
+    }
+    openApp(user);
 }
 function accessFlow(user) {
     stopAccess();
@@ -5341,20 +5554,28 @@ function accessFlow(user) {
     accessOk = false;
     reqStatus = null;
     PT.setAdmin(false);
-    PT.adminData('requests', []); PT.adminData('approved', []);
+    apData = null; lastLockKey = '';
+    PT.setAccess(null);
+    PT.adminData('requests', []); PT.adminData('approved', []); PT.adminData('payments', []);
     if (!user) { lockApp(null, 'login'); return; }
     PT.gate('checking');
     if (isAdminUser(user)) { openApp(user); startAdminWatch(); return; }
     let serverSeen = false, fallbackTimer = null;
-    const tryCache = () => { const c = readCache(); if (c && c.uid === user.uid) openApp(user); else lockApp(user, 'offline'); };
+    const tryCache = () => {
+        const c = readCache();
+        if (c && c.uid === user.uid) { if (c.exp && !apData) apData = { expiresAt: c.exp }; evalAccess(user); }
+        else lockApp(user, 'offline');
+    };
+    const expTimer = setInterval(() => { if (apData && accessOk) { const e = expOf(apData); if (e && e <= Date.now()) evalAccess(user); else PT.setAccess({ uid: user.uid, email: user.email, exp: e, plan: apData.plan || '' }); } }, 60000);
+    accUnsubs.push(() => clearInterval(expTimer));
     accUnsubs.push(onSnapshot(doc(db, 'requests', user.uid), (snap) => {
         reqStatus = snap.exists() ? snap.data().status : null;
         if (!accessOk && serverSeen) showPendingOrDenied(user);
     }, () => {}));
     accUnsubs.push(onSnapshot(doc(db, 'approved', user.uid), { includeMetadataChanges: true }, (snap) => {
-        if (snap.exists()) { serverSeen = true; clearTimeout(fallbackTimer); openApp(user); return; }
+        if (snap.exists()) { serverSeen = true; clearTimeout(fallbackTimer); apData = snap.data(); evalAccess(user); return; }
         if (snap.metadata.fromCache) { clearTimeout(fallbackTimer); fallbackTimer = setTimeout(tryCache, 7000); return; }
-        serverSeen = true; clearTimeout(fallbackTimer);
+        serverSeen = true; clearTimeout(fallbackTimer); apData = null;
         showPendingOrDenied(user);
         ensureRequest(user);
     }, (err) => {
@@ -5632,7 +5853,17 @@ setTimeout(() => {
 window.FB = {
     user: () => (accessOk ? auth.currentUser : null),
     rawUser: () => auth.currentUser,
-    adminApprove: async (uid, email) => { await setDoc(doc(db, 'approved', uid), { email: email || '', approvedAt: Date.now() }); await deleteDoc(doc(db, 'requests', uid)); },
+    adminApprove: async (uid, email, days) => {
+        const d = Math.max(0, +days || 0), now = Date.now();
+        await setDoc(doc(db, 'approved', uid), { email: email || '', approvedAt: now, expiresAt: d ? now + d * 86400000 : 0, plan: d ? 'trial' : 'unlimited', trialDays: d });
+        await deleteDoc(doc(db, 'requests', uid));
+    },
+    adminSetExpiry: (uid, data) => setDoc(doc(db, 'approved', uid), data, { merge: true }),
+    adminConfirmPay: async (uid, data) => { await setDoc(doc(db, 'approved', uid), data, { merge: true }); await deleteDoc(doc(db, 'payments', uid)); },
+    adminDismissPay: (uid) => deleteDoc(doc(db, 'payments', uid)),
+    sendPayNotice: (data) => setDoc(doc(db, 'payments', auth.currentUser.uid), data),
+    getBilling: async () => { try { const s = await getDoc(doc(db, 'config', 'billing')); return s.exists() ? s.data() : null; } catch (e) { return null; } },
+    saveBilling: (cfg) => setDoc(doc(db, 'config', 'billing'), Object.assign({}, cfg, { updatedAt: Date.now() })),
     adminRevoke: async (uid, email) => { await deleteDoc(doc(db, 'approved', uid)); await setDoc(doc(db, 'requests', uid), { email: email || '', status: 'revoked', requestedAt: Date.now(), decidedAt: Date.now() }); },
     adminReject: (uid, email) => setDoc(doc(db, 'requests', uid), { email: email || '', status: 'rejected', requestedAt: Date.now(), decidedAt: Date.now() }),
     adminRemove: (uid) => deleteDoc(doc(db, 'requests', uid)),
