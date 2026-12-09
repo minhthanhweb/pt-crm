@@ -336,7 +336,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-N</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-P</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -4464,6 +4464,9 @@ service cloud.firestore {
         let selectedCkClientId = '';
         let ckTok = {};        // token -> mảng check-in (mới nhất trước)
         let ckWatch = {};      // token -> hàm hủy theo dõi
+        let ckWatchN = {};     // token -> số ngày đang theo dõi
+        let ckFull = {};       // cid -> true khi đã mở xem khách này (tải đủ lịch sử)
+        const CK_BG_N = 7, CK_FULL_N = 60;
         let ckSeenSnap = {};   // cid -> mốc "đã xem" trước khi mở tab (để tô sáng ngày mới)
         let shareRegenArmed = false;
 
@@ -4645,15 +4648,22 @@ service cloud.firestore {
         function ckSyncSoon() { clearTimeout(ckSyncTimer); ckSyncTimer = setTimeout(ckSync, 200); }
         function ckSync() {
             const logged = Boolean(window.FB && window.FB.watchCheckins && window.FB.user && window.FB.user());
-            const want = new Set();
-            if (logged) appState.clients.forEach(c => ckTokensOf(c.id).forEach(t => want.add(t)));
-            Object.keys(ckWatch).forEach(t => { if (!want.has(t)) { try { ckWatch[t](); } catch (e) {} delete ckWatch[t]; delete ckTok[t]; } });
-            want.forEach(t => {
-                if (ckWatch[t]) return;
-                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckTok[t] = docs; ckUpdateBadge(); if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
-                    (err) => { if (err && err.code === 'permission-denied') showToast('Chưa đọc được check-in: cần thêm Rules cho khách.', 'error'); });
+            // Tiết kiệm lượt đọc: mỗi khách chỉ theo dõi 7 ngày gần nhất của link hiện tại (đủ cho chấm báo mới).
+            // Khách đang mở xem trong tab Check-in mới tải đủ 60 ngày (kể cả link cũ).
+            const want = new Map();
+            if (logged) appState.clients.forEach(c => {
+                const toks = ckTokensOf(c.id), full = Boolean(ckFull[c.id]);
+                toks.forEach((t, i) => { if (full) want.set(t, CK_FULL_N); else if (i === 0) want.set(t, CK_BG_N); });
             });
-            if (!logged) { ckTok = {}; }
+            Object.keys(ckWatch).forEach(t => { if (!want.has(t)) { try { ckWatch[t](); } catch (e) {} delete ckWatch[t]; delete ckWatchN[t]; delete ckTok[t]; } });
+            want.forEach((n, t) => {
+                if (ckWatch[t] && ckWatchN[t] === n) return;
+                if (ckWatch[t]) { try { ckWatch[t](); } catch (e) {} }
+                ckWatchN[t] = n;
+                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckTok[t] = docs; ckUpdateBadge(); if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
+                    (err) => { if (err && err.code === 'permission-denied') showToast('Chưa đọc được check-in: cần thêm Rules cho khách.', 'error'); }, n);
+            });
+            if (!logged) { ckTok = {}; ckFull = {}; }
             ckUpdateBadge();
         }
         window.ckSync = ckSync;
@@ -4693,6 +4703,7 @@ service cloud.firestore {
                 list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 space-y-3"><p>Khách này chưa có link web khách.</p><button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">Tạo link cho khách</button></div>';
                 return;
             }
+            if (!ckFull[cid]) { ckFull[cid] = true; ckSyncSoon(); }
             const docs = ckDocsOf(cid);
             const seenBefore = ckSeenSnap[cid] != null ? ckSeenSnap[cid] : (sh.seenAt || 0);
             const logged = Boolean(window.FB && window.FB.user && window.FB.user());
@@ -5090,7 +5101,7 @@ service cloud.firestore {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit }
+import { initializeFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot, collection, query, orderBy, limit, writeBatch }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -5225,73 +5236,229 @@ function handlePushError(e) {
     PT.setBadge('LỖI CLOUD', 'err');
 }
 
-async function push(state) {
+/* ---------- Lưu Cloud kiểu mới (v07.12-P): mỗi khách 1 tài liệu riêng ----------
+   users/{uid}/data/core      : phần chung (thực phẩm, thư viện bài tập, tiến độ PT, thứ tự khách...)
+   users/{uid}/clients/{id}   : từng khách (thông tin, thực đơn, plan tập, lịch, link, lịch sử tạ)
+   users/{uid}/data/state     : bản cũ, GIỮ NGUYÊN làm dự phòng, không ghi đè, không xóa. */
+const coreRef = (uid) => doc(db, 'users', uid, 'data', 'core');
+const clientsCol = (uid) => collection(db, 'users', uid, 'clients');
+const PER_MAPS = ['mealConfigs', 'workoutPlans', 'schedules', 'clientShares'];
+const cDocId = (cid) => (String(cid).replace(/[^A-Za-z0-9_-]/g, '_') || '_').slice(0, 300);
+const DOC_MAX = 900000;
+let srv = { core: null, parts: {} };   // bản trên Cloud mà máy này đang biết
+let forceAll = false;                  // lần lưu trước lỗi: lần sau ghi lại toàn bộ
+let myDeleted = {};
+let remTimer = null;
+let oldWarned = false;
+let coreMigratedAt = 0;
+
+function splitState(st) {
+    const core = Object.assign({}, st);
+    const list = Array.isArray(st.clients) ? st.clients : [];
+    const ids = list.map((c) => String(c.id));
+    core.clients = [];
+    core._order = ids;
+    PER_MAPS.forEach((k) => { if (st[k] && typeof st[k] === 'object') core[k] = Object.assign({}, st[k]); });
+    if (st.clientWeights && typeof st.clientWeights === 'object') core.clientWeights = Object.assign({}, st.clientWeights);
+    const byLen = ids.slice().sort((a, b) => b.length - a.length);
+    const wOf = {};
+    if (core.clientWeights) Object.keys(core.clientWeights).forEach((key) => {
+        const cid = byLen.find((id) => key.indexOf(id + '_') === 0);
+        if (cid != null) { (wOf[cid] = wOf[cid] || {})[key] = core.clientWeights[key]; delete core.clientWeights[key]; }
+    });
+    const parts = {};
+    list.forEach((c) => {
+        const id = String(c.id), p = { client: c, weights: wOf[id] || {} };
+        PER_MAPS.forEach((k) => { if (core[k] && Object.prototype.hasOwnProperty.call(core[k], id)) { p[k] = core[k][id]; delete core[k][id]; } });
+        parts[cDocId(id)] = JSON.stringify(p);
+    });
+    return { core: JSON.stringify(core), parts };
+}
+
+function joinState(coreStr, partsMap) {
+    let core;
+    try { core = JSON.parse(coreStr); } catch (e) { return null; }
+    if (!core || typeof core !== 'object') return null;
+    const order = Array.isArray(core._order) ? core._order.map(String) : [];
+    delete core._order;
+    const parts = {};
+    Object.keys(partsMap).forEach((d) => { try { const p = JSON.parse(partsMap[d]); if (p && p.client && p.client.id != null) parts[String(p.client.id)] = p; } catch (e) {} });
+    const ids = order.filter((id) => parts[id]).concat(Object.keys(parts).filter((id) => order.indexOf(id) < 0));
+    core.clients = ids.map((id) => parts[id].client);
+    ids.forEach((id) => {
+        const p = parts[id];
+        PER_MAPS.forEach((k) => { if (Object.prototype.hasOwnProperty.call(p, k)) { if (!core[k] || typeof core[k] !== 'object') core[k] = {}; core[k][id] = p[k]; } });
+        if (p.weights && Object.keys(p.weights).length) { if (!core.clientWeights || typeof core.clientWeights !== 'object') core.clientWeights = {}; Object.assign(core.clientWeights, p.weights); }
+    });
+    return core;
+}
+
+async function push(state, force) {
     const user = auth.currentUser;
     if (!user || !ready) return false;
-    const json = JSON.stringify(state);
-    if (json.length > 900000) {
+    const uid = user.uid;
+    const sp = splitState(state);
+    if (sp.core.length > DOC_MAX || Object.keys(sp.parts).some((id) => sp.parts[id].length > DOC_MAX)) {
         const err = new Error('too big');
         err.code = 'too-big';
         throw err;
     }
+    const all = force || forceAll;
     const stamp = Date.now();
     lastStamp = stamp;
-    await setDoc(stateRef(user.uid), { json, device: deviceId, updatedAt: stamp });
+    const ops = [];
+    if (all || sp.core !== srv.core) ops.push({ ref: coreRef(uid), json: sp.core, key: null });
+    Object.keys(sp.parts).forEach((id) => { if (all || sp.parts[id] !== srv.parts[id]) ops.push({ ref: doc(clientsCol(uid), id), json: sp.parts[id], key: id }); });
+    Object.keys(srv.parts).forEach((id) => { if (!(id in sp.parts)) ops.push({ ref: doc(clientsCol(uid), id), del: true, key: id }); });
+    if (!ops.length) return true;
+    try {
+        let i = 0;
+        while (i < ops.length) {
+            const batch = writeBatch(db);
+            let n = 0, size = 0;
+            while (i < ops.length && n < 400 && (n === 0 || size + (ops[i].json || '').length < 5000000)) {
+                const o = ops[i++];
+                n++; size += (o.json || '').length;
+                if (o.del) { myDeleted[o.key] = Date.now(); batch.delete(o.ref); }
+                else batch.set(o.ref, o.key == null
+                    ? { json: o.json, device: deviceId, updatedAt: stamp, v: 2, migratedAt: coreMigratedAt || stamp }
+                    : { json: o.json, device: deviceId, updatedAt: stamp, v: 2 });
+            }
+            await batch.commit();
+        }
+    } catch (e) { forceAll = true; throw e; }
+    forceAll = false;
+    ops.forEach((o) => {
+        if (o.key == null) srv.core = o.json;
+        else if (o.del) delete srv.parts[o.key];
+        else srv.parts[o.key] = o.json;
+    });
     return true;
 }
 
+function applyInitial(remote, user) {
+    ready = true;
+    const differs = stripAcc(PT.getState()) !== stripAcc(remote);
+    if (differs) PT.backupLocal();
+    pendingRemote = remote;
+    flushRemote(true);
+    PT.setBadge('CLOUD SYNCED', 'ok');
+    PT.toast(differs
+        ? 'Đăng nhập thành công! Đã tải dữ liệu từ Cloud (bản cũ trên máy được lưu dự phòng).'
+        : 'Đăng nhập thành công! Dữ liệu đã khớp với Cloud.');
+}
+
+// Lần đầu dùng bản mới: chép dữ liệu từ tài liệu cũ sang kiểu mới. Tài liệu cũ giữ nguyên.
+async function migrateOrInit(user, alive) {
+    let old = null;
+    try {
+        const s = await getDoc(stateRef(user.uid));
+        if (!alive()) return;
+        if (s.exists()) {
+            try { old = JSON.parse(s.data().json); } catch (e) { old = null; }
+            if (!old || !Array.isArray(old.clients)) { PT.setBadge('DỮ LIỆU LỖI', 'err'); return; }
+        }
+    } catch (e) {
+        if (!alive()) return;
+        PT.setBadge('LỖI CLOUD', 'err');
+        if (e && e.code === 'permission-denied') PT.toast('Firestore từ chối quyền. Kiểm tra lại Rules.', 'error');
+        setTimeout(() => { if (alive()) migrateOrInit(user, alive); }, 5000);
+        return;
+    }
+    PT.setAccount(user.email);
+    coreMigratedAt = Date.now();
+    if (old) applyInitial(old, user);
+    else ready = true;
+    try {
+        const ok = await push(PT.getState(), true);
+        if (!alive()) return;
+        PT.setBadge(ok ? 'CLOUD SYNCED' : 'LỖI CLOUD', ok ? 'ok' : 'err');
+        if (ok && !old) PT.toast('Đăng nhập thành công! Đã đẩy dữ liệu trên máy này lên Cloud.');
+    } catch (e) { if (alive()) handlePushError(e); }
+}
+
 function listen(user) {
-    let first = true;
-    unsub = onSnapshot(stateRef(user.uid), { includeMetadataChanges: true }, (snap) => {
-        if (snap.metadata.hasPendingWrites) return;
-        if (first && snap.metadata.fromCache) { PT.setBadge('ĐANG KẾT NỐI…', 'busy'); return; }
+    const uid = user.uid;
+    let alive = true;
+    const isAlive = () => alive && auth.currentUser && auth.currentUser.uid === uid;
+    srv = { core: null, parts: {} };
+    forceAll = false; myDeleted = {}; oldWarned = false; coreMigratedAt = 0;
+    let coreSeen = false, partsSeen = false, first = true, foreign = false, coreMeta = null, oldMeta = null;
 
-        // Cloud chưa có dữ liệu: đẩy dữ liệu đang có trên máy lên
-        if (!snap.exists()) {
-            ready = true;
-            if (first) {
-                first = false;
-                PT.setAccount(user.email);
-                push(PT.getState()).then((ok) => {
-                    PT.setBadge(ok ? 'CLOUD SYNCED' : 'LỖI CLOUD', ok ? 'ok' : 'err');
-                    if (ok) PT.toast('Đăng nhập thành công! Đã đẩy dữ liệu trên máy này lên Cloud.');
-                }).catch(handlePushError);
-            }
-            return;
-        }
-
-        const d = snap.data();
-        let remote = null;
-        try { remote = JSON.parse(d.json); } catch (e) { remote = null; }
-        if (!remote || !Array.isArray(remote.clients)) { PT.setBadge('DỮ LIỆU LỖI', 'err'); return; }
-
-        if (first) {
-            first = false;
-            ready = true;
-            lastStamp = d.updatedAt || 0;
-            const differs = stripAcc(PT.getState()) !== stripAcc(remote);
-            if (differs) PT.backupLocal();
-            pendingRemote = remote;
-            flushRemote(true);
-            PT.setBadge('CLOUD SYNCED', 'ok');
-            PT.toast(differs
-                ? 'Đăng nhập thành công! Đã tải dữ liệu từ Cloud (bản cũ trên máy được lưu dự phòng).'
-                : 'Đăng nhập thành công! Dữ liệu đã khớp với Cloud.');
-            return;
-        }
-
-        // Thay đổi đến sau đó từ thiết bị / tab khác
-        if (d.updatedAt === lastStamp) return;
-        if (d.device === deviceId) return;
-        lastStamp = d.updatedAt;
-        pendingRemote = remote;
-        flushRemote(false);
-        PT.setBadge('CLOUD SYNCED', 'ok');
-        PT.toast('Đã nhận dữ liệu mới từ thiết bị khác.', 'info');
-    }, (err) => {
+    const onErr = (err) => {
         PT.setBadge('LỖI CLOUD', 'err');
         if (err && err.code === 'permission-denied') PT.toast('Firestore từ chối quyền. Kiểm tra lại Rules.', 'error');
-    });
+    };
+    const checkOld = () => {
+        // Có thiết bị còn chạy bản cũ (ghi vào tài liệu cũ sau khi đã chuyển): nhắc tải lại trang trên thiết bị đó
+        if (oldWarned || first || !coreMeta || !oldMeta) return;
+        const mig = coreMeta.migratedAt || 0;
+        if (mig && oldMeta.device !== deviceId && (oldMeta.updatedAt || 0) > mig + 5000) {
+            oldWarned = true;
+            PT.toast('Có thiết bị khác đang dùng bản web cũ. Hãy tải lại trang trên thiết bị đó để không lệch dữ liệu.', 'error');
+        }
+    };
+    const scheduleApply = () => {
+        clearTimeout(remTimer);
+        remTimer = setTimeout(() => {
+            if (!isAlive() || srv.core == null) return;
+            const remote = joinState(srv.core, srv.parts);
+            if (!remote || !Array.isArray(remote.clients)) { PT.setBadge('DỮ LIỆU LỖI', 'err'); return; }
+            pendingRemote = remote;
+            flushRemote(false);
+            PT.setBadge('CLOUD SYNCED', 'ok');
+            PT.toast('Đã nhận dữ liệu mới từ thiết bị khác.', 'info');
+        }, 350);
+    };
+    const decide = () => {
+        if (!coreSeen || !partsSeen || !isAlive()) return;
+        if (first) {
+            first = false;
+            if (srv.core == null) { migrateOrInit(user, isAlive); return; }
+            const remote = joinState(srv.core, srv.parts);
+            if (!remote || !Array.isArray(remote.clients)) { PT.setBadge('DỮ LIỆU LỖI', 'err'); return; }
+            lastStamp = (coreMeta && coreMeta.updatedAt) || 0;
+            applyInitial(remote, user);
+            checkOld();
+            return;
+        }
+        if (foreign) { foreign = false; scheduleApply(); }
+    };
+
+    const u1 = onSnapshot(coreRef(uid), { includeMetadataChanges: true }, (snap) => {
+        if (!coreSeen && snap.metadata.fromCache) { PT.setBadge('ĐANG KẾT NỐI…', 'busy'); return; }
+        coreSeen = true;
+        if (snap.exists()) {
+            const d = snap.data();
+            coreMeta = d;
+            if (d.migratedAt) coreMigratedAt = d.migratedAt;
+            if (d.json !== srv.core) { if (!first && d.device !== deviceId) foreign = true; srv.core = d.json; }
+        }
+        decide();
+        checkOld();
+    }, onErr);
+
+    const u2 = onSnapshot(clientsCol(uid), { includeMetadataChanges: true }, (snap) => {
+        if (!partsSeen && snap.metadata.fromCache) return;
+        partsSeen = true;
+        const next = {};
+        snap.docs.forEach((ds) => {
+            const d = ds.data();
+            if (typeof d.json !== 'string') return;
+            next[ds.id] = d.json;
+            if (!first && srv.parts[ds.id] !== d.json && d.device !== deviceId) foreign = true;
+        });
+        Object.keys(srv.parts).forEach((id) => { if (!(id in next) && !first && !myDeleted[id]) foreign = true; });
+        srv.parts = next;
+        decide();
+    }, onErr);
+
+    const u3 = onSnapshot(stateRef(uid), (snap) => {
+        oldMeta = snap.exists() ? { device: snap.data().device, updatedAt: snap.data().updatedAt } : null;
+        checkOld();
+    }, () => {});
+
+    unsub = () => { alive = false; clearTimeout(remTimer); u1(); u2(); u3(); };
 }
 
 onAuthStateChanged(auth, (user) => {
@@ -5329,8 +5496,8 @@ window.FB = {
     push,
     publishShare: (token, data) => setDoc(doc(db, 'shares', token), data),
     setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
-    watchCheckins: (token, cb, onErr) => onSnapshot(
-        query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(60)),
+    watchCheckins: (token, cb, onErr, max) => onSnapshot(
+        query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(max || 60)),
         (snap) => cb(snap.docs.map((d) => d.data())),
         (err) => { if (onErr) onErr(err); }
     )
