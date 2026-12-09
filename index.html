@@ -231,6 +231,10 @@
             #wpLibCol .wp-board-grid { grid-template-columns: 1fr; }
             #wpLibCol .wp-board-grid > .col-span-2 { grid-column: auto; }
             #wpLibCol #wpLibForm { max-height: 45vh; overflow-y: auto; }
+            @media (max-height: 500px) {
+                #wpLibCol > div:nth-child(1), #wpLibCol > div:nth-child(2), #wpLibCol #wpLibForm { display: none !important; }
+                #wpLibCol > div:has(#wpLibSearch) { padding: 6px; }
+            }
             #wpDaysContainer td[class*="min-w-[175px]"], #wpDaysContainer th[class*="min-w-[175px]"] { min-width: 110px !important; }
             #wpDaysContainer td[class*="min-w-[130px]"], #wpDaysContainer th[class*="min-w-[130px]"] { min-width: 84px !important; }
             #wpDaysContainer td[class*="min-w-[95px]"], #wpDaysContainer th[class*="min-w-[95px]"] { min-width: 52px !important; }
@@ -346,7 +350,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-Q</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-R</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -3263,7 +3267,13 @@
             return `${editor}<div class="wp-board-grid grid grid-cols-2 gap-2 p-2">${cards || '<div class="col-span-2 py-6 text-center text-xs text-slate-400">Không có bài tập nào.</div>'}</div>`;
         }
 
+        // Điện thoại xoay ngang: thư viện chỉ hiện Bảng nhóm cơ, ẩn tiêu đề + nút chuyển chế độ/Chỉnh sửa
+        const WP_PHONE_LAND = window.matchMedia('(max-height: 500px) and (orientation: landscape)');
+        WP_PHONE_LAND.addEventListener && WP_PHONE_LAND.addEventListener('change', () => { if (document.getElementById('wpLibBody')) wpRenderLib(); });
         function wpRenderLib(focusQuickAdd) {
+            const phoneLand = WP_PHONE_LAND.matches;
+            if (phoneLand && wpLibEdit) { wpLibEdit = false; wpLibEditingId = null; wpLibAddingCat = null; }
+            const view = phoneLand ? 'board' : wpLibView;
             const kw = normVN(document.getElementById('wpLibSearch')?.value || '');
             const filtered = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
             document.getElementById('wpLibCount').textContent = appState.exLibrary.length;
@@ -3280,13 +3290,13 @@
             eb.innerHTML = wpLibEdit ? '<i class="fa-solid fa-lock mr-1"></i>Khóa chỉnh sửa' : '<i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa';
 
             const form = document.getElementById('wpLibForm');
-            form.classList.toggle('hidden', !(wpLibEdit && wpLibView === 'list'));
+            form.classList.toggle('hidden', !(wpLibEdit && view === 'list'));
             const catSel = document.getElementById('wpLibCat');
             if (catSel && !catSel.options.length) catSel.innerHTML = wpLibCatOptions('');
 
             const body = document.getElementById('wpLibBody');
-            body.className = (wpLibView === 'board' ? 'max-h-[max(360px,calc(100vh-20rem))]' : 'max-h-[450px]') + ' overflow-y-auto';
-            body.innerHTML = wpLibView === 'board' ? wpLibBoardHtml(filtered, kw) : wpLibListHtml(filtered);
+            body.className = (view === 'board' ? 'max-h-[max(360px,calc(100vh-20rem))]' : 'max-h-[450px]') + ' overflow-y-auto';
+            body.innerHTML = view === 'board' ? wpLibBoardHtml(filtered, kw) : wpLibListHtml(filtered);
             if (focusQuickAdd && wpLibAddingCat) document.getElementById('wpQA_name')?.focus();
         }
 
