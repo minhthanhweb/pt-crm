@@ -112,6 +112,24 @@
             --head: #141416; --chip: #1c1c20; --chip-line: #2a2a2e;
             --card-grad: linear-gradient(135deg, #141416, #2a1417);
         }
+        /* ---- Biểu đồ tiến độ khách ---- */
+        .ckp-grid { stroke: #cbd5e1; stroke-width: 1; stroke-dasharray: 4 4; }
+        .ckp-drop { stroke: var(--acc); stroke-opacity: .35; stroke-width: 1; stroke-dasharray: 3 4; }
+        .ckp-axis { stroke: #94a3b8; stroke-width: 1.5; }
+        .ckp-line { stroke: var(--acc); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+        .ckp-dot { fill: var(--acc); stroke: #fff; stroke-width: 2; }
+        .ckp-bar { fill: var(--acc); }
+        .ckp-tick { fill: #64748b; font-size: 11px; font-weight: 600; }
+        .ckp-lab { fill: #0f2a43; font-size: 12px; font-weight: 800; }
+        .ckp-target { stroke: #d97706; stroke-width: 1.5; stroke-dasharray: 6 4; }
+        .ckp-targetlab { fill: #b45309; font-size: 10px; font-weight: 700; }
+        html.dark .ckp-grid { stroke: #3f3f46; }
+        html.dark .ckp-axis { stroke: #71717a; }
+        html.dark .ckp-dot { stroke: #1e293b; }
+        html.dark .ckp-tick { fill: #a1a1aa; }
+        html.dark .ckp-lab { fill: #f4f4f5; }
+        html.dark .ckp-targetlab { fill: #fbbf24; }
+        html.dark .ckp-target { stroke: #fbbf24; }
         /* Nền & chữ — Light */
         html:not(.dark) body { background-color: #f4f6f9 !important; color: #0f2a43; }
         html:not(.dark) .bg-slate-50 { background-color: #f4f6f9 !important; }
@@ -238,7 +256,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-E</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-F</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -3875,6 +3893,7 @@
             // list
             if (!docs.length) { list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">Khách chưa ghi gì. Hãy gửi link cho khách và nhắc họ mở mỗi ngày.</div>'; }
             else list.innerHTML = docs.map(d => ckRowHtml(d, (d.updatedAt || 0) > seenBefore)).join('');
+            ckProgPaint();
             // đánh dấu đã xem
             const maxU = docs.reduce((a, d) => Math.max(a, d.updatedAt || 0), 0);
             if (ckSeenSnap[cid] == null) ckSeenSnap[cid] = sh.seenAt || 0;
@@ -3893,11 +3912,11 @@
             const others = Array.isArray(d.others) ? d.others : [];
             const detail = Array.isArray(d.detail) ? d.detail : [];
             const modeName = d.mode === 'cardio' ? 'Ngày cardio' : 'Ngày tập';
-            let h = `<details class="group"><summary class="list-none cursor-pointer px-4 py-3 grid grid-cols-12 gap-x-3 gap-y-1 items-center hover:bg-slate-50">`;
+            let h = `<div><details class="group"><summary class="list-none cursor-pointer px-4 py-3 grid grid-cols-12 gap-x-3 gap-y-1 items-center hover:bg-slate-50">`;
             h += `<div class="col-span-5 sm:col-span-2"><div class="text-sm font-extrabold">${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold align-middle">MỚI</span>' : ''}</div><div class="text-[11px] text-slate-500">${CK_DOW[dt.getDay()]} · ${modeName}</div></div>`;
             h += `<div class="col-span-3 sm:col-span-2 text-sm font-extrabold ${d.weight != null ? 'text-emerald-700' : 'text-slate-400 font-medium text-xs'}">${d.weight != null ? dmComma(d.weight) + ' kg' : 'Không cân'}</div>`;
             h += `<div class="col-span-4 sm:col-span-3"><div class="text-xs font-bold">${fmtNum(d.kcal)} / ${fmtNum(d.planKcal)} kcal <span class="text-slate-500">(${pct}%)</span></div><div class="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1"><div style="width:${Math.min(100, pct)}%;background:${bar}" class="h-full"></div></div></div>`;
-            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${sc('hunger', 'Đói')}${meas ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">Có số đo</span>' : ''}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}</div>`;
+            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${sc('hunger', 'Đói')}${meas ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">Có số đo</span>' : ''}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}<button type="button" onclick="event.preventDefault();event.stopPropagation();ckProgToggle('${d.day}')" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-extrabold cursor-pointer border-2 ${ckProg.day === d.day ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}"><i class="fa-solid fa-chart-line"></i> Tiến độ</button></div>`;
             h += `</summary><div class="px-4 pb-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">`;
             h += `<div><div class="font-bold mb-1">Gram đã ăn so với thực đơn</div>${detail.length ? '<table class="w-full text-[11px]"><tbody>' + detail.map(x => { const ok = x.ate >= x.plan, over = x.ate > x.plan; return `<tr class="border-b border-slate-100"><td class="py-1">${esc(x.n)}</td><td class="py-1 text-right font-bold ${over ? 'text-amber-600' : ok ? 'text-emerald-700' : x.ate === 0 ? 'text-rose-600' : 'text-slate-800'}">${x.ate} / ${x.plan} g</td></tr>`; }).join('') + '</tbody></table>' : '<div class="text-slate-500">Không có dữ liệu món.</div>'}</div>`;
             h += `<div class="space-y-2">`;
@@ -3905,8 +3924,122 @@
             if (meas) h += `<div><span class="font-bold">Số đo toàn thân (cm):</span> ${meas}</div>`;
             if (d.note) h += `<div><span class="font-bold">Ghi chú:</span> ${esc(d.note)}</div>`;
             h += `<div class="text-slate-500">Đạm ${d.p || 0}g · Bột ${d.c || 0}g · Mỡ ${d.f || 0}g${d.updatedAt ? ' · cập nhật ' + fmtDT(d.updatedAt) : ''}</div>`;
-            h += `</div></div></details>`;
+            h += `</div></div></details><div id="ckp-${d.day}" class="${ckProg.day === d.day ? '' : 'hidden'}"></div></div>`;
             return h;
+        }
+
+
+        /* ---- Tiến độ: biểu đồ tuần (4 tuần) & ngày (tuần của dòng được chọn) ---- */
+        let ckProg = { day: null, key: 'weight', menu: false };
+        const CK_LEG = { 'Eo': 'waist', 'Ngực': 'chest', 'Mông': 'hip' };
+        const CK_DAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        function ckWeekStart(ds) { const d = ymdParse(ds); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+        function ckAddDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+        function ckDM(d) { return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }
+        function ckVal(d, key) {
+            if (!d) return null;
+            if (key === 'weight') return d.weight != null ? Number(d.weight) : null;
+            if (key.indexOf('m:') === 0) { const L = key.slice(2); let v = d.meas && d.meas[L] != null ? d.meas[L] : (CK_LEG[L] && d[CK_LEG[L]] != null ? d[CK_LEG[L]] : null); return v != null ? Number(v) : null; }
+            if (key === 'kcal') return d.planKcal > 0 ? Math.round(d.kcal / d.planKcal * 100) : null;
+            return d[key] != null ? Number(d[key]) : null;
+        }
+        function ckProgMetrics(cid, docs, weeks) {
+            const client = appState.clients.find(c => c.id === cid);
+            const labels = (client && SHARE_MEAS[client.gender]) ? SHARE_MEAS[client.gender].slice() : [];
+            docs.forEach(d => { if (d.meas && typeof d.meas === 'object') Object.keys(d.meas).forEach(k => { if (labels.indexOf(k) < 0) labels.push(k); }); });
+            const list = [{ key: 'weight', label: 'Cân nặng', unit: 'kg', kind: 'week' }];
+            labels.forEach(L => list.push({ key: 'm:' + L, label: L, unit: 'cm', kind: 'week' }));
+            list.push({ key: 'kcal', label: 'Ăn đủ kcal', unit: '%', kind: 'day' }, { key: 'energy', label: 'Năng lượng', unit: '/5', kind: 'day' }, { key: 'sleep', label: 'Giấc ngủ', unit: '/5', kind: 'day' }, { key: 'hunger', label: 'Mức đói', unit: '/5', kind: 'day' });
+            return list;
+        }
+        function ckNice(x) { const e = Math.pow(10, Math.floor(Math.log10(x))), f = x / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }
+        function ckFmt(v, unit) { if (v == null) return ''; return unit === 'kg' || unit === 'cm' ? dmComma(v) : String(Math.round(v)); }
+        const CK_W = 560, CK_H = 250, CK_PL = 46, CK_PR = 20, CK_PT = 30, CK_PB = 46;
+        function ckChartSvg(pts, m) {
+            const pw = CK_W - CK_PL - CK_PR, ph = CK_H - CK_PT - CK_PB, n = pts.length;
+            const vals = pts.map(p => p.v).filter(v => v != null);
+            if (!vals.length) return `<div class="py-10 text-center text-xs text-slate-500">${m.kind === 'week' ? 'Chưa có số liệu trong 4 tuần này. Khách điền vào Thứ 7 hoặc Chủ nhật.' : 'Chưa có số liệu trong tuần này.'}</div>`;
+            const isBar = m.key === 'kcal', isScore = m.unit === '/5';
+            let lo, hi, step;
+            if (isScore) { lo = 1; hi = 5; step = 1; }
+            else if (isBar) { lo = 0; const mx = Math.max(120, Math.ceil(Math.max.apply(null, vals) / 20) * 20); hi = mx; step = 20; }
+            else { const mn = Math.min.apply(null, vals), mxv = Math.max.apply(null, vals); let span = mxv - mn; if (span <= 0) span = m.unit === 'kg' ? 2 : 4; step = ckNice(span / 3); lo = Math.floor((mn - step * 0.3) / step) * step; hi = Math.ceil((mxv + step * 0.3) / step) * step; }
+            const X = i => CK_PL + (i + 0.5) * pw / n, Y = v => CK_PT + (1 - (v - lo) / (hi - lo)) * ph;
+            let g = '';
+            for (let t = lo; t <= hi + 1e-9; t += step) { const y = Y(t); g += `<line class="ckp-grid" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="ckp-tick" x="${CK_PL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${ckFmt(Math.round(t * 100) / 100, m.unit)}</text>`; }
+            g += `<line class="ckp-axis" x1="${CK_PL}" x2="${CK_PL}" y1="${CK_PT}" y2="${CK_PT + ph}"/><line class="ckp-axis" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${CK_PT + ph}" y2="${CK_PT + ph}"/>`;
+            pts.forEach((p, i) => { g += `<text class="ckp-tick" x="${X(i).toFixed(1)}" y="${CK_PT + ph + 17}" text-anchor="middle">${esc(p.x)}</text><text class="ckp-tick" style="font-weight:500;font-size:10px" x="${X(i).toFixed(1)}" y="${CK_PT + ph + 31}" text-anchor="middle">${esc(p.sub)}</text>`; });
+            if (isBar) {
+                const bw = Math.min(38, pw / n * 0.55), r = 4, yt = Y(100);
+                g += `<line class="ckp-target" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}"/><text class="ckp-targetlab" x="${CK_W - CK_PR}" y="${(yt - 4).toFixed(1)}" text-anchor="end">Mục tiêu 100%</text>`;
+                pts.forEach((p, i) => { if (p.v == null) return; const x = X(i) - bw / 2, y = Y(p.v), b = CK_PT + ph, h = Math.max(b - y, 1), rr = Math.min(r, h);
+                    g += `<path class="ckp-bar" d="M${x.toFixed(1)},${b} V${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} H${(x + bw - rr).toFixed(1)} Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)} V${b} Z"><title>${esc(p.tip)}</title></path><text class="ckp-lab" x="${X(i).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${p.v}%</text>`; });
+            } else {
+                let seg = [], segs = [];
+                pts.forEach((p, i) => { if (p.v == null) { if (!m.bridge && seg.length) { segs.push(seg); seg = []; } return; } seg.push([X(i), Y(p.v)]); });
+                if (seg.length) segs.push(seg);
+                segs.forEach(sg => { if (sg.length > 1) g += `<polyline class="ckp-line" points="${sg.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`; });
+                if (m.kind === 'week') pts.forEach((p, i) => { if (p.v == null) return; g += `<line class="ckp-drop" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${Y(p.v).toFixed(1)}" y2="${CK_PT + ph}"/><line class="ckp-drop" x1="${CK_PL}" x2="${X(i).toFixed(1)}" y1="${Y(p.v).toFixed(1)}" y2="${Y(p.v).toFixed(1)}"/>`; });
+                pts.forEach((p, i) => { if (p.v == null) return; const x = X(i), y = Y(p.v);
+                    g += `<circle class="ckp-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="transparent"><title>${esc(p.tip)}</title></circle><text class="ckp-lab" x="${x.toFixed(1)}" y="${Math.max(y - 11, 12).toFixed(1)}" text-anchor="middle">${ckFmt(p.v, m.unit)}${m.unit === 'kg' || m.unit === 'cm' ? ' ' + m.unit : ''}</text>`; });
+            }
+            return `<svg viewBox="0 0 ${CK_W} ${CK_H}" class="w-full h-auto" role="img" aria-label="Biểu đồ ${esc(m.label)}">${g}</svg>`;
+        }
+        function ckProgToggle(day) {
+            ckProg.day = ckProg.day === day ? null : day; ckProg.menu = false;
+            const list = document.getElementById('ckList'); if (!list) return;
+            list.querySelectorAll('[id^="ckp-"]').forEach(el => el.classList.toggle('hidden', el.id !== 'ckp-' + ckProg.day));
+            list.querySelectorAll('button[onclick^="event.preventDefault"]').forEach(b => { const on = b.getAttribute('onclick').indexOf("'" + ckProg.day + "'") > -1; b.className = b.className.replace(/bg-emerald-600 text-white border-emerald-600|bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50/, on ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'); });
+            ckProgPaint();
+        }
+        function ckProgPick(key) { ckProg.key = key; ckProg.menu = false; ckProgPaint(); }
+        function ckProgMenu() { ckProg.menu = !ckProg.menu; ckProgPaint(); }
+        function ckProgPaint() {
+            if (!ckProg.day) return;
+            const el = document.getElementById('ckp-' + ckProg.day); if (!el) return;
+            const cid = selectedCkClientId, docs = ckDocsOf(cid);
+            const ws = ckWeekStart(ckProg.day);
+            const metrics = ckProgMetrics(cid, docs, 4);
+            let m = metrics.find(x => x.key === ckProg.key); if (!m) { m = metrics[0]; ckProg.key = m.key; }
+            const byDay = {}; docs.forEach(d => { byDay[d.day] = d; });
+            let pts = [], sub = '', table = '';
+            if (m.kind === 'week') {
+                m.bridge = true;
+                for (let i = 3; i >= 0; i--) {
+                    const a = ckAddDays(ws, -7 * i); let v = null, vd = null;
+                    for (let k = 6; k >= 0; k--) { const dd = byDay[localYMD(ckAddDays(a, k))]; const x = ckVal(dd, m.key); if (x != null) { v = x; vd = ckAddDays(a, k); break; } }
+                    pts.push({ x: 'Tuần ' + (4 - i), sub: ckDM(a), v, tip: 'Tuần ' + ckDM(a) + '–' + ckDM(ckAddDays(a, 6)) + ': ' + (v != null ? ckFmt(v, m.unit) + ' ' + m.unit + ' (đo ' + ckDM(vd) + ')' : 'chưa đo') });
+                }
+                const got = pts.filter(p => p.v != null);
+                const tot = got.length > 1 ? got[got.length - 1].v - got[0].v : null;
+                sub = '4 tuần: ' + ckDM(ckAddDays(ws, -21)) + ' – ' + ckDM(ckAddDays(ws, 6)) + (tot != null ? ' · thay đổi ' + (tot > 0 ? '+' : tot < 0 ? '−' : '') + dmComma(Math.abs(tot)) + ' ' + m.unit : '');
+                let prev = null;
+                table = '<tr class="text-slate-500"><th class="py-1 text-left font-bold"></th>' + pts.map(p => `<th class="py-1 font-bold">${p.x}</th>`).join('') + '</tr><tr><td class="py-1 text-left font-bold">' + esc(m.label) + '</td>' + pts.map(p => `<td class="py-1 font-extrabold">${p.v != null ? ckFmt(p.v, m.unit) : '—'}</td>`).join('') + '</tr><tr class="text-slate-500"><td class="py-1 text-left font-bold">So tuần trước</td>' + pts.map(p => { let c = '—'; if (p.v != null && prev != null) { const df = p.v - prev; c = (df > 0 ? '+' : df < 0 ? '−' : '') + dmComma(Math.abs(df)); } if (p.v != null) prev = p.v; return `<td class="py-1">${c}</td>`; }).join('') + '</tr>';
+            } else {
+                m.bridge = false;
+                for (let i = 0; i < 7; i++) {
+                    const a = ckAddDays(ws, i), dd = byDay[localYMD(a)], v = ckVal(dd, m.key);
+                    pts.push({ x: CK_DAYS[i], sub: ckDM(a), v, tip: CK_DAYS[i] + ' ' + ckDM(a) + ': ' + (v != null ? v + (m.unit === '%' ? '%' : '/5') : 'chưa ghi') });
+                }
+                const got = pts.filter(p => p.v != null);
+                const avg = got.length ? got.reduce((a, p) => a + p.v, 0) / got.length : null;
+                sub = 'Tuần ' + ckDM(ws) + ' – ' + ckDM(ckAddDays(ws, 6)) + ' · tự đặt lại mỗi Thứ Hai' + (avg != null ? ' · trung bình ' + (m.unit === '%' ? Math.round(avg) + '%' : dmComma(avg) + '/5') : '');
+                table = '<tr class="text-slate-500"><th class="py-1 text-left font-bold"></th>' + pts.map(p => `<th class="py-1 font-bold">${p.x}</th>`).join('') + '</tr><tr><td class="py-1 text-left font-bold">' + esc(m.label) + '</td>' + pts.map(p => `<td class="py-1 font-extrabold">${p.v != null ? p.v + (m.unit === '%' ? '%' : '') : '—'}</td>`).join('') + '</tr>';
+            }
+            const group = (title, kind) => `<div class="px-3 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">${title}</div>` + metrics.filter(x => x.kind === kind).map(x => `<button type="button" onclick="ckProgPick('${x.key.replace(/'/g, "\\'")}')" class="w-full text-left px-3 py-2 text-sm font-bold cursor-pointer hover:bg-slate-50 ${x.key === m.key ? 'text-emerald-700' : 'text-slate-800'}">${x.key === m.key ? '<i class="fa-solid fa-check mr-1.5"></i>' : '<span class="inline-block w-4 mr-1.5"></span>'}${esc(x.label)}</button>`).join('');
+            el.innerHTML = `<div class="mx-3 mb-3 mt-1 rounded-2xl border border-slate-200 bg-white p-3.5">
+                <div class="flex items-start gap-3">
+                    <div class="relative">
+                        <button type="button" onclick="ckProgMenu()" aria-label="Chọn chỉ số" class="w-10 h-10 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 cursor-pointer text-base"><i class="fa-solid fa-bars"></i></button>
+                        <div class="${ckProg.menu ? '' : 'hidden'} absolute left-0 top-12 z-20 w-56 rounded-xl border border-slate-200 bg-white shadow-xl py-1 max-h-96 overflow-auto">${group('Theo tuần · 4 tuần', 'week')}<div class="border-t border-slate-100 mt-1"></div>${group('Theo ngày · tuần này', 'day')}</div>
+                    </div>
+                    <div class="flex-1 min-w-0"><div class="text-base font-extrabold">${esc(m.label)} <span class="text-xs font-bold text-slate-500">(${m.unit === '/5' ? 'thang 1–5' : m.unit})</span></div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>
+                    <button type="button" onclick="ckProgToggle('${ckProg.day}')" aria-label="Đóng" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="mt-2">${ckChartSvg(pts, m)}</div>
+                <div class="overflow-x-auto mt-1"><table class="w-full text-[11px] text-center"><tbody>${table}</tbody></table></div>
+                <div class="text-[10px] text-slate-500 mt-2">${m.kind === 'week' ? 'Chỉ hiển thị 4 tuần liền nhau, các tuần cũ hơn tự ẩn. Mỗi tuần lấy số đo mới nhất khách nhập (Thứ 7 hoặc Chủ nhật).' : 'Biểu đồ theo ngày, bắt đầu lại vào mỗi Thứ Hai.'}</div>
+            </div>`;
         }
 
         function ckApplyWeight() {
