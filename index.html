@@ -7,7 +7,8 @@
 (function(){var mv=document.getElementById('metaViewport'),FULL=1180,on=false;
 var DEV='width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
 function fit(){var vv=window.visualViewport,sc=on&&vv?vv.scale:1,w=Math.round(window.innerWidth*sc),h=Math.round(window.innerHeight*sc);
- var want=w>h&&h>500&&w<FULL&&('ontouchstart' in window||navigator.maxTouchPoints>0);
+ var tab=Math.min(screen.width,screen.height)>=600;/* máy tính bảng (điện thoại không bị ảnh hưởng) */
+ var want=w>h&&w<FULL&&(h>500||tab)&&('ontouchstart' in window||navigator.maxTouchPoints>0);
  if(want!==on){on=want;mv.setAttribute('content',on?'width='+FULL+', user-scalable=no, viewport-fit=cover':DEV);}}
 fit();window.addEventListener('resize',function(){clearTimeout(fit.t);fit.t=setTimeout(fit,120)});})();</script>
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}</style>
