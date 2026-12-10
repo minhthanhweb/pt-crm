@@ -486,7 +486,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-chips > .lq-thumb { left: 0; width: 80px; background-color: var(--acc); border-color: rgba(255,255,255,0.6); box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 4px 12px rgba(15,23,42,0.18);
             transition: transform .55s cubic-bezier(.34, 1.45, .5, 1), width .45s cubic-bezier(.34, 1.3, .5, 1); }
         .lq-chips > .lq-chip { position: relative; z-index: 1; background: transparent; border: 0; color: #64748b; transition: color .35s ease; }
-        .lq-chips > .lq-chip.on { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.2); }
+        .lq-chips > .lq-chip.on, .lq-chips > .lq-chip.lq-hov { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.2); }
+        .lq-chips { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+        .lq-chips > .lq-thumb.lq-drag { transition: width .2s ease !important; scale: 1.06 1.1; }
+        .lq-chips > .lq-thumb::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+            background: linear-gradient(160deg, rgba(255,255,255,0.4), rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.18)); }
         html.dark .lq-chips { background: #1f2937; border-color: #334155; }
         html.dark .lq-chips > .lq-chip { color: #94a3b8; } html.dark .lq-chips > .lq-chip.on { color: #fff; }
         .lq-seg.lq-light.lq-sm > button { min-height: 32px; padding: 6px 10px; font-size: 12px; }
@@ -2909,6 +2913,34 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (from.x !== to.x) { th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); }
             const sc = box.parentNode; if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollTo({ left: Math.max(0, to.x - (sc.clientWidth - to.w) / 2), behavior: 'smooth' });
         }
+        /* Kéo ô kính trên thanh nhiều lựa chọn (.lq-chips): chạy theo ngón tay, thả ở mục nào chọn mục đó */
+        (function lqChipsDragInit() {
+            let st = null, drag = false, eat = false, hov = null;
+            const pick = (box, x) => { let best = null, bd = 1e9; box.querySelectorAll('.lq-chip').forEach(b => { const r = b.getBoundingClientRect(), d = Math.abs(x - (r.left + r.width / 2)); if (d < bd) { bd = d; best = b; } }); return best; };
+            document.addEventListener('pointerdown', (e) => {
+                const box = e.target.closest && e.target.closest('.lq-chips'); if (!box || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                const th = box.querySelector('.lq-thumb'); if (!th) return; st = { box, th, x: e.clientX, y: e.clientY, id: e.pointerId }; drag = false;
+            });
+            document.addEventListener('pointermove', (e) => {
+                if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+                if (!drag) { if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 10) st = null; return; }
+                    drag = true; try { st.box.setPointerCapture(e.pointerId); } catch (x) {} st.th.classList.remove('lq-move'); st.th.classList.add('lq-drag'); }
+                const br = st.box.getBoundingClientRect(), w = st.th.offsetWidth;
+                const x = Math.max(4, Math.min(st.box.scrollWidth - w - 4, e.clientX - br.left - w / 2));
+                st.th.style.transform = `translateX(${x}px)`;
+                const b = pick(st.box, e.clientX); if (b !== hov) { if (hov) hov.classList.remove('lq-hov'); hov = b; if (b) { b.classList.add('lq-hov'); st.th.style.width = b.offsetWidth + 'px'; } if (navigator.vibrate) navigator.vibrate(5); }
+                e.preventDefault();
+            }, { passive: false });
+            const end = (e) => {
+                if (!st || e.pointerId !== st.id) return; const { box, th } = st, was = drag; st = null; drag = false;
+                if (hov) hov.classList.remove('lq-hov'); const b = hov; hov = null; th.classList.remove('lq-drag');
+                if (!was) return; eat = true; setTimeout(() => { eat = false; }, 400);
+                if (b && !b.classList.contains('on')) b.click();
+                else { const on = box.querySelector('.lq-chip.on'); if (on) { th.style.transform = `translateX(${on.offsetLeft}px)`; th.style.width = on.offsetWidth + 'px'; th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); } }
+            };
+            document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+            document.addEventListener('click', (e) => { if (eat && e.isTrusted && e.target.closest && e.target.closest('.lq-chips')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
+        })();
         /* Nút 2 lựa chọn dựng lại bằng HTML mỗi lần render: nhớ vị trí cũ để ô kính vẫn trượt sang vị trí mới */
         const lqPrev = {};
         function lqSegHtml(key, m2, b1, b2, cls) {
