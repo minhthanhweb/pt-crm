@@ -393,14 +393,14 @@
             box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);font-size:14px}
         /* Máy tính: màn đăng nhập chia 2 nửa - form trái cả chiều cao, video lớn bên phải */
         @media (min-width:1024px) and (min-height:560px){
-            #accessGate:not(.hidden){padding:0!important;display:block!important;
-                background:radial-gradient(ellipse 22% 60% at 36% 30%,rgba(45,212,191,.26),transparent 70%),radial-gradient(ellipse 22% 50% at 36% 88%,rgba(129,140,248,.3),transparent 70%),radial-gradient(ellipse at 85% 8%,rgba(16,185,129,.22),transparent 50%),radial-gradient(ellipse at 45% 100%,rgba(99,102,241,.25),transparent 50%),#0b1220!important}
+            #accessGate:not(.hidden){--gb:min(440px,36vw);--fz:clamp(170px,21vw,300px);padding:0!important;display:block!important;
+                background:linear-gradient(90deg,transparent calc(var(--gb) - 40px),rgba(20,83,95,.55) calc(var(--gb) + 60px),rgba(30,41,82,.35) calc(var(--gb) + 200px),transparent calc(var(--gb) + 380px)),radial-gradient(ellipse 26% 60% at 40% 28%,rgba(45,212,191,.22),transparent 70%),radial-gradient(ellipse 26% 50% at 40% 88%,rgba(129,140,248,.26),transparent 70%),radial-gradient(ellipse at 85% 8%,rgba(16,185,129,.22),transparent 50%),radial-gradient(ellipse at 45% 100%,rgba(99,102,241,.25),transparent 50%),#0b1220!important}
             #accessGate .gate-wrap{max-width:none;min-height:100vh;margin:0;gap:0;align-items:stretch}
-            /* Khung đăng nhập rộng thêm 150px ở mép phải rồi mờ dần, phủ lên nền video để 2 bên hòa vào nhau */
-            #accessGate .gate-wrap>.gate-card{width:calc(min(460px,38vw) + 150px);max-width:none;min-height:100vh;border-radius:0!important;border:0!important;box-shadow:none!important;position:relative;z-index:2;
-                padding:48px 194px 48px 44px!important;display:flex;flex-direction:column;justify-content:safe center;
-                -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 190px),rgba(0,0,0,.55) calc(100% - 95px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 190px),rgba(0,0,0,.55) calc(100% - 95px),transparent)}
-            #accessGate .gate-wrap>.pv{margin-left:-150px;padding-left:190px!important}
+            /* Khung đăng nhập rộng thêm 300px ở mép phải rồi mờ dần, phủ lên nền video để 2 bên hòa vào nhau */
+            #accessGate .gate-wrap>.gate-card{width:calc(var(--gb) + var(--fz));max-width:none;min-height:100vh;border-radius:0!important;border:0!important;box-shadow:none!important;position:relative;z-index:2;
+                padding:48px calc(var(--fz) + 44px) 48px 44px!important;display:flex;flex-direction:column;justify-content:safe center;
+                -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--fz) * 1.1),rgba(0,0,0,.94) calc(100% - var(--fz) * 0.97),rgba(0,0,0,.82) calc(100% - var(--fz) * 0.82),rgba(0,0,0,.64) calc(100% - var(--fz) * 0.67),rgba(0,0,0,.44) calc(100% - var(--fz) * 0.52),rgba(0,0,0,.26) calc(100% - var(--fz) * 0.37),rgba(0,0,0,.12) calc(100% - var(--fz) * 0.22),rgba(0,0,0,.04) calc(100% - var(--fz) * 0.08),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - var(--fz) * 1.1),rgba(0,0,0,.94) calc(100% - var(--fz) * 0.97),rgba(0,0,0,.82) calc(100% - var(--fz) * 0.82),rgba(0,0,0,.64) calc(100% - var(--fz) * 0.67),rgba(0,0,0,.44) calc(100% - var(--fz) * 0.52),rgba(0,0,0,.26) calc(100% - var(--fz) * 0.37),rgba(0,0,0,.12) calc(100% - var(--fz) * 0.22),rgba(0,0,0,.04) calc(100% - var(--fz) * 0.08),transparent)}
+            #accessGate .gate-wrap>.pv{margin-left:calc(-1 * var(--fz));padding-left:calc(var(--fz) * .55)!important;padding-right:28px!important}
             #accessGate .gate-wrap>.gate-card::after{border-radius:0}
             #accessGate .gate-wrap>.gate-card>:first-child .w-11{width:52px;height:52px;font-size:24px}
             #accessGate .gate-wrap>.gate-card>:first-child .font-extrabold{font-size:17px}
@@ -410,12 +410,11 @@
             #accessGate .pv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
                 background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;
                 -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
-            #accessGate .pv-stage{width:min(calc(100vh - 110px),calc(100vw - min(460px,38vw) - 80px),880px);border-radius:0;--pvf:9%}
+            #accessGate .pv-stage{width:min(calc(100vh - 60px),calc(100vw - var(--gb) - var(--fz) * .55 - 40px),900px);border-radius:0;--pvf:9%}
             #accessGate .pv-scene{padding:10cqw}
             #accessGate .pv::after{content:"";position:absolute;left:50%;top:52%;width:min(105vh,70vw);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:0;filter:blur(60px);opacity:.7;
                 background:radial-gradient(circle at 78% 18%,rgba(16,185,129,.45),transparent 50%),radial-gradient(circle at 18% 85%,rgba(99,102,241,.5),transparent 55%),radial-gradient(circle,rgba(15,23,42,.9),transparent 70%)}
             #accessGate .pv>*{position:relative;z-index:1}
-            #accessGate .pv-cap{display:flex}
         }
         /* Video chỉ tự chạy, không thanh điều khiển; viền tan dần hòa vào nền */
         .pv-hud{display:none!important}
@@ -425,9 +424,6 @@
             -webkit-mask-composite:source-in;
             mask-image:linear-gradient(90deg,transparent,#000 var(--pvf),#000 calc(100% - var(--pvf)),transparent),linear-gradient(180deg,transparent,#000 var(--pvf),#000 calc(100% - var(--pvf)),transparent);
             mask-composite:intersect;box-shadow:none!important;border-radius:28px}
-        .pv-cap{display:none;position:relative;align-items:center;gap:10px;color:#94a3b8;font-size:13px;font-weight:600;letter-spacing:.02em}
-        .pv-cap b{color:#e2e8f0;font-weight:800}
-        .pv-cap i{color:#34d399}
         .pv-scene{position:absolute;inset:0;padding:7cqw 7cqw 12cqw;display:flex;flex-direction:column;opacity:0;transition:opacity .45s ease;pointer-events:none}
         .pv-scene.on{opacity:1}
         .pv-chip{display:inline-flex;align-items:center;gap:1.4cqw;align-self:flex-start;font-size:2.7cqw;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1.2cqw 2.6cqw;border-radius:99px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(110,231,183,.35)}
@@ -1262,7 +1258,6 @@
         </div>
         <!-- Video quảng cáo 15s (animation HTML/CSS, tự chạy lặp; chạm để tạm dừng) -->
         <div class="pv" aria-label="Video giới thiệu tính năng">
-            <div class="pv-cap"><i class="fa-solid fa-circle-play"></i><b>Xem nhanh tính năng</b></div>
             <div id="pvStage" class="pv-stage">
                 <div class="pv-scene">
                     <span class="pv-chip pv-in"><i class="fa-solid fa-user-tie"></i>Dành cho huấn luyện viên cá nhân</span>
