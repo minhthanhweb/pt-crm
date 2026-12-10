@@ -262,7 +262,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appHeader .hdr-ico { flex-shrink: 0; }
         }
         /* ====== LAPTOP + MÁY TÍNH BẢNG NGANG: MENU CỘT DỌC KÍNH LỎNG BÊN TRÁI/PHẢI, RÊ CHUỘT/CHẠM ĐỂ XỔ RA ====== */
-        @media (min-width: 1024px) and (orientation: landscape) {
+        @media (orientation: landscape) and (min-height: 501px) {
             body { padding-left: 68px; }
             html.nav-right body { padding-left: 0; padding-right: 68px; }
             #appNav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 45; width: 68px; display: flex; flex-direction: column; gap: 6px;
@@ -290,6 +290,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appHeader > div { padding-top: 10px; padding-bottom: 10px; }
             #appHeader > div > * + * { margin-top: 0 !important; }
             /* Kính lỏng (đồng bộ với thanh điện thoại) */
+            #appHeader { transform: none !important; opacity: 1 !important; will-change: auto !important; }
             body { padding-left: 88px; }
             html.nav-right body { padding-left: 0; padding-right: 88px; }
             #appNav { top: 10px; bottom: 10px; left: 10px; border-radius: 26px; padding: 12px 10px; z-index: 60; overflow: hidden;
@@ -313,7 +314,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appNav > .nav-thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.45), transparent 55%); opacity: .7; }
             #appNav > .nav-thumb.lq-move { animation: lqSquishV .55s cubic-bezier(.3,.7,.4,1); }
         }
-        @media (min-width: 1024px) and (orientation: landscape) and (prefers-reduced-motion: reduce) {
+        @media (orientation: landscape) and (min-height: 501px) and (prefers-reduced-motion: reduce) {
             #appNav, #appNav > * { transition: none !important; animation: none !important; opacity: 1 !important; scale: none !important; }
         }
         /* Điện thoại + iPad/máy tính bảng dọc: Bảng Thông Tin Đồ Ăn chỉ hiện tiêu đề + nút Chỉnh sửa */
@@ -336,7 +337,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         .nav-thumb { display: none; }
         /* Điện thoại + máy tính bảng dọc: menu thành thanh kính mờ dưới đáy, ô sáng trượt theo tab (kiểu iOS) */
-        @media (max-width: 1199px) and (orientation: portrait) {
+        @media (orientation: portrait) {
             #appHeader { transform: none !important; opacity: 1 !important; will-change: auto !important; }
             #appNav { position: fixed !important; left: 10px; right: 10px; bottom: calc(max(8px, env(safe-area-inset-bottom) - 18px) + var(--vvb, 0px)); z-index: 60; margin: 0 !important;
                 display: flex !important; gap: 0 !important; padding: 6px; border-radius: 26px;
@@ -363,7 +364,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #toTopBtn { bottom: calc(max(8px, env(safe-area-inset-bottom) - 18px) + 82px + var(--vvb, 0px)) !important; }
             .undo-bar { bottom: calc(max(8px, env(safe-area-inset-bottom) - 18px) + 82px + var(--vvb, 0px)) !important; }
         }
-        @media (min-width: 600px) and (max-width: 1199px) and (orientation: portrait) {
+        @media (min-width: 600px) and (orientation: portrait) {
             #appNav { left: 50%; right: auto; width: min(640px, calc(100% - 40px)); translate: -50% 0; bottom: calc(max(12px, env(safe-area-inset-bottom) - 8px) + var(--vvb, 0px)); padding: 7px; border-radius: 30px; }
             #appNav > .tab-btn { padding: 8px 0 7px !important; border-radius: 23px !important; }
             #appNav > .tab-btn::after { font-size: 11px; }
@@ -371,7 +372,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .nav-thumb { border-radius: 23px; }
             body { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; }
         }
-        @media (max-width: 1199px) and (orientation: portrait) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
+        @media (orientation: portrait) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
         /* Điện thoại xoay ngang: menu kính lỏng cố định thành cột dọc ở mép phải; nội dung chừa chỗ tai thỏ / Dynamic Island (safe-area) */
         @media (max-height: 500px) and (orientation: landscape) {
             #appHeader { transform: none !important; opacity: 1 !important; will-change: auto !important; }
@@ -412,8 +413,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .nav-thumb.lq-drag { transition: width .25s, height .25s !important; animation: none !important; scale: 1.12; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 22px rgba(0,0,0,.4), 0 0 0 1px rgba(110,231,183,.5); }
         #appNav > .tab-btn.nav-hov .tab-ico { color: #6ee7b7 !important; transform: scale(1.18); }
         #appNav > .tab-btn.nav-hov { color: #fff !important; }
-        @media (min-width: 1024px) and (orientation: landscape) { #appNav > .nav-thumb.lq-drag { scale: 1.03; } #appNav { -webkit-user-select: none; user-select: none; } }
-        @media (max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 1024px) and (orientation: landscape) { #appNav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+        /* Màn cảm ứng: trình duyệt giữ trạng thái :hover sau khi chạm -> bỏ bóng xám/phóng to còn sót ở tab cũ */
+        @media (hover: none), (pointer: coarse) {
+            #appNav > .tab-btn:hover:not(.nav-hov) { background: transparent !important; box-shadow: none !important; scale: none !important; }
+            #appNav > .tab-btn:has(+ .tab-btn:hover), #appNav > .tab-btn:hover + .tab-btn { scale: none !important; }
+        }
+        @media (orientation: landscape) and (min-height: 501px) { #appNav > .nav-thumb.lq-drag { scale: 1.03; } #appNav { -webkit-user-select: none; user-select: none; } }
+        @media (orientation: portrait), (max-height: 500px) and (orientation: landscape), (orientation: landscape) and (min-height: 501px) { #appNav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
         @keyframes lqSquishV { 0% { scale: 1 1; } 35% { scale: 0.86 1.12; } 70% { scale: 1.04 0.97; } 100% { scale: 1 1; } }
         @media (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
         @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
@@ -1930,7 +1936,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Cột menu bên (máy tính/máy tính bảng ngang): chuột rê vào thì xổ; ngón tay chạm/kéo thì xổ, buông ra tự co lại */
         (function navOpenInit() {
             const nav = document.getElementById('appNav'); if (!nav) return;
-            const side = window.matchMedia('(min-width: 1024px) and (orientation: landscape)');
+            const side = window.matchMedia('(orientation: landscape) and (min-height: 501px)');
             let t = null; const open = () => { clearTimeout(t); nav.classList.add('nav-open'); }, close = (ms) => { clearTimeout(t); t = setTimeout(() => nav.classList.remove('nav-open'), ms); };
             nav.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && side.matches) open(); });
             nav.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') close(0); });
@@ -1942,7 +1948,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Kéo ô kính trên thanh menu (điện thoại/máy tính bảng): ô chạy theo ngón tay, thả ở mục nào mở mục đó */
         (function navScrubInit() {
             const nav = document.getElementById('appNav'), th = document.getElementById('navThumb'); if (!nav || !th) return;
-            const mq = window.matchMedia('(max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 1024px) and (orientation: landscape)');
+            const mq = window.matchMedia('(orientation: portrait), (max-height: 500px) and (orientation: landscape), (orientation: landscape) and (min-height: 501px)');
             let st = null, drag = false, eat = false, hov = null;
             const btns = () => [...nav.querySelectorAll('.tab-btn')];
             const vert = () => getComputedStyle(nav).flexDirection === 'column';
