@@ -488,7 +488,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-chips > .lq-chip { position: relative; z-index: 1; background: transparent; border: 0; color: #64748b; transition: color .35s ease; }
         .lq-chips > .lq-chip.on, .lq-chips > .lq-chip.lq-hov { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,0.2); }
         .lq-chips { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-        .lq-chips > .lq-thumb.lq-drag { transition: width .2s ease !important; scale: 1.06 1.1; }
+        .lq-chips > .lq-thumb.lq-drag { transition: width .2s ease !important; }
         .lq-chips > .lq-thumb::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
             background: linear-gradient(160deg, rgba(255,255,255,0.4), rgba(255,255,255,0.05) 50%, rgba(255,255,255,0.18)); }
         html.dark .lq-chips { background: #1f2937; border-color: #334155; }
@@ -516,7 +516,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             opacity: 0; transform: translateY(-14px) scale(.9); max-height: 0 !important; padding-top: 0; padding-bottom: 0; margin-top: -6px; }
         @keyframes toastIn { 0% { opacity: 0; transform: translateY(-18px) scale(.8); } 100% { opacity: 1; transform: none; } }
         .lq-seg { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-        .lq-seg .lq-thumb.lq-drag { transition: none !important; scale: 1.06 1.1; }
+        .lq-seg .lq-thumb.lq-drag { transition: none !important; }
         .lq-seg > button.lq-hov { color: #fff; }
         .lq-seg.lq-light > button.lq-hov { color: #fff; }
         .lq-thumb.lq-move { animation: lqSquish .55s cubic-bezier(.3, .7, .4, 1); }
@@ -2133,7 +2133,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     drag = true; try { st.seg.setPointerCapture(e.pointerId); } catch (x) {} st.th.classList.remove('lq-move'); st.th.classList.add('lq-drag'); }
                 const r = st.seg.getBoundingClientRect(), w = st.th.offsetWidth, pad = 4;
                 const x = Math.max(0, Math.min(r.width - w - pad * 2, e.clientX - r.left - pad - w / 2));
-                st.th.style.transform = `translateX(${x}px)`;
+                st.th.style.transform = `translateX(${x}px) scale(1.06, 1.1)`;
                 const s2 = (x + w / 2) > (r.width / 2 - pad) ? 1 : 0;
                 if (s2 !== side) { side = s2; btnsOf(st.seg).forEach((b, i) => b.classList.toggle('lq-hov', i === side)); if (navigator.vibrate) navigator.vibrate(5); }
                 e.preventDefault();
@@ -2925,10 +2925,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
                 if (!drag) { if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 10) st = null; return; }
                     drag = true; try { st.box.setPointerCapture(e.pointerId); } catch (x) {} st.th.classList.remove('lq-move'); st.th.classList.add('lq-drag'); }
-                const br = st.box.getBoundingClientRect(), w = st.th.offsetWidth;
-                const x = Math.max(4, Math.min(st.box.scrollWidth - w - 4, e.clientX - br.left - w / 2));
-                st.th.style.transform = `translateX(${x}px)`;
-                const b = pick(st.box, e.clientX); if (b !== hov) { if (hov) hov.classList.remove('lq-hov'); hov = b; if (b) { b.classList.add('lq-hov'); st.th.style.width = b.offsetWidth + 'px'; } if (navigator.vibrate) navigator.vibrate(5); }
+                const b = pick(st.box, e.clientX); if (b !== hov) { if (hov) hov.classList.remove('lq-hov'); hov = b; if (b) b.classList.add('lq-hov'); if (navigator.vibrate) navigator.vibrate(5); }
+                const br = st.box.getBoundingClientRect(), w = hov ? hov.offsetWidth : st.th.offsetWidth; st.th.style.width = w + 'px';
+                const cs = st.box.querySelectorAll('.lq-chip'), f0 = cs[0], fl = cs[cs.length - 1]; const x = Math.max(f0.offsetLeft, Math.min(fl.offsetLeft + fl.offsetWidth - w, e.clientX - br.left - w / 2));
+                st.th.style.transform = `translateX(${x}px) scale(1.06, 1.1)`;
                 e.preventDefault();
             }, { passive: false });
             const end = (e) => {
