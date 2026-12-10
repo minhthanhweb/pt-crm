@@ -770,36 +770,16 @@
 
                 <!-- Thẻ Cấu Hình Tập Theo Khách: Chế độ 1 Ca / 2 Ca -->
                 <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0f172a] via-[#1e1b4b] to-[#172554] text-white border border-indigo-500/30 shadow-md">
-                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div class="space-y-1.5">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/30 text-indigo-200 rounded-full border border-indigo-400/30">
-                                    Cấu hình tập theo khách
-                                </span>
-                                <span id="wpShiftLockBadge" class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-full">
-                                    Đang mở chọn (1 Ca)
-                                </span>
-                            </div>
-                            <h2 class="text-sm sm:text-base font-extrabold">
-                                Chọn Chế Độ Ca Tập Trong Ngày: <span class="text-amber-300">(1: 1 Ca / Ngày • 2: 2 Ca — Hiện Ca 1 & Ca 2)</span>
-                            </h2>
-                            <p class="text-[11px] sm:text-xs text-slate-300 leading-relaxed max-w-2xl">
-                                Ở chế độ <strong>1 Ca</strong>, mỗi ngày chỉ có <strong>1 buổi</strong> và không hiện nhãn Ca. Chọn <strong>2 Ca</strong> rồi bấm <strong>Chọn &amp; Khóa</strong> để chốt — khi đó mỗi ngày mới hiện <strong>Ca 1</strong> và <strong>Ca 2</strong> (có nút <strong>Xóa Ca 2</strong> trên từng ngày).
-                            </p>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <span id="wpShiftLockBadge" class="hidden"></span>
+                        <div id="wpShiftSeg" class="lq-seg flex-1">
+                            <i id="wpShiftThumb" class="lq-thumb" aria-hidden="true"></i>
+                            <button type="button" id="wpBtnShift1" onclick="wpSetShiftMode(1)">Chế độ 1 ca</button>
+                            <button type="button" id="wpBtnShift2" onclick="wpSetShiftMode(2)">Chế độ 2 ca</button>
                         </div>
-                        <div class="flex flex-col sm:items-end gap-2 shrink-0">
-                            <div class="inline-flex items-center bg-slate-900/80 p-1 rounded-xl border border-slate-700">
-                                <button type="button" id="wpBtnShift1" onclick="wpSetShiftMode(1)" class="px-3.5 py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white cursor-pointer">
-                                    1 • Chế độ 1 Ca
-                                </button>
-                                <button type="button" id="wpBtnShift2" onclick="wpSetShiftMode(2)" class="px-3.5 py-2 rounded-lg text-xs font-extrabold text-slate-300 hover:text-white cursor-pointer">
-                                    2 • Chế độ 2 Ca (Ca 1 + Ca 2)
-                                </button>
-                            </div>
-                            <button type="button" id="wpBtnShiftLock" onclick="wpToggleShiftLock()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white hover:bg-slate-100 text-slate-900 shadow cursor-pointer">
-                                <i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa Chế Độ
-                            </button>
-                        </div>
+                        <button type="button" id="wpBtnShiftLock" onclick="wpToggleShiftLock()" class="shrink-0 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-white hover:bg-slate-100 text-slate-900 shadow cursor-pointer">
+                            <i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa
+                        </button>
                     </div>
                 </div>
             </div>
@@ -2149,6 +2129,17 @@
             `).join('');
         }
 
+        /* Nút chọn 2 chế độ kiểu kính lỏng: trượt + co giãn khi đổi */
+        function lqSegUpdate(segId, thumbId, mode, isM2, isL) {
+            const seg = document.getElementById(segId), thumb = document.getElementById(thumbId);
+            if (!seg || !thumb) return;
+            seg.classList.toggle('locked', !!isL);
+            if (seg.dataset.mode && seg.dataset.mode !== String(mode)) {
+                thumb.classList.remove('lq-move'); void thumb.offsetWidth; thumb.classList.add('lq-move');
+            }
+            seg.dataset.mode = String(mode);
+            seg.classList.toggle('m2', !!isM2);
+        }
         function setMealMode(mode) {
             const cfg = getMealCfg(selectedMealClientId);
             if (cfg.isLocked) { showToast('Chế độ đang khóa! Bấm "Mở khóa" trước.', 'error'); return; }
@@ -2432,13 +2423,7 @@
             const isM2 = cfg.mode === 2, isL = Boolean(cfg.isLocked);
             document.getElementById('btnMealMode1').className = !isM2 ? 'on' : '';
             document.getElementById('btnMealMode2').className = isM2 ? 'on' : '';
-            const seg = document.getElementById('mealModeSeg'), thumb = document.getElementById('mealModeThumb');
-            seg.classList.toggle('locked', isL);
-            if (seg.dataset.mode && seg.dataset.mode !== String(cfg.mode)) {
-                thumb.classList.remove('lq-move'); void thumb.offsetWidth; thumb.classList.add('lq-move');
-            }
-            seg.dataset.mode = String(cfg.mode);
-            seg.classList.toggle('m2', isM2);
+            lqSegUpdate('mealModeSeg', 'mealModeThumb', cfg.mode, isM2, isL);
             document.getElementById('mealLockBadge').textContent = isL ? `ĐÃ KHÓA (CHẾ ĐỘ ${cfg.mode})` : `Đang mở chọn (Chế độ ${cfg.mode})`;
             document.getElementById('btnMealLock').innerHTML = isL ? '<i class="fa-solid fa-lock-open mr-1"></i>Mở khóa' : '<i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa';
 
@@ -2753,7 +2738,7 @@
         function wpSetShiftMode(mode) {
             if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
-            if (pl.isShiftModeLocked) { showToast('Cấu hình đang khóa! Bấm "Mở Khóa Chỉnh Sửa" trước.', 'error'); return; }
+            if (pl.isShiftModeLocked) { showToast('Cấu hình đang khóa! Bấm "Mở khóa" trước.', 'error'); return; }
             pl.shiftMode = mode === 2 ? 2 : 1;
             saveState();
             renderWp();
@@ -3481,13 +3466,14 @@
             rsBtn.style.opacity = planL ? '0.4' : '';
             rsBtn.style.cursor = planL ? 'not-allowed' : '';
 
-            document.getElementById('wpBtnShift1').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${!isM2 ? 'bg-indigo-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
-            document.getElementById('wpBtnShift2').className = `px-3.5 py-2 rounded-lg text-xs font-extrabold transition ${isM2 ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:text-white'} ${isL ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`;
+            document.getElementById('wpBtnShift1').className = !isM2 ? 'on' : '';
+            document.getElementById('wpBtnShift2').className = isM2 ? 'on' : '';
+            lqSegUpdate('wpShiftSeg', 'wpShiftThumb', pl.shiftMode, isM2, isL);
             const showShifts = wpShowShifts(pl);
             document.getElementById('wpShiftLockBadge').textContent = isL ? `ĐÃ KHÓA (${pl.shiftMode} CA)` : `Đang mở chọn (${pl.shiftMode} Ca)`;
             const libHint = document.getElementById('wpLibHint');
             if (libHint) libHint.textContent = planL ? '(Plan đang khóa — mở khóa để thêm bài)' : (showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày');
-            document.getElementById('wpBtnShiftLock').innerHTML = isL ? '<i class="fa-solid fa-lock-open mr-1"></i>Mở Khóa Chỉnh Sửa' : `<i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa (${pl.shiftMode} Ca)`;
+            document.getElementById('wpBtnShiftLock').innerHTML = isL ? '<i class="fa-solid fa-lock-open mr-1"></i>Mở khóa' : '<i class="fa-solid fa-lock mr-1"></i>Chọn & Khóa';
 
             wpRenderLib();
             const libOpts = appState.exLibrary.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}]</option>`).join('');
@@ -3498,7 +3484,7 @@
                 return;
             }
             const pendingBanner = (pl.shiftMode === 2 && !isL)
-                ? `<div class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Bạn đang chọn Chế độ 2 Ca nhưng chưa chốt. Bấm <strong>Chọn &amp; Khóa (2 Ca)</strong> ở phía trên để hiện Ca 1 và Ca 2.</div>` : '';
+                ? `<div class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Bạn đang chọn Chế độ 2 Ca nhưng chưa chốt. Bấm <strong>Chọn &amp; Khóa</strong> ở phía trên để hiện Ca 1 và Ca 2.</div>` : '';
             const lockBar = planL
                 ? `<div class="wp-lockbar"><span><i class="fa-solid fa-lock mr-1.5"></i>Plan Tập đã khóa — chỉ xem, không thể sửa / xóa / thêm bài.</span><button type="button" onclick="wpTogglePlanLock()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer"><i class="fa-solid fa-lock-open mr-1"></i>Mở khóa</button></div>`
                 : '';
