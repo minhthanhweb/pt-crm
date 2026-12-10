@@ -246,6 +246,11 @@
             #wpLibToggle { display: inline-flex !important; align-items: center; }
             #wpLibCol:not(.fl-open) > :not(:first-child) { display: none !important; }
             #wpLibCol:not(.fl-open) > :first-child p { display: none; }
+            /* Plan Tập dọc: Thư Viện Bài Tập lên đầu tab (giống Bảng đồ ăn ở Meal Plan) */
+            #tab3:not(.hidden) { display: flex; flex-direction: column; gap: 1.25rem; }
+            #tab3 > * { margin-top: 0 !important; }
+            #wpLayout { display: contents; }
+            #wpLibCol { order: -1; }
             /* Lịch Tập: Cấu hình lộ trình lên đầu, thu gọn (chỉ còn tiêu đề + chọn khách) */
             #schedCfgCard { order: -1; }
             #schedCfgToggle { display: inline-flex !important; align-items: center; }
