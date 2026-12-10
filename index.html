@@ -613,6 +613,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .whl-list::-webkit-scrollbar { display: none; }
         .whl-it { height: 40px; line-height: 40px; padding: 0 16px; scroll-snap-align: center; text-align: center; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transform-origin: center; will-change: transform, opacity; }
         .whl-it.dis { color: #94a3b8; }
+        /* Giữ lâu trên Android không bôi đen chữ / không hiện menu Sao chép, Tìm kiếm */
+        .whl-ov, .whl-ov *, select, #appNav, #appNav * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
         .whl-it.on { font-weight: 900; }
         .whl-hl { position: absolute; left: 6px; right: 6px; top: 90px; height: 40px; border-radius: 12px; pointer-events: none;
             background: linear-gradient(160deg, rgba(255,255,255,0.55), rgba(255,255,255,0.15)); background-color: rgba(var(--acc-rgb, 16,185,129), 0.14);
@@ -2115,15 +2117,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             nav.addEventListener('pointermove', (e) => {
                 if (!st || e.pointerId !== st.id) return;
                 const v = vert(), d = v ? e.clientY - st.y : e.clientX - st.x;
-                if (!drag) { if (Math.abs(d) < 8) return; drag = true; try { nav.setPointerCapture(e.pointerId); } catch (x) {} th.classList.remove('lq-move'); th.classList.add('lq-drag'); }
+                if (!drag) { if (Math.abs(d) < 8) return; drag = true; try { nav.setPointerCapture(e.pointerId); } catch (x) {} th.classList.remove('lq-move'); th.classList.add('lq-drag'); st.sc = parseFloat(getComputedStyle(th).scale) || 1; th.style.scale = '1'; }
                 const nr = nav.getBoundingClientRect(), w = th.offsetWidth, h = th.offsetHeight;
-                if (v) { const y = Math.max(5, Math.min(nr.height - h - 5, e.clientY - nr.top - h / 2)); const x = th.style.transform.match(/translate\(([-\d.]+)px/); th.style.transform = `translate(${x ? x[1] : 5}px,${y}px)`; }
-                else { const x = Math.max(5, Math.min(nr.width - w - 5, e.clientX - nr.left - w / 2)); const y = th.style.transform.match(/,\s*([-\d.]+)px\)/); th.style.transform = `translate(${x}px,${y ? y[1] : 6}px)`; }
+                const bs = btns().filter(b => b.offsetParent), fr = bs[0], lr = bs[bs.length - 1];
+                if (v) { const lo = fr ? fr.offsetTop + (fr.offsetHeight - h) / 2 : 5, hi = lr ? lr.offsetTop + (lr.offsetHeight - h) / 2 : nr.height - h - 5;
+                    const y = Math.max(lo, Math.min(hi, e.clientY - nr.top - h / 2)); const x = th.style.transform.match(/translate\(([-\d.]+)px/); th.style.transform = `translate(${x ? x[1] : 5}px,${y}px) scale(${st.sc})`; }
+                else { const lo = fr ? fr.offsetLeft + (fr.offsetWidth - w) / 2 : 5, hi = lr ? lr.offsetLeft + (lr.offsetWidth - w) / 2 : nr.width - w - 5;
+                    const x = Math.max(lo, Math.min(hi, e.clientX - nr.left - w / 2)); const y = th.style.transform.match(/,\s*([-\d.]+)px\)/); th.style.transform = `translate(${x}px,${y ? y[1] : 6}px) scale(${st.sc})`; }
                 const b = pick(e); if (b !== hov) { if (hov) hov.classList.remove('nav-hov'); hov = b; if (b) b.classList.add('nav-hov'); if (navigator.vibrate) navigator.vibrate(5); }
             });
             const end = (e) => {
                 if (!st) return; const was = drag; st = null; drag = false;
-                th.classList.remove('lq-drag'); if (hov) hov.classList.remove('nav-hov');
+                th.classList.remove('lq-drag'); th.style.scale = ''; if (hov) hov.classList.remove('nav-hov');
                 if (!was) return;
                 eat = true; setTimeout(() => { eat = false; }, 350);
                 const b = hov || pick(e); hov = null;
@@ -2189,7 +2194,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('mouseup', () => { if (!W || !W.scrub || !W.scrub.mouse) return; const m = W.scrub.moved; W.scrub = null; if (m) { W.list.scrollTo({ top: Math.round(W.list.scrollTop / IH) * IH }); setTimeout(() => close(true), 120); } });
             document.addEventListener('touchstart', (e) => { const s = pick(e); if (!s) return; const t = e.touches[0];
                 press = { s, x: t.clientX, y: t.clientY, touch: true, held: false, w: null };
-                press.timer = setTimeout(() => { if (!press) return; press.held = true; press.w = open(s); if (press.w) press.w.scrub = { y: press.y, st: press.w.list.scrollTop }; if (navigator.vibrate) navigator.vibrate(10); }, 260);
+                press.timer = setTimeout(() => { if (!press) return; press.held = true; try { getSelection().removeAllRanges(); } catch (x) {} press.w = open(s); if (press.w) press.w.scrub = { y: press.y, st: press.w.list.scrollTop }; if (navigator.vibrate) navigator.vibrate(10); }, 260);
             }, { passive: true, capture: true });
             document.addEventListener('touchmove', (e) => { if (!press) return; const t = e.touches[0];
                 if (!press.held) { if (Math.hypot(t.clientX - press.x, t.clientY - press.y) > 8) { clearTimeout(press.timer); press = null; } return; }
@@ -2198,6 +2203,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (p.held) { if (W) { W.scrub = null; W.list.scrollTo({ top: Math.round(W.list.scrollTop / IH) * IH }); setTimeout(() => close(true), 140); } }
                 else { p.s.blur(); open(p.s); } }, { passive: false, capture: true });
             document.addEventListener('touchcancel', () => { if (press) { clearTimeout(press.timer); press = null; } }, true);
+            /* Chặn menu chuột phải/giữ lâu và bôi đen chữ khi đang giữ ô chọn hoặc đang mở bánh xe */
+            const busy = (e) => press || W || (e.target && e.target.closest && e.target.closest('select, .whl-ov, #appNav'));
+            document.addEventListener('contextmenu', (e) => { if (busy(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
+            document.addEventListener('selectstart', (e) => { if (busy(e)) e.preventDefault(); }, true);
             document.addEventListener('click', (e) => { if (pick(e)) e.preventDefault(); }, true);
             document.addEventListener('keydown', (e) => { if (W && e.key === 'Escape') close(false); if (W && e.key === 'Enter') close(true); });
             window.addEventListener('resize', () => close(true));
