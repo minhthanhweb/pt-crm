@@ -399,6 +399,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #toTopBtn { right: calc(86px + var(--sar)) !important; }
             .undo-bar { left: calc(12px + var(--sal)) !important; right: calc(86px + var(--sar)) !important; }
         }
+        /* Check-in xoay ngang: mở cả chi tiết ngày + Tiến độ thì chia đôi, ngày bên trái, biểu đồ bên phải */
+        @media (orientation: landscape) and (min-width: 700px) {
+            .ck-row:has(> details[open]):has(> [id^="ckp-"]:not(.hidden)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; }
+            .ck-row:has(> details[open]):has(> [id^="ckp-"]:not(.hidden)) > details > div { grid-template-columns: minmax(0, 1fr) !important; }
+            .ck-row:has(> details[open]):has(> [id^="ckp-"]:not(.hidden)) > details > summary > div { grid-column: span 12 / span 12 !important; }
+            .ck-row:has(> details[open]):has(> [id^="ckp-"]:not(.hidden)) > details > summary > div:nth-child(-n+2) { grid-column: span 6 / span 6 !important; }
+            .ck-row:has(> details[open]):has(> [id^="ckp-"]:not(.hidden)) > [id^="ckp-"] > div { margin-top: .75rem; animation: ckSlideIn .35s cubic-bezier(.3,.8,.3,1); }
+        }
+        @keyframes ckSlideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
         @keyframes lqSquishV { 0% { scale: 1 1; } 35% { scale: 0.86 1.12; } 70% { scale: 1.04 0.97; } 100% { scale: 1 1; } }
         @media (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
         @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
@@ -5478,7 +5487,7 @@ service cloud.firestore {
             const others = Array.isArray(d.others) ? d.others : [];
             const detail = Array.isArray(d.detail) ? d.detail : [];
             const modeName = d.mode === 'cardio' ? 'Ngày cardio' : 'Ngày tập';
-            let h = `<div><details class="group"><summary class="list-none cursor-pointer px-4 py-3 grid grid-cols-12 gap-x-3 gap-y-1 items-center hover:bg-slate-50">`;
+            let h = `<div class="ck-row"><details class="group"><summary class="list-none cursor-pointer px-4 py-3 grid grid-cols-12 gap-x-3 gap-y-1 items-center hover:bg-slate-50">`;
             h += `<div class="col-span-5 sm:col-span-2"><div class="text-sm font-extrabold">${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold align-middle">MỚI</span>' : ''}</div><div class="text-[11px] text-slate-500">${CK_DOW[dt.getDay()]} · ${modeName}</div></div>`;
             h += `<div class="col-span-3 sm:col-span-2 text-sm font-extrabold ${d.weight != null ? 'text-emerald-700' : 'text-slate-400 font-medium text-xs'}">${d.weight != null ? dmComma(d.weight) + ' kg' : 'Không cân'}</div>`;
             h += `<div class="col-span-4 sm:col-span-3"><div class="text-xs font-bold">${fmtNum(d.kcal)} / ${fmtNum(d.planKcal)} kcal <span class="text-slate-500">(${pct}%)</span></div><div class="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1"><div style="width:${Math.min(100, pct)}%;background:${bar}" class="h-full"></div></div></div>`;
