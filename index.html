@@ -191,6 +191,45 @@
 
         /* ====== MOBILE DỌC + ĐIỆN THOẠI XOAY NGANG: thanh đầu trang không dính, thu nhỏ dần khi vuốt xuống ====== */
         #toTopBtn { display: none; }
+        /* ====== HÀNG NÚT ĐẦU TRANG GỌN ====== */
+        .hdr-btn { height: 34px; border-radius: 10px; transition: background .2s, transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+        .hdr-btn:active { transform: scale(.96); }
+        .hdr-acc { padding: 0 12px; }
+        .hdr-ico { width: 34px; padding: 0; font-size: 13px; }
+        .hdr-stats { height: 34px; gap: 2px; padding: 0 4px; border-radius: 10px; background: rgba(30,41,59,.7); border: 1px solid rgba(71,85,105,.6); }
+        .hdr-stats > span { display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; color: #cbd5e1; font-size: 12px; }
+        .hdr-stats > span + span { border-left: 1px solid rgba(71,85,105,.6); }
+        .hdr-stats i { font-size: 11px; color: #64748b; }
+        .hdr-stats strong { color: #fff; font-weight: 800; }
+        .nav-side-btn { display: none; }
+        /* ====== LAPTOP: MENU THÀNH CỘT DỌC BÊN TRÁI/PHẢI, RÊ CHUỘT ĐỂ XỔ RA ====== */
+        @media (min-width: 1024px) and (hover: hover) {
+            body { padding-left: 68px; }
+            html.nav-right body { padding-left: 0; padding-right: 68px; }
+            #appNav { position: fixed; top: 0; bottom: 0; left: 0; z-index: 45; width: 68px; display: flex; flex-direction: column; gap: 6px;
+                padding: 14px 10px; background: #0b1424; border-right: 1px solid #1e293b; overflow: hidden;
+                transition: width .28s cubic-bezier(.3,.8,.3,1), box-shadow .28s; }
+            html.nav-right #appNav { left: auto; right: 0; border-right: 0; border-left: 1px solid #1e293b; }
+            #appNav:hover { width: 236px; box-shadow: 12px 0 30px rgba(0,0,0,.35); }
+            html.nav-right #appNav:hover { box-shadow: -12px 0 30px rgba(0,0,0,.35); }
+            #appNav > .tab-btn, #appNav > .nav-side-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 10px; border-radius: 12px; white-space: nowrap; }
+            #appNav > .tab-btn > .truncate, #appNav > .nav-side-btn > .truncate { opacity: 0; transform: translateX(-6px); transition: opacity .2s .05s, transform .2s .05s; }
+            #appNav:hover > .tab-btn > .truncate, #appNav:hover > .nav-side-btn > .truncate { opacity: 1; transform: none; }
+            #appNav > .tab-btn #ckBadge { position: absolute; left: 34px; top: 4px; }
+            #appNav > .tab-btn { position: relative; }
+            #appNav > .nav-side-btn { margin-top: auto; background: transparent; border: 1px dashed #334155; color: #94a3b8; font: inherit; font-weight: 700; cursor: pointer; }
+            #appNav > .nav-side-btn:hover { color: #fff; border-color: #64748b; }
+            #appNav > .tab-btn, #appNav > .nav-side-btn { opacity: 0; animation: navDrop .35s ease forwards; }
+            #appNav > :nth-child(1) { animation-delay: .02s; } #appNav > :nth-child(2) { animation-delay: .05s; } #appNav > :nth-child(3) { animation-delay: .08s; }
+            #appNav > :nth-child(4) { animation-delay: .11s; } #appNav > :nth-child(5) { animation-delay: .14s; } #appNav > :nth-child(6) { animation-delay: .17s; }
+            #appNav > :nth-child(7) { animation-delay: .2s; } #appNav > :nth-child(8) { animation-delay: .23s; }
+            @keyframes navDrop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+            #appHeader > div { padding-top: 10px; padding-bottom: 10px; }
+            #appHeader > div > * + * { margin-top: 0 !important; }
+        }
+        @media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: reduce) {
+            #appNav, #appNav > * { transition: none !important; animation: none !important; opacity: 1 !important; }
+        }
         /* Điện thoại dọc: Bảng Thông Tin Đồ Ăn chỉ hiện tiêu đề + nút Chỉnh sửa */
         @media (max-width: 767px) and (orientation: portrait) {
             #foodLibToggle { display: inline-flex !important; align-items: center; }
@@ -429,49 +468,45 @@
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
                             <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-Z</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2 text-xs">
+                <div class="hdr-actions flex flex-wrap items-center gap-1.5 text-xs">
                     <!-- Thống kê nhanh -->
-                    <div class="hidden lg:flex items-center gap-3 bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-700">
-                        <span class="text-slate-300">Khách: <strong id="hdrClients" class="text-white">0</strong></span>
-                        <span class="text-slate-600">|</span>
-                        <span class="text-slate-300">Tổng buổi: <strong id="hdrSessions" class="text-indigo-300">0</strong></span>
-                        <span class="text-slate-600">|</span>
-                        <span class="text-slate-300">Doanh thu: <strong id="hdrRevenue" class="text-emerald-400">0 đ</strong></span>
+                    <div class="hdr-stats hidden lg:flex items-center">
+                        <span title="Số khách"><i class="fa-solid fa-user-group"></i><strong id="hdrClients">0</strong></span>
+                        <span title="Tổng buổi"><i class="fa-solid fa-calendar-check"></i><strong id="hdrSessions">0</strong></span>
+                        <span title="Doanh thu dự kiến"><i class="fa-solid fa-wallet"></i><strong id="hdrRevenue" class="text-emerald-300">0 đ</strong></span>
                     </div>
 
                     <!-- Nút Tài khoản & Đồng bộ -->
-                    <button type="button" onclick="openAccountModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 font-bold shadow-sm transition cursor-pointer">
+                    <button type="button" onclick="openAccountModal()" title="Tài khoản & đồng bộ Cloud" class="hdr-btn hdr-acc inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 font-bold cursor-pointer">
                         <i class="fa-solid fa-user-shield"></i>
-                        <span id="hdrAccountLabel">Đăng nhập / Cloud</span>
+                        <span id="hdrAccountLabel" class="truncate max-w-[160px]">Đăng nhập / Cloud</span>
                     </button>
 
                     <!-- Nút quản lý quyền (chỉ chủ web thấy) -->
-                    <button type="button" id="btnAdmin" onclick="openAdminModal()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold shadow-sm transition cursor-pointer">
-                        <i class="fa-solid fa-users-gear"></i><span>Người dùng</span><span id="adminBadge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] leading-[18px] text-center"></span>
+                    <button type="button" id="btnAdmin" onclick="openAdminModal()" title="Quản lý người dùng" class="hidden hdr-btn hdr-ico relative inline-flex items-center justify-center bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold cursor-pointer">
+                        <i class="fa-solid fa-users-gear"></i><span id="adminBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] leading-[18px] text-center"></span>
                     </button>
 
                     <!-- Nút Dark / Light Mode -->
                     <button type="button" id="themeToggleBtn" onclick="toggleThemeMode()" title="Chuyển giao diện Sáng / Tối"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-bold transition cursor-pointer">
+                        class="hdr-btn hdr-ico inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
                         <i id="themeToggleIcon" class="fa-solid fa-moon"></i>
-                        <span id="themeToggleLabel" class="hidden sm:inline">Dark</span>
+                        <span id="themeToggleLabel" class="hidden">Dark</span>
                     </button>
 
                     <!-- Nút Reset mẫu -->
                     <button type="button" onclick="openResetModal()" title="Khôi phục dữ liệu mẫu"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold transition cursor-pointer">
+                        class="hdr-btn hdr-ico inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
                         <i class="fa-solid fa-rotate-left"></i>
-                        <span class="hidden md:inline">Reset mẫu</span>
                     </button>
                 </div>
             </div>
 
             <!-- Hàng 2: Thanh Điều Hướng 6 Mục Chuẩn Thứ Tự -->
-            <nav class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-bold">
+            <nav id="appNav" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-bold">
                 <button type="button" onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-address-card"></i></span>
                     <span class="truncate">Thông Tin Khách</span>
@@ -501,6 +536,7 @@
                     <span class="truncate">Check-in Khách</span>
                     <span id="ckBadge" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
+                <button type="button" id="navSideBtn" onclick="toggleNavSide()" title="Chuyển thanh menu sang bên kia" class="nav-side-btn"><span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-right-left"></i></span><span class="truncate">Đổi bên menu</span></button>
             </nav>
         </div>
     </header>
@@ -1826,6 +1862,10 @@
             const b = document.getElementById('schedCfgToggle');
             if (b) b.innerHTML = open ? '<i class="fa-solid fa-chevron-up mr-1"></i>Thu gọn' : '<i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa';
         }
+        /* Laptop: đổi thanh menu dọc sang trái/phải (nhớ lựa chọn) */
+        function applyNavSide() { document.documentElement.classList.toggle('nav-right', safeGet('pt_crm_nav_side') === 'right'); }
+        function toggleNavSide() { safeSet('pt_crm_nav_side', safeGet('pt_crm_nav_side') === 'right' ? 'left' : 'right'); applyNavSide(); }
+        applyNavSide();
         function openClientForm(keep) {
             if (!keep) resetClientForm();
             const f = document.getElementById('clientForm'); if (!f) return;
