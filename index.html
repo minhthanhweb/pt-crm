@@ -256,6 +256,36 @@
             #schedCfgToggle { display: inline-flex !important; align-items: center; }
             #schedCfgCard:not(.fl-open) > :nth-child(n+3) { display: none !important; }
         }
+        .nav-thumb { display: none; }
+        /* Điện thoại dọc: menu thành thanh kính mờ dưới đáy, ô sáng trượt theo tab (kiểu iOS) */
+        @media (max-width: 767px) and (orientation: portrait) {
+            #appHeader { transform: none !important; opacity: 1 !important; will-change: auto !important; }
+            #appNav { position: fixed !important; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60; margin: 0 !important;
+                display: flex !important; gap: 0 !important; padding: 6px; border-radius: 26px;
+                background: linear-gradient(160deg, rgba(30,41,59,.62), rgba(15,23,42,.72));
+                -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+                border: 1px solid rgba(255,255,255,.14);
+                box-shadow: 0 12px 34px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16); }
+            #appNav > .tab-btn { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px !important;
+                padding: 6px 0 5px !important; border-radius: 20px !important; background: transparent !important; box-shadow: none !important; color: #cbd5e1; transition: color .3s; }
+            #appNav > .tab-btn > .truncate { display: none; }
+            #appNav > .tab-btn::after { content: attr(data-short); font-size: 9.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; letter-spacing: -.01em; }
+            #appNav > .tab-btn .tab-ico { width: 26px; height: 22px; background: transparent !important; font-size: 16px; color: #94a3b8; transition: color .3s, transform .35s cubic-bezier(.34,1.56,.64,1); }
+            #appNav > .tab-btn.tab-active { color: #fff; }
+            #appNav > .tab-btn.tab-active .tab-ico { color: #6ee7b7; transform: translateY(-1px) scale(1.12); }
+            #appNav > .tab-btn #ckBadge { position: absolute; top: 2px; left: 55%; margin: 0; font-size: 9px; padding: 0 4px; min-width: 16px; }
+            .nav-thumb { display: block; position: absolute; z-index: 0; top: 6px; bottom: 6px; left: 0; width: 50px; border-radius: 20px; pointer-events: none;
+                background: linear-gradient(160deg, rgba(255,255,255,.26), rgba(255,255,255,.06) 45%, rgba(255,255,255,.14)), rgba(16,185,129,.28);
+                border: 1px solid rgba(255,255,255,.35);
+                box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.12), 0 4px 14px rgba(0,0,0,.3);
+                transition: transform .55s cubic-bezier(.34,1.45,.5,1), width .55s cubic-bezier(.34,1.45,.5,1); }
+            .nav-thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.45), transparent 55%); opacity: .7; }
+            .nav-thumb.lq-move { animation: lqSquish .55s cubic-bezier(.3,.7,.4,1); }
+            body { padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+            #toTopBtn { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+            .undo-bar { bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
+        }
+        @media (max-width: 767px) and (orientation: portrait) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
         @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
             #appHeader { position: relative !important; transform: scale(var(--hs, 1)); transform-origin: 50% 0; opacity: var(--ho, 1); will-change: transform, opacity; }
             #toTopBtn { display: flex; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 9999px; border: 0;
@@ -593,35 +623,36 @@
 
             <!-- Hàng 2: Thanh Điều Hướng 6 Mục Chuẩn Thứ Tự -->
             <nav id="appNav" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-bold">
-                <button type="button" onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab1')" id="btn-tab1" data-short="Khách" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-address-card"></i></span>
                     <span class="truncate">Thông Tin Khách</span>
                 </button>
-                <button type="button" onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab2')" id="btn-tab2" data-short="Meal" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-utensils"></i></span>
                     <span class="truncate">Meal Plan (1 & 2)</span>
                 </button>
-                <button type="button" onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab3')" id="btn-tab3" data-short="Plan tập" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-dumbbell"></i></span>
                     <span class="truncate">Plan Tập (1/2 Ca)</span>
                 </button>
-                <button type="button" onclick="switchTab('tab4')" id="btn-tab4" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab4')" id="btn-tab4" data-short="Tăng tạ" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                     <span class="truncate">Tiến Độ Tăng Tạ</span>
                 </button>
-                <button type="button" onclick="switchTab('tab5')" id="btn-tab5" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab5')" id="btn-tab5" data-short="Lịch" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>
                     <span class="truncate">Lịch Tập & Lùi Buổi</span>
                 </button>
-                <button type="button" onclick="switchTab('tab6')" id="btn-tab6" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab6')" id="btn-tab6" data-short="Thu nhập" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
                     <span class="truncate">Tổng Kết Thu Nhập</span>
                 </button>
-                <button type="button" onclick="switchTab('tab7')" id="btn-tab7" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="switchTab('tab7')" id="btn-tab7" data-short="Check-in" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
                     <span class="truncate">Check-in Khách</span>
                     <span id="ckBadge" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
+                <i id="navThumb" class="nav-thumb" aria-hidden="true"></i>
                 <button type="button" id="navSideBtn" onclick="toggleNavSide()" title="Chuyển thanh menu sang bên kia" class="nav-side-btn"><span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-right-left"></i></span><span class="truncate">Đổi bên menu</span></button>
             </nav>
         </div>
@@ -1747,6 +1778,7 @@
             if (btn && btn.parentElement && btn.parentElement.scrollWidth > btn.parentElement.clientWidth) {
                 const nav = btn.parentElement, br = btn.getBoundingClientRect(), nr = nav.getBoundingClientRect(); nav.scrollTo({ left: nav.scrollLeft + (br.left - nr.left) - (nav.clientWidth - br.width) / 2, behavior: 'smooth' });
             }
+            navThumbUpdate(true);
             if (tabId === 'tab2') renderMealPlan();
             if (tabId === 'tab3') renderWp();
             if (tabId === 'tab4') renderProgression();
@@ -1755,6 +1787,16 @@
             if (tabId !== 'tab7') ckSeenSnap = {};
             if (tabId === 'tab7') renderCheckins();
         }
+
+        /* Ô sáng kính lỏng trượt theo tab đang chọn (thanh menu đáy trên điện thoại dọc) */
+        function navThumbUpdate(anim) {
+            const t = document.getElementById('navThumb'), a = document.querySelector('#appNav .tab-active');
+            if (!t || !a || getComputedStyle(t).display === 'none') return;
+            t.style.width = a.offsetWidth + 'px'; t.style.transform = `translateX(${a.offsetLeft}px)`;
+            if (anim) { t.classList.remove('lq-move'); void t.offsetWidth; t.classList.add('lq-move'); }
+        }
+        window.addEventListener('resize', () => navThumbUpdate(false));
+        window.addEventListener('load', () => setTimeout(() => navThumbUpdate(false), 50));
 
         function updateHeaderStats() {
             let totalSess = 0, totalRev = 0;
