@@ -600,16 +600,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Bảng lớn ở xa màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn tới (mượt hơn khi đổi tab/cuộn) */
         #foodSwapCard { content-visibility: auto; contain-intrinsic-size: auto 900px; }
         /* ====== BÁNH XE CHỌN KIỂU KÍNH (thay hộp chọn <select>): chạm để mở, hoặc giữ rồi vuốt lên/xuống ====== */
-        .whl-ov { position: fixed; inset: 0; z-index: 9995; background: transparent; animation: whlOv .22s ease; }
+        .whl-ov { position: fixed; inset: 0; z-index: 9995; background: transparent; }
         @keyframes whlOv { from { opacity: 0; } to { opacity: 1; } }
-        .whl-ov.whl-out { opacity: 0; transition: opacity .2s ease; }
+        .whl-ov.whl-out { pointer-events: none; }
         /* Bánh xe dạng ô kính trong suốt (nền phía sau nhìn xuyên qua, chỉ mờ trong ô) */
         .whl { position: fixed; height: 220px; border-radius: 22px; overflow: hidden; color: #0f172a; text-shadow: 0 0 2px #fff, 0 1px 8px rgba(255,255,255,0.95);
             background: linear-gradient(160deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04)); backdrop-filter: blur(6px) saturate(170%); -webkit-backdrop-filter: blur(6px) saturate(170%);
             border: 1px solid rgba(255,255,255,0.6); box-shadow: 0 14px 36px rgba(15,23,42,0.16), inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -1px 0 rgba(255,255,255,0.25);
-            transform-origin: center; animation: whlIn .32s cubic-bezier(.34,1.45,.5,1); }
-        @keyframes whlIn { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
-        .whl-ov.whl-out .whl { transform: scale(.94); transition: transform .18s ease; }
+            transform-origin: center; animation: whlIn .34s cubic-bezier(.34,1.3,.5,1) both, whlBlur .34s ease-out both; }
+        .whl > * { animation: whlOv .22s ease both; }
+        @keyframes whlIn { from { transform: scale(.9); border-color: transparent; box-shadow: none; } to { transform: none; } }
+        /* Độ mờ kính tăng dần (không dùng opacity cho khung vì Chrome sẽ bật mờ đột ngột ở cuối) */
+        @keyframes whlBlur { from { backdrop-filter: blur(0) saturate(100%); -webkit-backdrop-filter: blur(0) saturate(100%); background-color: transparent; } }
+        .whl-ov.whl-out .whl { animation: none; transform: scale(.94); backdrop-filter: blur(0) saturate(100%); -webkit-backdrop-filter: blur(0) saturate(100%); border-color: transparent; box-shadow: none; background: transparent;
+            transition: transform .2s ease, backdrop-filter .2s ease, -webkit-backdrop-filter .2s ease, border-color .2s, box-shadow .2s, background .2s; }
+        .whl-ov.whl-out .whl > * { animation: none; opacity: 0; transition: opacity .16s ease; }
         .whl-list { position: absolute; inset: 0; overflow-y: auto; scroll-snap-type: y mandatory; padding: 90px 0; scrollbar-width: none; overscroll-behavior: contain;
             -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); perspective: 600px; }
         .whl-list::-webkit-scrollbar { display: none; }
@@ -2166,7 +2171,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             function close(save) {
                 if (!W) return; const w = W; if (save) commit(); W = null;
-                w.ov.classList.add('whl-out'); setTimeout(() => w.ov.remove(), 190);
+                w.ov.classList.add('whl-out'); setTimeout(() => w.ov.remove(), 220);
             }
             function open(sel) {
                 if (W) close(false); const o = opts(sel); if (!o.length) return;
