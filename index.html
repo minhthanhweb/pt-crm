@@ -584,7 +584,23 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"] { display: none !important; }
         .wp-lockbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--acc); background: var(--acc-tint); color: var(--acc-text); font-size: 12px; font-weight: 700; }
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
-        .wp-zone-on { outline: 3px solid var(--acc2); outline-offset: -3px; }
+        /* Kéo bài vào ngày tập: thẻ ngày phồng lên kiểu kính lỏng; thả ra thì nảy bật */
+        #wpDaysContainer > * { transition: scale .38s cubic-bezier(.34,1.56,.5,1), box-shadow .3s ease; }
+        #wpDaysContainer > .wp-card-on { scale: 1.025; position: relative; z-index: 3;
+            box-shadow: 0 14px 38px rgba(16,185,129,0.35), 0 0 0 2px rgba(255,255,255,0.75), 0 0 0 5px rgba(52,211,153,0.35); }
+        .wp-zone-on { position: relative; }
+        .wp-zone-on::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+            background: linear-gradient(160deg, rgba(255,255,255,0.38), rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.18));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), inset 0 0 22px rgba(255,255,255,0.35); animation: zoneGlass .35s ease; }
+        @keyframes zoneGlass { from { opacity: 0; } to { opacity: 1; } }
+        #wpDaysContainer > .wp-card-bounce { animation: wpBounce .55s cubic-bezier(.3,.7,.4,1); }
+        @keyframes wpBounce { 0% { scale: 1.025; } 30% { scale: 0.975 1.02; } 60% { scale: 1.012 0.992; } 100% { scale: 1; } }
+        tr.wp-row-new { animation: wpRowNew .8s ease; }
+        @keyframes wpRowNew { 0% { box-shadow: inset 0 0 0 999px rgba(52,211,153,0.55); } 100% { box-shadow: inset 0 0 0 999px rgba(52,211,153,0); } }
+        #wpDragGhost.wp-ghost-in { scale: 1.08; background: #059669; }
+        #wpDragGhost.wp-ghost-del { background: #e11d48; }
+        #wpDragGhost { transition: scale .25s cubic-bezier(.34,1.56,.5,1), background .2s ease; border: 1px solid rgba(255,255,255,0.5);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 999px !important; }
         #wpDropLine { position: fixed; height: 4px; background: var(--acc); border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
         #wpDragGhost { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: var(--acc-dd); color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         /* ===== Video quảng cáo 23s cạnh màn đăng nhập (v07.12-L) ===== */
@@ -3422,7 +3438,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             const g = document.createElement('div');
             g.id = 'wpDragGhost';
-            g.textContent = label;
+            g.textContent = label; d.label = label;
             document.body.appendChild(g);
             const ln = document.createElement('div');
             ln.id = 'wpDropLine';
@@ -3458,6 +3474,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpDndShowTarget(d) {
             const t = d.target, line = d.line;
             if (d.zone && (!t || d.zone !== t.zone)) { d.zone.classList.remove('wp-zone-on'); d.zone = null; }
+            const card = t ? t.zone.closest('#wpDaysContainer > *') : null;
+            if (d.card !== card) { if (d.card) d.card.classList.remove('wp-card-on'); if (card) { card.classList.add('wp-card-on'); if (navigator.vibrate) navigator.vibrate(8); } d.card = card; }
+            if (d.ghost) {
+                d.ghost.classList.toggle('wp-ghost-in', !!t);
+                const out = !t && d.kind === 'plan' && wpDndOutside(d.x, d.y);
+                if (out !== !!d.delMode) { d.delMode = out; d.ghost.classList.toggle('wp-ghost-del', out); d.ghost.textContent = out ? '🗑 Thả để xóa: ' + d.label : d.label; }
+            }
             if (!t) { line.style.display = 'none'; return; }
             if (d.zone !== t.zone) { t.zone.classList.add('wp-zone-on'); d.zone = t.zone; }
             const tb = t.zone.querySelector('table').getBoundingClientRect();
@@ -3479,6 +3502,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (d.ghost) d.ghost.remove();
             if (d.line) d.line.remove();
             if (d.zone) d.zone.classList.remove('wp-zone-on');
+            if (d.card) d.card.classList.remove('wp-card-on');
             if (d.src) d.src.classList.remove('wp-dnd-lifted');
             document.body.classList.remove('wp-dragging');
         }
@@ -3489,9 +3513,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!d.active) { wpDndCleanup(); return; }
             wpDndSuppressClick = true;
             setTimeout(() => { wpDndSuppressClick = false; }, 80);
-            const t = d.target;
+            const t = d.target, del = !t && d.kind === 'plan' && wpDndOutside(d.x, d.y);
             wpDndCleanup();
             if (t) wpDndDrop(d, t);
+            else if (del) {
+                wpRemoveEx(d.dayId, d.sNum, d.exId);
+                showToast(`Đã xóa "${d.label}" khỏi plan`, 'error');
+            }
+        }
+        /* Ngón tay/chuột đang ở ngoài mọi thẻ ngày tập (kéo bài ra ngoài = xóa) */
+        function wpDndOutside(x, y) {
+            const el = document.elementFromPoint(x, y);
+            return !(el && el.closest && el.closest('#wpDaysContainer > *'));
+        }
+        /* Sau khi thả: thẻ ngày nảy bật, dòng mới lóe xanh */
+        function wpDropFx(dayId, sNum, exId) {
+            const z = document.querySelector(`[data-wp-zone][data-day="${dayId}"][data-snum="${sNum}"]`);
+            const card = z && z.closest('#wpDaysContainer > *');
+            if (card) { card.classList.remove('wp-card-bounce'); void card.offsetWidth; card.classList.add('wp-card-bounce'); setTimeout(() => card.classList.remove('wp-card-bounce'), 600); }
+            const row = exId && z && z.querySelector(`tr[data-exid="${exId}"]`);
+            if (row) { row.classList.add('wp-row-new'); setTimeout(() => row.classList.remove('wp-row-new'), 850); }
         }
 
         function wpDndCancel() {
@@ -3505,11 +3546,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpDndDrop(d, t) {
             if (d.kind === 'lib') {
                 const it = appState.exLibrary.find(x => x.id === d.libId);
+                const day = getWpPlan(selectedWpClientId).days.find(x => x.id === t.dayId);
+                const before = day ? wpGetExList(day, t.sNum).map(x => x.id) : [];
                 wpAddExercise(t.dayId, t.sNum, d.libId, t.index);
+                const after = day ? wpGetExList(day, t.sNum) : [];
+                const nu = after.find(x => !before.includes(x.id));
+                wpDropFx(t.dayId, t.sNum, nu && nu.id);
                 if (it) showToast(wpShowShifts(getWpPlan(selectedWpClientId)) ? `Đã thêm "${it.name}" vào Ca ${t.sNum}` : `Đã thêm "${it.name}" vào plan`);
                 return;
             }
             wpMoveExTo({ dayId: d.dayId, sNum: d.sNum, exId: d.exId }, t);
+            wpDropFx(t.dayId, t.sNum, d.exId);
         }
 
         // Đổi chỗ bài trong cùng ca, hoặc chuyển sang ca / ngày khác; tự đánh lại A, B, C...
