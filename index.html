@@ -408,6 +408,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .ck-row:has(> details[open]):has(> [id^="ckp-"]:not(.hidden)) > [id^="ckp-"] > div { margin-top: .75rem; animation: ckSlideIn .35s cubic-bezier(.3,.8,.3,1); }
         }
         @keyframes ckSlideIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+        /* Kéo ô kính trên thanh menu */
+        .nav-thumb.lq-drag { transition: width .25s, height .25s !important; animation: none !important; scale: 1.12; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 22px rgba(0,0,0,.4), 0 0 0 1px rgba(110,231,183,.5); }
+        #appNav > .tab-btn.nav-hov .tab-ico { color: #6ee7b7 !important; transform: scale(1.18); }
+        #appNav > .tab-btn.nav-hov { color: #fff !important; }
+        @media (max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) { #appNav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
         @keyframes lqSquishV { 0% { scale: 1 1; } 35% { scale: 0.86 1.12; } 70% { scale: 1.04 0.97; } 100% { scale: 1 1; } }
         @media (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
         @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
@@ -1921,6 +1926,36 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         window.addEventListener('resize', () => navThumbUpdate(false));
         window.addEventListener('load', () => setTimeout(() => navThumbUpdate(false), 50));
+        /* Kéo ô kính trên thanh menu (điện thoại/máy tính bảng): ô chạy theo ngón tay, thả ở mục nào mở mục đó */
+        (function navScrubInit() {
+            const nav = document.getElementById('appNav'), th = document.getElementById('navThumb'); if (!nav || !th) return;
+            const mq = window.matchMedia('(max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape)');
+            let st = null, drag = false, eat = false, hov = null;
+            const btns = () => [...nav.querySelectorAll('.tab-btn')];
+            const vert = () => getComputedStyle(nav).flexDirection === 'column';
+            const pick = (e) => { const v = vert(); let best = null, bd = 1e9; btns().forEach(b => { const r = b.getBoundingClientRect(); const d = v ? Math.abs(e.clientY - (r.top + r.height / 2)) : Math.abs(e.clientX - (r.left + r.width / 2)); if (d < bd) { bd = d; best = b; } }); return best; };
+            nav.addEventListener('pointerdown', (e) => { if (!mq.matches || getComputedStyle(th).display === 'none') return; st = { x: e.clientX, y: e.clientY, id: e.pointerId }; drag = false; });
+            nav.addEventListener('pointermove', (e) => {
+                if (!st || e.pointerId !== st.id) return;
+                const v = vert(), d = v ? e.clientY - st.y : e.clientX - st.x;
+                if (!drag) { if (Math.abs(d) < 8) return; drag = true; try { nav.setPointerCapture(e.pointerId); } catch (x) {} th.classList.remove('lq-move'); th.classList.add('lq-drag'); }
+                const nr = nav.getBoundingClientRect(), w = th.offsetWidth, h = th.offsetHeight;
+                if (v) { const y = Math.max(5, Math.min(nr.height - h - 5, e.clientY - nr.top - h / 2)); const x = th.style.transform.match(/translate\(([-\d.]+)px/); th.style.transform = `translate(${x ? x[1] : 5}px,${y}px)`; }
+                else { const x = Math.max(5, Math.min(nr.width - w - 5, e.clientX - nr.left - w / 2)); const y = th.style.transform.match(/,\s*([-\d.]+)px\)/); th.style.transform = `translate(${x}px,${y ? y[1] : 6}px)`; }
+                const b = pick(e); if (b !== hov) { if (hov) hov.classList.remove('nav-hov'); hov = b; if (b) b.classList.add('nav-hov'); if (navigator.vibrate) navigator.vibrate(5); }
+            });
+            const end = (e) => {
+                if (!st) return; const was = drag; st = null; drag = false;
+                th.classList.remove('lq-drag'); if (hov) hov.classList.remove('nav-hov');
+                if (!was) return;
+                eat = true; setTimeout(() => { eat = false; }, 350);
+                const b = hov || pick(e); hov = null;
+                const m = b && (b.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/);
+                if (m && !b.classList.contains('tab-active')) switchTab(m[1]); else navThumbUpdate(true);
+            };
+            nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
+            nav.addEventListener('click', (e) => { if (eat) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
+        })();
         /* Android (Chrome/Cốc Cốc/Samsung): khi thanh địa chỉ ẩn/hiện, khung "fixed" có thể dài hơn phần nhìn thấy -> thanh menu đáy bị tụt.
            Đo phần bị che bằng visualViewport rồi đẩy thanh lên đúng bằng chừng đó (--vvb). */
         (function () {
