@@ -310,6 +310,10 @@
             .nav-thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.45), transparent 55%); opacity: .7; }
             .nav-thumb.lq-move { animation: lqSquishV .55s cubic-bezier(.3,.7,.4,1); }
             body { padding-left: calc(84px + env(safe-area-inset-left)) !important; }
+            #appHeader nav#appNav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: left .45s cubic-bezier(.34,1.3,.5,1), right .45s cubic-bezier(.34,1.3,.5,1), transform .45s cubic-bezier(.34,1.3,.5,1), box-shadow .25s; }
+            html.nav-right #appHeader nav#appNav { left: auto; right: calc(8px + env(safe-area-inset-right)); }
+            html.nav-right body { padding-left: 0 !important; padding-right: calc(84px + env(safe-area-inset-right)) !important; }
+            #appHeader nav#appNav.nav-drag { transition: none; scale: 1.06; box-shadow: 0 18px 44px rgba(0,0,0,.55), 0 0 0 2px rgba(110,231,183,.55), inset 0 1px 0 rgba(255,255,255,.2); }
         }
         @keyframes lqSquishV { 0% { scale: 1 1; } 35% { scale: 0.86 1.12; } 70% { scale: 1.04 0.97; } 100% { scale: 1 1; } }
         @media (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
@@ -1823,6 +1827,37 @@
             if (anim) { t.classList.remove('lq-move'); void t.offsetWidth; t.classList.add('lq-move'); }
         }
         window.addEventListener('resize', () => navThumbUpdate(false));
+        /* Xoay ngang: giữ ~0,35 giây rồi kéo cột menu sang trái/phải; thả ra tự hút về mép gần nhất (nhớ lựa chọn) */
+        (function navDragInit() {
+            const nav = document.getElementById('appNav'); if (!nav) return;
+            const mq = window.matchMedia('(max-height: 500px) and (orientation: landscape)');
+            let timer = null, sx = 0, sy = 0, dragging = false, eatClick = false, pid = null;
+            const reset = () => { clearTimeout(timer); timer = null; };
+            nav.addEventListener('contextmenu', (e) => { if (mq.matches) e.preventDefault(); });
+            nav.addEventListener('pointerdown', (e) => {
+                if (!mq.matches) return;
+                sx = e.clientX; sy = e.clientY; pid = e.pointerId; reset();
+                timer = setTimeout(() => {
+                    dragging = true; nav.classList.add('nav-drag');
+                    try { nav.setPointerCapture(pid); } catch (x) {}
+                    if (navigator.vibrate) navigator.vibrate(12);
+                }, 350);
+            });
+            nav.addEventListener('pointermove', (e) => {
+                if (!dragging) { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) reset(); return; }
+                nav.style.transform = `translateX(${e.clientX - sx}px)`;
+            });
+            const end = (e) => {
+                reset(); if (!dragging) return;
+                dragging = false; eatClick = true; setTimeout(() => { eatClick = false; }, 400); nav.classList.remove('nav-drag');
+                const right = (e.clientX ?? sx) > window.innerWidth / 2;
+                safeSet('pt_crm_nav_side', right ? 'right' : 'left');
+                nav.style.transform = ''; applyNavSide();
+                setTimeout(() => navThumbUpdate(false), 50);
+            };
+            nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
+            nav.addEventListener('click', (e) => { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+        })();
         window.addEventListener('load', () => setTimeout(() => navThumbUpdate(false), 50));
 
         function updateHeaderStats() {
