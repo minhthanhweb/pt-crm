@@ -14,6 +14,10 @@
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <title>Coaching Management Pro — Quản Lý Khách Hàng, Meal Plan, Plan Tập & Tăng Tạ</title>
+    <!-- Font tiếng Việt cho màn đăng nhập + video giới thiệu -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap&subset=vietnamese" rel="stylesheet">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome 6 Icons -->
@@ -387,6 +391,28 @@
         .pv-stage{position:relative;aspect-ratio:1/1;border-radius:20px;overflow:hidden;color:#fff;cursor:pointer;user-select:none;-webkit-user-select:none;container-type:inline-size;
             background:radial-gradient(circle at 85% 10%,rgba(16,185,129,.35),transparent 45%),radial-gradient(circle at 10% 95%,rgba(99,102,241,.38),transparent 50%),linear-gradient(140deg,#052e2b,#0f172a 55%,#1e1b4b);
             box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);font-size:14px}
+        #accessGate, .pv-stage { font-family: 'Be Vietnam Pro', 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif; }
+        /* Máy tính: màn đăng nhập chia 2 nửa - form trái cả chiều cao, video lớn bên phải */
+        @media (min-width:1024px) and (min-height:560px){
+            #accessGate{padding:0!important;display:block!important;background:#0b1220}
+            #accessGate .gate-wrap{max-width:none;min-height:100vh;margin:0;gap:0;align-items:stretch}
+            #accessGate .gate-wrap>.gate-card{width:min(460px,38vw);max-width:none;min-height:100vh;border-radius:0!important;border-width:0 1px 0 0!important;box-shadow:12px 0 40px rgba(0,0,0,.35)!important;
+                padding:48px 44px!important;display:flex;flex-direction:column;justify-content:safe center}
+            #accessGate .gate-wrap>.gate-card::after{border-radius:0}
+            #accessGate .gate-wrap>.gate-card>:first-child .w-11{width:52px;height:52px;font-size:24px}
+            #accessGate .gate-wrap>.gate-card>:first-child .font-extrabold{font-size:17px}
+            #accessGate .gate-wrap>.gate-card>:first-child .text-\[11px\]{font-size:12.5px}
+            #accessGate .pv{max-width:none;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 40px;position:relative;overflow:hidden;
+                background:radial-gradient(ellipse at 80% 10%,rgba(16,185,129,.22),transparent 55%),radial-gradient(ellipse at 10% 100%,rgba(99,102,241,.25),transparent 55%),#0b1220}
+            #accessGate .pv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
+                background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;
+                -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+            #accessGate .pv-stage{width:min(calc(100vh - 150px),calc(100vw - min(460px,38vw) - 120px),820px);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+            #accessGate .pv-cap{display:flex}
+        }
+        .pv-cap{display:none;position:relative;align-items:center;gap:10px;color:#94a3b8;font-size:13px;font-weight:600;letter-spacing:.02em}
+        .pv-cap b{color:#e2e8f0;font-weight:800}
+        .pv-cap i{color:#34d399}
         .pv-scene{position:absolute;inset:0;padding:7cqw 7cqw 12cqw;display:flex;flex-direction:column;opacity:0;transition:opacity .45s ease;pointer-events:none}
         .pv-scene.on{opacity:1}
         .pv-chip{display:inline-flex;align-items:center;gap:1.4cqw;align-self:flex-start;font-size:2.7cqw;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:1.2cqw 2.6cqw;border-radius:99px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(110,231,183,.35)}
@@ -1221,6 +1247,7 @@
         </div>
         <!-- Video quảng cáo 15s (animation HTML/CSS, tự chạy lặp; chạm để tạm dừng) -->
         <div class="pv" aria-label="Video giới thiệu tính năng">
+            <div class="pv-cap"><i class="fa-solid fa-circle-play"></i><b>Xem nhanh tính năng</b><span>· 15 giây · chạm để tạm dừng</span></div>
             <div id="pvStage" class="pv-stage" onclick="promoToggle()" title="Chạm để tạm dừng / phát tiếp">
                 <div class="pv-scene">
                     <span class="pv-chip pv-in"><i class="fa-solid fa-user-tie"></i>Dành cho huấn luyện viên cá nhân</span>
