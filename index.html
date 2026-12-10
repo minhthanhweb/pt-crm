@@ -403,8 +403,7 @@
             #accessGate .gate-wrap>.pv{margin-left:calc(-1 * var(--fz));padding-left:calc(var(--fz) * .55)!important;padding-right:28px!important}
             #accessGate .gate-wrap>.gate-card::after{border-radius:0}
             #accessGate .gate-inner>:first-child .w-11{width:52px;height:52px;font-size:24px}
-            #accessGate .gate-inner>:first-child .font-extrabold{font-size:17px}
-            #accessGate .gate-inner>:first-child .text-\[11px\]{font-size:12.5px}
+            #accessGate .gate-inner>:first-child .font-extrabold{font-size:18.5px}
             #accessGate .pv{max-width:none;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 40px;position:relative;overflow:hidden;
                 background:transparent}
             #accessGate .pv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
@@ -429,6 +428,15 @@
         @media (min-width:1024px) and (min-height:560px) and (min-width:2300px){#accessGate:not(.hidden){--gs:1.5}}
         @media (min-width:1024px) and (min-height:560px) and (prefers-reduced-motion:reduce){#accessGate .gate-card,#accessGate .gate-inner{transition:none!important}}
         /* Video chỉ tự chạy, không thanh điều khiển; viền tan dần hòa vào nền */
+        /* Màn đăng nhập: chữ to hơn cho dễ đọc */
+        #accessGate .gate-title{font-size:clamp(14px,4vw,16.5px);white-space:nowrap}
+        #accessGate .gate-inner>:first-child>:first-child{flex-shrink:0}
+        #gateBody{font-size:15px}
+        #gateBody .text-\[11px\]{font-size:13.5px!important}
+        #gateBody label{font-size:14px!important;margin-bottom:6px}
+        #gateBody input{font-size:16px!important;padding-top:12px!important;padding-bottom:12px!important}
+        #gateBody button{font-size:15px!important}
+        #gateBody .text-xs{font-size:14px!important}
         .pv-hud{display:none!important}
         .pv-end{align-items:center;justify-content:center;text-align:center}
         .pv-end .pv-cta{margin-top:6cqw;padding:3.4cqw 7cqw;font-size:4.4cqw;border-radius:99px}
@@ -1269,7 +1277,7 @@
           <div class="gate-inner space-y-4">
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl"><i class="fa-solid fa-clipboard-check"></i></div>
-                <div><div class="font-extrabold text-sm leading-tight">COACHING MANAGEMENT PRO</div><div class="text-[11px] text-slate-500">Chỉ tài khoản được chủ web duyệt mới dùng được</div></div>
+                <div class="gate-title font-extrabold text-sm leading-tight">COACHING MANAGEMENT PRO</div>
             </div>
             <div id="gateBody" class="space-y-3 text-sm"><div class="text-center text-slate-500 py-6"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang kiểm tra đăng nhập…</div></div>
           </div>
