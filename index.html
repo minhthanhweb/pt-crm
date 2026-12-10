@@ -2539,7 +2539,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return meals;
         }
         function setMealCount(n) { const cfg = getMealCfg(selectedMealClientId); cfg.meals = n === 5 ? 5 : 3; saveState(); renderMealPlan(); }
-        function buildMealSplitHtml(items, planType, cfg) {
+        function buildMealSplitAutoHtml(items, planType, cfg) {
             const n = cfg.meals === 5 ? 5 : 3;
             const tab = (v) => `<button type="button" onclick="setMealCount(${v})" class="${n === v ? 'on' : ''}">${v} bữa</button>`;
             let body = '';
@@ -2551,14 +2551,106 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         (m.items.length ? m.items.map(x => `<tr class="border-t border-slate-100"><td class="p-2 pl-6 font-semibold">${esc(x.name)}</td><td class="p-2 text-center font-extrabold text-amber-800">${fmtNum(x.grams)}</td><td class="p-2 text-right text-blue-700">${fmtNum(x.p)}</td><td class="p-2 text-right text-amber-700">${fmtNum(x.c)}</td><td class="p-2 text-right text-rose-700">${fmtNum(x.f)}</td><td class="p-2 text-right text-emerald-700">${fmtNum(x.cal)}</td></tr>`).join('') : '<tr class="border-t border-slate-100"><td colspan="6" class="p-2 pl-6 text-slate-400">Chưa có món cho bữa này</td></tr>')).join('') +
                     '</tbody></table></div>';
             }
-            return `<div class="space-y-2.5 pt-1">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div><div class="text-sm font-extrabold"><i class="fa-solid fa-utensils mr-1.5 text-indigo-600"></i>Chia bữa ăn</div><div class="text-[11px] text-slate-500">Tự chia từ thực đơn phía trên. Sửa món hoặc gram ở trên thì bảng này tự cập nhật.</div></div>
-                    ${lqSegHtml('meals_' + planType, n === 5, tab(3), tab(5), 'lq-sm min-w-[150px]')}
-                </div>${body}</div>`;
+            return `<div class="flex flex-wrap items-center justify-between gap-2"><div class="text-[11px] text-slate-500">App tự chia từ thực đơn phía trên. Sửa món hoặc gram ở trên thì bảng này tự cập nhật.</div>
+                    ${lqSegHtml('meals_' + planType, n === 5, tab(3), tab(5), 'lq-sm min-w-[150px]')}</div>${body}`;
         }
 
         (function () { const f = renderMealPlan; renderMealPlan = function () { const r = f.apply(this, arguments); lqSegSync(); return r; }; })();
+        /* ---- Chia bữa THỦ CÔNG (mặc định): tự đặt tên bữa, thêm/bớt bữa, chọn món + gram; gợi ý gram còn lại của từng món ---- */
+        function splitCfg(cfg, pt) {
+            cfg.split = cfg.split || {};
+            if (!cfg.split[pt]) cfg.split[pt] = { manual: true, meals: MEAL_SETS[3].map((n, i) => ({ id: 'ml_' + Date.now().toString(36) + i, name: n, items: [] })) };
+            const S = cfg.split[pt]; if (!Array.isArray(S.meals)) S.meals = [];
+            return S;
+        }
+        function spMenu(cfg, pt) { const m = {}; (pt === 'cardio' ? cfg.cardio : cfg.main).forEach(it => { m[it.foodId] = (m[it.foodId] || 0) + (Number(it.grams) || 0); }); return m; }
+        function spUsed(S, exceptItemId) { const u = {}; S.meals.forEach(m => m.items.forEach(x => { if (x.id !== exceptItemId) u[x.foodId] = (u[x.foodId] || 0) + (Number(x.grams) || 0); })); return u; }
+        const spR = (v) => Math.round(v * 10) / 10;
+        function splitMealsFor(items, cfg, pt) {
+            const S = splitCfg(cfg, pt);
+            if (!S.manual) return mealSplit(items, appState.foods, cfg.meals === 5 ? 5 : 3);
+            return S.meals.map(m => {
+                const o = { name: m.name || 'Bữa', items: [], p: 0, c: 0, f: 0, cal: 0 };
+                m.items.forEach(x => { const fd = appState.foods.find(f => f.id === x.foodId); const g = Number(x.grams) || 0; if (!fd || g <= 0) return;
+                    const k = g / (fd.baseGram || 100), p = fd.pro * k, c = fd.carb * k, f = fd.fat * k, cal = fd.cal * k;
+                    o.items.push({ name: fd.name, grams: g, p, c, f, cal }); o.p += p; o.c += c; o.f += f; o.cal += cal; });
+                return o;
+            });
+        }
+        function spCtx(pt) { const cfg = getMealCfg(selectedMealClientId); return { cfg, S: splitCfg(cfg, pt) }; }
+        function spSave() { saveState(); renderMealPlan(); }
+        function spSetManual(pt, on) { const { S } = spCtx(pt); if (S.manual === !!on) return; S.manual = !!on; spSave(); modeToast(on ? 'Chia bữa: Thủ công' : 'Chia bữa: App tự chia'); }
+        function spAddMeal(pt) { const { S } = spCtx(pt); S.meals.push({ id: 'ml_' + Date.now().toString(36), name: 'Bữa ' + (S.meals.length + 1), items: [] }); spSave(); }
+        function spDelMeal(pt, mid) { const { S } = spCtx(pt); S.meals = S.meals.filter(m => m.id !== mid); spSave(); }
+        function spRenameMeal(pt, mid, v) { const { S } = spCtx(pt); const m = S.meals.find(x => x.id === mid); if (m) { m.name = String(v || '').trim() || m.name; saveState(); } }
+        function spAddItem(pt, mid) {
+            const { cfg, S } = spCtx(pt); const m = S.meals.find(x => x.id === mid); if (!m) return;
+            const menu = spMenu(cfg, pt), used = spUsed(S), ids = Object.keys(menu);
+            if (!ids.length) { showToast('Thêm món vào thực đơn phía trên trước nhé.', 'error'); return; }
+            const fid = ids.find(id => spR(menu[id] - (used[id] || 0)) > 0) || ids[0];
+            m.items.push({ id: 'mi_' + Date.now().toString(36), foodId: fid, grams: '' });
+            spSave();
+            setTimeout(() => { const el = document.querySelector(`[data-spg="${m.items[m.items.length - 1].id}"]`); if (el) el.focus(); }, 30);
+        }
+        function spSetItem(pt, mid, iid, field, v) {
+            const { S } = spCtx(pt); const m = S.meals.find(x => x.id === mid); const it = m && m.items.find(x => x.id === iid); if (!it) return;
+            it[field] = field === 'grams' ? (v === '' ? '' : Math.max(0, spR(Number(v) || 0))) : v; spSave();
+        }
+        function spFill(pt, mid, iid) {
+            const { cfg, S } = spCtx(pt); const m = S.meals.find(x => x.id === mid); const it = m && m.items.find(x => x.id === iid); if (!it) return;
+            const left = spR((spMenu(cfg, pt)[it.foodId] || 0) - (spUsed(S, iid)[it.foodId] || 0)); it.grams = Math.max(0, left); spSave();
+        }
+        function spDelItem(pt, mid, iid) { const { S } = spCtx(pt); const m = S.meals.find(x => x.id === mid); if (m) m.items = m.items.filter(x => x.id !== iid); spSave(); }
+        /* gõ gram: cập nhật ngay dòng "còn lại" mà không dựng lại bảng */
+        function spHint(el, pt, iid) {
+            const { cfg, S } = spCtx(pt); let it = null; S.meals.forEach(m => m.items.forEach(x => { if (x.id === iid) it = x; }));
+            if (!it) return; const left = spR((spMenu(cfg, pt)[it.foodId] || 0) - (spUsed(S, iid)[it.foodId] || 0) - (Number(el.value) || 0));
+            const h = el.closest('td').querySelector('.sp-left'); if (h) { h.textContent = left < 0 ? `vượt ${fmtNum(-left)} g` : `còn ${fmtNum(left)} g`; h.className = 'sp-left ' + (left < 0 ? 'text-rose-600' : left === 0 ? 'text-emerald-600' : 'text-amber-700'); }
+        }
+        function buildMealSplitManualHtml(items, pt, cfg) {
+            const S = splitCfg(cfg, pt), menu = spMenu(cfg, pt), used = spUsed(S), ids = Object.keys(menu);
+            const fName = (id) => { const f = appState.foods.find(x => x.id === id); return f ? f.name : '(món đã xóa)'; };
+            const chips = ids.length ? ids.map(id => { const left = spR(menu[id] - (used[id] || 0));
+                const cls = left < 0 ? 'bg-rose-100 text-rose-700 border-rose-300' : left === 0 ? 'bg-emerald-100 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300';
+                return `<span class="px-2 py-1 rounded-lg border text-[11px] font-bold ${cls}">${esc(fName(id))}: ${left < 0 ? 'vượt ' + fmtNum(-left) : left === 0 ? '✓ đủ' : 'còn ' + fmtNum(left)}${left === 0 ? '' : ' g'} <span class="opacity-60">/ ${fmtNum(menu[id])} g</span></span>`; }).join('')
+                : '<span class="text-[11px] text-slate-400">Thêm món vào thực đơn phía trên, rồi chia vào từng bữa ở đây.</span>';
+            const mealsHtml = S.meals.map((m, mi) => {
+                let P = 0, C = 0, F = 0, K = 0;
+                const rows = m.items.map(x => {
+                    const fd = appState.foods.find(f => f.id === x.foodId), g = Number(x.grams) || 0, k = fd ? g / (fd.baseGram || 100) : 0;
+                    const p = fd ? fd.pro * k : 0, c = fd ? fd.carb * k : 0, f = fd ? fd.fat * k : 0, cal = fd ? fd.cal * k : 0; P += p; C += c; F += f; K += cal;
+                    const leftBefore = spR((menu[x.foodId] || 0) - (spUsed(S, x.id)[x.foodId] || 0)), left = spR(leftBefore - g);
+                    const opts = (ids.includes(x.foodId) ? ids : [x.foodId].concat(ids)).map(id => { const lf = spR((menu[id] || 0) - (spUsed(S, x.id)[id] || 0)); return `<option value="${id}" ${id === x.foodId ? 'selected' : ''}>${esc(fName(id))} (còn ${fmtNum(Math.max(0, lf))} g)</option>`; }).join('');
+                    return `<tr class="border-t border-slate-100">
+                        <td class="p-1.5"><select onchange="spSetItem('${pt}','${m.id}','${x.id}','foodId',this.value)" class="w-full min-w-[140px] px-2 py-1.5 text-xs font-bold rounded-lg border border-sky-300 bg-sky-50">${opts}</select></td>
+                        <td class="p-1.5 w-[140px]"><div class="flex items-center gap-1"><input data-spg="${x.id}" type="number" inputmode="decimal" step="0.1" min="0" value="${x.grams === '' ? '' : x.grams}" placeholder="còn ${fmtNum(Math.max(0, leftBefore))}" oninput="spHint(this,'${pt}','${x.id}')" onchange="spSetItem('${pt}','${m.id}','${x.id}','grams',this.value)" class="w-[84px] px-1.5 py-1.5 text-xs font-extrabold rounded-lg border-2 border-amber-300 bg-amber-50 text-center">
+                            ${leftBefore > 0 && g !== leftBefore ? `<button type="button" onclick="spFill('${pt}','${m.id}','${x.id}')" title="Lấy hết phần còn lại" class="px-1.5 py-1 rounded-md bg-amber-200 hover:bg-amber-300 text-amber-900 text-[10px] font-extrabold cursor-pointer">${fmtNum(leftBefore)}</button>` : ''}</div>
+                            <div class="sp-left ${left < 0 ? 'text-rose-600' : left === 0 ? 'text-emerald-600' : 'text-amber-700'}" style="font-size:10px;font-weight:700;margin-top:2px">${left < 0 ? 'vượt ' + fmtNum(-left) : 'còn ' + fmtNum(left)} g</div></td>
+                        <td class="p-1.5 text-right text-blue-700">${fmtNum(p)}</td><td class="p-1.5 text-right text-amber-700">${fmtNum(c)}</td><td class="p-1.5 text-right text-rose-700">${fmtNum(f)}</td><td class="p-1.5 text-right text-emerald-700 font-bold">${fmtNum(cal)}</td>
+                        <td class="p-1.5 text-center w-8"><button type="button" onclick="spDelItem('${pt}','${m.id}','${x.id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></td></tr>`;
+                }).join('');
+                return `<tr class="bg-amber-100 border-t-2 border-slate-300 font-extrabold text-amber-950">
+                        <td class="p-1.5" colspan="2"><div class="flex items-center gap-1.5"><span class="text-[11px] opacity-70">${mi + 1}.</span><input value="${esc(m.name)}" onchange="spRenameMeal('${pt}','${m.id}',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-md bg-white/70 border border-amber-300 text-xs font-extrabold"></div></td>
+                        <td class="p-1.5 text-right text-blue-700">${fmtNum(P)}</td><td class="p-1.5 text-right text-amber-700">${fmtNum(C)}</td><td class="p-1.5 text-right text-rose-700">${fmtNum(F)}</td><td class="p-1.5 text-right text-emerald-700">${fmtNum(K)}</td>
+                        <td class="p-1.5 text-center"><button type="button" onclick="spDelMeal('${pt}','${m.id}')" title="Xóa bữa" class="text-rose-700 hover:text-rose-500 cursor-pointer"><i class="fa-solid fa-trash-can text-[11px]"></i></button></td></tr>
+                    ${rows}
+                    <tr class="border-t border-slate-100"><td colspan="7" class="p-1.5"><button type="button" onclick="spAddItem('${pt}','${m.id}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-extrabold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Thêm món vào ${esc(m.name)}</button></td></tr>`;
+            }).join('');
+            return `<div class="flex flex-wrap gap-1.5">${chips}</div>
+                <div class="overflow-x-auto border border-slate-300 rounded-xl"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-slate-800 text-white uppercase text-[10px] font-bold"><th class="p-2">Bữa / Món</th><th class="p-2">Gram</th><th class="p-2 text-right text-blue-300">Đạm</th><th class="p-2 text-right text-amber-300">Bột</th><th class="p-2 text-right text-rose-300">Mỡ</th><th class="p-2 text-right text-emerald-300">Calo</th><th class="p-2"></th></tr></thead><tbody>${mealsHtml || '<tr><td colspan="7" class="p-3 text-center text-slate-400">Chưa có bữa nào.</td></tr>'}</tbody></table></div>
+                <button type="button" onclick="spAddMeal('${pt}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Thêm bữa</button>`;
+        }
+        function buildMealSplitHtml(items, planType, cfg) {
+            const S = splitCfg(cfg, planType);
+            const seg = lqSegHtml('split_' + planType, !S.manual,
+                `<button type="button" onclick="spSetManual('${planType}', true)" class="${S.manual ? 'on' : ''}"><i class="fa-solid fa-hand mr-1"></i>Thủ công</button>`,
+                `<button type="button" onclick="spSetManual('${planType}', false)" class="${!S.manual ? 'on' : ''}"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>App tự chia</button>`, 'lq-sm min-w-[220px]');
+            return `<div class="space-y-2.5 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="text-sm font-extrabold"><i class="fa-solid fa-utensils mr-1.5 text-indigo-600"></i>Chia bữa ăn</div>${seg}
+                </div>${S.manual ? buildMealSplitManualHtml(items, planType, cfg) : buildMealSplitAutoHtml(items, planType, cfg)}</div>`;
+        }
+
         function getMealCfg(cid) {
             if (!appState.mealConfigs[cid]) {
                 appState.mealConfigs[cid] = { mode: 1, isLocked: false, mainRatio: { p: 40, c: 30, f: 30 }, cardioRatio: { p: 45, c: 20, f: 35 }, main: [], cardio: [] };
@@ -3101,11 +3193,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
             // Chia bữa (3 hoặc 5 bữa) ngay dưới bảng chính
             if (items.length) {
-                const nM = cfg.meals === 5 ? 5 : 3, meals = mealSplit(items, appState.foods, nM);
+                const SP = splitCfg(cfg, planType), nM = cfg.meals === 5 ? 5 : 3, meals = splitMealsFor(items, cfg, planType);
                 rows.push([]);
                 const hs = xlStyle({ bg: '4F46E5', fg: 'FFFFFF', bold: true, sz: 12, align: 'center' });
                 merges.push({ s: { r: startRow + rows.length, c: 0 }, e: { r: startRow + rows.length, c: 5 } });
-                rows.push([xlCell(`CHIA BỮA ĂN — ${nM} BỮA`, hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs)]);
+                rows.push([xlCell(SP.manual ? `CHIA BỮA ĂN — ${meals.length} BỮA (THỦ CÔNG)` : `CHIA BỮA ĂN — ${nM} BỮA`, hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs)]);
                 rows.push([
                     xlCell('BỮA / MÓN', xlStyle({ bg: 'F1F5F9', bold: true, align: 'left' })), xlCell('GRAM', xlStyle({ bg: 'FDE047', fg: '713F12', bold: true })),
                     xlCell('ĐẠM (G)', xlStyle({ bg: 'DBEAFE', fg: '1E40AF', bold: true, align: 'right' })), xlCell('BỘT (G)', xlStyle({ bg: 'FEF3C7', fg: '92400E', bold: true, align: 'right' })),
@@ -6020,6 +6112,8 @@ service cloud.firestore {
         deleteClient = withUndo(deleteClient, (old, id) => 'khách ' + ((old.clients.find(c => c.id === id) || {}).name || ''));
         deleteFoodItem = withUndo(deleteFoodItem, (old, id) => 'món "' + ((old.foods.find(f => f.id === id) || {}).name || '') + '"');
         deleteMealItem = withUndo(deleteMealItem, 'món khỏi Meal Plan');
+        spDelMeal = withUndo(spDelMeal, 'bữa ăn');
+        spDelItem = withUndo(spDelItem, 'món khỏi bữa');
         wpRemoveDay = withUndo(wpRemoveDay, 'ngày tập');
         wpRemoveShift2 = withUndo(wpRemoveShift2, 'Ca 2');
         wpRemoveEx = withUndo(wpRemoveEx, (old, dayId, sNum, exId) => { const p = old.workoutPlans[selectedWpClientId], d = p && p.days.find(x => x.id === dayId); const l = d ? (sNum === 2 ? d.exercisesShift2 : d.exercises) || [] : []; const e = l.find(x => x.id === exId); return e && e.name ? '"' + e.name + '"' : 'bài tập'; });
