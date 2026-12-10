@@ -2145,6 +2145,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 eat = true; setTimeout(() => { eat = false; }, 400);
                 th.classList.remove('lq-drag');
                 const b = bs[side];
+                const mx = (th.style.transform.match(/translateX\(([-\d.]+)px/) || [])[1]; if (seg.dataset.lqk && mx != null && b && !b.classList.contains('on')) lqDrop[seg.dataset.lqk] = +mx;
                 if (b && !b.classList.contains('on')) b.click();
                 th.style.transform = '';
                 if (!b || b.classList.contains('on')) { th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); }
@@ -2935,6 +2936,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (!st || e.pointerId !== st.id) return; const { box, th } = st, was = drag; st = null; drag = false;
                 if (hov) hov.classList.remove('lq-hov'); const b = hov; hov = null; th.classList.remove('lq-drag');
                 if (!was) return; eat = true; setTimeout(() => { eat = false; }, 400);
+                const mx = (th.style.transform.match(/translateX\(([-\d.]+)px/) || [])[1]; if (box.dataset.lqk && mx != null && b && !b.classList.contains('on')) lqChipPrev[box.dataset.lqk] = { x: +mx, w: th.offsetWidth };
                 if (b && !b.classList.contains('on')) b.click();
                 else { const on = box.querySelector('.lq-chip.on'); if (on) { th.style.transform = `translateX(${on.offsetLeft}px)`; th.style.width = on.offsetWidth + 'px'; th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); } }
             };
@@ -2942,7 +2944,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('click', (e) => { if (eat && e.isTrusted && e.target.closest && e.target.closest('.lq-chips')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
         })();
         /* Nút 2 lựa chọn dựng lại bằng HTML mỗi lần render: nhớ vị trí cũ để ô kính vẫn trượt sang vị trí mới */
-        const lqPrev = {};
+        const lqPrev = {}, lqDrop = {};
         function lqSegHtml(key, m2, b1, b2, cls) {
             const prev = key in lqPrev ? lqPrev[key] : m2; lqPrev[key] = m2;
             return `<div class="lq-seg lq-light ${cls || ''} ${prev ? 'm2' : ''}" data-lqk="${key}" data-want="${m2 ? 1 : 0}"><i class="lq-thumb" aria-hidden="true"></i>${b1}${b2}</div>`;
@@ -2950,6 +2952,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function lqSegSync(root) {
             (root || document).querySelectorAll('.lq-seg[data-want]').forEach(seg => {
                 const w = seg.dataset.want === '1'; seg.removeAttribute('data-want');
+                const k = seg.dataset.lqk, t0 = seg.querySelector('.lq-thumb');
+                if (k && k in lqDrop && t0) { /* vừa thả sau khi kéo: ô kính đi tiếp từ chỗ thả, không nhảy về chỗ cũ */
+                    t0.style.transition = 'none'; t0.style.transform = `translateX(${lqDrop[k]}px)`; delete lqDrop[k];
+                    seg.classList.toggle('m2', w); void t0.offsetWidth; t0.style.transition = ''; t0.style.transform = '';
+                    t0.classList.remove('lq-move'); void t0.offsetWidth; t0.classList.add('lq-move'); return;
+                }
                 if (seg.classList.contains('m2') === w) return;
                 const t = seg.querySelector('.lq-thumb'); void seg.offsetWidth;
                 seg.classList.toggle('m2', w);
@@ -4622,7 +4630,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const chip = (n, text, sub) => `<button type="button" onclick="progPickDay(${n})" class="lq-chip shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer text-left leading-tight ${progDayPick === n ? 'on' : ''}">${text}${sub ? `<span class="block text-[10px] font-semibold opacity-80 max-w-[150px] truncate">${esc(sub)}</span>` : ''}</button>`;
                 const titles = {};
                 daysToShow.forEach(d => { if (!(d.no in titles)) titles[d.no] = d.title || ''; });
-                dayTabs.innerHTML = '<div class="lq-chips"><i class="lq-thumb" aria-hidden="true"></i>' + chip(0, 'Cả tuần', `${nDays} buổi`) + Array.from({ length: nDays }, (_, k) => chip(k + 1, `Buổi ${k + 1}`, titles[k + 1])).join('') + '</div>';
+                dayTabs.innerHTML = '<div class="lq-chips" data-lqk="prog"><i class="lq-thumb" aria-hidden="true"></i>' + chip(0, 'Cả tuần', `${nDays} buổi`) + Array.from({ length: nDays }, (_, k) => chip(k + 1, `Buổi ${k + 1}`, titles[k + 1])).join('') + '</div>';
                 dayTabs.classList.remove('hidden');
                 lqChipsSync(dayTabs.firstChild, 'prog');
                 if (progDayPick > 0) daysToShow = daysToShow.filter(d => d.no === progDayPick);
