@@ -238,8 +238,8 @@
         @media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: reduce) {
             #appNav, #appNav > * { transition: none !important; animation: none !important; opacity: 1 !important; scale: none !important; }
         }
-        /* Điện thoại dọc: Bảng Thông Tin Đồ Ăn chỉ hiện tiêu đề + nút Chỉnh sửa */
-        @media (max-width: 767px) and (orientation: portrait) {
+        /* Điện thoại + iPad/máy tính bảng dọc: Bảng Thông Tin Đồ Ăn chỉ hiện tiêu đề + nút Chỉnh sửa */
+        @media (max-width: 1199px) and (orientation: portrait) {
             #foodLibToggle { display: inline-flex !important; align-items: center; }
             #foodLibCard:not(.fl-open) > :not(:first-child) { display: none !important; }
             #foodLibCard:not(.fl-open) > :first-child p { display: none; }
