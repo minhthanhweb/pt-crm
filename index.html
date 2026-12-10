@@ -378,7 +378,7 @@
         .wp-zone-on { outline: 3px solid var(--acc2); outline-offset: -3px; }
         #wpDropLine { position: fixed; height: 4px; background: var(--acc); border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
         #wpDragGhost { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: var(--acc-dd); color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        /* ===== Video quảng cáo 25s cạnh màn đăng nhập (v07.12-L) ===== */
+        /* ===== Video quảng cáo 23s cạnh màn đăng nhập (v07.12-L) ===== */
         .gate-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:1120px;margin:auto}
         .gate-wrap>.gate-card{width:100%;max-width:28rem;flex:0 0 auto}
         .pv{width:100%;max-width:28rem}
@@ -1274,7 +1274,7 @@
             <div id="gateBody" class="space-y-3 text-sm"><div class="text-center text-slate-500 py-6"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang kiểm tra đăng nhập…</div></div>
           </div>
         </div>
-        <!-- Video quảng cáo 25s (animation HTML/CSS, tự chạy lặp; cảnh cuối 5s mời đăng nhập) -->
+        <!-- Video quảng cáo 23s (animation HTML/CSS, tự chạy lặp; cảnh cuối 3s mời đăng nhập) -->
         <div class="pv" aria-label="Video giới thiệu tính năng">
             <div id="pvStage" class="pv-stage">
                 <div class="pv-scene">
@@ -1393,7 +1393,7 @@
                     </div>
                 </div>
 
-                <!-- Cảnh cuối 5 giây: chỉ tập trung vào đăng nhập -->
+                <!-- Cảnh cuối 3 giây: chỉ tập trung vào đăng nhập -->
                 <div class="pv-scene pv-end">
                     <div class="pv-logo pv-pop" style="--d:.1s"><i class="fa-solid fa-clipboard-check"></i></div>
                     <div class="pv-h pv-in" style="--d:.35s;text-align:center;font-size:7cqw;margin-top:5cqw">Sẵn sàng <em>bắt đầu?</em></div>
@@ -1404,7 +1404,7 @@
                     </div>
                 </div>
 
-                <div class="pv-hud"><i id="pvIcon" class="fa-solid fa-pause"></i><span id="pvTime">0:00</span><div class="pv-track"><i id="pvBar"></i></div><span>0:25</span></div>
+                <div class="pv-hud"><i id="pvIcon" class="fa-solid fa-pause"></i><span id="pvTime">0:00</span><div class="pv-track"><i id="pvBar"></i></div><span>0:23</span></div>
             </div>
         </div>
       </div>
@@ -4511,8 +4511,8 @@
                 if (c) renderGate('open'); else renderGate('offline', {});
             }
         }, 20000);
-        /* ===== Video quảng cáo 25s ở màn đăng nhập: 6 cảnh × 3,33 giây + cảnh đăng nhập 5 giây, lặp lại ===== */
-        var PV = { SEG: [3333, 3333, 3334, 3333, 3333, 3334, 5000], DUR: 25000, acc: 0, t0: 0, run: false, paused: false, timer: null, cur: -1 };
+        /* ===== Video quảng cáo 23s ở màn đăng nhập: 6 cảnh × 3,33 giây + cảnh đăng nhập 3 giây, lặp lại ===== */
+        var PV = { SEG: [3333, 3333, 3334, 3333, 3333, 3334, 3000], DUR: 23000, acc: 0, t0: 0, run: false, paused: false, timer: null, cur: -1 };
         function pvNow() { return PV.acc + (PV.run ? performance.now() - PV.t0 : 0); }
         function pvSet(on) {
             if (on && !PV.run) { PV.t0 = performance.now(); PV.run = true; }
