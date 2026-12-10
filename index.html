@@ -217,6 +217,10 @@
             #appNav:hover > .tab-btn > .truncate, #appNav:hover > .nav-side-btn > .truncate { opacity: 1; transform: none; }
             #appNav > .tab-btn #ckBadge { position: absolute; left: 34px; top: 4px; }
             #appNav > .tab-btn { position: relative; }
+            /* Rê chuột tới mục nào mục đó to ra, mục kề bên to nhẹ (kiểu dock) */
+            #appNav > .tab-btn { transform-origin: center; transition: scale .22s cubic-bezier(.34,1.56,.64,1), background-color .2s, box-shadow .2s; }
+            #appNav > .tab-btn:hover { scale: 1.08; z-index: 2; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+            #appNav > .tab-btn:has(+ .tab-btn:hover), #appNav > .tab-btn:hover + .tab-btn { scale: 1.03; }
             #appNav > .nav-side-btn { margin-top: auto; background: transparent; border: 1px dashed #334155; color: #94a3b8; font: inherit; font-weight: 700; cursor: pointer; }
             #appNav > .nav-side-btn:hover { color: #fff; border-color: #64748b; }
             #appNav > .tab-btn, #appNav > .nav-side-btn { opacity: 0; animation: navDrop .35s ease forwards; }
@@ -228,7 +232,7 @@
             #appHeader > div > * + * { margin-top: 0 !important; }
         }
         @media (min-width: 1024px) and (hover: hover) and (prefers-reduced-motion: reduce) {
-            #appNav, #appNav > * { transition: none !important; animation: none !important; opacity: 1 !important; }
+            #appNav, #appNav > * { transition: none !important; animation: none !important; opacity: 1 !important; scale: none !important; }
         }
         /* Điện thoại dọc: Bảng Thông Tin Đồ Ăn chỉ hiện tiêu đề + nút Chỉnh sửa */
         @media (max-width: 767px) and (orientation: portrait) {
