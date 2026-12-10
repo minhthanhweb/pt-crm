@@ -207,6 +207,10 @@
             #appHeader nav::-webkit-scrollbar { display: none; }
             #appHeader nav .tab-btn { flex: 0 0 auto; padding: 5px 12px 5px 6px; scroll-snap-align: start; }
             #appHeader nav .tab-ico { width: 24px; height: 24px; font-size: 12px; }
+            /* Thông Tin Khách: chỉ còn bảng danh sách; form mở khi bấm Thêm khách / Sửa */
+            #tab1 #clientForm:not(.cf-open) { display: none; }
+            #tab1 #clientAddBtn, #tab1 #cfCloseBtn { display: inline-flex !important; align-items: center; }
+            #tab1 > div > div:first-child p { display: none; }
             /* Lịch Tập: chọn ngày tập gọn 2 cột, mỗi ngày 1 dòng */
             #schedDaysBox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
             #schedDaysBox > * + * { margin-top: 0 !important; }
@@ -380,7 +384,7 @@
                         <div class="flex items-center gap-2">
                             <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight">COACHING MANAGEMENT PRO</h1>
                             <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-Y</span>
+                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-Z</span>
                         </div>
                         <p class="text-[11px] text-slate-400 hidden sm:block">Khách hàng • Meal Plan 1/2 • Plan Tập 1/2 Ca • Tăng Tạ • Lịch Tập • Thu Nhập</p>
                     </div>
@@ -466,12 +470,15 @@
              MỤC 1: THÔNG TIN KHÁCH HÀNG CƠ BẢN & TDEE
              ========================================================================= -->
         <section id="tab1" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <form onsubmit="saveClient(event)" class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
+            <form id="clientForm" onsubmit="saveClient(event)" class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <h2 id="clientFormTitle" class="font-extrabold text-sm text-slate-800 flex items-center gap-2">
                         <i class="fa-solid fa-user-plus text-indigo-600"></i> Thêm / Sửa Khách Hàng
                     </h2>
-                    <button type="button" onclick="resetClientForm()" class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 cursor-pointer">Làm mới</button>
+                    <span class="flex items-center gap-3">
+                        <button type="button" onclick="resetClientForm()" class="text-[11px] font-bold text-slate-500 hover:text-indigo-600 cursor-pointer">Làm mới</button>
+                        <button type="button" id="cfCloseBtn" onclick="closeClientForm()" class="hidden text-[11px] font-bold text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark mr-1"></i>Đóng</button>
+                    </span>
                 </div>
                 <input type="hidden" id="cId">
                 <div>
@@ -546,9 +553,12 @@
                         <h2 class="font-extrabold text-sm text-slate-800">Danh Sách Khách Hàng Đang Huấn Luyện</h2>
                         <p class="text-[11px] text-slate-500">Tự động đồng bộ thông tin lên đầu mọi file Excel xuất ra (Meal Plan, Plan Tập, Tăng Tạ, Lịch Tập)</p>
                     </div>
+                    <span class="flex items-center gap-2">
+                    <button type="button" id="clientAddBtn" onclick="openClientForm()" class="hidden px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm cursor-pointer"><i class="fa-solid fa-user-plus mr-1"></i>Thêm khách</button>
                     <button type="button" onclick="exportClientsExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm cursor-pointer">
                         <i class="fa-solid fa-file-excel mr-1"></i>Xuất DS Khách (.xlsx)
                     </button>
+                    </span>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs border-collapse">
@@ -1782,13 +1792,23 @@
             if (applyRatio && sug && appState.mealConfigs[obj.id]) appState.mealConfigs[obj.id].mainRatio = { p: sug.p, c: sug.c, f: sug.f };
             if (appState.mealConfigs[obj.id]) ['main', 'cardio'].forEach(pt => mealRebalance(pt, obj.id));
             resetClientForm();
+            closeClientForm();
             saveState();
             renderAll();
         }
 
+        /* Điện thoại xoay ngang: form Thêm/Sửa khách ẩn, chỉ mở khi bấm Thêm khách hoặc Sửa */
+        function openClientForm(keep) {
+            if (!keep) resetClientForm();
+            const f = document.getElementById('clientForm'); if (!f) return;
+            f.classList.add('cf-open');
+            if (window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        function closeClientForm() { const f = document.getElementById('clientForm'); if (f) f.classList.remove('cf-open'); }
         function editClient(id) {
             const c = appState.clients.find(x => x.id === id);
             if (!c) return;
+            openClientForm(true);
             document.getElementById('cId').value = c.id;
             document.getElementById('cName').value = c.name;
             document.getElementById('cAge').value = c.age;
