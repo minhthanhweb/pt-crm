@@ -594,6 +594,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"] { display: none !important; }
         .wp-lockbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--acc); background: var(--acc-tint); color: var(--acc-text); font-size: 12px; font-weight: 700; }
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
+        /* Hộp chọn phần xuất Excel (kính mờ) */
+        .xl-modal { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px;
+            background: rgba(15,23,42,0.35); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: zoneGlass .2s ease; }
+        .xl-modal.xl-out { opacity: 0; transition: opacity .2s; }
+        .xl-card { width: min(360px, 100%); padding: 16px; border-radius: 22px; color: #0f172a; background: rgba(255,255,255,0.88);
+            backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(255,255,255,0.8);
+            box-shadow: 0 20px 50px rgba(15,23,42,0.3), inset 0 1px 0 #fff; animation: toastIn .35s cubic-bezier(.34,1.5,.5,1); }
+        html.dark .xl-card { color: #e2e8f0; background: rgba(19,28,46,0.9); border-color: rgba(255,255,255,0.1); }
+        .xl-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #e2e8f0; cursor: pointer; transition: border-color .2s, background .2s, scale .2s; }
+        .xl-opt:active { scale: .98; }
+        .xl-opt input { position: absolute; opacity: 0; pointer-events: none; }
+        .xl-opt b { display: block; font-size: 13px; font-weight: 800; } .xl-opt small { display: block; font-size: 11px; color: #64748b; }
+        .xl-opt .xl-ic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: #f1f5f9; color: #475569; font-size: 13px; flex: none; }
+        .xl-opt .xl-box { width: 22px; height: 22px; border-radius: 7px; border: 2px solid #cbd5e1; display: grid; place-items: center; color: #fff; font-size: 11px; flex: none; transition: all .25s cubic-bezier(.34,1.5,.5,1); }
+        .xl-opt .xl-box i { scale: 0; transition: scale .25s cubic-bezier(.34,1.5,.5,1); }
+        .xl-opt:has(input:checked) { border-color: #10b981; background: rgba(16,185,129,0.08); }
+        .xl-opt:has(input:checked) .xl-box { background: #10b981; border-color: #10b981; }
+        .xl-opt:has(input:checked) .xl-box i { scale: 1; }
+        .xl-opt:has(input:checked) .xl-ic { background: #d1fae5; color: #047857; }
+        html.dark .xl-opt { border-color: rgba(255,255,255,0.1); } html.dark .xl-opt .xl-ic { background: #1f2937; color: #94a3b8; }
         /* Meal Plan: cột trái 2 chế độ Hay dùng / Bảng thông tin */
         #foodLibCard.fv-fav #foodInfoPane, #foodLibCard.fv-info #favPane { display: none; }
         .fav-list { max-height: 520px; overflow-y: auto; }
@@ -3274,7 +3294,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return { rows, merges };
         }
 
-        function buildMealExcelBlock(client, planType, title, startRow) {
+        function buildMealExcelBlock(client, planType, title, startRow, opt) {
+            opt = opt || { macro: true, menu: true };
             const cfg = getMealCfg(client.id);
             const items = planType === 'cardio' ? cfg.cardio : cfg.main;
             const isCardio = planType === 'cardio';
@@ -3300,6 +3321,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             rows.push([xlCell(`MEAL PLAN — ${title.toUpperCase()}`, bSt), xlCell('', bSt), xlCell('', bSt), xlCell('', bSt), xlCell('', bSt), xlCell('', bSt)]);
             merges.push({ s: { r: startRow, c: 0 }, e: { r: startRow, c: 5 } });
 
+            if (opt.macro) {
             // Chỉ giữ 3 dòng cốt lõi (đã bỏ % mục tiêu, TDEE g, BMR theo yêu cầu)
             rows.push([
                 xlCell('CLIENT MACRO', xlStyle({ bg: 'F1F5F9', bold: true, align: 'left' })),
@@ -3334,7 +3356,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 xlCell('Tỷ lệ % thực tế các món đã track', xlStyle({ bg: 'ECFDF5', fg: '065F46', bold: true, align: 'left' }))
             ]);
             rows.push([]);
+            }
 
+            if (opt.menu) {
             // Bảng Đồ Mình Ăn
             rows.push([
                 xlCell('TÊN MÓN ĂN (Ô XANH)', xlStyle({ bg: 'BAE6FD', fg: '0C4A6E', bold: true, align: 'left' })),
@@ -3390,30 +3414,58 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
             }
 
+            }
             return { rows, merges };
         }
 
+        /* Bấm "Xuất Meal Plan": chọn phần cần xuất (Client macro / Thực đơn / Bảng quy đổi), thứ tự trong file giữ như cũ */
         function exportMealExcel() {
+            if (!appState.clients.find(c => c.id === selectedMealClientId)) { showToast('Chưa có khách để xuất.', 'error'); return; }
+            let o; try { o = JSON.parse(safeGet('pt_crm_meal_xl') || 'null'); } catch (e) { o = null; }
+            o = o || { macro: true, menu: true, swap: true };
+            const row = (k, ic, t, sub) => `<label class="xl-opt"><input type="checkbox" data-xl="${k}" ${o[k] ? 'checked' : ''} onchange="mealXlCheck()"><span class="xl-box"><i class="fa-solid fa-check"></i></span><span class="xl-ic"><i class="fa-solid ${ic}"></i></span><span class="flex-1 min-w-0"><b>${t}</b><small>${sub}</small></span></label>`;
+            const old = document.getElementById('mealXlModal'); if (old) old.remove();
+            const m = document.createElement('div'); m.id = 'mealXlModal'; m.className = 'xl-modal';
+            m.innerHTML = `<div class="xl-card" role="dialog" aria-label="Chọn phần xuất Excel">
+                <div class="flex items-center justify-between mb-2"><div class="text-sm font-extrabold"><i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i>Xuất Meal Plan (.xlsx)</div><button type="button" onclick="mealXlClose()" class="w-8 h-8 rounded-full hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
+                <div class="text-[11px] text-slate-500 mb-2.5">Chọn phần muốn xuất. Thứ tự trong file giữ như cũ.</div>
+                ${row('macro', 'fa-chart-pie', 'Client macro', 'Thông tin khách + bảng macro')}
+                ${row('menu', 'fa-utensils', 'Thực đơn', 'Các món, gram + chia bữa ăn')}
+                ${row('swap', 'fa-right-left', 'Bảng quy đổi', 'Thực phẩm tương đương')}
+                <button type="button" id="mealXlGo" onclick="mealXlGo()" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer"><i class="fa-solid fa-download mr-1.5"></i>Xuất file</button></div>`;
+            m.addEventListener('click', (e) => { if (e.target === m) mealXlClose(); });
+            document.body.appendChild(m); mealXlCheck();
+        }
+        function mealXlOpts() { const o = {}; document.querySelectorAll('#mealXlModal [data-xl]').forEach(c => { o[c.dataset.xl] = c.checked; }); return o; }
+        function mealXlCheck() { const o = mealXlOpts(), b = document.getElementById('mealXlGo'); if (b) { const n = Object.values(o).filter(Boolean).length; b.disabled = !n; b.style.opacity = n ? '' : '.45'; } }
+        function mealXlClose() { const m = document.getElementById('mealXlModal'); if (m) { m.classList.add('xl-out'); setTimeout(() => m.remove(), 220); } }
+        function mealXlGo() { const o = mealXlOpts(); if (!o.macro && !o.menu && !o.swap) return; safeSet('pt_crm_meal_xl', JSON.stringify(o)); mealXlClose(); exportMealExcelRun(o); }
+        function exportMealExcelRun(opt) {
             const client = appState.clients.find(c => c.id === selectedMealClientId);
             if (!client) return;
             const cfg = getMealCfg(client.id);
             const rows = [], merges = [];
 
-            const info = buildClientInfoExcelRows(client, 0, 6);
-            rows.push(...info.rows, []);
-            merges.push(...info.merges);
+            if (opt.macro) {
+                const info = buildClientInfoExcelRows(client, 0, 6);
+                rows.push(...info.rows, []);
+                merges.push(...info.merges);
+            }
 
-            if (cfg.mode === 2) {
-                const b1 = buildMealExcelBlock(client, 'main', 'Bảng 1: Ngày Tập (Training Day)', rows.length);
-                rows.push(...b1.rows, []); merges.push(...b1.merges);
-                const b2 = buildMealExcelBlock(client, 'cardio', 'Bảng 2: Ngày Cardio (Cardio Day)', rows.length);
-                rows.push(...b2.rows, []); merges.push(...b2.merges);
-            } else {
-                const b1 = buildMealExcelBlock(client, 'main', 'Thực Đơn Tiêu Chuẩn', rows.length);
-                rows.push(...b1.rows, []); merges.push(...b1.merges);
+            if (opt.macro || opt.menu) {
+                if (cfg.mode === 2) {
+                    const b1 = buildMealExcelBlock(client, 'main', 'Bảng 1: Ngày Tập (Training Day)', rows.length, opt);
+                    rows.push(...b1.rows, []); merges.push(...b1.merges);
+                    const b2 = buildMealExcelBlock(client, 'cardio', 'Bảng 2: Ngày Cardio (Cardio Day)', rows.length, opt);
+                    rows.push(...b2.rows, []); merges.push(...b2.merges);
+                } else {
+                    const b1 = buildMealExcelBlock(client, 'main', 'Thực Đơn Tiêu Chuẩn', rows.length, opt);
+                    rows.push(...b1.rows, []); merges.push(...b1.merges);
+                }
             }
 
             // Chèn Bảng Quy Đổi Thực Phẩm Tương Đương ngay bên dưới trên cùng 1 Sheet
+            if (opt.swap) {
             const rEq = rows.length;
             const proH = xlStyle({ bg: 'E06666', bold: true }), carbH = xlStyle({ bg: 'F6B26B', bold: true }),
                   fruH = xlStyle({ bg: 'FFD966', bold: true }), vegH = xlStyle({ bg: '93C47D', bold: true }), fatH = xlStyle({ bg: '6FA8DC', bold: true });
@@ -3444,6 +3496,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     xlCell(r[4], fruC), xlCell(r[5], fruC), xlCell(r[6], vegC), xlCell(r[7], fatC), xlCell(r[8], fatC)
                 ]);
             });
+            }
 
             const ws = XLSX.utils.aoa_to_sheet(rows);
             ws['!merges'] = merges;
@@ -3451,7 +3504,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Meal Plan');
             XLSX.writeFile(wb, `Meal_Plan_${client.name.replace(/\s+/g, '_')}.xlsx`);
-            showToast('Đã xuất Meal Plan + Bảng Quy Đổi cùng 1 trang Excel!');
+            showToast('Đã xuất: ' + [opt.macro && 'Client macro', opt.menu && 'Thực đơn', opt.swap && 'Bảng quy đổi'].filter(Boolean).join(' + '));
         }
 
         /* =========================================================================
