@@ -212,7 +212,7 @@
             #tab1 #clientAddBtn, #tab1 #cfCloseBtn { display: inline-flex !important; align-items: center; }
             #tab1 > div > div:first-child p { display: none; }
             /* Meal Plan: ẩn Bảng Thông Tin Đồ Ăn (sửa thư viện món khi cầm dọc) */
-            #tab2 > #foodLibCard { display: none; }
+            #tab2 > #foodLibCard, #tab2 #foodSwapCard { display: none; }
             /* Lịch Tập: chọn ngày tập gọn 2 cột, mỗi ngày 1 dòng */
             #schedDaysBox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
             #schedDaysBox > * + * { margin-top: 0 !important; }
@@ -696,7 +696,7 @@
                 <div id="mealBoardsWrap" class="space-y-6"></div>
 
                 <!-- Bảng Quy Đổi Thực Phẩm Tương Đương -->
-                <div class="rounded-2xl border-2 border-slate-800 overflow-hidden shadow-md bg-white excel-keep-light">
+                <div id="foodSwapCard" class="rounded-2xl border-2 border-slate-800 overflow-hidden shadow-md bg-white excel-keep-light">
                     <div class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-extrabold uppercase tracking-wider"><i class="fa-solid fa-repeat text-emerald-400 mr-1.5"></i>Bảng Quy Đổi Thực Phẩm Tương Đương (Xuất cùng 1 trang Excel)</span>
                     </div>
