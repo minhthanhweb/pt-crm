@@ -2554,13 +2554,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const el = document.elementFromPoint(e.clientX, e.clientY), row = el && el.closest ? el.closest('tr[data-mrow]') : null;
             document.querySelectorAll('tr[data-mrow]').forEach(r => { r.style.boxShadow = ''; });
             mDrag.target = null;
+            /* kéo ra ngoài bảng thực đơn = xóa món */
+            const out = !(el && el.closest && el.closest('[data-meal-zone]'));
+            if (out !== !!mDrag.out) {
+                mDrag.out = out;
+                if (out && !mDrag.g) { const it = mealList(mDrag.pt).find(x => x.id === mDrag.id), fd = it && appState.foods.find(f => f.id === it.foodId);
+                    mDrag.g = document.createElement('div'); mDrag.g.id = 'wpDragGhost'; mDrag.g.className = 'wp-ghost-del'; mDrag.g.textContent = '🗑 Thả để xóa: ' + (fd ? fd.name : 'món'); document.body.appendChild(mDrag.g); }
+                if (mDrag.g) mDrag.g.style.display = out ? '' : 'none';
+                if (out && navigator.vibrate) navigator.vibrate(8);
+            }
+            if (mDrag.g) { mDrag.g.style.left = (e.clientX + 12) + 'px'; mDrag.g.style.top = (e.clientY - 42) + 'px'; }
             if (row && row !== mDrag.tr) {
                 const [pt, id] = row.dataset.mrow.split('|');
                 if (pt === mDrag.pt) { const r = row.getBoundingClientRect(); mDrag.before = e.clientY < r.top + r.height / 2; mDrag.target = id; row.style.boxShadow = mDrag.before ? 'inset 0 3px 0 #4f46e5' : 'inset 0 -3px 0 #4f46e5'; }
             }
         });
         const mDragEnd = (e) => {
-            if (!mDrag) return; const d = mDrag; mDrag = null; mDragClear();
+            if (!mDrag) return; const d = mDrag; mDrag = null; mDragClear(); if (d.g) d.g.remove();
+            if (e.type === 'pointerup' && d.out) { deleteMealItem(d.pt, d.id); return; }
             if (e.type === 'pointerup' && d.target) mealMoveTo(d.pt, d.id, d.target, d.before);
         };
         document.addEventListener('pointerup', mDragEnd);
@@ -6274,7 +6285,7 @@ service cloud.firestore {
         }
         deleteClient = withUndo(deleteClient, (old, id) => 'khách ' + ((old.clients.find(c => c.id === id) || {}).name || ''));
         deleteFoodItem = withUndo(deleteFoodItem, (old, id) => 'món "' + ((old.foods.find(f => f.id === id) || {}).name || '') + '"');
-        deleteMealItem = withUndo(deleteMealItem, 'món khỏi Meal Plan');
+        deleteMealItem = withUndo(deleteMealItem, (old, pt, id) => { const c = old.mealConfigs[selectedMealClientId], it = c && (pt === 'cardio' ? c.cardio : c.main).find(x => x.id === id), fd = it && old.foods.find(f => f.id === it.foodId); return fd ? '"' + fd.name + '" khỏi thực đơn' : 'món khỏi Meal Plan'; });
         spDelMeal = withUndo(spDelMeal, 'bữa ăn');
         spDelItem = withUndo(spDelItem, 'món khỏi bữa');
         wpRemoveDay = withUndo(wpRemoveDay, 'ngày tập');
