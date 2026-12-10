@@ -2007,6 +2007,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
             nav.addEventListener('click', (e) => { if (eat) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
         })();
+        /* Xoay điện thoại/máy tính bảng từ dọc sang ngang: báo "Chế độ làm việc" */
+        (function orientToastInit() {
+            if (!window.matchMedia || !('ontouchstart' in window || navigator.maxTouchPoints > 0)) return;
+            const mq = window.matchMedia('(orientation: landscape)'); let t = 0;
+            const f = () => { clearTimeout(t); t = setTimeout(() => { if (mq.matches) modeToast('Chế độ làm việc'); }, 250); };
+            mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f);
+        })();
         /* Nút chọn 2 chế độ (.lq-seg): kéo ô kính theo ngón tay/chuột, thả ở bên nào thì chọn bên đó */
         (function lqSegDragInit() {
             let st = null, drag = false, eat = false, side = -1;
