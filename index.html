@@ -1094,9 +1094,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <select id="wpClientSelect" onchange="selectedWpClientId=this.value; renderWp();" class="w-full sm:w-96 px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="wpBtnPlanLock" onclick="wpTogglePlanLock()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-lock"></i><span>Khóa Plan</span>
-                        </button>
                         <button type="button" id="wpBtnAddDay" onclick="wpAddDay()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer">
                             <i class="fa-solid fa-circle-plus"></i>
                             <span>+ Thêm Ngày Tập (<span id="wpDayCount">0</span>/7)</span>
@@ -3197,7 +3194,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return pl;
         }
         /* Khóa toàn bộ Plan Tập của khách đang chọn: chỉ xem, không sửa / xóa / thêm / kéo thả */
-        function wpIsLocked() { return !!getWpPlan(selectedWpClientId).planLocked; }
+        function wpIsLocked() { return false; }
         function wpBlocked() {
             if (!wpIsLocked()) return false;
             showToast('Plan đang khóa — bấm "Mở khóa Plan" để chỉnh sửa.', 'error');
@@ -3976,15 +3973,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function renderWp() {
             document.getElementById('wpClientSelect').innerHTML = appState.clients.map(c => {
                 const pl = getWpPlan(c.id);
-                return `<option value="${c.id}" ${c.id === selectedWpClientId ? 'selected' : ''}>${pl.planLocked ? '🔒 ' : ''}${esc(c.name)} (Chế độ ${pl.shiftMode} Ca • ${pl.days.length} ngày)</option>`;
+                return `<option value="${c.id}" ${c.id === selectedWpClientId ? 'selected' : ''}>${esc(c.name)} (Chế độ ${pl.shiftMode} Ca • ${pl.days.length} ngày)</option>`;
             }).join('');
             const pl = getWpPlan(selectedWpClientId);
             const isM2 = pl.shiftMode === 2, isL = false;
-            const planL = Boolean(pl.planLocked);
+            const planL = false; pl.planLocked = false;
             document.getElementById('wpDayCount').textContent = pl.days.length;
-            const plBtn = document.getElementById('wpBtnPlanLock');
-            plBtn.className = `px-4 py-2.5 font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer ${planL ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-900 text-white'}`;
-            plBtn.innerHTML = planL ? '<i class="fa-solid fa-lock-open"></i><span>Mở khóa Plan</span>' : '<i class="fa-solid fa-lock"></i><span>Khóa Plan</span>';
             const addBtn = document.getElementById('wpBtnAddDay');
             addBtn.disabled = planL;
             addBtn.classList.toggle('opacity-50', planL);
