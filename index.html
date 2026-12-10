@@ -2911,7 +2911,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const to = { x: on.offsetLeft, w: on.offsetWidth }, from = lqChipPrev[key] || to; lqChipPrev[key] = to;
             th.style.transition = 'none'; th.style.transform = `translateX(${from.x}px)`; th.style.width = from.w + 'px'; void th.offsetWidth;
             th.style.transition = ''; th.style.transform = `translateX(${to.x}px)`; th.style.width = to.w + 'px';
-            if (from.x !== to.x) { th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); }
+            if (from.x !== to.x || from.drop) { th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); }
             const sc = box.parentNode; if (sc && sc.scrollWidth > sc.clientWidth) sc.scrollTo({ left: Math.max(0, to.x - (sc.clientWidth - to.w) / 2), behavior: 'smooth' });
         }
         /* Kéo ô kính trên thanh nhiều lựa chọn (.lq-chips): chạy theo ngón tay, thả ở mục nào chọn mục đó */
@@ -2936,7 +2936,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (!st || e.pointerId !== st.id) return; const { box, th } = st, was = drag; st = null; drag = false;
                 if (hov) hov.classList.remove('lq-hov'); const b = hov; hov = null; th.classList.remove('lq-drag');
                 if (!was) return; eat = true; setTimeout(() => { eat = false; }, 400);
-                const mx = (th.style.transform.match(/translateX\(([-\d.]+)px/) || [])[1]; if (box.dataset.lqk && mx != null && b && !b.classList.contains('on')) lqChipPrev[box.dataset.lqk] = { x: +mx, w: th.offsetWidth };
+                const mx = (th.style.transform.match(/translateX\(([-\d.]+)px/) || [])[1]; if (box.dataset.lqk && mx != null && b && !b.classList.contains('on')) lqChipPrev[box.dataset.lqk] = { x: +mx, w: th.offsetWidth, drop: true };
                 if (b && !b.classList.contains('on')) b.click();
                 else { const on = box.querySelector('.lq-chip.on'); if (on) { th.style.transform = `translateX(${on.offsetLeft}px)`; th.style.width = on.offsetWidth + 'px'; th.classList.remove('lq-move'); void th.offsetWidth; th.classList.add('lq-move'); } }
             };
