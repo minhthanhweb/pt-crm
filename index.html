@@ -25,7 +25,7 @@
     <!-- SheetJS Style (xlsx-js-style) xuất Excel có màu sắc, khung viền & Hyperlink -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <style>
-        :root { --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+        :root { --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); --sat: env(safe-area-inset-top, 0px); }
         html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
         body {
             padding-bottom: env(safe-area-inset-bottom);
@@ -230,11 +230,19 @@
         html.dark .text-rose-700, html.dark .text-rose-800, html.dark .text-rose-900, html.dark .text-red-700, html.dark .text-red-800 { color: #fda4af !important; }
         html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-amber-900 { color: #fcd34d !important; }
         html.dark .text-blue-800, html.dark .text-blue-900, html.dark .text-sky-800, html.dark .text-sky-900 { color: #93c5fd !important; }
+        /* Chừa chỗ tai thỏ / Dynamic Island phía trên (máy thật lấy từ safe-area; giả lập đặt --sat) */
+        #appHeader { padding-top: calc(8px + var(--sat)); }
+        #appHeader::before, #appHeader::after { top: calc(8px + var(--sat)); }
         @media (max-width: 480px) {
-            #appHeader { padding: 6px 6px 0; }
-            #appHeader::before, #appHeader::after { inset: 6px 6px 0; border-radius: 20px; }
+            #appHeader { padding: calc(6px + var(--sat)) 6px 0; }
+            #appHeader::before, #appHeader::after { inset: calc(6px + var(--sat)) 6px 0; border-radius: 20px; }
             #appHeader > div { padding-left: 10px !important; padding-right: 10px !important; }
             #appHeader h1 { font-size: 13px; white-space: nowrap; letter-spacing: -.01em; }
+            #appVer { white-space: nowrap; }
+            /* Điện thoại: logo + tên và hàng nút đều căn giữa */
+            #appHeader > div > div:first-child { flex-direction: column; justify-content: center; align-items: center; }
+            #appHeader > div > div:first-child > div:first-child { justify-content: center; }
+            #appHeader .hdr-actions { justify-content: center; }
         }
         /* ====== LAPTOP + MÁY TÍNH BẢNG NGANG: MENU CỘT DỌC KÍNH LỎNG BÊN TRÁI/PHẢI, RÊ CHUỘT/CHẠM ĐỂ XỔ RA ====== */
         @media (min-width: 1024px) and (orientation: landscape) {
