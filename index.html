@@ -1915,13 +1915,23 @@
             if (icon) icon.className = isDarkMode ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
             if (label) label.textContent = isDarkMode ? 'Light' : 'Dark';
             const mt = document.getElementById('metaThemeColor');
-            if (mt) mt.setAttribute('content', isDarkMode ? '#141416' : '#0f2a43');
+            if (mt) mt.setAttribute('content', isDarkMode ? '#0b1120' : '#0f2a43');
+        }
+        /* Chế độ: auto (theo máy) → dark → light. Mặc định auto; đổi theme điện thoại thì app đổi theo ngay */
+        let themePref = 'auto';
+        const sysDarkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        function applyThemePref() {
+            applyThemeMode(themePref === 'auto' ? !!(sysDarkMq && sysDarkMq.matches) : themePref === 'dark');
+            const icon = document.getElementById('themeToggleIcon'), btn = document.getElementById('themeToggleBtn');
+            if (icon && themePref === 'auto') icon.className = 'fa-solid fa-circle-half-stroke';
+            if (btn) btn.title = themePref === 'auto' ? 'Giao diện: Tự động theo máy (bấm để đổi)' : themePref === 'dark' ? 'Giao diện: Tối (bấm để đổi)' : 'Giao diện: Sáng (bấm để đổi)';
         }
         function toggleThemeMode() {
-            applyThemeMode(!isDarkMode);
-            safeSet('pt_crm_theme_ggsites', isDarkMode ? 'dark' : 'light');
-            showToast(isDarkMode ? 'Đã bật Dark Mode (Tối)' : 'Đã bật Light Mode (Sáng)', 'info');
+            themePref = themePref === 'auto' ? 'dark' : themePref === 'dark' ? 'light' : 'auto';
+            safeSet('pt_crm_theme_mode', themePref); applyThemePref();
+            showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info');
         }
+        if (sysDarkMq) { const f = () => { if (themePref === 'auto') applyThemePref(); }; sysDarkMq.addEventListener ? sysDarkMq.addEventListener('change', f) : sysDarkMq.addListener(f); }
 
         /* =========================================================================
            4. MỤC 1: QUẢN LÝ KHÁCH HÀNG & TDEE
@@ -5824,12 +5834,9 @@ service cloud.firestore {
         })();
 
         window.onload = function () {
-            const savedTheme = safeGet('pt_crm_theme_ggsites');
-            if (savedTheme === 'dark' || savedTheme === 'light') {
-                applyThemeMode(savedTheme === 'dark');
-            } else {
-                applyThemeMode(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-            }
+            const tp = safeGet('pt_crm_theme_mode');
+            themePref = (tp === 'dark' || tp === 'light') ? tp : 'auto';
+            applyThemePref();
             renderAll();
         };
     </script>
