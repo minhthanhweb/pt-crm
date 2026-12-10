@@ -3428,7 +3428,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const m = document.createElement('div'); m.id = 'mealXlModal'; m.className = 'xl-modal';
             m.innerHTML = `<div class="xl-card" role="dialog" aria-label="Chọn phần xuất Excel">
                 <div class="flex items-center justify-between mb-2"><div class="text-sm font-extrabold"><i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i>Xuất Meal Plan (.xlsx)</div><button type="button" onclick="mealXlClose()" class="w-8 h-8 rounded-full hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
-                <div class="text-[11px] text-slate-500 mb-2.5">Chọn phần muốn xuất. Thứ tự trong file giữ như cũ.</div>
+                <div class="text-[11px] text-slate-500 mb-2.5">Chọn phần muốn xuất.</div>
                 ${row('macro', 'fa-chart-pie', 'Client macro', 'Thông tin khách + bảng macro')}
                 ${row('menu', 'fa-utensils', 'Thực đơn', 'Các món, gram + chia bữa ăn')}
                 ${row('swap', 'fa-right-left', 'Bảng quy đổi', 'Thực phẩm tương đương')}
