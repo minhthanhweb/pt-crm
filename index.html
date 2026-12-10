@@ -346,6 +346,18 @@
         html.dark { --ovline: #2a2a2e; }
         .ov-col { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--ph) - 1px), var(--ovline) calc(var(--ph) - 1px), var(--ovline) var(--ph)); border-left: 1px solid var(--ovline); }
         .ov-block { transition: transform .12s ease, filter .12s ease; }
+        .ov-gap { position: absolute; left: 0; right: 0; background: repeating-linear-gradient(135deg, transparent 0 6px, var(--ovline) 6px 7px); opacity: .7; }
+        .ov-dayhead:hover { filter: brightness(.97); text-decoration: underline; }
+        /* Cửa sổ lịch 1 ngày (pop-up giữa màn) */
+        .sd-pop-wrap { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15,23,42,.45); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: sdFade .18s ease; }
+        .sd-pop { width: min(440px, 100%); max-height: min(80vh, 640px); overflow: auto; background: #fff; border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: sdPop .24s cubic-bezier(.3,1.4,.5,1); }
+        html.dark .sd-pop { background: #1c1c1f; color: #e5e7eb; }
+        .sd-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; cursor: pointer; }
+        .sd-row:hover { background: rgba(var(--acc-rgb), .08); }
+        .sd-time { min-width: 108px; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; }
+        @keyframes sdFade { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes sdPop { from { opacity: 0; transform: scale(.92) } to { opacity: 1; transform: none } }
+        @media (prefers-reduced-motion: reduce) { .sd-pop-wrap, .sd-pop { animation: none; } }
         .ov-block:hover { transform: translateY(-1px); filter: brightness(1.08); }
 
         /* ====== KÉO THẢ BÀI TẬP (chuột + cảm ứng) ====== */
@@ -4108,6 +4120,31 @@
         }
 
         function setSchedOvMode(m) { schedOvMode = m; renderScheduleOverview(); }
+        /* Bấm vào 1 ngày ở lịch tuần: mở pop-up lịch chi tiết của ngày đó */
+        function openSchedDay(dow) {
+            closeSchedDay();
+            const d = WEEK_DAYS.find(x => x.i === dow); if (!d) return;
+            const list = (window._ovBlocks || []).filter(b => b.day === dow).sort((x, y) => x.s - y.s || x.e - y.e);
+            const tot = list.reduce((t, b) => t + (b.e - b.s), 0);
+            const rows = list.length ? list.map((b, i) => {
+                const prev = list[i - 1], clash = prev && prev.e > b.s;
+                const gap = prev && !clash && b.s - prev.e >= 60 ? `<div class="text-[11px] text-slate-400 font-semibold text-center py-1">Trống ${fmtMin(prev.e)} – ${fmtMin(b.s)}</div>` : '';
+                return `${gap}<div class="sd-row" onclick="closeSchedDay();schedPickClient('${b.cid}')"><div class="sd-time">${fmtMin(b.s)} – ${fmtMin(b.e)}</div><span style="width:12px;height:12px;border-radius:9999px;background:${b.color};flex:none"></span><div class="flex-1 min-w-0"><div class="font-bold truncate">${esc(b.name)}</div><div class="text-[11px] text-slate-500">${b.e - b.s} phút${clash ? ' • <b class="text-rose-600">trùng giờ</b>' : ''}</div></div><i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i></div>`;
+            }).join('') : '<div class="py-8 text-center text-sm text-slate-500">Ngày này không có buổi tập nào.</div>';
+            const w = document.createElement('div');
+            w.className = 'sd-pop-wrap'; w.id = 'sdPopWrap';
+            w.onclick = (e) => { if (e.target === w) closeSchedDay(); };
+            w.innerHTML = `<div class="sd-pop" role="dialog" aria-modal="true" aria-label="Lịch ${d.l}">
+                <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-slate-200">
+                    <div><div class="font-extrabold text-base">${d.l}${dow === new Date().getDay() ? ' • Hôm nay' : ''}</div><div class="text-xs text-slate-500">${list.length} buổi • ${(tot / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ</div></div>
+                    <button type="button" onclick="closeSchedDay()" aria-label="Đóng" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="p-2.5">${rows}</div>
+            </div>`;
+            document.body.appendChild(w);
+        }
+        function closeSchedDay() { const w = document.getElementById('sdPopWrap'); if (w) w.remove(); }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSchedDay(); });
         function schedPickClient(cid) { selectedSchedClientId = cid; renderSchedule(); }
 
         /* ---- Bảng lịch làm việc cả tuần (dạng lịch tuần, khối màu theo khách) ---- */
@@ -4142,7 +4179,22 @@
 
             let startH = Math.floor(Math.min(...blocks.map(b => b.s)) / 60), endH = Math.ceil(Math.max(...blocks.map(b => b.e)) / 60);
             if (endH - startH < 4) endH = Math.min(24, startH + 4);
-            const PX = 56, H = (endH - startH) * PX, todayDow = new Date().getDay();
+            const PX = 56, GAP = 26, todayDow = new Date().getDay();
+            /* Thu gọn: giờ không có khách (ở mọi ngày) gộp thành 1 dải mỏng */
+            const busy = []; for (let h = startH; h < endH; h++) busy.push(blocks.some(b => b.s < (h + 1) * 60 && b.e > h * 60));
+            const segs = []; let yy = 0;
+            for (let h = startH; h < endH;) {
+                if (busy[h - startH]) { segs.push({ a: h, b: h + 1, busy: true, y: yy, h: PX }); yy += PX; h++; }
+                else { let k = h; while (k < endH && !busy[k - startH]) k++; segs.push({ a: h, b: k, busy: false, y: yy, h: GAP }); yy += GAP; h = k; }
+            }
+            const H = yy;
+            const yOf = (m) => { const hr = m / 60; for (const g of segs) { if (hr <= g.b) return g.busy ? g.y + (hr - g.a) * PX : g.y + (hr > g.a ? g.h : 0); } return H; };
+            window._ovBlocks = blocks;
+            let lines = '';
+            segs.forEach(g => {
+                if (g.busy) lines += `<div style="position:absolute;left:0;right:0;top:${g.y + g.h - 1}px;height:1px;background:var(--ovline)"></div>`;
+                else lines += `<div class="ov-gap" style="top:${g.y}px;height:${g.h}px"></div>`;
+            });
 
             const cols = WEEK_DAYS.map(d => {
                 const list = blocks.filter(b => b.day === d.i).sort((x, y) => x.s - y.s || x.e - y.e);
@@ -4157,15 +4209,19 @@
                 flush();
                 const isToday = d.i === todayDow;
                 const inner = list.map(b => {
-                    const top = (b.s - startH * 60) / 60 * PX, h = (b.e - b.s) / 60 * PX - 2;
-                    return `<div class="ov-block" onclick="schedPickClient('${b.cid}')" title="${esc(b.name)} • ${fmtMin(b.s)} - ${fmtMin(b.e)}" style="position:absolute;top:${top + 1}px;height:${h}px;left:calc(${b.lane * 100 / b.lanes}% + 2px);width:calc(${100 / b.lanes}% - 4px);background:${b.color};color:#fff;border-radius:8px;padding:3px 6px;overflow:hidden;font-size:11px;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,0.25);cursor:pointer"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>${h >= 34 ? `<div style="opacity:.92;font-weight:600">${fmtMin(b.s)}–${fmtMin(b.e)}</div>` : ''}</div>`;
+                    const top = yOf(b.s), h = yOf(b.e) - yOf(b.s) - 2;
+                    return `<div class="ov-block" title="${esc(b.name)} • ${fmtMin(b.s)} - ${fmtMin(b.e)}" style="position:absolute;top:${top + 1}px;height:${h}px;left:calc(${b.lane * 100 / b.lanes}% + 2px);width:calc(${100 / b.lanes}% - 4px);background:${b.color};color:#fff;border-radius:8px;padding:3px 6px;overflow:hidden;font-size:11px;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,0.25);cursor:pointer"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>${h >= 34 ? `<div style="opacity:.92;font-weight:600">${fmtMin(b.s)}–${fmtMin(b.e)}</div>` : ''}</div>`;
                 }).join('');
-                const head = `<div class="text-center py-2 border-b border-slate-200" style="${isToday ? 'background:rgba(var(--acc-rgb),0.12);' : ''}"><div class="text-[11px] font-extrabold ${isToday ? '' : 'text-slate-700'}" ${isToday ? 'style="color:var(--acc-text)"' : ''}>${d.l}${isToday ? ' • Hôm nay' : ''}</div><div class="text-[10px] text-slate-500 font-semibold">${list.length ? list.length + ' buổi' : 'Nghỉ'}</div></div>`;
-                const body = `<div class="ov-col" style="position:relative;height:${H}px;--ph:${PX}px;${isToday ? 'background-color:rgba(var(--acc-rgb),0.06);' : ''}">${inner}</div>`;
+                const head = `<div class="ov-dayhead text-center py-2 border-b border-slate-200" onclick="openSchedDay(${d.i})" title="Bấm để xem lịch ngày ${d.l}" style="cursor:pointer;${isToday ? 'background:rgba(var(--acc-rgb),0.12);' : ''}"><div class="text-[11px] font-extrabold ${isToday ? '' : 'text-slate-700'}" ${isToday ? 'style="color:var(--acc-text)"' : ''}>${d.l}${isToday ? ' • Hôm nay' : ''}</div><div class="text-[10px] text-slate-500 font-semibold">${list.length ? list.length + ' buổi' : 'Nghỉ'}</div></div>`;
+                const body = `<div class="ov-col" onclick="openSchedDay(${d.i})" style="position:relative;height:${H}px;background-image:none;cursor:pointer;${isToday ? 'background-color:rgba(var(--acc-rgb),0.06);' : ''}">${lines}${inner}</div>`;
                 return { head, body };
             });
             let axis = '';
-            for (let h = startH; h <= endH; h++) axis += `<div class="text-[10px] font-bold text-slate-500" style="position:absolute;right:6px;top:${(h - startH) * PX - 7}px">${String(h).padStart(2, '0')}:00</div>`;
+            segs.forEach((g, i) => {
+                if (g.busy) { if (i === 0 || !segs[i - 1].busy) axis += `<div class="text-[10px] font-bold text-slate-500" style="position:absolute;right:6px;top:${g.y - 7}px">${String(g.a).padStart(2, '0')}:00</div>`;
+                    axis += `<div class="text-[10px] font-bold text-slate-500" style="position:absolute;right:6px;top:${g.y + g.h - 7}px">${String(g.b).padStart(2, '0')}:00</div>`; }
+                else axis += `<div class="text-[9px] font-semibold text-slate-400" style="position:absolute;right:6px;top:${g.y + g.h / 2 - 6}px" title="Không có khách ${g.a}:00–${g.b}:00">⋯</div>`;
+            });
             const gridCols = 'display:grid;grid-template-columns:46px repeat(7,minmax(0,1fr));';
             box.innerHTML = `<div class="overflow-x-auto"><div class="border border-slate-200 rounded-xl overflow-hidden" style="min-width:620px">
                 <div style="${gridCols}" class="bg-slate-50"><div></div>${cols.map(c => c.head).join('')}</div>
