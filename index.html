@@ -406,9 +406,21 @@
             #accessGate .pv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
                 background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;
                 -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
-            #accessGate .pv-stage{width:min(calc(100vh - 150px),calc(100vw - min(460px,38vw) - 120px),820px);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+            #accessGate .pv-stage{width:min(calc(100vh - 110px),calc(100vw - min(460px,38vw) - 80px),880px);border-radius:0;--pvf:9%}
+            #accessGate .pv-scene{padding:10cqw}
+            #accessGate .pv::after{content:"";position:absolute;left:50%;top:52%;width:min(105vh,70vw);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:0;filter:blur(60px);opacity:.7;
+                background:radial-gradient(circle at 78% 18%,rgba(16,185,129,.45),transparent 50%),radial-gradient(circle at 18% 85%,rgba(99,102,241,.5),transparent 55%),radial-gradient(circle,rgba(15,23,42,.9),transparent 70%)}
+            #accessGate .pv>*{position:relative;z-index:1}
             #accessGate .pv-cap{display:flex}
         }
+        /* Video chỉ tự chạy, không thanh điều khiển; viền tan dần hòa vào nền */
+        .pv-hud{display:none!important}
+        .pv-stage{cursor:default!important;border:0!important;
+            --pvf:6%;
+            -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--pvf),#000 calc(100% - var(--pvf)),transparent),linear-gradient(180deg,transparent,#000 var(--pvf),#000 calc(100% - var(--pvf)),transparent);
+            -webkit-mask-composite:source-in;
+            mask-image:linear-gradient(90deg,transparent,#000 var(--pvf),#000 calc(100% - var(--pvf)),transparent),linear-gradient(180deg,transparent,#000 var(--pvf),#000 calc(100% - var(--pvf)),transparent);
+            mask-composite:intersect;box-shadow:none!important;border-radius:28px}
         .pv-cap{display:none;position:relative;align-items:center;gap:10px;color:#94a3b8;font-size:13px;font-weight:600;letter-spacing:.02em}
         .pv-cap b{color:#e2e8f0;font-weight:800}
         .pv-cap i{color:#34d399}
@@ -1246,8 +1258,8 @@
         </div>
         <!-- Video quảng cáo 15s (animation HTML/CSS, tự chạy lặp; chạm để tạm dừng) -->
         <div class="pv" aria-label="Video giới thiệu tính năng">
-            <div class="pv-cap"><i class="fa-solid fa-circle-play"></i><b>Xem nhanh tính năng</b><span>· 15 giây · chạm để tạm dừng</span></div>
-            <div id="pvStage" class="pv-stage" onclick="promoToggle()" title="Chạm để tạm dừng / phát tiếp">
+            <div class="pv-cap"><i class="fa-solid fa-circle-play"></i><b>Xem nhanh tính năng</b></div>
+            <div id="pvStage" class="pv-stage">
                 <div class="pv-scene">
                     <span class="pv-chip pv-in"><i class="fa-solid fa-user-tie"></i>Dành cho huấn luyện viên cá nhân</span>
                     <div class="flex items-center gap-[4cqw] mt-[6cqw]">
