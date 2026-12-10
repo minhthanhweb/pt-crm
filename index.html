@@ -2,7 +2,14 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" id="metaViewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<script>/* Cửa sổ thu nhỏ (chế độ tự do Android/máy tính bảng) nằm ngang: dựng trang ở bề rộng 1180px rồi thu vừa cửa sổ, để bố cục giống hệt khi mở toàn màn hình */
+(function(){var mv=document.getElementById('metaViewport'),FULL=1180,on=false;
+var DEV='width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+function fit(){var vv=window.visualViewport,sc=on&&vv?vv.scale:1,w=Math.round(window.innerWidth*sc),h=Math.round(window.innerHeight*sc);
+ var want=w>h&&h>500&&w<FULL&&('ontouchstart' in window||navigator.maxTouchPoints>0);
+ if(want!==on){on=want;mv.setAttribute('content',on?'width='+FULL+', user-scalable=no, viewport-fit=cover':DEV);}}
+fit();window.addEventListener('resize',function(){clearTimeout(fit.t);fit.t=setTimeout(fit,120)});})();</script>
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}</style>
 <script>/* Khóa tỉ lệ: chặn phóng to/thu nhỏ bằng 2 ngón và chạm đúp (touch-action chặn chạm đúp; iOS bỏ qua user-scalable=no nên chặn thêm bằng JS) */
 (function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});
