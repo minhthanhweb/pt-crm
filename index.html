@@ -370,7 +370,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .nav-thumb.lq-move { animation: lqSquish .55s cubic-bezier(.3,.7,.4,1); }
             body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
             #toTopBtn { bottom: calc(max(8px, env(safe-area-inset-bottom) - 18px) + 82px + var(--vvb, 0px)) !important; }
-            .undo-bar { bottom: calc(max(8px, env(safe-area-inset-bottom) - 18px) + 82px + var(--vvb, 0px)) !important; }
         }
         @media (min-width: 600px) and (orientation: portrait) {
             #appNav { left: 50%; right: auto; width: min(640px, calc(100% - 40px)); translate: -50% 0; bottom: calc(max(12px, env(safe-area-inset-bottom) - 8px) + var(--vvb, 0px)); padding: 7px; border-radius: 30px; }
@@ -406,7 +405,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .nav-thumb.lq-move { animation: lqSquishV .55s cubic-bezier(.3,.7,.4,1); }
             body { padding-left: calc(6px + var(--sal)) !important; padding-right: calc(84px + var(--sar)) !important; }
             #toTopBtn { right: calc(86px + var(--sar)) !important; }
-            .undo-bar { left: calc(12px + var(--sal)) !important; right: calc(86px + var(--sar)) !important; }
         }
         /* Check-in xoay ngang: mở cả chi tiết ngày + Tiến độ thì chia đôi, ngày bên trái, biểu đồ bên phải */
         @media (orientation: landscape) and (min-width: 700px) {
@@ -513,14 +511,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @keyframes lqSquish { 0% { scale: 1 1; } 35% { scale: 1.12 0.86; } 70% { scale: 0.97 1.04; } 100% { scale: 1 1; } }
         @media (prefers-reduced-motion: reduce) { .lq-thumb { transition: none; } .lq-thumb.lq-move { animation: none; } }
         /* ====== THANH HOÀN TÁC ====== */
-        .undo-bar { position: fixed; left: 12px; right: 72px; margin-inline: auto; max-width: 460px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 300; display: flex; align-items: center; gap: 10px;
-            background: #0f172a; color: #fff; padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 13px; font-weight: 600;
-            overflow: hidden; animation: undoIn .2s ease; }
+        /* Hoàn tác: viên kính nhỏ ở mép trên (nằm chung chỗ với thông báo) */
+        .undo-bar { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 7px; max-width: min(92vw, 380px);
+            padding: 4px 4px 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: #f8fafc;
+            background: rgba(15,23,42,0.82); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);
+            overflow: hidden; transform-origin: top center; animation: toastIn .38s cubic-bezier(.34,1.5,.5,1); }
+        .undo-bar > .fa-trash-can { color: #fb7185; font-size: 12px; }
         .undo-bar .undo-msg { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-        .undo-bar .undo-btn { flex-shrink: 0; background: #facc15; color: #0f172a; border: 0; border-radius: 10px; padding: 8px 12px; font: inherit; font-weight: 800; cursor: pointer; min-height: 38px; }
+        .undo-bar .undo-btn { flex-shrink: 0; background: #facc15; color: #0f172a; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; min-height: 26px; }
         .undo-bar .undo-sec { display: inline-block; min-width: 1.4em; text-align: center; }
-        .undo-bar .undo-prog { position: absolute; left: 0; bottom: 0; height: 3px; background: #facc15; width: 100%; transform-origin: left; animation: undoProg 10s linear forwards; }
-        .undo-bar.undo-out { opacity: 0; transition: opacity .2s; }
+        .undo-bar .undo-prog { position: absolute; left: 0; bottom: 0; height: 2px; background: #facc15; width: 100%; transform-origin: left; animation: undoProg 10s linear forwards; }
+        .undo-bar.undo-out { opacity: 0; transform: translateY(-12px) scale(.9); transition: opacity .25s, transform .25s; }
         @keyframes undoIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         @keyframes undoProg { to { transform: scaleX(0); } }
         @media (prefers-reduced-motion: reduce) { .undo-bar { animation: none; } }
@@ -1735,7 +1737,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             el.append(ic, tx);
             box.appendChild(el);
             /* tối đa 3 thông báo cùng lúc: cái cũ nhất tự thu lại */
-            const live = [...box.children].filter(x => !x.classList.contains('toast-out'));
+            const live = [...box.querySelectorAll('.toast-pop')].filter(x => !x.classList.contains('toast-out'));
             live.slice(0, Math.max(0, live.length - 3)).forEach(toastHide);
             setTimeout(() => toastHide(el), ms || 2800);
         }
@@ -3518,7 +3520,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (t) wpDndDrop(d, t);
             else if (del) {
                 wpRemoveEx(d.dayId, d.sNum, d.exId);
-                showToast(`Đã xóa "${d.label}" khỏi plan`, 'error');
             }
         }
         /* Ngón tay/chuột đang ở ngoài mọi thẻ ngày tập (kéo bài ra ngoài = xóa) */
@@ -5980,7 +5981,7 @@ service cloud.firestore {
             el.innerHTML = `<i class="fa-solid fa-trash-can"></i><span class="undo-msg"></span><button type="button" class="undo-btn"><i class="fa-solid fa-rotate-left mr-1"></i>Hoàn tác <b class="undo-sec">10</b></button><i class="undo-prog"></i>`;
             el.querySelector('.undo-msg').textContent = 'Đã xóa ' + label;
             el.querySelector('.undo-btn').onclick = () => undoApply();
-            document.body.appendChild(el);
+            (document.getElementById('toastBox') || document.body).prepend(el);
             const end = Date.now() + 10000;
             const st = { el, snap, sel };
             st.tick = setInterval(() => { const n = Math.max(0, Math.ceil((end - Date.now()) / 1000)); const b = el.querySelector('.undo-sec'); if (b) b.textContent = n; }, 250);
@@ -6011,7 +6012,7 @@ service cloud.firestore {
         deleteMealItem = withUndo(deleteMealItem, 'món khỏi Meal Plan');
         wpRemoveDay = withUndo(wpRemoveDay, 'ngày tập');
         wpRemoveShift2 = withUndo(wpRemoveShift2, 'Ca 2');
-        wpRemoveEx = withUndo(wpRemoveEx, 'bài tập khỏi plan');
+        wpRemoveEx = withUndo(wpRemoveEx, (old, dayId, sNum, exId) => { const p = old.workoutPlans[selectedWpClientId], d = p && p.days.find(x => x.id === dayId); const l = d ? (sNum === 2 ? d.exercisesShift2 : d.exercises) || [] : []; const e = l.find(x => x.id === exId); return e && e.name ? '"' + e.name + '"' : 'bài tập'; });
         wpDelLib = withUndo(wpDelLib, (old, id) => 'bài "' + ((old.exLibrary.find(x => x.id === id) || {}).name || '') + '" khỏi thư viện');
         wpConfirmReset = withUndo(wpConfirmReset, 'toàn bộ Plan Tập của khách');
         confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');
