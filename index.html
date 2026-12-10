@@ -211,6 +211,8 @@
             #tab1 #clientForm:not(.cf-open) { display: none; }
             #tab1 #clientAddBtn, #tab1 #cfCloseBtn { display: inline-flex !important; align-items: center; }
             #tab1 > div > div:first-child p { display: none; }
+            /* Meal Plan: ẩn Bảng Thông Tin Đồ Ăn (sửa thư viện món khi cầm dọc) */
+            #tab2 > #foodLibCard { display: none; }
             /* Lịch Tập: chọn ngày tập gọn 2 cột, mỗi ngày 1 dòng */
             #schedDaysBox { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
             #schedDaysBox > * + * { margin-top: 0 !important; }
@@ -584,7 +586,7 @@
              ========================================================================= -->
         <section id="tab2" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Cột Trái: Bảng Thông Tin Đồ Ăn (Tra cứu & Thêm/Sửa món) -->
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-28">
+            <div id="foodLibCard" class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden lg:sticky lg:top-28">
                 <div class="p-4 bg-slate-900 text-white flex items-center justify-between gap-2">
                     <div>
                         <h2 class="text-sm font-bold flex items-center gap-2">
