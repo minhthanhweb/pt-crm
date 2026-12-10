@@ -2205,11 +2205,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }, { passive: true, capture: true });
             document.addEventListener('touchmove', (e) => { if (!press) return; const t = e.touches[0];
                 if (!press.held) { if (Math.hypot(t.clientX - press.x, t.clientY - press.y) > 8) { clearTimeout(press.timer); press = null; } return; }
-                e.preventDefault(); if (W && W.scrub) W.list.scrollTop = W.scrub.st - (t.clientY - W.scrub.y); }, { passive: false, capture: true });
+                e.preventDefault(); if (W && W.scrub) { const dy = t.clientY - W.scrub.y; if (Math.abs(dy) > IH / 2) W.scrub.moved = true; W.list.scrollTop = W.scrub.st - dy; } }, { passive: false, capture: true });
             document.addEventListener('touchend', (e) => { if (!press) return; const p = press; press = null; clearTimeout(p.timer); e.preventDefault();
-                if (p.held) { if (W) { W.scrub = null; W.list.scrollTo({ top: Math.round(W.list.scrollTop / IH) * IH }); setTimeout(() => close(true), 140); } }
+                if (p.held) { if (W) { const mv = W.scrub && W.scrub.moved; W.scrub = null; if (!mv) { close(false); return; } /* giữ mà chưa vuốt chọn: đóng, giữ nguyên */
+                    W.list.scrollTo({ top: Math.round(W.list.scrollTop / IH) * IH }); setTimeout(() => close(true), 140); } }
                 else { p.s.blur(); open(p.s); } }, { passive: false, capture: true });
-            document.addEventListener('touchcancel', () => { if (press) { clearTimeout(press.timer); press = null; } }, true);
+            document.addEventListener('touchcancel', () => { if (press) { clearTimeout(press.timer); const h = press.held; press = null; if (h) close(false); } }, true);
             /* Chặn menu chuột phải/giữ lâu và bôi đen chữ khi đang giữ ô chọn hoặc đang mở bánh xe */
             const busy = (e) => press || W || (e.target && e.target.closest && e.target.closest('select, .whl-ov, #appNav'));
             document.addEventListener('contextmenu', (e) => { if (busy(e)) { e.preventDefault(); e.stopPropagation(); } }, true);
