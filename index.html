@@ -393,16 +393,20 @@
             box-shadow:0 20px 50px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);font-size:14px}
         /* Máy tính: màn đăng nhập chia 2 nửa - form trái cả chiều cao, video lớn bên phải */
         @media (min-width:1024px) and (min-height:560px){
-            #accessGate:not(.hidden){padding:0!important;display:block!important;background:#0b1220}
+            #accessGate:not(.hidden){padding:0!important;display:block!important;
+                background:radial-gradient(ellipse 22% 60% at 36% 30%,rgba(45,212,191,.26),transparent 70%),radial-gradient(ellipse 22% 50% at 36% 88%,rgba(129,140,248,.3),transparent 70%),radial-gradient(ellipse at 85% 8%,rgba(16,185,129,.22),transparent 50%),radial-gradient(ellipse at 45% 100%,rgba(99,102,241,.25),transparent 50%),#0b1220!important}
             #accessGate .gate-wrap{max-width:none;min-height:100vh;margin:0;gap:0;align-items:stretch}
-            #accessGate .gate-wrap>.gate-card{width:min(460px,38vw);max-width:none;min-height:100vh;border-radius:0!important;border-width:0 1px 0 0!important;box-shadow:12px 0 40px rgba(0,0,0,.35)!important;
-                padding:48px 44px!important;display:flex;flex-direction:column;justify-content:safe center}
+            /* Khung đăng nhập rộng thêm 150px ở mép phải rồi mờ dần, phủ lên nền video để 2 bên hòa vào nhau */
+            #accessGate .gate-wrap>.gate-card{width:calc(min(460px,38vw) + 150px);max-width:none;min-height:100vh;border-radius:0!important;border:0!important;box-shadow:none!important;position:relative;z-index:2;
+                padding:48px 194px 48px 44px!important;display:flex;flex-direction:column;justify-content:safe center;
+                -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 190px),rgba(0,0,0,.55) calc(100% - 95px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 190px),rgba(0,0,0,.55) calc(100% - 95px),transparent)}
+            #accessGate .gate-wrap>.pv{margin-left:-150px;padding-left:190px!important}
             #accessGate .gate-wrap>.gate-card::after{border-radius:0}
             #accessGate .gate-wrap>.gate-card>:first-child .w-11{width:52px;height:52px;font-size:24px}
             #accessGate .gate-wrap>.gate-card>:first-child .font-extrabold{font-size:17px}
             #accessGate .gate-wrap>.gate-card>:first-child .text-\[11px\]{font-size:12.5px}
             #accessGate .pv{max-width:none;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px 40px;position:relative;overflow:hidden;
-                background:radial-gradient(ellipse at 80% 10%,rgba(16,185,129,.22),transparent 55%),radial-gradient(ellipse at 10% 100%,rgba(99,102,241,.25),transparent 55%),#0b1220}
+                background:transparent}
             #accessGate .pv::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;
                 background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;
                 -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
