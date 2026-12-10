@@ -207,6 +207,25 @@
         .hdr-stats i { font-size: 11px; color: #64748b; }
         .hdr-stats strong { color: #fff; font-weight: 800; }
         .nav-side-btn { display: none; }
+        /* ====== ĐẦU TRANG KÍNH LỎNG (đồng bộ với thanh menu). Kính đặt ở ::before để không làm hỏng menu position:fixed bên trong ====== */
+        #appHeader { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 8px 8px 0; isolation: isolate; }
+        #appHeader::before { content: ''; position: absolute; inset: 8px 8px 0; z-index: -1; border-radius: 22px; pointer-events: none;
+            background: linear-gradient(160deg, rgba(30,41,59,.70), rgba(15,23,42,.82));
+            -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.16); }
+        #appHeader::after { content: ''; position: absolute; inset: 8px 8px 0; z-index: -1; border-radius: 22px; pointer-events: none;
+            background: radial-gradient(120% 90% at 15% 0%, rgba(255,255,255,.14), transparent 55%); }
+        #appHeader .hdr-ico, #appHeader .hdr-stats { background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important;
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+        #appHeader .hdr-ico:hover { background: rgba(255,255,255,.16) !important; }
+        #appHeader #btnAdmin { background: rgba(245,158,11,.85) !important; }
+        #appHeader .hdr-acc { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 14px rgba(16,185,129,.3); }
+        @media (max-width: 480px) {
+            #appHeader { padding: 6px 6px 0; }
+            #appHeader::before, #appHeader::after { inset: 6px 6px 0; border-radius: 20px; }
+            #appHeader > div { padding-left: 10px !important; padding-right: 10px !important; }
+            #appHeader h1 { font-size: 13px; white-space: nowrap; letter-spacing: -.01em; }
+        }
         /* ====== LAPTOP + MÁY TÍNH BẢNG NGANG: MENU CỘT DỌC KÍNH LỎNG BÊN TRÁI/PHẢI, RÊ CHUỘT/CHẠM ĐỂ XỔ RA ====== */
         @media (min-width: 1024px) and (orientation: landscape) {
             body { padding-left: 68px; }
