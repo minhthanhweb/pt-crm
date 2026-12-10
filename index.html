@@ -252,6 +252,9 @@
         }
         /* Điện thoại xoay ngang (màn thấp): gom 7 tab thành 1 hàng cuộn ngang, thu gọn khoảng cách */
         @media (max-height: 500px) and (orientation: landscape) {
+            /* Lịch Tập xoay ngang: Cấu hình lộ trình thu gọn (tiêu đề + chọn khách), bấm Chỉnh sửa mới mở */
+            #schedCfgToggle { display: inline-flex !important; align-items: center; }
+            #schedCfgCard:not(.fl-open) > :nth-child(n+3) { display: none !important; }
             #appHeader > div { padding-top: 6px; padding-bottom: 6px; row-gap: 6px; }
             #appHeader > div > * + * { margin-top: 6px !important; }
             #appHeader p { display: none !important; }
