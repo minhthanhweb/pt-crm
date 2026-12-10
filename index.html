@@ -412,7 +412,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .nav-thumb.lq-drag { transition: width .25s, height .25s !important; animation: none !important; scale: 1.12; box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 22px rgba(0,0,0,.4), 0 0 0 1px rgba(110,231,183,.5); }
         #appNav > .tab-btn.nav-hov .tab-ico { color: #6ee7b7 !important; transform: scale(1.18); }
         #appNav > .tab-btn.nav-hov { color: #fff !important; }
-        @media (max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 1024px) and (orientation: landscape) and (pointer: coarse) { #appNav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+        @media (min-width: 1024px) and (orientation: landscape) { #appNav > .nav-thumb.lq-drag { scale: 1.03; } #appNav { -webkit-user-select: none; user-select: none; } }
+        @media (max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 1024px) and (orientation: landscape) { #appNav { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
         @keyframes lqSquishV { 0% { scale: 1 1; } 35% { scale: 0.86 1.12; } 70% { scale: 1.04 0.97; } 100% { scale: 1 1; } }
         @media (max-height: 500px) and (orientation: landscape) and (prefers-reduced-motion: reduce) { .nav-thumb { transition: none; } .nav-thumb.lq-move { animation: none; } }
         @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
@@ -1929,7 +1930,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Kéo ô kính trên thanh menu (điện thoại/máy tính bảng): ô chạy theo ngón tay, thả ở mục nào mở mục đó */
         (function navScrubInit() {
             const nav = document.getElementById('appNav'), th = document.getElementById('navThumb'); if (!nav || !th) return;
-            const mq = window.matchMedia('(max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 1024px) and (orientation: landscape) and (pointer: coarse)');
+            const mq = window.matchMedia('(max-width: 1199px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape), (min-width: 1024px) and (orientation: landscape)');
             let st = null, drag = false, eat = false, hov = null;
             const btns = () => [...nav.querySelectorAll('.tab-btn')];
             const vert = () => getComputedStyle(nav).flexDirection === 'column';
