@@ -3318,10 +3318,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const rows = [], merges = [];
             const bBg = isCardio ? '9F1239' : '1E293B';
             const bSt = xlStyle({ bg: bBg, fg: 'FFFFFF', bold: true, sz: 12, align: 'center' });
+            /* Client macro = tiêu đề + bảng macro + bảng món; Thực đơn = phần chia bữa */
+            if (opt.macro) {
             rows.push([xlCell(`MEAL PLAN — ${title.toUpperCase()}`, bSt), xlCell('', bSt), xlCell('', bSt), xlCell('', bSt), xlCell('', bSt), xlCell('', bSt)]);
             merges.push({ s: { r: startRow, c: 0 }, e: { r: startRow, c: 5 } });
 
-            if (opt.macro) {
             // Chỉ giữ 3 dòng cốt lõi (đã bỏ % mục tiêu, TDEE g, BMR theo yêu cầu)
             rows.push([
                 xlCell('CLIENT MACRO', xlStyle({ bg: 'F1F5F9', bold: true, align: 'left' })),
@@ -3356,9 +3357,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 xlCell('Tỷ lệ % thực tế các món đã track', xlStyle({ bg: 'ECFDF5', fg: '065F46', bold: true, align: 'left' }))
             ]);
             rows.push([]);
-            }
 
-            if (opt.menu) {
             // Bảng Đồ Mình Ăn
             rows.push([
                 xlCell('TÊN MÓN ĂN (Ô XANH)', xlStyle({ bg: 'BAE6FD', fg: '0C4A6E', bold: true, align: 'left' })),
@@ -3387,13 +3386,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 xlCell(`${Number(tCal.toFixed(1))} Calo`, xlStyle({ bg: '047857', fg: '6EE7B7', bold: true, align: 'right' }))
             ]);
 
+            }
+
             // Chia bữa (3 hoặc 5 bữa) ngay dưới bảng chính
-            if (items.length) {
+            if (opt.menu && items.length) {
                 const SP = splitCfg(cfg, planType), nM = cfg.meals === 5 ? 5 : 3, meals = splitMealsFor(items, cfg, planType);
-                rows.push([]);
+                if (rows.length) rows.push([]);
                 const hs = xlStyle({ bg: '4F46E5', fg: 'FFFFFF', bold: true, sz: 12, align: 'center' });
                 merges.push({ s: { r: startRow + rows.length, c: 0 }, e: { r: startRow + rows.length, c: 5 } });
-                rows.push([xlCell(SP.manual ? `CHIA BỮA ĂN — ${meals.length} BỮA (THỦ CÔNG)` : `CHIA BỮA ĂN — ${nM} BỮA`, hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs)]);
+                rows.push([xlCell((SP.manual ? `CHIA BỮA ĂN — ${meals.length} BỮA (THỦ CÔNG)` : `CHIA BỮA ĂN — ${nM} BỮA`) + (cfg.mode === 2 ? ' — ' + (isCardio ? 'NGÀY CARDIO' : 'NGÀY TẬP') : ''), hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs), xlCell('', hs)]);
                 rows.push([
                     xlCell('BỮA / MÓN', xlStyle({ bg: 'F1F5F9', bold: true, align: 'left' })), xlCell('GRAM', xlStyle({ bg: 'FDE047', fg: '713F12', bold: true })),
                     xlCell('ĐẠM (G)', xlStyle({ bg: 'DBEAFE', fg: '1E40AF', bold: true, align: 'right' })), xlCell('BỘT (G)', xlStyle({ bg: 'FEF3C7', fg: '92400E', bold: true, align: 'right' })),
@@ -3413,8 +3414,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ]));
                 });
             }
-
-            }
             return { rows, merges };
         }
 
@@ -3429,8 +3428,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             m.innerHTML = `<div class="xl-card" role="dialog" aria-label="Chọn phần xuất Excel">
                 <div class="flex items-center justify-between mb-2"><div class="text-sm font-extrabold"><i class="fa-solid fa-file-excel text-emerald-600 mr-1.5"></i>Xuất Meal Plan (.xlsx)</div><button type="button" onclick="mealXlClose()" class="w-8 h-8 rounded-full hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
                 <div class="text-[11px] text-slate-500 mb-2.5">Chọn phần muốn xuất.</div>
-                ${row('macro', 'fa-chart-pie', 'Client macro', 'Thông tin khách + bảng macro')}
-                ${row('menu', 'fa-utensils', 'Thực đơn', 'Các món, gram + chia bữa ăn')}
+                ${row('macro', 'fa-chart-pie', 'Client macro', 'Thông tin khách, macro + bảng món ăn')}
+                ${row('menu', 'fa-utensils', 'Thực đơn', 'Bảng chia bữa ăn')}
                 ${row('swap', 'fa-right-left', 'Bảng quy đổi', 'Thực phẩm tương đương')}
                 <button type="button" id="mealXlGo" onclick="mealXlGo()" class="mt-3 w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold cursor-pointer"><i class="fa-solid fa-download mr-1.5"></i>Xuất file</button></div>`;
             m.addEventListener('click', (e) => { if (e.target === m) mealXlClose(); });
