@@ -191,6 +191,12 @@
 
         /* ====== MOBILE DỌC + ĐIỆN THOẠI XOAY NGANG: thanh đầu trang không dính, thu nhỏ dần khi vuốt xuống ====== */
         #toTopBtn { display: none; }
+        /* Điện thoại dọc: Bảng Thông Tin Đồ Ăn chỉ hiện tiêu đề + nút Chỉnh sửa */
+        @media (max-width: 767px) and (orientation: portrait) {
+            #foodLibToggle { display: inline-flex !important; align-items: center; }
+            #foodLibCard:not(.fl-open) > :not(:first-child) { display: none !important; }
+            #foodLibCard:not(.fl-open) > :first-child p { display: none; }
+        }
         @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
             #appHeader { position: relative !important; transform: scale(var(--hs, 1)); transform-origin: 50% 0; opacity: var(--ho, 1); will-change: transform, opacity; }
             #toTopBtn { display: flex; position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 9999px; border: 0;
@@ -591,10 +597,11 @@
                     <div>
                         <h2 class="text-sm font-bold flex items-center gap-2">
                             <i class="fa-solid fa-scale-balanced text-emerald-400"></i>
-                            Bảng Thông Tin Đồ Ăn (<span id="foodCountBadge">0</span>)
+                            <span class="whitespace-nowrap">Bảng Thông Tin Đồ Ăn (<span id="foodCountBadge">0</span>)</span>
                         </h2>
                         <p class="text-[11px] text-slate-300 mt-0.5">Bấm trực tiếp tên món để chọn nhanh sang Ô Xanh</p>
                     </div>
+                    <button type="button" id="foodLibToggle" onclick="toggleFoodLib()" class="hidden shrink-0 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button>
                 </div>
 
                 <form onsubmit="saveFoodItem(event)" class="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
@@ -1800,6 +1807,13 @@
         }
 
         /* Điện thoại xoay ngang: form Thêm/Sửa khách ẩn, chỉ mở khi bấm Thêm khách hoặc Sửa */
+        /* Điện thoại dọc: Bảng Thông Tin Đồ Ăn thu gọn, bấm Chỉnh sửa để mở */
+        function toggleFoodLib() {
+            const c = document.getElementById('foodLibCard'); if (!c) return;
+            const open = c.classList.toggle('fl-open');
+            const b = document.getElementById('foodLibToggle');
+            if (b) b.innerHTML = open ? '<i class="fa-solid fa-chevron-up mr-1"></i>Thu gọn' : '<i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa';
+        }
         function openClientForm(keep) {
             if (!keep) resetClientForm();
             const f = document.getElementById('clientForm'); if (!f) return;
