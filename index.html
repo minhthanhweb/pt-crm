@@ -2,10 +2,10 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" id="metaViewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" id="metaViewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <script>/* Cửa sổ thu nhỏ (chế độ tự do Android/máy tính bảng) nằm ngang: dựng trang ở bề rộng 1180px rồi thu vừa cửa sổ, để bố cục giống hệt khi mở toàn màn hình */
 (function(){var mv=document.getElementById('metaViewport'),FULL=1180,on=false;
-var DEV='width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+var DEV='width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual';
 function fit(){var vv=window.visualViewport,sc=on&&vv?vv.scale:1,w=Math.round(window.innerWidth*sc),h=Math.round(window.innerHeight*sc);
  var tab=Math.min(screen.width,screen.height)>=600;/* máy tính bảng (điện thoại không bị ảnh hưởng) */
  var want=w>h&&w<FULL&&(h>500||tab)&&('ontouchstart' in window||navigator.maxTouchPoints>0);
@@ -2592,7 +2592,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             cloudPushTimer = setTimeout(() => { pushToCloudSilent(); }, 700);
         }
 
+        let navHist = [];   /* các tab đã đi qua, để vuốt quay lại */
         function switchTab(tabId) {
+            const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
+            if (!switchTab.back && prevTab && prevTab !== tabId) { navHist = navHist.filter(t => t !== prevTab); navHist.push(prevTab); if (navHist.length > 10) navHist.shift(); }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(b => {
                 b.classList.remove('tab-active');
@@ -2697,6 +2700,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (!W) return; const i = nearestOk(W.cur), o = opts(W.sel)[i];
                 if (o && W.sel.selectedIndex !== i) { W.sel.selectedIndex = i; W.sel.dispatchEvent(new Event('input', { bubbles: true })); W.sel.dispatchEvent(new Event('change', { bubbles: true })); }
             }
+            window.whlClose = () => { if (W) { close(false); return true; } return false; };
             function close(save) {
                 if (!W) return; const w = W; if (save) commit(); W = null;
                 w.ov.classList.add('whl-out'); setTimeout(() => w.ov.remove(), 220);
@@ -7369,6 +7373,46 @@ service cloud.firestore {
             window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
             window.addEventListener('resize', update);
             update();
+        })();
+
+        /* ====== VUỐT / NÚT QUAY LẠI (Android): lùi 1 bước trong app thay vì thoát ======
+           Thứ tự: bánh xe chọn → đồng hồ → hộp thoại/pop-up → ô xem trước → trang con (Đơn Giản) → form khách → tab trước → tab Khách.
+           Hết bước để lùi: báo "vuốt lần nữa để thoát". Trình duyệt chỉ giữ mốc quay lại tạo sau 1 lần chạm, nên mốc được đặt lại ở lần chạm kế tiếp. */
+        (function appBackInit() {
+            const vis = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
+            const MODALS = [['renewModal', 'closeRenewModal'], ['shareModal', 'closeShareModal'], ['adminModal', 'closeAdminModal'], ['resetModal', 'closeResetModal'], ['wpResetModal', 'wpCloseResetModal'], ['accountModal', 'closeAccountModal']];
+            function appBack() {
+                if (window.whlClose && whlClose()) return true;
+                if (window.TMR && TMR.ov) { TMR.close(); return true; }
+                const gate = document.getElementById('accessGate'); if (vis(gate)) return false;
+                if (document.getElementById('mealXlModal')) { mealXlClose(); return true; }
+                if (document.getElementById('sdPopWrap')) { closeSchedDay(); return true; }
+                for (const [id, fn] of MODALS) if (vis(document.getElementById(id)) && typeof window[fn] === 'function') { window[fn](); return true; }
+                if (document.querySelector('.lp-ov:not(.lp-out)')) { lpClose(); return true; }
+                const panel = document.querySelector('.tab-panel:not(.hidden)');
+                if (panel && panel.dataset.cv && document.documentElement.dataset.ui === 'simple') { const b = panel.querySelector(':scope > .cl-back > button'); if (b) { b.click(); return true; } }
+                const cf = document.getElementById('clientForm'); if (cf && cf.classList.contains('cf-open') && vis(document.getElementById('cfCloseBtn'))) { closeClientForm(); return true; }
+                while (navHist.length) { const t = navHist.pop(); if (t !== panel?.id && document.getElementById(t)) { switchTab.back = true; try { switchTab(t); } finally { switchTab.back = false; } window.scrollTo({ top: 0 }); return true; } }
+                if (panel && panel.id !== 'tab1') { switchTab.back = true; try { switchTab('tab1'); } finally { switchTab.back = false; } return true; }
+                return false;
+            }
+            window.appBack = appBack;
+            let armed = false;
+            const arm = () => { if (armed) return; try { history.pushState({ ptBack: 1 }, ''); armed = true; } catch (e) {} };
+            document.addEventListener('pointerdown', arm, true);
+            document.addEventListener('keydown', arm, true);
+            window.addEventListener('popstate', () => {
+                armed = false;
+                if (appBack()) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} return; }
+                showToast('Vuốt lại lần nữa để thoát', 'info', 1800, 'fa-arrow-right-from-bracket');
+            });
+        })();
+        /* Bàn phím không tự bật lại: rời app (kéo thanh thông báo, đổi app) thì bỏ chọn ô đang gõ */
+        (function kbGuard() {
+            const drop = () => { const a = document.activeElement; if (a && a !== document.body && a.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select, [contenteditable="true"]')) a.blur(); };
+            document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
+            window.addEventListener('blur', drop);
+            window.addEventListener('pagehide', drop);
         })();
 
         window.onload = function () {

@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}</style>
 <script>/* Khóa tỉ lệ: chặn phóng to/thu nhỏ bằng 2 ngón và chạm đúp (touch-action chặn chạm đúp; iOS bỏ qua user-scalable=no nên chặn thêm bằng JS) */
 (function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});
@@ -649,5 +649,6 @@ load();
 document.addEventListener('contextmenu',function(e){if(!ok(e))e.preventDefault()},true);
 document.addEventListener('selectstart',function(e){if(!ok(e))e.preventDefault()},true);})();
 </script>
+<script>/* Bàn phím không tự bật lại khi quay về app */(function(){var d=function(){var a=document.activeElement;if(a&&a!==document.body&&a.matches("input:not([type=checkbox]):not([type=radio]),textarea,select"))a.blur()};document.addEventListener("visibilitychange",function(){if(document.hidden)d()});window.addEventListener("blur",d);})();</script>
 </body>
 </html>
