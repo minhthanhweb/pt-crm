@@ -338,6 +338,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .td-ico.g { background: #d1fae5; color: #047857; } .td-ico.a { background: #fef3c7; color: #b45309; } .td-ico.r { background: #ffe4e6; color: #be123c; } .td-ico.b { background: #e0f2fe; color: #0369a1; }
         html.dark .td-ico.g { background: rgba(52,211,153,.15); color: #6ee7b7; } html.dark .td-ico.a { background: rgba(251,191,36,.15); color: #fcd34d; } html.dark .td-ico.r { background: rgba(251,113,133,.15); color: #fda4af; } html.dark .td-ico.b { background: rgba(56,189,248,.15); color: #7dd3fc; }
         .td-main { flex: 1; min-width: 0; }
+        .td-link { cursor: pointer; border-radius: 10px; } .td-link:active { opacity: .6; }
+        .sd-row.sd-flash { animation: sdFlash 1.3s cubic-bezier(.3,1.2,.5,1); position: relative; z-index: 2; }
+        @keyframes sdFlash { 0% { box-shadow: inset 0 0 0 0 rgba(16,185,129,0); filter: none; } 20% { box-shadow: inset 0 0 0 3px rgba(16,185,129,.9), inset 0 0 26px rgba(16,185,129,.35); filter: brightness(1.08); } 55% { box-shadow: inset 0 0 0 2px rgba(16,185,129,.6), inset 0 0 16px rgba(16,185,129,.2); } 100% { box-shadow: inset 0 0 0 0 rgba(16,185,129,0); filter: none; } }
         .td-main b { display: block; font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .td-main span { font-size: 12px; color: #64748b; }
         .td-btn { height: 34px; min-width: 44px; padding: 0 11px; border-radius: 11px; font-size: 12px; font-weight: 800; border: 1px solid #e2e8f0; background: #fff; color: #334155; flex: none; }
@@ -394,7 +397,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-ui="simple"] #tab5:not([data-cv]) > #schedOvCard, html[data-ui="simple"] #tab5:not([data-cv]) > #schedCfgCard, html[data-ui="simple"] #tab5:not([data-cv]) > #schedMainCol,
         html[data-ui="simple"] #tab5[data-cv="week"] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv="week"] > #schedMainCol, html[data-ui="simple"] #tab5[data-cv="cfg"] > #schedOvCard { display: none !important; }
         html[data-ui="simple"] #tab5 > .cl-tiles, html[data-ui="simple"] #tab5 > .cl-back { order: -2; }
-        html[data-ui="simple"] #tab5[data-cv="cfg"] #schedCfgToggle { display: none !important; }
         html[data-ui="simple"] #tab5[data-cv] > #schedOvCard, html[data-ui="simple"] #tab5[data-cv] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv] > #schedMainCol { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         .cl-tile-k { background: linear-gradient(160deg, #6ee7b7, #34d399 45%, #059669); --tsh: rgba(5,150,105,.5); }
         .cl-tile-l { background: linear-gradient(160deg, #f0abfc, #e879f9 50%, #c026d3); --tsh: rgba(192,38,211,.45); }
@@ -2611,7 +2613,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const chips = '<span class="td-chip g">' + ses.length + ' buổi dạy</span>' + (nCk ? '<span class="td-chip a">' + nCk + ' check-in mới</span>' : '') + (nPkg ? '<span class="td-chip r">' + nPkg + ' gói sắp hết</span>' : '');
             const sesHtml = ses.length ? ses.map(x => {
                 const col = clientColor(x.c.id);
-                return '<div class="td-row' + (x.st !== 'scheduled' ? ' done' : '') + '"><span class="td-dot" style="background:' + col + '"></span><div class="td-main"><b>' + esc(x.c.name) + '</b><span>' + esc(x.slot) + (x.num ? ' · buổi ' + x.num + '/' + x.total : '') + '</span></div>' +
+                return '<div class="td-row' + (x.st !== 'scheduled' ? ' done' : '') + '"><span class="td-dot" style="background:' + col + '"></span><div class="td-main td-link" onclick="todayOpen(\'' + x.c.id + '\')" title="Xem buổi này ở Lịch tập"><b>' + esc(x.c.name) + '</b><span>' + esc(x.slot) + (x.num ? ' · buổi ' + x.num + '/' + x.total : '') + '</span></div>' +
                     '<button type="button" class="td-btn' + (x.st === 'done' ? ' on-done' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'done\',event)" title="Đã dạy"><i class="fa-solid fa-check"></i></button>' +
                     '<button type="button" class="td-btn' + (x.st === 'absent' ? ' on-absent' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'absent\',event)" title="Khách vắng">Vắng</button></div>';
             }).join('') : '<div class="td-empty">Hôm nay không có buổi dạy nào. Nghỉ ngơi thôi!</div>';
@@ -3233,7 +3235,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const t = document.getElementById('tab5'); if (!t) return;
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('schedBackTitle'); if (ti) ti.textContent = v === 'week' ? 'Lịch làm việc' : v === 'cfg' ? 'Cấu hình lịch' : '';
-            if (v === 'cfg') document.getElementById('schedCfgCard').classList.add('fl-open');
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         function revView(v) {
@@ -5985,7 +5986,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const okOn = x.st === 'done', abOn = x.st === 'absent';
                     const btn = (on, rgb, hex, icon, label, fn) => `<button type="button" onclick="${fn}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap" style="${on ? `background:${hex === '#e11d48' ? hex : 'var(--acc-btn, ' + hex + ')'};color:#fff;border:1px solid transparent` : `background:rgba(${rgb},0.12);color:var(${hex === '#e11d48' ? '--st-r' : '--st-g'}, ${hex});border:1px solid rgba(${rgb},0.4)`}"><i class="fa-solid ${icon} mr-1"></i>${label}</button>`;
                     return `
-                        <div class="flex items-center gap-3 p-2.5 sm:p-3 rounded-xl border border-slate-200 ${bg}" style="border-left:4px solid ${BAR[st]}">
+                        <div data-ds="${x.ds}" class="sd-row flex items-center gap-3 p-2.5 sm:p-3 rounded-xl border border-slate-200 ${bg}" style="border-left:4px solid ${BAR[st]}">
                             <div class="w-12 shrink-0 text-center rounded-lg py-1" style="background:rgba(128,128,128,0.14)">
                                 <div class="text-[10px] font-extrabold uppercase text-slate-500">${WD_SHORT[x.dow]}</div>
                                 <div class="text-lg font-black leading-none">${dd[2]}</div>
@@ -7490,7 +7491,27 @@ service cloud.firestore {
             switchTab('tab' + n); window.scrollTo({ top: 0 });
             if (t) t.click();
             /* mở từ Thư viện: nút quay lại (và vuốt back) về Thư viện, nút ghi "Thư viện" */
-            if (panel) { panel.dataset.fromLib = '1'; const sp = panel.querySelector(':scope > .cl-back > button span'); if (sp) { sp.dataset.orig = sp.dataset.orig || sp.textContent; sp.textContent = 'Thư viện'; } }
+            backTo(panel, 'tab8');
+        }
+        /* trang con mở từ chỗ khác (Thư viện, Hôm nay): nút quay lại + vuốt back về đúng chỗ đó */
+        function backTo(panel, ret) {
+            if (!panel) return; panel.dataset.fromLib = ret;
+            const sp = panel.querySelector(':scope > .cl-back > button span');
+            if (sp) { sp.dataset.orig = sp.dataset.orig || sp.textContent; sp.textContent = ret === 'tab8' ? 'Thư viện' : ret === 'tab1' ? 'Hôm nay' : (document.getElementById('btn-' + ret)?.dataset.short || 'Quay lại'); }
+        }
+        /* Hôm nay: chạm tên khách → sang Lịch tập của khách đó, cuộn tới buổi hôm nay và nháy sáng */
+        function todayOpen(id) {
+            if (typeof pickClient === 'function') pickClient(id); else selectedSchedClientId = id;
+            switchTab('tab5');
+            const t5 = document.getElementById('tab5');
+            if (document.documentElement.dataset.ui === 'simple') { schedView('cfg'); backTo(t5, 'tab1'); }
+            renderSchedule();
+            const ds = localYMD(new Date());
+            setTimeout(() => {
+                const row = document.querySelector('#schedTimelineList [data-ds="' + ds + '"]'); if (!row) return;
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => { row.classList.remove('sd-flash'); void row.offsetWidth; row.classList.add('sd-flash'); setTimeout(() => row.classList.remove('sd-flash'), 1400); }, 420);
+            }, 80);
         }
         function libClearFrom() {
             document.querySelectorAll('.tab-panel[data-from-lib]').forEach(p => { delete p.dataset.fromLib; const sp = p.querySelector(':scope > .cl-back > button span'); if (sp && sp.dataset.orig) sp.textContent = sp.dataset.orig; });
@@ -7500,9 +7521,10 @@ service cloud.firestore {
             const b = e.target.closest && e.target.closest('.tab-panel > .cl-back > button'); if (!b) return;
             const panel = b.closest('.tab-panel'); if (!panel || !panel.dataset.fromLib) return;
             setTimeout(() => {
+                const ret = panel.dataset.fromLib === '1' ? 'tab8' : panel.dataset.fromLib;
                 libClearFrom(); switchTab.back = true;
-                try { switchTab('tab8'); } finally { switchTab.back = false; }
-                if (navHist[navHist.length - 1] === 'tab8') navHist.pop();
+                try { switchTab(ret); } finally { switchTab.back = false; }
+                if (navHist[navHist.length - 1] === ret) navHist.pop();
                 window.scrollTo({ top: 0 });
             }, 0);
         });
