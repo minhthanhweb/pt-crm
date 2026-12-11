@@ -8056,7 +8056,10 @@ window.appNotify = function (title, body, tag) {
         /* logo giống đầu trang, chạm 2 lần để quay lại app */
         const src = document.getElementById('appLogo'), back = src ? src.cloneNode(true) : document.createElement('div');
         back.removeAttribute('id'); back.classList.remove('holding', 'tmr-run'); back.classList.add('tmr-back'); back.removeAttribute('data-tmr'); back.title = 'Chạm 2 lần để quay lại';
+        const bi = back.querySelector('i'); if (bi) bi.className = 'fa-solid fa-stopwatch text-lg'; /* ở chế độ đồng hồ logo thành hình đồng hồ */
         ov.querySelector('.tmr-backslot').replaceWith(back); bindTap2(back, close);
+        /* chạm 2 lần vào chỗ trống bất kỳ trên màn đồng hồ cũng quay lại */
+        tap2Blank(ov, (t) => !t.closest('button, input, select, textarea, a, .tmr-tabs, .tmr-back, [data-tp], [data-ta], [data-tset], [data-tadd]'), close);
         setPage(TMR.page); paintLaps(); paint(); pageToast(TMR.page);
         const openedAt = Date.now();
         ov.addEventListener('click', (e) => {
@@ -8121,10 +8124,34 @@ window.appNotify = function (title, body, tag) {
         });
         el.addEventListener('dblclick', (e) => e.preventDefault());
     }
+    /* Chạm 2 lần nhanh vào chỗ trống (không phải nút/ô) trong root → fn. Bỏ qua khi ngón tay có kéo/vuốt. */
+    function tap2Blank(root, isBlank, fn) {
+        let last = 0, lx = 0, ly = 0, dx0 = 0, dy0 = 0;
+        root.addEventListener('pointerdown', (e) => { dx0 = e.clientX; dy0 = e.clientY; }, true);
+        root.addEventListener('pointerup', (e) => {
+            if (e.button > 0 || Math.hypot(e.clientX - dx0, e.clientY - dy0) > 12 || !(e.target instanceof Element) || !isBlank(e.target)) { last = 0; return; }
+            const now = Date.now();
+            if (now - last < 380 && Math.hypot(e.clientX - lx, e.clientY - ly) < 40) { last = 0; beepUnlock(); if (navigator.vibrate) navigator.vibrate(15); fn(); }
+            else { last = now; lx = e.clientX; ly = e.clientY; }
+        });
+    }
+    /* chỗ trống ở chế độ Đơn Giản: không nằm trong nút/ô/thẻ nào (khung tab và lưới ô không tính là thẻ) */
+    function simpleBlank(t) {
+        if (t.closest('header, #appNav, .toast-pop, button, a, input, select, textarea, label, [onclick], [role="button"], .cl-tile, .td-card, table')) return false;
+        const card = t.closest('.bg-white, .rounded-2xl, .rounded-xl');
+        return !card || card.classList.contains('tab-panel') || !!card.querySelector(':scope > .cl-tiles, :scope > .cl-back');
+    }
+    /* sau khi đóng đồng hồ: nuốt cú chạm nhả tay để không bấm nhầm vào app bên dưới */
+    document.addEventListener('click', (e) => { if (TMR.closedAt && Date.now() - TMR.closedAt < 450) { e.stopPropagation(); e.preventDefault(); } }, true);
     function initLogo() {
         const logo = document.getElementById('appLogo'); if (!logo || logo.dataset.tmr) return; logo.dataset.tmr = '1';
         if (!logo.title) logo.title = 'Chạm 2 lần để mở đồng hồ';
         bindTap2(logo, open);
+        /* Chế độ Đơn Giản: chạm 2 lần vào chỗ trống bất kỳ (ngoài các ô, thẻ, nút) cũng mở đồng hồ */
+        tap2Blank(document, (t) => document.documentElement.dataset.ui === 'simple' && !TMR.ov
+            && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal')
+            && !(document.getElementById('accessGate') && !document.getElementById('accessGate').classList.contains('hidden'))
+            && simpleBlank(t), open);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLogo); else initLogo();
 })();
