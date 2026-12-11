@@ -219,6 +219,35 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .hdr-stats i { font-size: 11px; color: #64748b; }
         .hdr-stats strong { color: #fff; font-weight: 800; }
         .nav-side-btn { display: none; }
+        /* ====== CHẾ ĐỘ ĐƠN GIẢN – TAB KHÁCH: 2 ô lớn kiểu phím tắt iOS ====== */
+        .cl-tiles, .cl-back { display: none; }
+        html[data-ui="simple"] #tab1:not([data-cv]) .cl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        html[data-ui="simple"] #tab1:not([data-cv]) > #clientForm, html[data-ui="simple"] #tab1:not([data-cv]) > #clientListCard { display: none !important; }
+        html[data-ui="simple"] #tab1[data-cv] .cl-back { display: flex; align-items: center; gap: 10px; }
+        html[data-ui="simple"] #tab1[data-cv="form"] > #clientListCard, html[data-ui="simple"] #tab1[data-cv="list"] > #clientForm { display: none !important; }
+        html[data-ui="simple"] #tab1[data-cv="form"] > #clientForm { display: block !important; grid-column: 1 / -1; max-width: 640px; width: 100%; margin: 0 auto; }
+        html[data-ui="simple"] #tab1[data-cv="list"] > #clientListCard { grid-column: 1 / -1; }
+        html[data-ui="simple"] #tab1[data-cv] #cfCloseBtn, html[data-ui="simple"] #tab1[data-cv] #clientAddBtn { display: none !important; }
+        .cl-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; min-height: 150px; padding: 18px; border: 0; border-radius: 26px; color: #fff; cursor: pointer;
+            overflow: hidden; box-shadow: 0 10px 26px -8px var(--tsh), inset 0 1px 0 rgba(255,255,255,.35); transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s; animation: clTileIn .45s cubic-bezier(.34,1.4,.5,1) both; }
+        .cl-tile:nth-child(2) { animation-delay: .06s; }
+        .cl-tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.28), transparent 55%); }
+        .cl-tile:active { transform: scale(.96); }
+        @media (hover: hover) { .cl-tile:hover { transform: translateY(-3px); } }
+        @keyframes clTileIn { from { opacity: 0; transform: scale(.92) translateY(8px); } to { opacity: 1; transform: none; } }
+        .cl-tile-a { background: linear-gradient(160deg, #818cf8, #6366f1 55%, #4f46e5); --tsh: rgba(79,70,229,.55); }
+        .cl-tile-b { background: linear-gradient(160deg, #34d399, #10b981 55%, #059669); --tsh: rgba(5,150,105,.55); }
+        .cl-tile-ico { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 21px; background: rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.4); }
+        .cl-tile-name { margin-top: auto; padding-top: 16px; font-size: 19px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+        .cl-tile-sub { margin-top: 4px; font-size: 11.5px; font-weight: 600; opacity: .88; line-height: 1.3; }
+        @media (min-width: 768px) { .cl-tile { min-height: 190px; padding: 22px; } .cl-tile-name { font-size: 22px; } .cl-tile-sub { font-size: 13px; } }
+        .cl-back > button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid rgba(148,163,184,.35);
+            background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); font-size: 13px; font-weight: 800; color: #4f46e5; cursor: pointer; box-shadow: 0 2px 8px rgba(15,23,42,.08); }
+        .cl-back > button:active { transform: scale(.95); }
+        #clientBackTitle { font-size: 17px; font-weight: 800; color: #0f172a; }
+        html.dark .cl-back > button { background: rgba(30,41,59,.7); color: #6ee7b7; border-color: rgba(255,255,255,.1); }
+        html.dark #clientBackTitle { color: #e2e8f0; }
+        html[data-ui="simple"] #tab1[data-cv] > #clientForm, html[data-ui="simple"] #tab1[data-cv] > #clientListCard { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         /* Nút chế độ Đơn Giản / Đầy Đủ ở đầu trang */
         .lq-seg.hdr-mode { margin-left: auto; width: 188px; flex-shrink: 0; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); }
         .lq-seg.hdr-mode > button { min-height: 28px; padding: 4px 8px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
@@ -967,6 +996,23 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 1: THÔNG TIN KHÁCH HÀNG CƠ BẢN & TDEE
              ========================================================================= -->
         <section id="tab1" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Chế độ Đơn Giản: 2 ô lớn kiểu phím tắt (Hồ sơ khách / Khách đang tập) -->
+            <div id="clientTiles" class="cl-tiles lg:col-span-12">
+                <button type="button" class="cl-tile cl-tile-a" onclick="resetClientForm(); clientView('form')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-user-pen"></i></span>
+                    <span class="cl-tile-name">Hồ sơ khách</span>
+                    <span class="cl-tile-sub">Thêm khách mới, sửa thông tin</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-b" onclick="clientView('list')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-users"></i></span>
+                    <span class="cl-tile-name">Khách đang tập</span>
+                    <span class="cl-tile-sub"><b id="clTileCount">0</b> khách • xem, sửa, xuất Excel</span>
+                </button>
+            </div>
+            <div id="clientBackBar" class="cl-back lg:col-span-12">
+                <button type="button" onclick="clientView('')"><i class="fa-solid fa-chevron-left"></i><span>Khách</span></button>
+                <span id="clientBackTitle"></span>
+            </div>
             <form id="clientForm" onsubmit="saveClient(event)" class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                     <h2 id="clientFormTitle" class="font-extrabold text-sm text-slate-800 flex items-center gap-2">
@@ -1044,7 +1090,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </button>
             </form>
 
-            <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div id="clientListCard" class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="font-extrabold text-sm text-slate-800">Danh Sách Khách Hàng Đang Huấn Luyện</h2>
@@ -2496,7 +2542,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (applyRatio && sug && appState.mealConfigs[obj.id]) appState.mealConfigs[obj.id].mainRatio = { p: sug.p, c: sug.c, f: sug.f };
             if (appState.mealConfigs[obj.id]) ['main', 'cardio'].forEach(pt => mealRebalance(pt, obj.id));
             resetClientForm();
-            closeClientForm();
+            closeClientForm(); if (uiMode === 'simple' && document.getElementById('tab1').dataset.cv) clientView('list');
             saveState();
             renderAll();
         }
@@ -2532,12 +2578,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
         function closeClientForm() { const f = document.getElementById('clientForm'); if (f) f.classList.remove('cf-open'); }
+        /* Chế độ Đơn Giản: tab Khách chỉ hiện 2 ô; bấm ô nào mở phần đó, nút "‹ Khách" để quay lại */
+        function clientView(v) {
+            const t = document.getElementById('tab1'); if (!t) return;
+            if (v) t.dataset.cv = v; else delete t.dataset.cv;
+            const ti = document.getElementById('clientBackTitle'); if (ti) ti.textContent = v === 'form' ? (document.getElementById('cId').value ? 'Sửa hồ sơ khách' : 'Hồ sơ khách') : v === 'list' ? 'Khách đang tập' : '';
+            if (v === 'form') document.getElementById('clientForm').classList.add('cf-open');
+            if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         function editClient(id) {
             pickClient(id);
             const c = appState.clients.find(x => x.id === id);
             if (!c) return;
             openClientForm(true);
             document.getElementById('cId').value = c.id;
+            if (uiMode === 'simple') clientView('form');
             document.getElementById('cName').value = c.name;
             document.getElementById('cAge').value = c.age;
             document.getElementById('cWeight').value = c.weight;
@@ -2563,6 +2618,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function renderClients() {
+            { const n = document.getElementById('clTileCount'); if (n) n.textContent = appState.clients.length; }
             document.getElementById('clientsTbody').innerHTML = appState.clients.map(c => `
                 <tr class="hover:bg-slate-50">
                     <td class="p-3 font-extrabold text-slate-900">${esc(c.name)}</td>
