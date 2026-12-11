@@ -39,3 +39,15 @@ self.addEventListener('fetch', (event) => {
             .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
     );
 });
+
+/* Bấm vào thông báo (hết giờ, khách cập nhật meal): mở lại app */
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+            const app = list.find((c) => !/client\.html/.test(c.url));
+            if (app) return app.focus();
+            return self.clients.openWindow('./');
+        })
+    );
+});

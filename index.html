@@ -2440,6 +2440,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (tabId === 'tab5') renderSchedule();
             if (tabId === 'tab6') renderRevenue();
             if (tabId !== 'tab7') ckSeenSnap = {};
+            else if (window.notifyAsk) notifyAsk();
             if (tabId === 'tab7') renderCheckins();
         }
 
@@ -6656,13 +6657,28 @@ service cloud.firestore {
                 if (ckWatch[t] && ckWatchN[t] === n) return;
                 if (ckWatch[t]) { try { ckWatch[t](); } catch (e) {} }
                 ckWatchN[t] = n;
-                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckTok[t] = docs; ckUpdateBadge(); if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
+                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckNotifyNew(t, ckTok[t], docs); ckTok[t] = docs; ckUpdateBadge(); if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
                     (err) => { if (err && err.code === 'permission-denied') showToast('Chưa đọc được check-in: cần thêm Rules cho khách.', 'error'); }, n);
             });
             if (!logged) { ckTok = {}; ckFull = {}; }
             ckUpdateBadge();
         }
         window.ckSync = ckSync;
+        /* Khách vừa gửi/cập nhật meal: so với lần nhận trước, ngày nào có updatedAt mới hơn thì báo (lần tải đầu không báo) */
+        const ckNotifyT0 = Date.now(), ckNotifyLast = {};
+        function ckNotifyNew(t, prev, docs) {
+            if (!prev || !docs) return;
+            const before = {}; prev.forEach(d => { before[d.day] = d.updatedAt || 0; });
+            const fresh = docs.filter(d => (d.updatedAt || 0) > (before[d.day] || 0) && (d.updatedAt || 0) > ckNotifyT0);
+            if (!fresh.length) return;
+            const c = appState.clients.find(x => ckTokensOf(x.id).includes(t)); if (!c) return;
+            const now = Date.now(); if (now - (ckNotifyLast[c.id] || 0) < 90000) return; ckNotifyLast[c.id] = now; /* khách bấm ăn nhiều lần liên tục: tối đa 1 báo / 90 giây */
+            const d = fresh[0], dd = String(d.day || '').split('-');
+            const what = d.submitted ? 'gửi thể trạng' : 'cập nhật meal';
+            const body = (dd.length === 3 ? dd[2] + '/' + dd[1] + ' · ' : '') + (d.kcal ? Math.round(d.kcal) + (d.planKcal ? ' / ' + Math.round(d.planKcal) : '') + ' kcal' : 'Mở app để xem');
+            if (!window.appNotify || !appNotify('🍽️ ' + c.name + ' vừa ' + what, body, 'ptcrm-ck-' + c.id))
+                showToast(c.name + ' vừa ' + what, 'info', 2800, 'fa-solid fa-utensils ti-green');
+        }
         function ckDocsOf(cid) {
             const byDay = {};
             ckTokensOf(cid).forEach(t => (ckTok[t] || []).forEach(d => { if (!byDay[d.day] || (d.updatedAt || 0) > (byDay[d.day].updatedAt || 0)) byDay[d.day] = d; }));
@@ -7697,6 +7713,23 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
 /* ===== Đồng hồ bấm giờ / hẹn giờ (chạm 2 lần vào logo) =====
    TMR.sw: bấm giờ {run, t0, acc, laps[]}; TMR.cd: hẹn giờ {total, left, end, run}
    Đồng hồ vẫn chạy khi quay lại app; logo có chấm xanh nhấp nháy. Hết giờ: kêu bíp + rung + thông báo. */
+/* ===== Thông báo kiểu điện thoại (hết giờ, khách cập nhật meal) =====
+   Chỉ chạy khi app còn mở hoặc vừa thoát ra nền (web không tự chạy khi đã tắt hẳn).
+   App đang hiện trên màn thì chỉ hiện thông báo nhỏ trong app; đang ở nền thì hiện thông báo của máy. */
+window.notifyAsk = function () {
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+};
+window.appNotify = function (title, body, tag) {
+    if (!document.hidden) return false;
+    try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+        const opt = { body: body || '', tag: tag || 'ptcrm', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [300, 120, 300] };
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then((r) => { if (r) r.showNotification(title, opt); else new Notification(title, opt); }).catch(() => {});
+        } else new Notification(title, opt);
+        return true;
+    } catch (e) { return false; }
+};
 (function () {
     const TMR = { page: 0, sw: { run: false, t0: 0, acc: 0, laps: [] }, cd: { total: 60000, left: 60000, end: 0, run: false }, raf: 0, ov: null };
     window.TMR = TMR;
@@ -7751,7 +7784,11 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
             [0, .28, .56, 1.1, 1.38, 1.66, 2.2, 2.48, 2.76].forEach((t) => { /* 3 cụm bíp-bíp-bíp, ~3 giây */ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); const s = ac.currentTime + t; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.3, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .22); o.start(s); o.stop(s + .24); });
         } catch (e) {}
     }
+    /* khi app ở nền, khung hình không vẽ nên kiểm tra thêm bằng hẹn giờ thường */
+    function cdWatch() { clearInterval(TMR.cdIv); TMR.cdIv = setInterval(() => { if (!TMR.cd.run) return clearInterval(TMR.cdIv); if (cdLeft() <= 0) { clearInterval(TMR.cdIv); cdDone(); paint(); } }, 500); }
     function cdDone() {
+        if (!TMR.cd.run) return;
+        appNotify('⏰ Hết giờ nghỉ', 'Vào hiệp tiếp theo thôi!', 'ptcrm-timer');
         TMR.cd.run = false; TMR.cd.left = 0; beep(); if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 350, 400, 150, 400, 150, 700]); /* rung ~3,5 giây */
         if (typeof showToast === 'function') showToast('Hết giờ nghỉ, vào hiệp tiếp!', 'success', 3500, 'fa-solid fa-bell ti-amber');
         const r = TMR.ov && TMR.ov.querySelector('#cdRing'); if (r) { r.classList.remove('done'); void r.offsetWidth; r.classList.add('done'); }
@@ -7760,7 +7797,7 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
         const sw = TMR.sw, cd = TMR.cd, now = performance.now();
         if (a === 'swgo') { if (sw.run) { sw.acc += now - sw.t0; sw.run = false; } else { sw.t0 = now; sw.run = true; } }
         if (a === 'swlap') { if (sw.run) { sw.laps.unshift(swNow()); } else { sw.acc = 0; sw.laps = []; } paintLaps(); }
-        if (a === 'cdgo') { if (cd.run) { cd.left = Math.max(0, cd.end - now); cd.run = false; } else { if (cd.left <= 0) cd.left = cd.total; if (cd.left > 0) { cd.end = now + cd.left; cd.run = true; beepUnlock(); } } }
+        if (a === 'cdgo') { if (cd.run) { cd.left = Math.max(0, cd.end - now); cd.run = false; } else { if (cd.left <= 0) cd.left = cd.total; if (cd.left > 0) { cd.end = now + cd.left; cd.run = true; beepUnlock(); notifyAsk(); cdWatch(); } } }
         if (a === 'cdreset') { cd.run = false; cd.left = cd.total; }
         paint();
     }
