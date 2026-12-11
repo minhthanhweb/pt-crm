@@ -252,6 +252,41 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .wk-mid select { color: #e0e7ff; } html.dark .wk-arr { color: #a5b4fc; }
         /* ====== CHẾ ĐỘ ĐƠN GIẢN – TAB KHÁCH: 2 ô lớn kiểu phím tắt iOS ====== */
         .cl-tiles, .cl-back { display: none; grid-column: 1 / -1; }
+        /* ---- Hôm nay ---- */
+        .td-card { grid-column: 1 / -1; padding: 14px 16px; }
+        html[data-ui="simple"] #tab1[data-cv] > #todayCard { display: none; }
+        html[data-ui="simple"] #tab1 > #todayCard { order: -3; }
+        .td-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        @media (max-width: 600px) { .td-head { flex-wrap: wrap; } .td-chips { flex-basis: 100%; margin-left: 0; padding-left: 24px; } }
+        .td-head h2 { font-size: 16px; font-weight: 800; }
+        .td-head .td-date { font-size: 12px; font-weight: 600; color: #64748b; }
+        .td-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+        .td-chip { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: #f1f5f9; color: #475569; white-space: nowrap; }
+        .td-chip.g { background: #d1fae5; color: #047857; } .td-chip.a { background: #fef3c7; color: #b45309; } .td-chip.r { background: #ffe4e6; color: #be123c; }
+        html.dark .td-chip { background: rgba(255,255,255,.08); color: #cbd5e1; } html.dark .td-chip.g { background: rgba(52,211,153,.15); color: #6ee7b7; } html.dark .td-chip.a { background: rgba(251,191,36,.15); color: #fcd34d; } html.dark .td-chip.r { background: rgba(251,113,133,.15); color: #fda4af; }
+        .td-chev { color: #94a3b8; transition: transform .3s; }
+        .td-card.td-min .td-chev { transform: rotate(-90deg); }
+        .td-card.td-min .td-body { display: none; }
+        .td-body { display: grid; gap: 14px; margin-top: 12px; }
+        @media (min-width: 900px) { .td-body { grid-template-columns: 1fr 1fr; } }
+        .td-sec h3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-bottom: 6px; }
+        .td-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: #f8fafc; margin-bottom: 6px; }
+        html.dark .td-row { background: rgba(255,255,255,.04); }
+        .td-row.done { opacity: .6; }
+        .td-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+        .td-ico { width: 30px; height: 30px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+        .td-ico.g { background: #d1fae5; color: #047857; } .td-ico.a { background: #fef3c7; color: #b45309; } .td-ico.r { background: #ffe4e6; color: #be123c; } .td-ico.b { background: #e0f2fe; color: #0369a1; }
+        html.dark .td-ico.g { background: rgba(52,211,153,.15); color: #6ee7b7; } html.dark .td-ico.a { background: rgba(251,191,36,.15); color: #fcd34d; } html.dark .td-ico.r { background: rgba(251,113,133,.15); color: #fda4af; } html.dark .td-ico.b { background: rgba(56,189,248,.15); color: #7dd3fc; }
+        .td-main { flex: 1; min-width: 0; }
+        .td-main b { display: block; font-size: 14px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .td-main span { font-size: 12px; color: #64748b; }
+        .td-btn { height: 34px; min-width: 44px; padding: 0 11px; border-radius: 11px; font-size: 12px; font-weight: 800; border: 1px solid #e2e8f0; background: #fff; color: #334155; flex: none; }
+        html.dark .td-btn { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.1); color: #e2e8f0; }
+        .td-btn.on-done { background: #059669; border-color: #059669; color: #fff; }
+        .td-btn.on-absent { background: #e11d48; border-color: #e11d48; color: #fff; }
+        .td-go { color: #94a3b8; flex: none; }
+        .td-empty { font-size: 13px; color: #64748b; padding: 8px 2px; }
+        .td-row[onclick] { cursor: pointer; }
         html[data-ui="simple"] .tab-panel:not([data-cv]) > .cl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         html[data-ui="simple"] #tab1:not([data-cv]) > #clientForm, html[data-ui="simple"] #tab1:not([data-cv]) > #clientListCard { display: none !important; }
         html[data-ui="simple"] .tab-panel[data-cv] > .cl-back { display: flex; align-items: center; gap: 10px; }
@@ -1048,8 +1083,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <div>
                         <div class="flex items-center gap-2">
                             <h1 class="sr-only">COACHING MANAGEMENT PRO</h1>
-                            <span id="hdrSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
-                            <span id="appVer" class="text-[9px] font-semibold text-slate-400" title="Phiên bản giao diện">v07.12-Z</span>
+                            <span id="hdrSyncBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">LOCAL</span>
+                            <span id="appVer" class="hidden" title="Phiên bản giao diện">v07.12-Z</span>
                         </div>
                     </div>
                     <!-- Thống kê nhanh -->
@@ -1072,7 +1107,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <!-- Nút Tài khoản & Đồng bộ -->
                     <button type="button" onclick="openAccountModal()" title="Tài khoản & đồng bộ Cloud" class="hdr-btn hdr-acc inline-flex items-center gap-1.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 font-bold cursor-pointer">
                         <i class="fa-solid fa-user-shield"></i>
-                        <span id="hdrAccountLabel" class="truncate max-w-[160px]">Đăng nhập / Cloud</span>
+                        <span id="hdrAccountLabel" class="truncate max-w-[160px]">Đăng nhập</span>
                     </button>
 
                     <!-- Nút quản lý quyền (chỉ chủ web thấy) -->
@@ -1140,6 +1175,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 1: THÔNG TIN KHÁCH HÀNG CƠ BẢN & TDEE
              ========================================================================= -->
         <section id="tab1" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Hôm nay: buổi dạy hôm nay + việc cần chú ý (màn mở đầu của app) -->
+            <div id="todayCard" class="td-card bg-white rounded-2xl border border-slate-200 shadow-sm lg:col-span-12"></div>
             <!-- Chế độ Đơn Giản: 2 ô lớn kiểu phím tắt (Hồ sơ khách / Khách đang tập) -->
             <div id="clientTiles" class="cl-tiles lg:col-span-12">
                 <button type="button" class="cl-tile cl-tile-a" data-kind="form" onclick="resetClientForm(); clientView('form')">
@@ -2407,6 +2444,69 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             try { selectedCkClientId = id; } catch (e) {}
         }
         function progPickDay(n) { progDayPick = n; renderProgression(); }
+
+        /* ===== HÔM NAY: buổi dạy hôm nay + việc cần chú ý (check-in mới, lâu không ghi meal, gói sắp hết) ===== */
+        function todaySessions() {
+            const today = localYMD(new Date()), dow = new Date().getDay(), out = [];
+            appState.clients.forEach(c => {
+                const sc = appState.schedules && appState.schedules[c.id]; if (!sc || !sc.days || !sc.days[dow] || !sc.days[dow].on) return;
+                const tl = generateTimeline(sc), ses = tl.find(x => x.ds === today); if (!ses) return;
+                out.push({ c, slot: ses.slot || '', st: (sc.statuses || {})[today] || 'scheduled', num: ses.num, total: sc.target || 12 });
+            });
+            return out.sort((a, b) => (a.slot < b.slot ? -1 : 1));
+        }
+        function todayAlerts() {
+            const today = localYMD(new Date()), out = [];
+            appState.clients.forEach(c => {
+                const n = (typeof ckNewCount === 'function') ? ckNewCount(c.id) : 0;
+                if (n) out.push({ k: 'ck', ico: 'fa-solid fa-heart-pulse', cls: 'g', c, t: c.name, sub: n + ' check-in mới chưa xem', go: () => { pickClient(c.id); switchTab('tab7'); } });
+                const sh = (typeof ckShares === 'function') ? ckShares()[c.id] : null;
+                if (sh && sh.active !== false && typeof ckDocsOf === 'function' && window.FB && window.FB.user && window.FB.user()) {
+                    const docs = ckDocsOf(c.id), last = docs[0] && docs[0].day;
+                    const gap = last ? Math.round((ymdToDate(today) - ymdToDate(last)) / 864e5) : null;
+                    if (gap == null ? docs.length === 0 && (sh.createdAt || 0) < Date.now() - 2 * 864e5 : gap >= 2)
+                        out.push({ k: 'idle', ico: 'fa-solid fa-utensils', cls: 'a', c, t: c.name, sub: last ? 'Chưa ghi meal ' + gap + ' ngày' : 'Chưa ghi meal lần nào', go: () => { pickClient(c.id); switchTab('tab7'); } });
+                }
+                const sc = appState.schedules && appState.schedules[c.id];
+                if (sc && Object.values(sc.days || {}).some(x => x && x.on)) {
+                    const tl = generateTimeline(sc), left = tl.filter(x => x.st !== 'absent' && x.st !== 'done' && x.ds >= today);
+                    if (left.length <= 2) out.push({ k: 'pkg', ico: 'fa-solid fa-box-open', cls: 'r', c, t: c.name, sub: left.length ? 'Gói còn ' + left.length + ' buổi · buổi cuối ' + ckDM(ymdToDate(left[left.length - 1].ds)) : 'Đã hết gói, cần gia hạn', go: () => { pickClient(c.id); switchTab('tab5'); } });
+                }
+            });
+            return out;
+        }
+        let TD_GO = [];
+        function todayGo(i) { const f = TD_GO[i]; if (f) f(); }
+        function todaySet(cid, st, ev) {
+            if (ev) ev.stopPropagation();
+            const sc = getSched(cid), today = localYMD(new Date());
+            sc.statuses[today] = sc.statuses[today] === st ? 'scheduled' : st;
+            saveState(); renderToday(); try { renderSchedule(); renderRevenue(); } catch (e) {}
+            if (sc.statuses[today] === 'done') showToast('Đã ghi buổi dạy', 'success', 1600, 'fa-solid fa-circle-check ti-green');
+        }
+        function todayToggle() {
+            const el = document.getElementById('todayCard'); if (!el) return;
+            el.classList.toggle('td-min'); try { localStorage.setItem('pt_crm_today_min', el.classList.contains('td-min') ? '1' : '0'); } catch (e) {}
+        }
+        function renderToday() {
+            const el = document.getElementById('todayCard'); if (!el) return;
+            const ses = todaySessions(), al = todayAlerts(); TD_GO = al.map(a => a.go);
+            const now = new Date(), DOWN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+            const nCk = al.filter(a => a.k === 'ck').length, nPkg = al.filter(a => a.k === 'pkg').length, left = ses.filter(x => x.st === 'scheduled').length;
+            const chips = '<span class="td-chip g">' + ses.length + ' buổi dạy</span>' + (nCk ? '<span class="td-chip a">' + nCk + ' check-in mới</span>' : '') + (nPkg ? '<span class="td-chip r">' + nPkg + ' gói sắp hết</span>' : '');
+            const sesHtml = ses.length ? ses.map(x => {
+                const col = clientColor(x.c.id);
+                return '<div class="td-row' + (x.st !== 'scheduled' ? ' done' : '') + '"><span class="td-dot" style="background:' + col + '"></span><div class="td-main"><b>' + esc(x.c.name) + '</b><span>' + esc(x.slot) + (x.num ? ' · buổi ' + x.num + '/' + x.total : '') + '</span></div>' +
+                    '<button type="button" class="td-btn' + (x.st === 'done' ? ' on-done' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'done\',event)" title="Đã dạy"><i class="fa-solid fa-check"></i></button>' +
+                    '<button type="button" class="td-btn' + (x.st === 'absent' ? ' on-absent' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'absent\',event)" title="Khách vắng">Vắng</button></div>';
+            }).join('') : '<div class="td-empty">Hôm nay không có buổi dạy nào. Nghỉ ngơi thôi!</div>';
+            const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
+                : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
+            let min = false; try { min = localStorage.getItem('pt_crm_today_min') === '1'; } catch (e) {}
+            el.classList.toggle('td-min', min);
+            el.innerHTML = '<div class="td-head" onclick="todayToggle()"><i class="fa-solid fa-chevron-down td-chev"></i><div><h2>Hôm nay</h2><div class="td-date">' + DOWN[now.getDay()] + ', ' + ckDM(now) + (ses.length ? ' · còn ' + left + ' buổi chưa dạy' : '') + '</div></div><div class="td-chips">' + chips + '</div></div>' +
+                '<div class="td-body"><div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div><div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
+        }
         let selectedSchedClientId = appState.clients[0]?.id || '';
 
         let cloudPushTimer = null;
@@ -2631,7 +2731,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('hdrClients').textContent = appState.clients.length;
             document.getElementById('hdrSessions').textContent = totalSess;
             document.getElementById('hdrRevenue').textContent = fmtVND(totalRev);
-            document.getElementById('hdrAccountLabel').textContent = appState.account ? `TK: ${appState.account}` : 'Đăng nhập / Cloud';
+            document.getElementById('hdrAccountLabel').textContent = appState.account ? String(appState.account).split('@')[0] : 'Đăng nhập';
         }
 
         /* =========================================================================
@@ -5986,6 +6086,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 el.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full border ' + (map[kind] || map.off);
                 el.textContent = text;
             }
+            /* Đầu trang gọn: bình thường chỉ là chấm màu ở góc logo (xanh = đã đồng bộ, vàng = đang lưu/kết nối, xám = chỉ lưu trên máy). Lỗi thì hiện chữ đỏ để dễ thấy */
+            if (el) el.classList.toggle('hidden', kind !== 'err');
+            const lg = document.getElementById('appLogo');
+            if (lg) { lg.dataset.sync = kind || 'off'; const v = document.getElementById('appVer'); lg.title = text + (v ? ' · ' + v.textContent : '') + ' · Chạm 2 lần để mở đồng hồ'; }
             const t = document.getElementById('accSyncText');
             if (t) t.textContent = text;
         }
@@ -6693,6 +6797,7 @@ service cloud.firestore {
             const n = appState.clients.reduce((a, c) => a + ckNewCount(c.id), 0);
             b.textContent = n > 99 ? '99+' : String(n);
             b.classList.toggle('hidden', n === 0);
+            if (typeof renderToday === 'function') renderToday();
         }
 
         function ymdParse(ds) { const p = String(ds).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
@@ -7156,6 +7261,7 @@ service cloud.firestore {
 
         function renderAll() {
             updateHeaderStats();
+            renderToday();
             renderClients();
             renderSuggest();
             renderFoodLibrary();
@@ -7644,6 +7750,11 @@ if (window.ckSync) window.ckSync();
 .tmr-logo { position: relative; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
 .tmr-logo.tap2 { animation: tmrTap2 .35s cubic-bezier(.3,1.6,.5,1); }
 @keyframes tmrTap2 { 40% { transform: scale(.82); } }
+/* chấm trạng thái đồng bộ cloud ở góc dưới logo */
+#appLogo::after { content: ""; position: absolute; right: -3px; bottom: -3px; width: 11px; height: 11px; border-radius: 50%; background: #94a3b8; box-shadow: 0 0 0 2px #0f172a; transition: background .3s; }
+#appLogo[data-sync="ok"]::after { background: #34d399; }
+#appLogo[data-sync="busy"]::after { background: #fbbf24; animation: tmrBlink 1s ease-in-out infinite; }
+#appLogo[data-sync="err"]::after { background: #f43f5e; }
 .tmr-logo .tmr-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 2px #0f172a; display: none; animation: tmrBlink 1.2s ease-in-out infinite; }
 .tmr-logo.tmr-run .tmr-dot { display: block; }
 @keyframes tmrBlink { 50% { opacity: .35; } }
@@ -7859,7 +7970,7 @@ window.appNotify = function (title, body, tag) {
     }
     function initLogo() {
         const logo = document.getElementById('appLogo'); if (!logo || logo.dataset.tmr) return; logo.dataset.tmr = '1';
-        logo.title = 'Chạm 2 lần để mở đồng hồ';
+        if (!logo.title) logo.title = 'Chạm 2 lần để mở đồng hồ';
         bindTap2(logo, open);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLogo); else initLogo();
