@@ -131,6 +131,20 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .kg-grid{stroke:#cbd5e1;stroke-width:1;stroke-dasharray:4 4}.kg-axis{stroke:#94a3b8;stroke-width:1.5}.kg-tick{fill:#64748b;font-size:11px;font-weight:600}
 .kg-bar{fill:#059669}.kg-bar.c{fill:#0ea5e9}.kg-lab{fill:#0f2a43;font-size:12px;font-weight:800}.kg-target{stroke:#d97706;stroke-width:1.5;stroke-dasharray:6 4}.kg-tlab{fill:#b45309;font-size:10px;font-weight:700}
 .kg-leg{display:flex;justify-content:center;gap:16px;font-size:11px;font-weight:700;color:#475569;margin-top:2px}.kg-leg span{display:inline-flex;align-items:center;gap:6px}.kg-leg i{width:12px;height:12px;border-radius:3px;background:#059669}.kg-leg i.c{background:#0ea5e9}
+.wk-chart{cursor:zoom-in;position:relative}
+.wk-zoomhint{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:99px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#475569}
+.zoom-ov{position:fixed;inset:0;z-index:100;background:rgba(15,42,67,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;animation:zIn .25s ease both}
+@keyframes zIn{from{opacity:0}}
+.zoom-card{background:#fff;border-radius:22px;padding:14px 12px 10px;box-shadow:0 20px 60px rgba(15,42,67,.35);width:min(96vw,900px);animation:zPop .35s cubic-bezier(.34,1.4,.5,1) both}
+@keyframes zPop{from{transform:scale(.6);opacity:0}}
+.zoom-card .wk-chart{padding:0;cursor:zoom-out;animation:none}.zoom-card .wk-zoomhint{display:none}
+.zoom-card{max-height:calc(100dvh - 16px);overflow:hidden}.zoom-card svg{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+.zoom-card .t{font-size:16px}.zoom-card .s{font-size:12px}
+.zoom-x{display:block;margin:8px auto 0;border:0;background:#f1f5f9;border-radius:99px;padding:8px 18px;font-weight:800;font-size:13px;color:#334155}
+/* Điện thoại dọc: xoay biểu đồ theo chiều dài màn để to hơn */
+@media (orientation:portrait) and (max-width:600px){.zoom-card{width:calc(100vh - 40px);width:calc(100dvh - 40px);max-width:none;max-height:calc(100vw - 16px);transform:rotate(90deg);animation:zPopR .35s cubic-bezier(.34,1.4,.5,1) both}}
+@media (orientation:portrait) and (max-width:600px){.zoom-card svg{max-height:calc(100vw - 150px)}}
+@keyframes zPopR{from{transform:rotate(90deg) scale(.6);opacity:0}to{transform:rotate(90deg)}}
 .wk-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:rgba(255,255,255,.6);color:var(--mute);font-size:16px;line-height:1}
 .msg.err{color:#be123c;font-weight:600}
 .center{padding:48px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
@@ -346,7 +360,7 @@ function weekChart(w) {
         g += '<path class="kg-bar' + (hasCardio() && x.cardio ? ' c' : '') + '" d="M' + x0.toFixed(1) + ',' + b + ' V' + (y + r).toFixed(1) + ' Q' + x0.toFixed(1) + ',' + y.toFixed(1) + ' ' + (x0 + r).toFixed(1) + ',' + y.toFixed(1) + ' H' + (x0 + bw - r).toFixed(1) + ' Q' + (x0 + bw).toFixed(1) + ',' + y.toFixed(1) + ' ' + (x0 + bw).toFixed(1) + ',' + (y + r).toFixed(1) + ' V' + b + ' Z"/><text class="kg-lab" x="' + X(i).toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + x.v + '%</text>';
     });
     const avg = Math.round(vals.reduce((a, v) => a + v, 0) / vals.length);
-    return '<div class="wk-chart"><div class="t">Ăn đủ kcal (%)</div><div class="s">Tuần ' + w.from + ' – ' + w.to + ' · trung bình ' + avg + '%</div><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Biểu đồ ăn đủ kcal tuần trước">' + g + '</svg>' +
+    return '<div class="wk-chart" data-act="wkzoom"><span class="wk-zoomhint" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span><div class="t">Ăn đủ kcal (%)</div><div class="s">Tuần ' + w.from + ' – ' + w.to + ' · trung bình ' + avg + '%</div><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Biểu đồ ăn đủ kcal tuần trước">' + g + '</svg>' +
         (hasCardio() ? '<div class="kg-leg"><span><i></i>Ngày tập</span><span><i class="c"></i>Ngày cardio</span></div>' : '') + '</div>';
 }
 function weekCard() {
@@ -486,9 +500,24 @@ document.addEventListener('input', (e) => {
     else if (el.id === 'bnote') { S.body.note = el.value; }
 });
 
+/* Phóng to biểu đồ: chạm hoặc giữ vào biểu đồ; chạm ra ngoài / nút Đóng để thu lại */
+function openZoom(el) {
+    closeZoom();
+    const ov = document.createElement('div'); ov.className = 'zoom-ov';
+    ov.innerHTML = '<div class="zoom-card">' + el.outerHTML + '<button class="zoom-x" data-zclose="1">Đóng</button></div>';
+    ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-zclose]') || e.target.closest('.wk-chart')) { e.stopPropagation(); closeZoom(); } });
+    document.body.appendChild(ov); if (navigator.vibrate) navigator.vibrate(10);
+}
+function closeZoom() { const o = document.querySelector('.zoom-ov'); if (o) o.remove(); }
+let zHold = null;
+document.addEventListener('pointerdown', (e) => { const c = e.target.closest && e.target.closest('.wk .wk-chart'); if (!c) return; zHold = setTimeout(() => { zHold = 'done'; openZoom(c); }, 420); });
+['pointerup', 'pointercancel', 'pointermove'].forEach((t) => document.addEventListener(t, (e) => { if (zHold && zHold !== 'done' && (t !== 'pointermove' || Math.abs(e.movementY) + Math.abs(e.movementX) > 6)) { clearTimeout(zHold); zHold = null; } }));
+document.addEventListener('click', (e) => { if (zHold === 'done') { zHold = null; e.stopPropagation(); e.preventDefault(); } }, true);
+
 document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+    if (a === 'wkzoom') { if (b.closest('.zoom-ov')) { closeZoom(); return; } openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
     if (a === 'retry') { if (S.save === 'err') { dirty = true; flush(); } return; }
