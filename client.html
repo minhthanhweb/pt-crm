@@ -389,9 +389,16 @@ function weighHtml() {
     }
     return h;
 }
+/* Tổng kết tuần hiện vào Thứ 2. Nếu Thứ 2 khách không ghi meal thì hiện vào ngày đầu tiên trong tuần khách ghi meal
+   (cả ngày hôm đó), tức là: từ Thứ 2 tới hôm qua chưa có ngày nào có check-in. */
+function weekCardDay() {
+    const back = (S.date.getDay() + 6) % 7; // số ngày từ Thứ 2 tới hôm nay
+    for (let i = 1; i <= back; i++) { const d = new Date(S.date); d.setDate(d.getDate() - i); if (S.hist && S.hist[ymd(d)]) return false; }
+    return true;
+}
 function weekCard() {
     const forced = /[?&]tk=1/.test(location.search);
-    if (!forced && S.date.getDay() !== 1) return '';
+    if (!forced && !weekCardDay()) return '';
     const w = weekSummary();
     try { if (!forced && localStorage.getItem('pt_wk_hide_' + S.token) === w.key) return ''; } catch (e) {}
     const tier = w.score >= 85 ? 't1' : w.score >= 70 ? 't2' : w.score >= 50 ? 't3' : 't4';
