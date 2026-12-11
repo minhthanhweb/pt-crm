@@ -1671,15 +1671,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         <section id="tab6" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <!-- Chế độ Đơn Giản: 2 ô lớn (Thu nhập tháng / Tổng kết theo gói) -->
             <div class="cl-tiles">
-                <button type="button" class="cl-tile cl-tile-k" data-kind="month" onclick="revView('month')">
-                    <span class="cl-tile-ico"><i class="fa-solid fa-sack-dollar"></i></span>
-                    <span class="cl-tile-name">Thu nhập tháng</span>
-                    <span class="cl-tile-sub" id="revTileMonth">Thực thu, dự kiến, từng khách</span>
-                </button>
                 <button type="button" class="cl-tile cl-tile-l" data-kind="pkg" onclick="revView('pkg')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-box-open"></i></span>
                     <span class="cl-tile-name">Tổng kết theo gói</span>
                     <span class="cl-tile-sub" id="revTilePkg">Toàn bộ số buổi, giá gói</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-k" data-kind="month" onclick="revView('month')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-sack-dollar"></i></span>
+                    <span class="cl-tile-name">Thu nhập tháng</span>
+                    <span class="cl-tile-sub" id="revTileMonth">Thực thu, dự kiến, từng khách</span>
                 </button>
             </div>
             <div class="cl-back">
