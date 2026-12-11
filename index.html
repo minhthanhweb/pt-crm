@@ -321,6 +321,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .ck-wk-b > .ck-row + .ck-row { border-top: 1px solid #f1f5f9; }
         html.dark .ck-wk-h { background: #0f172a; } html.dark .ck-wk-h:hover { background: #162033; }
         html.dark .ck-wk + .ck-wk { border-top-color: #0b1120; } html.dark .ck-wk-b > .ck-row + .ck-row { border-top-color: rgba(255,255,255,.06); }
+        .ck-pill { width: 300px; }
         .ck-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .ck-chips::-webkit-scrollbar { display: none; }
         .ck-chips button { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; cursor: pointer; }
         .ck-chips button.on { background: #059669; border-color: #059669; color: #fff; }
@@ -5170,17 +5171,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Vuốt ngang trên viên chọn tuần: chữ trượt theo ngón tay, thả quá 40px thì sang tuần trước/sau */
         (function progWeekSwipeInit() {
             let st = null;
-            document.addEventListener('touchstart', (e) => { const pill = e.target.closest && e.target.closest('#progWeekPill'); if (!pill || e.target.closest('.wk-arr')) return;
-                const t = e.touches[0]; st = { x: t.clientX, y: t.clientY, h: null, sel: document.getElementById('progWeekSel') }; }, { passive: true });
+            document.addEventListener('touchstart', (e) => { const pill = e.target.closest && e.target.closest('#progWeekPill, #ckMetricPill'); if (!pill || e.target.closest('.wk-arr')) return;
+                const t = e.touches[0], ck = pill.id === 'ckMetricPill'; st = { x: t.clientX, y: t.clientY, h: null, ck, sid: ck ? 'ckMetricSel' : 'progWeekSel', sel: pill.querySelector('select') }; }, { passive: true });
             document.addEventListener('touchmove', (e) => { if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
                 if (st.h === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; st.h = Math.abs(dx) > Math.abs(dy); if (!st.h) { st = null; return; } }
                 e.preventDefault(); st.sel.classList.remove('wk-snap'); st.sel.style.transform = `translateX(${dx * 0.6}px)`; st.sel.style.opacity = String(Math.max(.3, 1 - Math.abs(dx) / 220)); st.dx = dx; }, { passive: false });
-            const end = () => { if (!st) return; const { sel, dx, h } = st; st = null; if (!h) return;
-                const mp = progWk(), dir = dx <= -40 ? 1 : dx >= 40 ? -1 : 0, nw = mp.viewingWeek + dir, ok = dir && nw >= Math.max(1, mp.currentWeek - 3) && nw <= progMaxW(mp);
+            const end = () => { if (!st) return; const { sel, dx, h, ck, sid } = st; st = null; if (!h) return;
+                const dir = dx <= -40 ? 1 : dx >= 40 ? -1 : 0;
+                let ok; if (ck) { const i = sel.selectedIndex + dir; ok = dir && i >= 0 && i < sel.options.length; } else { const mp = progWk(), nw = mp.viewingWeek + dir; ok = dir && nw >= Math.max(1, mp.currentWeek - 3) && nw <= progMaxW(mp); }
                 sel.classList.add('wk-snap');
                 if (!ok) { sel.style.transform = ''; sel.style.opacity = ''; if (dir && navigator.vibrate) navigator.vibrate([8, 40, 8]); return; }
                 sel.style.transform = `translateX(${dir * -60}px)`; sel.style.opacity = '0';
-                setTimeout(() => { progChangeWeek(dir); const s2 = document.getElementById('progWeekSel'); if (!s2) return; s2.classList.remove('wk-snap'); s2.style.transform = `translateX(${dir * 60}px)`; s2.style.opacity = '0';
+                setTimeout(() => { if (ck) ckMetricStep(dir); else progChangeWeek(dir); const s2 = document.getElementById(sid); if (!s2) return; s2.classList.remove('wk-snap'); s2.style.transform = `translateX(${dir * 60}px)`; s2.style.opacity = '0';
                     void s2.offsetWidth; s2.classList.add('wk-snap'); s2.style.transform = ''; s2.style.opacity = ''; if (navigator.vibrate) navigator.vibrate(6); }, 140);
             };
             document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
@@ -6868,6 +6870,11 @@ service cloud.firestore {
         let ckBox = { key: 'weight', menu: false };
         function ckProgPick(key, box) { const S = box ? ckBox : ckProg; S.key = key; S.menu = false; if (box) ckBoxPaint(); else ckProgPaint(); }
         function ckProgMenu(box) { const S = box ? ckBox : ckProg; S.menu = !S.menu; if (box) ckBoxPaint(); else ckProgPaint(); }
+        function ckMetricStep(dir) {
+            const sel = document.getElementById('ckMetricSel'); if (!sel) return false;
+            const i = sel.selectedIndex + dir; if (i < 0 || i >= sel.options.length) return false;
+            ckProgPick(sel.options[i].value, 1); return true;
+        }
         function ckBoxPaint() {
             const el = document.getElementById('ckChartBox'), t = document.getElementById('tab7');
             if (!el || !t || t.dataset.cv !== 'ckchart' || !ckShares()[selectedCkClientId]) return;
@@ -6907,7 +6914,7 @@ service cloud.firestore {
                 table = '<tr class="text-slate-500"><th class="py-1 text-left font-bold"></th>' + pts.map(p => `<th class="py-1 font-bold">${p.x}</th>`).join('') + '</tr><tr><td class="py-1 text-left font-bold">' + esc(m.label) + '</td>' + pts.map(p => `<td class="py-1 font-extrabold">${p.v != null ? p.v + (m.unit === '%' ? '%' : '') : '—'}</td>`).join('') + '</tr>';
             }
             const group = (title, kind) => `<div class="px-3 pt-2 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">${title}</div>` + metrics.filter(x => x.kind === kind).map(x => `<button type="button" onclick="ckProgPick('${x.key.replace(/'/g, "\\'")}'${B})" class="w-full text-left px-3 py-2 text-sm font-bold cursor-pointer hover:bg-slate-50 ${x.key === m.key ? 'text-emerald-700' : 'text-slate-800'}">${x.key === m.key ? '<i class="fa-solid fa-check mr-1.5"></i>' : '<span class="inline-block w-4 mr-1.5"></span>'}${esc(x.label)}</button>`).join('');
-            el.innerHTML = `<div class="${box ? '' : 'mx-3 mb-3 mt-1 rounded-2xl border border-slate-200 bg-white p-3.5'}">${box ? `<div class="ck-chips mb-3">${metrics.map(x => `<button type="button" class="${x.key === m.key ? 'on' : ''}" onclick="ckProgPick('${x.key.replace(/'/g, "\\'")}', 1)">${esc(x.label)}</button>`).join('')}</div>` : ''}
+            el.innerHTML = `<div class="${box ? '' : 'mx-3 mb-3 mt-1 rounded-2xl border border-slate-200 bg-white p-3.5'}">${box ? `<div id="ckMetricPill" class="wk-pill ck-pill mb-3"><button type="button" class="wk-arr" onclick="ckMetricStep(-1)" aria-label="Chỉ số trước"><i class="fa-solid fa-chevron-left"></i></button><div class="wk-mid"><select id="ckMetricSel" onchange="ckProgPick(this.value, 1)" aria-label="Chọn chỉ số">${metrics.map(x => `<option value="${esc(x.key)}" ${x.key === m.key ? 'selected' : ''}>${esc(x.label)} · ${x.kind === 'week' ? '4 tuần' : 'tuần này'}</option>`).join('')}</select></div><button type="button" class="wk-arr" onclick="ckMetricStep(1)" aria-label="Chỉ số sau"><i class="fa-solid fa-chevron-right"></i></button></div>` : ''}
                 <div class="flex items-start gap-3">
                     <div class="relative${box ? ' hidden' : ''}">
                         <button type="button" onclick="ckProgMenu(${box ? 1 : 0})" aria-label="Chọn chỉ số" class="w-10 h-10 rounded-xl border-2 border-slate-200 bg-slate-50 text-slate-700 cursor-pointer text-base"><i class="fa-solid fa-bars"></i></button>
