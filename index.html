@@ -291,6 +291,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-ui="simple"] #tab5 > .cl-tiles, html[data-ui="simple"] #tab5 > .cl-back { order: -2; }
         html[data-ui="simple"] #tab5[data-cv="cfg"] #schedCfgToggle { display: none !important; }
         html[data-ui="simple"] #tab5[data-cv] > #schedOvCard, html[data-ui="simple"] #tab5[data-cv] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv] > #schedMainCol { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
+        .cl-tile-k { background: linear-gradient(160deg, #6ee7b7, #34d399 45%, #059669); --tsh: rgba(5,150,105,.5); }
+        .cl-tile-l { background: linear-gradient(160deg, #f0abfc, #e879f9 50%, #c026d3); --tsh: rgba(192,38,211,.45); }
+        html[data-ui="simple"] #tab6:not([data-cv]) { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+        html[data-ui="simple"] #tab6:not([data-cv]) > :not(.cl-tiles) { display: none !important; }
+        html[data-ui="simple"] #tab6[data-cv] { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+        html[data-ui="simple"] #tab6[data-cv] > .cl-back { margin-bottom: 14px; }
+        html[data-ui="simple"] #tab6[data-cv="month"] > #revPkgHead, html[data-ui="simple"] #tab6[data-cv="month"] > #revPkgTable, html[data-ui="simple"] #tab6[data-cv="pkg"] > #revMonthBlock { display: none !important; }
+        /* Ở dạng tách ô: phần còn lại vẫn là 1 thẻ trắng bo góc */
+        html[data-ui="simple"] #tab6[data-cv] > #revHead { border-radius: 18px 18px 0 0; }
+        html[data-ui="simple"] #tab6[data-cv] > #revMonthBlock, html[data-ui="simple"] #tab6[data-cv] > #revPkgHead, html[data-ui="simple"] #tab6[data-cv] > #revPkgTable { background: #fff; border-left: 1px solid #e2e8f0; border-right: 1px solid #e2e8f0; }
+        html[data-ui="simple"] #tab6[data-cv="month"] > #revMonthBlock, html[data-ui="simple"] #tab6[data-cv="pkg"] > #revPkgTable { border-bottom: 1px solid #e2e8f0; border-radius: 0 0 18px 18px; overflow: hidden; }
+        html.dark[data-ui="simple"] #tab6[data-cv] > #revMonthBlock, html.dark[data-ui="simple"] #tab6[data-cv] > #revPkgHead, html.dark[data-ui="simple"] #tab6[data-cv] > #revPkgTable { background: #131c2e; border-color: rgba(255,255,255,.08); }
+        html[data-ui="simple"] #tab6[data-cv] > :not(.cl-back) { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         html[data-ui="simple"] #tab2:not([data-cv]) > #foodLibCard, html[data-ui="simple"] #tab2:not([data-cv]) > #mealMainCol { display: none !important; }
         html[data-ui="simple"] #tab2[data-cv="food"] > #mealMainCol { display: none !important; }
         /* Thực đơn khách: cầm dọc chỉ hiện thực đơn; xoay ngang giữ cột món bên trái để kéo thả như bản Đầy Đủ */
@@ -1656,7 +1669,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 6: TỔNG KẾT THU NHẬP (CÓ CỘT DẤU TÍCH CHỌN TÍNH TỔNG TRƯỚC STT)
              ========================================================================= -->
         <section id="tab6" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-4 sm:p-5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+            <!-- Chế độ Đơn Giản: 2 ô lớn (Thu nhập tháng / Tổng kết theo gói) -->
+            <div class="cl-tiles">
+                <button type="button" class="cl-tile cl-tile-k" data-kind="month" onclick="revView('month')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-sack-dollar"></i></span>
+                    <span class="cl-tile-name">Thu nhập tháng</span>
+                    <span class="cl-tile-sub" id="revTileMonth">Thực thu, dự kiến, từng khách</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-l" data-kind="pkg" onclick="revView('pkg')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-box-open"></i></span>
+                    <span class="cl-tile-name">Tổng kết theo gói</span>
+                    <span class="cl-tile-sub" id="revTilePkg">Toàn bộ số buổi, giá gói</span>
+                </button>
+            </div>
+            <div class="cl-back">
+                <button type="button" onclick="revView('')"><i class="fa-solid fa-chevron-left"></i><span>Thu nhập</span></button>
+                <span class="cl-back-title" id="revBackTitle"></span>
+            </div>
+            <div id="revHead" class="p-4 sm:p-5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
                         <i class="fa-solid fa-sack-dollar text-amber-400"></i> Tổng Kết Thu Nhập Theo Khách Hàng
@@ -1668,7 +1698,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </button>
             </div>
             <!-- THU NHẬP THEO THÁNG -->
-            <div class="p-4 sm:p-5 border-b border-slate-200 space-y-4">
+            <div id="revMonthBlock" class="p-4 sm:p-5 border-b border-slate-200 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0" style="background:linear-gradient(135deg,var(--acc2),var(--acc-d))"><i class="fa-solid fa-calendar-days"></i></span>
@@ -1709,8 +1739,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </div>
                 <p class="text-[11px] text-slate-500 leading-relaxed"><strong>Thực thu</strong> = số buổi đã bấm "Đã tập" × giá / buổi. <strong>Dự kiến</strong> = tất cả buổi có lịch trong tháng (trừ buổi vắng) × giá / buổi. Khách bỏ tích ở bảng gói bên dưới sẽ không được cộng vào tổng tháng.</p>
             </div>
-            <div class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wide text-slate-600"><i class="fa-solid fa-box-open mr-1.5"></i>Tổng kết theo gói (toàn bộ số buổi của từng khách)</div>
-            <div class="overflow-x-auto">
+            <div id="revPkgHead" class="px-4 sm:px-5 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wide text-slate-600"><i class="fa-solid fa-box-open mr-1.5"></i>Tổng kết theo gói (toàn bộ số buổi của từng khách)</div>
+            <div id="revPkgTable" class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead class="bg-slate-100 border-b border-slate-200 uppercase text-[10px] font-bold text-slate-600">
                         <tr>
@@ -2796,6 +2826,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         body = [['Khách', esc(c.name)], ['Gói', (sc.target || 12) + ' buổi'], ['Bắt đầu', sc.start ? fmtDM(sc.start) : '–'], ['Ngày tập', on.map(k => DN[+k]).join(', ') || '–'], ['Giờ', on.length ? esc(String(sc.days[on[0]].slot || '')) : '–']].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(''); }
                     return { head: '<i class="fa-solid fa-sliders"></i>Cấu hình lịch', cls: 'cl-tile-j', body, menu: [['Mở cấu hình', 'fa-sliders', () => schedView('cfg')]] };
                 }
+                if (kind === 'month' || kind === 'pkg') {
+                    if (kind === 'month') {
+                        const rows = revMonthRows(revMonth).filter(r => r.on), [y, m] = revMonth.split('-');
+                        const sum = rows.reduce((a, r) => ({ real: a.real + r.real, plan: a.plan + r.plan, done: a.done + r.done, total: a.total + r.total }), { real: 0, plan: 0, done: 0, total: 0 });
+                        const body = [['Tháng', `${m}/${y}`], ['Thực thu', fmtVND(sum.real)], ['Dự kiến cả tháng', fmtVND(sum.plan)], ['Đã dạy', `${sum.done} / ${sum.total} buổi`]].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+                        return { head: '<i class="fa-solid fa-sack-dollar"></i>Thu nhập tháng', cls: 'cl-tile-k', body, menu: [['Mở thu nhập tháng', 'fa-sack-dollar', () => revView('month')], ['Xuất báo cáo (.xlsx)', 'fa-file-excel', () => exportRevenueExcel()]] };
+                    }
+                    const body = cl.length ? cl.slice(0, 8).map(c => { const sc = appState.schedules[c.id] || {}; const t = sc.target || 12, pr = sc.price || 0; return `<div class="lp-row"><b>${esc(c.name)}</b><span>${t} buổi • ${fmtVND(t * pr)}</span></div>`; }).join('') : '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
+                    return { head: '<i class="fa-solid fa-box-open"></i>Tổng kết theo gói', cls: 'cl-tile-l', body, menu: [['Mở tổng kết gói', 'fa-box-open', () => revView('pkg')], ['Xuất báo cáo (.xlsx)', 'fa-file-excel', () => exportRevenueExcel()]] };
+                }
                 if (kind === 'menu') {
                     const c = cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
                     if (c) { const m = getMealCfg(c.id); body = [['Khách', esc(c.name)], ['Chế độ', m.mode === 2 ? 'Ngày tập + Ngày cardio' : 'Chung'], ['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')]]
@@ -2883,7 +2923,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (v === 'cfg') document.getElementById('schedCfgCard').classList.add('fl-open');
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        function tileOpen(kind) { if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else clientView(kind); }
+        function revView(v) {
+            const t = document.getElementById('tab6'); if (!t) return;
+            if (v) t.dataset.cv = v; else delete t.dataset.cv;
+            const ti = document.getElementById('revBackTitle'); if (ti) ti.textContent = v === 'month' ? 'Thu nhập tháng' : v === 'pkg' ? 'Tổng kết theo gói' : '';
+            if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function tileOpen(kind) { if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else if (kind === 'month' || kind === 'pkg') revView(kind); else clientView(kind); }
         function editClient(id) {
             pickClient(id);
             const c = appState.clients.find(x => x.id === id);
@@ -5751,6 +5797,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 tile('fa-hourglass-half', 'Dự kiến cả tháng', fmtVND(T.plan), `${T.paid} buổi tính tiền`, false) +
                 tile('fa-circle-check', 'Đã dạy / Còn lại', `${T.done} / ${T.left}`, 'buổi trong tháng', false) +
                 tile('fa-user-clock', 'Vắng / Lùi', `${T.absent}`, 'buổi bị dời sang sau', false);
+            { const n = document.getElementById('revTileMonth'); if (n) n.innerHTML = `Tháng ${m}/${y} • dự kiến <b>${fmtVND(T.plan)}</b>`; }
             const pct = T.plan > 0 ? Math.round(T.real * 100 / T.plan) : 0;
             document.getElementById('revMonthPct').textContent = `${pct}% (${fmtVND(T.real)} / ${fmtVND(T.plan)})`;
             document.getElementById('revMonthBar').style.width = pct + '%';
@@ -5820,6 +5867,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 `;
             }).join('');
             document.getElementById('revCheckAll').checked = allChecked;
+            { const n = document.getElementById('revTilePkg'); if (n) n.innerHTML = `${appState.clients.length} khách • tổng <b>${fmtVND(sumV)}</b>`; }
             document.getElementById('revTfoot').innerHTML = `
                 <tr>
                     <td colspan="3" class="p-3.5 text-sm">TỔNG DOANH THU (CÁC KHÁCH ĐÃ TÍCH CHỌN)</td>
