@@ -517,6 +517,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lib-row > .fa-chevron-right { color: #94a3b8; font-size: 12px; }
         html.dark .lib-head b, html.dark .lib-tx b { color: #f1f5f9; } html.dark .lib-head small, html.dark .lib-tx small, html.dark .lib-sec-h { color: #94a3b8; }
         html.dark .lib-box { background: #131c2e; border-color: rgba(255,255,255,.08); } html.dark .lib-row + .lib-row { border-top-color: rgba(255,255,255,.06); } html.dark .lib-row:active { background: #1b2740; }
+
+        /* Tập cách tuần (Cấu hình lịch) */
+        .sk-box { border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 12px; background: #f8fafc; transition: border-color .2s, background .2s; }
+        .sk-box.on { border-color: rgba(16,185,129,.55); background: #ecfdf5; }
+        .sk-head { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .sk-head input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .sk-sw { width: 40px; height: 24px; flex: none; border-radius: 99px; background: #cbd5e1; position: relative; transition: background .25s; }
+        .sk-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .3s cubic-bezier(.34,1.5,.5,1); }
+        .sk-head input:checked + .sk-sw { background: #10b981; } .sk-head input:checked + .sk-sw::after { transform: translateX(16px); }
+        .sk-t b { display: block; font-size: 12.5px; font-weight: 800; color: #1e293b; } .sk-t small { display: block; font-size: 11px; font-weight: 600; color: #64748b; }
+        .sk-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; animation: clTileIn .3s ease both; }
+        .sk-opts button { padding: 8px 6px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 800; color: #475569; cursor: pointer; }
+        .sk-opts button.on { background: #059669; border-color: #059669; color: #fff; }
+        html.dark .sk-box { background: #0f1729; border-color: rgba(255,255,255,.08); } html.dark .sk-box.on { background: rgba(16,185,129,.12); border-color: rgba(52,211,153,.4); }
+        html.dark .sk-sw { background: #334155; } html.dark .sk-t b { color: #e2e8f0; } html.dark .sk-t small { color: #94a3b8; }
+        html.dark .sk-opts button { background: #131c2e; border-color: rgba(255,255,255,.12); color: #cbd5e1; } html.dark .sk-opts button.on { background: #047857; border-color: #047857; color: #fff; }
         /* Theme tối: kính ánh xanh ngọc nhẹ để nổi khỏi nền xanh than */
         html.dark #appHeader::before { background: linear-gradient(160deg, rgba(30,48,64,.72), rgba(14,22,38,.84)); border-color: rgba(110,231,183,.14); }
         html.dark #appNav { border-color: rgba(110,231,183,.14) !important; }
@@ -1818,6 +1834,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <div class="text-[11px] font-bold text-slate-600">Ngày tập & giờ bắt đầu / thời lượng (bước 30 phút, muộn nhất đến 23:00):</div>
                     <div id="schedDaysBox" class="space-y-1.5"></div>
                 </div>
+                <div id="schedSkipBox"></div>
             </div>
 
             <!-- Tiến độ & lộ trình -->
@@ -2566,7 +2583,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function todaySessions() {
             const today = localYMD(new Date()), dow = new Date().getDay(), out = [];
             appState.clients.forEach(c => {
-                const sc = appState.schedules && appState.schedules[c.id]; if (!sc || !sc.days || !sc.days[dow] || !sc.days[dow].on) return;
+                const sc = appState.schedules && appState.schedules[c.id]; if (!sc || !sc.days || !sc.days[dow] || !sc.days[dow].on || !schedWeekOn(sc, today)) return;
                 const tl = generateTimeline(sc), ses = tl.find(x => x.ds === today); if (!ses) return;
                 out.push({ c, slot: ses.slot || '', st: (sc.statuses || {})[today] || 'scheduled', num: ses.num, total: sc.target || 12 });
             });
@@ -5726,6 +5743,27 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return sc;
         }
 
+        /* Tập cách tuần: skipWk = 0 (tuần nào cũng tập), 1 (tập 1 tuần, nghỉ 1 tuần), 2 (tập 1 tuần, nghỉ 2 tuần). Tuần tính từ thứ 2 của tuần bắt đầu */
+        function schedWeekOn(sc, ds) {
+            const k = (sc && sc.skipWk) | 0; if (!k) return true;
+            const mon = (s) => { const d = ymdToDate(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+            const w = Math.round((mon(ds) - mon(sc.start || ds)) / 604800000);
+            return w < 0 ? true : w % (k + 1) === 0;
+        }
+        function setSchedSkip(n) {
+            const sc = getSched(selectedSchedClientId); sc.skipWk = n | 0;
+            saveState(); renderSchedule(); renderRevenue(); if (typeof renderToday === 'function') renderToday();
+            if (typeof modeToast === 'function') modeToast(n ? 'Tập cách ' + n + ' tuần' : 'Tập mọi tuần', 'fa-solid fa-calendar-week ti-green');
+        }
+        function renderSchedSkip(sc) {
+            const box = document.getElementById('schedSkipBox'); if (!box) return;
+            const k = sc.skipWk | 0;
+            box.innerHTML = `<div class="sk-box${k ? ' on' : ''}">
+                <label class="sk-head"><input type="checkbox" ${k ? 'checked' : ''} onchange="setSchedSkip(this.checked ? 1 : 0)"><span class="sk-sw"></span>
+                    <span class="sk-t"><b>Tập cách tuần</b><small>${k ? 'Tập 1 tuần, nghỉ ' + k + ' tuần rồi lặp lại' : 'Tắt: tuần nào cũng tập'}</small></span></label>
+                ${k ? `<div class="sk-opts">${[1, 2].map(n => `<button type="button" class="${k === n ? 'on' : ''}" onclick="setSchedSkip(${n})">Cách ${n} tuần</button>`).join('')}</div>` : ''}
+            </div>`;
+        }
         function generateTimeline(sc) {
             const res = [];
             if (!Object.values(sc.days || {}).some(x => x && x.on)) return res;
@@ -5733,7 +5771,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (isNaN(cur.getTime())) cur = ymdToDate(localYMD(new Date()));
             while (valid < (sc.target || 12) && guard++ < 800) {
                 const d = cur.getDay(), cfg = sc.days[d];
-                if (cfg && cfg.on) {
+                if (cfg && cfg.on && schedWeekOn(sc, localYMD(cur))) {
                     const ds = localYMD(cur);
                     const st = sc.statuses[ds] || 'scheduled';
                     if (st !== 'absent') valid++;
@@ -5922,6 +5960,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('schedStart').value = sc.start;
 
             /* --- Cấu hình ngày / giờ --- */
+            renderSchedSkip(sc);
             document.getElementById('schedDaysBox').innerHTML = WEEK_DAYS.map(d => {
                 const cfg = sc.days[d.i] || { on: false, slot: '18:00 - 19:00' };
                 const p = parseSlot(cfg.slot), dur = p.e - p.s;
