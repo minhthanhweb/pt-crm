@@ -679,6 +679,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
             #toTopBtn { bottom: calc(max(8px, env(safe-area-inset-bottom) - 18px) + 82px + var(--vvb, 0px)) !important; }
         }
+        /* Chế độ sáng: thanh menu dưới kính trắng, biểu tượng + chữ đậm để nổi bật */
+        @media (orientation: portrait) {
+            html:not(.dark) #appNav { background: linear-gradient(160deg, rgba(255,255,255,.62), rgba(241,245,249,.55)) !important;
+                border-color: rgba(255,255,255,.8) !important; box-shadow: 0 10px 30px rgba(15,23,42,.16), inset 0 1px 0 rgba(255,255,255,.9) !important; }
+            html:not(.dark) #appNav > .tab-btn { color: #334155 !important; }
+            html:not(.dark) #appNav > .tab-btn .tab-ico { color: #1e293b !important; }
+            html:not(.dark) #appNav > .tab-btn.tab-active { color: #047857 !important; }
+            html:not(.dark) #appNav > .tab-btn.tab-active .tab-ico { color: #047857 !important; }
+            html:not(.dark) #appNav > .nav-thumb { background: linear-gradient(160deg, rgba(255,255,255,.7), rgba(255,255,255,.3) 45%, rgba(255,255,255,.5)), rgba(16,185,129,.22);
+                border-color: rgba(255,255,255,.95); box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(5,150,105,.25); }
+        }
         @media (min-width: 600px) and (orientation: portrait) {
             #appNav { left: 50%; right: auto; width: min(640px, calc(100% - 40px)); translate: -50% 0; bottom: calc(max(12px, env(safe-area-inset-bottom) - 8px) + var(--vvb, 0px)); padding: 7px; border-radius: 30px; }
             #appNav > .tab-btn { padding: 8px 0 7px !important; border-radius: 23px !important; }
