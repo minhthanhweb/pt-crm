@@ -497,12 +497,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         #appHeader #btnAdmin { background: rgba(245,158,11,.85) !important; }
         #appHeader .hdr-acc { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 14px rgba(16,185,129,.3); }
 
-        /* ====== ĐẦU TRANG TỰ THU GỌN (điện thoại / máy tính bảng dọc): 3s không thao tác → chỉ còn logo; chạm logo 1 lần → bung ra từ logo ====== */
-        #appHeader::before, #appHeader::after { clip-path: inset(-40px -40px -40px -40px round 22px); transition: clip-path .55s cubic-bezier(.34,1.3,.5,1); }
-        #appHeader .hdr-mode, #appHeader .hdr-actions { transition: opacity .3s ease .12s, transform .45s cubic-bezier(.34,1.4,.5,1) .06s; }
-        html.hdr-min #appHeader::before, html.hdr-min #appHeader::after { clip-path: inset(0 var(--hk, 0px) 0 0 round 20px); transition: clip-path .42s cubic-bezier(.5,0,.3,1); }
-        html.hdr-min #appHeader .hdr-mode, html.hdr-min #appHeader .hdr-actions { opacity: 0; transform: translateX(calc(var(--hk, 0px) * -.35)) scale(.85); pointer-events: none; transition: opacity .2s ease, transform .35s ease; }
-        html.hdr-min #appLogo { cursor: pointer; }
+        /* ====== ĐẦU TRANG TỰ THU GỌN (điện thoại / máy tính bảng dọc) ======
+           Đầu trang nổi (fixed). 3s không thao tác → kính co lại thành 1 nút tròn nhỏ quanh logo (logo thu nhỏ), nội dung trượt lên;
+           chạm logo 1 lần → kính bung ra từ logo thành thanh (nổi trên nội dung), chạm ra ngoài / 3s → co lại. */
+        html.hdr-fx #appHeader { position: fixed !important; top: 0; left: 0; right: 0; z-index: 50; transform: none !important; }
+        html.hdr-fx body { padding-top: var(--hdr-pad, 0px); transition: padding-top .5s cubic-bezier(.4,0,.2,1); }
+        #appHeader::before, #appHeader::after { clip-path: inset(-40px -40px -40px -40px round 22px); transition: clip-path .6s cubic-bezier(.34,1.25,.5,1); }
+        #appHeader .hdr-mode, #appHeader .hdr-actions { transition: opacity .3s ease .14s, transform .5s cubic-bezier(.34,1.4,.5,1) .08s, filter .3s ease .1s; }
+        #appLogo { transform-origin: 0 0; transition: transform .55s cubic-bezier(.34,1.35,.5,1), box-shadow .4s ease; }
+        html.hdr-min #appHeader::before, html.hdr-min #appHeader::after { clip-path: inset(var(--hct, 0px) var(--hcr, 0px) var(--hcb, 0px) var(--hcl, 0px) round 999px); transition: clip-path .45s cubic-bezier(.5,0,.25,1); }
+        html.hdr-min #appHeader .hdr-mode, html.hdr-min #appHeader .hdr-actions { opacity: 0; transform: translateX(-28px) scale(.9); filter: blur(4px); pointer-events: none; transition: opacity .18s ease, transform .35s ease, filter .2s ease; }
+        html.hdr-min #appLogo { transform: translate(var(--lx, 0px), var(--ly, 0px)) scale(var(--ls, 1)); box-shadow: 0 3px 10px rgba(5,150,105,.35), inset 0 1px 0 rgba(255,255,255,.3) !important; cursor: pointer; transition: transform .45s cubic-bezier(.5,0,.25,1), box-shadow .3s ease; }
+        html.hdr-min #appLogo > i { transition: none; }
+        html.hdr-min #appHeader { pointer-events: none; } html.hdr-min #appLogo, html.hdr-min #appNav { pointer-events: auto; }
 
         /* ====== THƯ VIỆN (chế độ Đơn Giản) ====== */
         html:not([data-ui="simple"]) #btn-tab8 { display: none !important; }
@@ -2665,6 +2672,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             else if (window.notifyAsk) notifyAsk();
             if (tabId === 'tab7') renderCheckins();
             if (tabId === 'tab8') renderLib();
+            if (prevTab !== tabId && typeof libClearFrom === 'function') libClearFrom();
         }
 
         /* Ô sáng kính lỏng trượt theo tab đang chọn (thanh menu đáy trên điện thoại dọc) */
@@ -7480,25 +7488,55 @@ service cloud.firestore {
             box.innerHTML = html;
         }
         function libOpen(n, k) {
-            const t = document.querySelectorAll('#tab' + n + ' > .cl-tiles .cl-tile')[k];
+            const t = document.querySelectorAll('#tab' + n + ' > .cl-tiles .cl-tile')[k], panel = document.getElementById('tab' + n);
             switchTab('tab' + n); window.scrollTo({ top: 0 });
             if (t) t.click();
+            /* mở từ Thư viện: nút quay lại (và vuốt back) về Thư viện, nút ghi "Thư viện" */
+            if (panel) { panel.dataset.fromLib = '1'; const sp = panel.querySelector(':scope > .cl-back > button span'); if (sp) { sp.dataset.orig = sp.dataset.orig || sp.textContent; sp.textContent = 'Thư viện'; } }
         }
+        function libClearFrom() {
+            document.querySelectorAll('.tab-panel[data-from-lib]').forEach(p => { delete p.dataset.fromLib; const sp = p.querySelector(':scope > .cl-back > button span'); if (sp && sp.dataset.orig) sp.textContent = sp.dataset.orig; });
+        }
+        /* bấm nút quay lại của trang con mở từ Thư viện → về Thư viện */
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest && e.target.closest('.tab-panel > .cl-back > button'); if (!b) return;
+            const panel = b.closest('.tab-panel'); if (!panel || !panel.dataset.fromLib) return;
+            setTimeout(() => {
+                libClearFrom(); switchTab.back = true;
+                try { switchTab('tab8'); } finally { switchTab.back = false; }
+                if (navHist[navHist.length - 1] === 'tab8') navHist.pop();
+                window.scrollTo({ top: 0 });
+            }, 0);
+        });
         /* ====== ĐẦU TRANG TỰ THU GỌN ====== */
         (function hdrAutoMin() {
             const mq = window.matchMedia('(orientation: portrait) and (max-width: 1199px)');
-            const root = document.documentElement; let tm = 0;
+            const root = document.documentElement; let tm = 0, settled = false;
             const hdr = () => document.getElementById('appHeader'), logo = () => document.getElementById('appLogo');
+            const CHIP = 46, PADC = 7; /* logo khi thu gọn 46px, kính ôm quanh 7px */
             function measure() {
                 const h = hdr(), l = logo(); if (!h || !l) return;
-                const g = getComputedStyle(h, '::before'), hr = h.getBoundingClientRect(), lr = l.getBoundingClientRect();
-                const gl = hr.left + (parseFloat(g.left) || 0), gw = parseFloat(g.width) || hr.width;
-                h.style.setProperty('--hk', Math.max(0, Math.round(gw - (lr.right - gl) - 12)) + 'px');
+                const g = getComputedStyle(h, '::before'), hr = h.getBoundingClientRect();
+                const G = { l: hr.left + (parseFloat(g.left) || 0), t: hr.top + (parseFloat(g.top) || 0) }; G.r = G.l + (parseFloat(g.width) || hr.width); G.b = G.t + (parseFloat(g.height) || hr.height);
+                const was = root.classList.contains('hdr-min'); if (was) root.classList.remove('hdr-min');
+                l.style.transition = 'none'; const lr = l.getBoundingClientRect(); l.style.transition = '';
+                if (was) root.classList.add('hdr-min');
+                const sc = Math.min(1, CHIP / lr.width), cx = G.l + PADC + 4, cy = G.t + PADC + 2; /* chip ở góc trên trái của kính */
+                const C = { l: cx - PADC, t: cy - PADC, r: cx + lr.width * sc + PADC, b: cy + lr.height * sc + PADC };
+                const st = h.style;
+                st.setProperty('--ls', sc.toFixed(3)); st.setProperty('--lx', Math.round(cx - lr.left) + 'px'); st.setProperty('--ly', Math.round(cy - lr.top) + 'px');
+                st.setProperty('--hct', Math.round(C.t - G.t) + 'px'); st.setProperty('--hcl', Math.round(C.l - G.l) + 'px');
+                st.setProperty('--hcr', Math.round(G.r - C.r) + 'px'); st.setProperty('--hcb', Math.round(G.b - C.b) + 'px');
+                return { full: Math.round(G.b - hr.top + 10), chip: Math.round(C.b - hr.top + 10) };
             }
-            function collapse() { if (!mq.matches || TMR_open()) return; measure(); root.classList.add('hdr-min'); }
+            function setPad() { const m = measure(); if (m) root.style.setProperty('--hdr-pad', (settled ? m.chip : m.full) + 'px'); }
+            function collapse() { if (!mq.matches || (window.TMR && TMR.ov)) return; settled = true; setPad(); root.classList.add('hdr-min'); }
             function expand() { clearTimeout(tm); if (root.classList.contains('hdr-min')) { measure(); root.classList.remove('hdr-min'); } arm(); }
             function arm() { clearTimeout(tm); if (mq.matches) tm = setTimeout(collapse, 3000); }
-            const TMR_open = () => !!(window.TMR && TMR.ov);
+            function apply() {
+                if (mq.matches) { root.classList.add('hdr-fx'); setPad(); arm(); }
+                else { root.classList.remove('hdr-fx', 'hdr-min'); clearTimeout(tm); settled = false; }
+            }
             window.hdrExpand = expand;
             function init() {
                 const h = hdr(), l = logo(); if (!h || !l) return;
@@ -7506,9 +7544,11 @@ service cloud.firestore {
                 l.addEventListener('click', (e) => { if (root.classList.contains('hdr-min')) { e.stopPropagation(); expand(); } else arm(); });
                 /* thao tác với các mục trên đầu trang → tính lại 3s */
                 ['pointerdown', 'focusin', 'input', 'change'].forEach(ev => h.addEventListener(ev, (e) => { if (e.target.closest && e.target.closest('#appNav')) return; if (!root.classList.contains('hdr-min')) arm(); }, true));
-                mq.addEventListener ? mq.addEventListener('change', () => { if (!mq.matches) { root.classList.remove('hdr-min'); clearTimeout(tm); } else arm(); }) : 0;
-                window.addEventListener('resize', () => { if (root.classList.contains('hdr-min')) measure(); });
-                arm();
+                /* đang bung (nổi trên nội dung) mà chạm ra ngoài → co lại luôn */
+                document.addEventListener('pointerdown', (e) => { if (settled && mq.matches && !root.classList.contains('hdr-min') && !h.contains(e.target) && !e.target.closest('.fixed, .whl-ov')) { clearTimeout(tm); tm = setTimeout(collapse, 120); } }, true);
+                mq.addEventListener ? mq.addEventListener('change', apply) : 0;
+                window.addEventListener('resize', () => { if (root.classList.contains('hdr-fx')) setPad(); });
+                apply(); setTimeout(() => { if (root.classList.contains('hdr-fx')) setPad(); }, 600);
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
         })();
