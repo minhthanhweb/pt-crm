@@ -269,7 +269,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lp-row b { font-weight: 800; } .lp-row span { color: #64748b; font-weight: 600; }
         .lp-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #0f172a; cursor: pointer; text-align: left; }
         .lp-menu button + button { border-top: 1px solid rgba(15,23,42,.08); }
-        .lp-menu button:active { background: rgba(15,23,42,.06); }
+        .lp-menu button:active, .lp-menu button.lp-hov { background: rgba(15,23,42,.08); }
+        html.dark .lp-menu button.lp-hov { background: rgba(255,255,255,.08); }
         .lp-menu button.lp-red { color: #e11d48; }
         html.dark .lp-card { background: #131c2e; color: #e2e8f0; } html.dark .lp-row { border-color: rgba(255,255,255,.06); } html.dark .lp-row span { color: #94a3b8; }
         html.dark .lp-menu { background: rgba(30,41,59,.82); } html.dark .lp-menu button { color: #e2e8f0; } html.dark .lp-menu button + button { border-color: rgba(255,255,255,.08); }
@@ -2626,8 +2627,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const ov = document.createElement('div'); ov.className = 'lp-ov';
                 ov.innerHTML = `<div class="lp-card" style="--lpo:${r.left + r.width / 2 < innerWidth / 2 ? '20%' : '80%'} 0%"><div class="lp-head ${p.cls}">${p.head}</div><div class="lp-body">${p.body}</div></div>
                     <div class="lp-menu">${p.menu.map((m, i) => `<button type="button" data-i="${i}"><span>${m[0]}</span><i class="fa-solid ${m[1]}"></i></button>`).join('')}</div>`;
-                let armed = false; ov.addEventListener('pointerdown', () => { armed = true; }); /* bỏ qua cú click sinh ra khi buông tay sau lúc giữ */
-                ov.addEventListener('click', (e) => { if (!armed) return; const b = e.target.closest('.lp-menu button'); if (b) { close(); p.menu[+b.dataset.i][2](); return; }
+                ov.addEventListener('click', (e) => { const b = e.target.closest('.lp-menu button'); if (b) { close(); p.menu[+b.dataset.i][2](); return; }
                     if (e.target.closest('.lp-card')) { close(); clientView(kind); return; } if (e.target === ov) close(); });
                 ov.addEventListener('contextmenu', (e) => e.preventDefault());
                 document.body.appendChild(ov); if (navigator.vibrate) navigator.vibrate(12);
@@ -2635,12 +2635,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('pointerdown', (e) => {
                 const t = e.target.closest && e.target.closest('.cl-tile'); if (!t || (e.pointerType === 'mouse' && e.button !== 0)) return;
                 const kind = t.classList.contains('cl-tile-a') ? 'form' : 'list';
-                st = { t, x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!st) return; t.classList.remove('lp-press'); eat = true; setTimeout(() => { eat = false; }, 600); open(t, kind); st = null; }, 450) };
+                st = { t, x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!st) return; t.classList.remove('lp-press'); eat = true; setTimeout(() => { eat = false; }, 600); open(t, kind); hold = { id: e.pointerId, kind, hov: null }; st = null; }, 450) };
                 t.classList.add('lp-press');
             });
             const cancel = () => { if (!st) return; clearTimeout(st.timer); st.t.classList.remove('lp-press'); st = null; };
-            document.addEventListener('pointermove', (e) => { if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) cancel(); });
-            document.addEventListener('pointerup', cancel); document.addEventListener('pointercancel', cancel);
+            /* Đang giữ sau khi khung đã xổ ra: rê ngón tới mục menu rồi thả = chọn mục đó; thả ở chỗ khác = khung thu lại */
+            let hold = null;
+            const under = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.lp-menu button') : null; };
+            document.addEventListener('pointermove', (e) => {
+                if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) cancel();
+                if (hold && e.pointerId === hold.id) { const b = under(e); if (b !== hold.hov) { if (hold.hov) hold.hov.classList.remove('lp-hov'); hold.hov = b; if (b) { b.classList.add('lp-hov'); if (navigator.vibrate) navigator.vibrate(5); } } }
+            });
+            const release = (e) => {
+                cancel(); if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null;
+                const b = e.type === 'pointerup' ? under(e) : null;
+                if (b) b.click(); else lpClose();
+            };
+            document.addEventListener('pointerup', release); document.addEventListener('pointercancel', release);
+            document.addEventListener('touchmove', (e) => { if (hold) e.preventDefault(); }, { passive: false });
             document.addEventListener('click', (e) => { if (eat && e.target.closest && e.target.closest('.cl-tile')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
             document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.cl-tile')) e.preventDefault(); }, true);
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
