@@ -7748,11 +7748,11 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
     function beep() {
         try {
             const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const ac = TMR.ac || (TMR.ac = new A()); if (ac.state === 'suspended') ac.resume();
-            [0, .28, .56].forEach((t) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); const s = ac.currentTime + t; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.3, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .22); o.start(s); o.stop(s + .24); });
+            [0, .28, .56, 1.1, 1.38, 1.66, 2.2, 2.48, 2.76].forEach((t) => { /* 3 cụm bíp-bíp-bíp, ~3 giây */ const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ac.destination); const s = ac.currentTime + t; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.3, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + .22); o.start(s); o.stop(s + .24); });
         } catch (e) {}
     }
     function cdDone() {
-        TMR.cd.run = false; TMR.cd.left = 0; beep(); if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 300]);
+        TMR.cd.run = false; TMR.cd.left = 0; beep(); if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 350, 400, 150, 400, 150, 700]); /* rung ~3,5 giây */
         if (typeof showToast === 'function') showToast('Hết giờ nghỉ, vào hiệp tiếp!', 'success', 3500, 'fa-solid fa-bell ti-amber');
         const r = TMR.ov && TMR.ov.querySelector('#cdRing'); if (r) { r.classList.remove('done'); void r.offsetWidth; r.classList.add('done'); }
     }
