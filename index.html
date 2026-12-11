@@ -252,6 +252,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .cl-tile-a { background: linear-gradient(160deg, #818cf8, #6366f1 55%, #4f46e5); --tsh: rgba(79,70,229,.55); }
         .cl-tile-c { background: linear-gradient(160deg, #fdba74, #fb923c 55%, #f97316); --tsh: rgba(234,88,12,.5); }
         .cl-tile-d { background: linear-gradient(160deg, #7dd3fc, #38bdf8 50%, #0ea5e9); --tsh: rgba(2,132,199,.5); }
+        .cl-tile-e { background: linear-gradient(160deg, #c4b5fd, #a78bfa 50%, #8b5cf6); --tsh: rgba(124,58,237,.5); }
+        .cl-tile-f { background: linear-gradient(160deg, #fda4af, #fb7185 50%, #f43f5e); --tsh: rgba(225,29,72,.5); }
+        html[data-ui="simple"] #tab3 > .cl-tiles, html[data-ui="simple"] #tab3 > .cl-back { order: -2; }
+        html[data-ui="simple"] #tab3:not([data-cv]) > #wpHeadCard, html[data-ui="simple"] #tab3:not([data-cv]) > #wpLayout, html[data-ui="simple"] #tab3:not([data-cv]) > #wpFootBtns { display: none !important; }
+        html[data-ui="simple"] #tab3[data-cv="lib"] > #wpHeadCard, html[data-ui="simple"] #tab3[data-cv="lib"] #wpDaysContainer, html[data-ui="simple"] #tab3[data-cv="lib"] > #wpFootBtns { display: none !important; }
+        html[data-ui="simple"] #tab3[data-cv="lib"] #wpLibCol { grid-column: 1 / -1; position: static; max-height: none; max-width: 760px; width: 100%; margin: 0 auto; animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
+        html[data-ui="simple"] #tab3[data-cv="lib"] #wpLibToggle { display: none !important; }
+        html[data-ui="simple"] #tab3[data-cv="lib"] #wpLibBody { max-height: none; }
+        html[data-ui="simple"] #tab3[data-cv="plan"] > #wpHeadCard, html[data-ui="simple"] #tab3[data-cv="plan"] #wpDaysContainer { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
+        /* Plan tập khách: cầm dọc chỉ hiện plan; xoay ngang giữ cột thư viện bên trái để kéo thả như bản Đầy Đủ */
+        @media (orientation: portrait) { html[data-ui="simple"] #tab3[data-cv="plan"] #wpLibCol { display: none !important; } }
+        @media (orientation: landscape) { html[data-ui="simple"] #tab3[data-cv="lib"] #wpLayout { display: block; } }
         html[data-ui="simple"] #tab2:not([data-cv]) > #foodLibCard, html[data-ui="simple"] #tab2:not([data-cv]) > #mealMainCol { display: none !important; }
         html[data-ui="simple"] #tab2[data-cv="food"] > #mealMainCol { display: none !important; }
         /* Thực đơn khách: cầm dọc chỉ hiện thực đơn; xoay ngang giữ cột món bên trái để kéo thả như bản Đầy Đủ */
@@ -1344,7 +1356,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 3: PLAN TẬP (CẤU HÌNH 1 CA / 2 CA • XÓA CA 2 • KÉO THẢ • LINK VID)
              ========================================================================= -->
         <section id="tab3" class="tab-panel hidden space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <!-- Chế độ Đơn Giản: 2 ô lớn (Thư viện bài tập / Plan tập khách) -->
+            <div class="cl-tiles">
+                <button type="button" class="cl-tile cl-tile-e" data-kind="lib" onclick="wpView('lib')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-dumbbell"></i></span>
+                    <span class="cl-tile-name">Thư viện bài tập</span>
+                    <span class="cl-tile-sub"><b id="wpTileLib">0</b> bài • danh sách, bảng nhóm cơ</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-f" data-kind="plan" onclick="wpView('plan')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-calendar-week"></i></span>
+                    <span class="cl-tile-name">Plan tập khách</span>
+                    <span class="cl-tile-sub" id="wpTileClient">Ngày tập, ca tập, bài tập</span>
+                </button>
+            </div>
+            <div class="cl-back">
+                <button type="button" onclick="wpView('')"><i class="fa-solid fa-chevron-left"></i><span>Plan tập</span></button>
+                <span class="cl-back-title" id="wpBackTitle"></span>
+            </div>
+            <div id="wpHeadCard" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
                 <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div class="flex-1 min-w-0 sm:min-w-[240px]">
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">
@@ -2664,6 +2693,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     return { head: `<i class="fa-solid fa-bowl-food"></i>Thư viện món ăn (${fs.length})`, cls: 'cl-tile-c', body,
                         menu: [['Món hay dùng', 'fa-star', () => { setFoodView('fav'); mealView('food'); }], ['Bảng thông tin đồ ăn', 'fa-table-list', () => { setFoodView('info'); mealView('food'); }]] };
                 }
+                if (kind === 'lib') {
+                    const lib = appState.exLibrary || [], groups = {};
+                    lib.forEach(e => { const g = e.group || e.muscle || 'Khác'; groups[g] = (groups[g] || 0) + 1; });
+                    const gs = Object.entries(groups).slice(0, 8);
+                    const body = gs.length ? `<div class="text-[11px] font-bold text-slate-400 mb-1">Số bài theo nhóm cơ</div>` + gs.map(g => `<div class="lp-row"><b>${esc(g[0])}</b><span>${g[1]} bài</span></div>`).join('') : '<div class="text-center text-slate-400 py-4">Chưa có bài tập nào</div>';
+                    return { head: `<i class="fa-solid fa-dumbbell"></i>Thư viện bài tập (${lib.length})`, cls: 'cl-tile-e', body,
+                        menu: [['Mở thư viện', 'fa-dumbbell', () => wpView('lib')]] };
+                }
+                if (kind === 'plan') {
+                    const c = cl.find(x => x.id === selectedWpClientId) || cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
+                    if (c) { const pl = getWpPlan(c.id); body = `<div class="lp-row"><span>Khách</span><b>${esc(c.name)}</b></div><div class="lp-row"><span>Chế độ</span><b>${pl.shiftMode} ca</b></div>` +
+                        (pl.days.length ? pl.days.slice(0, 7).map((d, i) => { const n = (d.exercises || []).length + (d.hasShift2 ? (d.exercisesShift2 || []).length : 0); return `<div class="lp-row"><span>${esc(d.dayTitle || ('Ngày ' + (i + 1)))}</span><b>${n} bài</b></div>`; }).join('') : '<div class="lp-row"><span>Chưa có ngày tập</span><b>–</b></div>'); }
+                    return { head: '<i class="fa-solid fa-calendar-week"></i>Plan tập khách', cls: 'cl-tile-f', body,
+                        menu: [['Mở plan tập', 'fa-calendar-week', () => wpView('plan')], ['Thêm ngày tập', 'fa-circle-plus', () => { wpView('plan'); wpAddDay(); }], ['Xuất File Plan Tập (.xlsx)', 'fa-file-excel', () => wpExportExcel()]] };
+                }
                 if (kind === 'menu') {
                     const c = cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
                     if (c) { const m = getMealCfg(c.id); body = [['Khách', esc(c.name)], ['Chế độ', m.mode === 2 ? 'Ngày tập + Ngày cardio' : 'Chung'], ['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')]]
@@ -2681,7 +2725,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const ov = document.createElement('div'); ov.className = 'lp-ov';
                 ov.innerHTML = `<div class="lp-card" style="--lpo:${r.left + r.width / 2 < innerWidth / 2 ? '20%' : '80%'} 0%"><div class="lp-head ${p.cls}">${p.head}</div><div class="lp-body">${p.body}</div></div>
                     <div class="lp-menu">${p.menu.map((m, i) => `<button type="button" data-i="${i}"><span>${m[0]}</span><i class="fa-solid ${m[1]}"></i></button>`).join('')}</div>`;
-                ov.addEventListener('click', (e) => { const b = e.target.closest('.lp-menu button'); if (b) { close(); p.menu[+b.dataset.i][2](); return; }
+                let armed = false; ov.addEventListener('pointerdown', () => { armed = true; }); /* bỏ qua cú click sinh ra khi buông tay sau lúc giữ */
+                ov.addEventListener('click', (e) => { if (!armed && e.isTrusted) return; const b = e.target.closest('.lp-menu button'); if (b) { close(); p.menu[+b.dataset.i][2](); return; }
                     if (e.target.closest('.lp-card')) { close(); tileOpen(kind); return; } if (e.target === ov) close(); });
                 ov.addEventListener('contextmenu', (e) => e.preventDefault());
                 document.body.appendChild(ov); if (navigator.vibrate) navigator.vibrate(12);
@@ -2689,7 +2734,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('pointerdown', (e) => {
                 const t = e.target.closest && e.target.closest('.cl-tile'); if (!t || (e.pointerType === 'mouse' && e.button !== 0)) return;
                 const kind = t.dataset.kind || 'list';
-                st = { t, x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!st) return; t.classList.remove('lp-press'); eat = true; setTimeout(() => { eat = false; }, 600); open(t, kind); hold = { id: e.pointerId, kind, hov: null }; st = null; }, 450) };
+                st = { t, x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!st) return; t.classList.remove('lp-press'); eat = true; setTimeout(() => { eat = false; }, 600); open(t, kind); hold = { id: e.pointerId, kind, hov: null, x: st.x, y: st.y, moved: false }; st = null; }, 450) };
                 t.classList.add('lp-press');
             });
             const cancel = () => { if (!st) return; clearTimeout(st.timer); st.t.classList.remove('lp-press'); st = null; };
@@ -2698,11 +2743,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const under = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.lp-menu button') : null; };
             document.addEventListener('pointermove', (e) => {
                 if (st && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 8) cancel();
-                if (hold && e.pointerId === hold.id) { const b = under(e); if (b !== hold.hov) { if (hold.hov) hold.hov.classList.remove('lp-hov'); hold.hov = b; if (b) { b.classList.add('lp-hov'); if (navigator.vibrate) navigator.vibrate(5); } } }
+                if (hold && e.pointerId === hold.id && !hold.moved && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) hold.moved = true;
+                if (hold && e.pointerId === hold.id && hold.moved) { const b = under(e); if (b !== hold.hov) { if (hold.hov) hold.hov.classList.remove('lp-hov'); hold.hov = b; if (b) { b.classList.add('lp-hov'); if (navigator.vibrate) navigator.vibrate(5); } } }
             });
             const release = (e) => {
                 cancel(); if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null;
-                const b = e.type === 'pointerup' ? under(e) : null;
+                const b = e.type === 'pointerup' && h.moved ? under(e) : null; /* chưa rê ngón thì thả = chỉ đóng, không bấm nhầm mục nằm dưới tay */
                 if (b) b.click(); else lpClose();
             };
             document.addEventListener('pointerup', release); document.addEventListener('pointercancel', release);
@@ -2728,7 +2774,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (v === 'food') document.getElementById('foodLibCard').classList.add('fl-open');
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        function tileOpen(kind) { if (kind === 'food' || kind === 'menu') mealView(kind); else clientView(kind); }
+        function wpView(v) {
+            const t = document.getElementById('tab3'); if (!t) return;
+            if (v) t.dataset.cv = v; else delete t.dataset.cv;
+            const ti = document.getElementById('wpBackTitle'); if (ti) ti.textContent = v === 'lib' ? 'Thư viện bài tập' : v === 'plan' ? 'Plan tập khách' : '';
+            if (v === 'lib') document.getElementById('wpLibCol').classList.add('fl-open');
+            if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function tileOpen(kind) { if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else clientView(kind); }
         function editClient(id) {
             pickClient(id);
             const c = appState.clients.find(x => x.id === id);
@@ -4593,7 +4646,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const view = phoneLand ? 'board' : wpLibView;
             const kw = normVN(document.getElementById('wpLibSearch')?.value || '');
             const filtered = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
-            document.getElementById('wpLibCount').textContent = appState.exLibrary.length;
+            document.getElementById('wpLibCount').textContent = appState.exLibrary.length; { const n = document.getElementById('wpTileLib'); if (n) n.textContent = appState.exLibrary.length; }
 
             const on = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow cursor-pointer';
             const off = 'px-2.5 py-1 rounded-md text-[11px] font-bold text-slate-600 hover:bg-slate-200 cursor-pointer';
@@ -4734,6 +4787,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }).join('');
             const pl = getWpPlan(selectedWpClientId);
             const isM2 = pl.shiftMode === 2, isL = false;
+            { const n = document.getElementById('wpTileClient'), c = appState.clients.find(x => x.id === selectedWpClientId); if (n) n.innerHTML = c ? `<b>${esc(c.name)}</b> • ${pl.days.length} ngày tập • ${pl.shiftMode} ca` : 'Ngày tập, ca tập, bài tập'; }
             const planL = false; pl.planLocked = false;
             document.getElementById('wpDayCount').textContent = pl.days.length; { const c2 = document.getElementById('wpDayCount2'); if (c2) c2.textContent = pl.days.length; }
             const addBtn = document.getElementById('wpBtnAddDay');
