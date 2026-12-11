@@ -674,6 +674,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .toast-pop.t-ok i { color: #10b981; } .toast-pop.t-info i { color: #6366f1; } .toast-pop.t-err i { color: #e11d48; }
         html.dark .toast-pop { color: #e2e8f0; background: rgba(19,28,46,0.78); border-color: rgba(255,255,255,0.1); box-shadow: 0 6px 20px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.08); }
         html.dark .toast-pop.t-ok i { color: #34d399; } html.dark .toast-pop.t-info i { color: #818cf8; } html.dark .toast-pop.t-err i { color: #fb7185; }
+        .toast-pop .ti-wrap { display: inline-flex; flex: none; } .toast-pop .ti-svg { display: block; }
+        .toast-pop i.ti-amber { color: #f59e0b !important; } .toast-pop i.ti-green { color: #10b981 !important; } .toast-pop i.ti-red { color: #e11d48 !important; } .toast-pop i.ti-sky { color: #0ea5e9 !important; } .toast-pop i.ti-slate { color: #64748b !important; }
+        html.dark .toast-pop i.ti-red { color: #fb7185 !important; } html.dark .toast-pop i.ti-slate { color: #94a3b8 !important; }
         .toast-pop.toast-out { animation: none; transition: opacity .3s ease, transform .3s ease, max-height .3s ease, padding .3s ease, margin .3s ease;
             opacity: 0; transform: translateY(-14px) scale(.9); max-height: 0 !important; padding-top: 0; padding-bottom: 0; margin-top: -6px; }
         @keyframes toastIn { 0% { opacity: 0; transform: translateY(-18px) scale(.8); } 100% { opacity: 1; transform: none; } }
@@ -692,6 +695,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);
             overflow: hidden; transform-origin: top center; animation: toastIn .38s cubic-bezier(.34,1.5,.5,1); }
         .undo-bar > .fa-trash-can { color: #fb7185; font-size: 12px; }
+        .undo-bar > .undo-x { color: #fb7185; font-size: 13px; }
         .undo-bar .undo-msg { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .undo-bar .undo-btn { flex-shrink: 0; background: #facc15; color: #0f172a; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; min-height: 26px; }
         .undo-bar .undo-sec { display: inline-block; min-width: 1.4em; text-align: center; }
@@ -2164,13 +2168,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (/^(www\.|youtube\.com|youtu\.be|tiktok\.com|instagram\.com|drive\.google\.com|vimeo\.com)/i.test(v)) return 'https://' + v;
             return '';
         }
-        function showToast(msg, type = 'success', ms) {
+        /* Icon riêng cho từng thông báo: chuỗi class Font Awesome (có thể kèm màu ti-*) hoặc 'craft' = bàn chế tác */
+        const TOAST_CRAFT = '<svg class="ti-svg" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1" y="2.2" width="14" height="4.8" rx="1" fill="#b45309"/><path d="M5.7 2.2v4.8M10.3 2.2v4.8M1 4.6h14" stroke="#fde68a" stroke-width=".8"/><rect x="2.4" y="7" width="2" height="7.2" rx=".5" fill="#92400e"/><rect x="11.6" y="7" width="2" height="7.2" rx=".5" fill="#92400e"/><path d="M4.4 10.6h7.2" stroke="#92400e" stroke-width="1.3"/></svg>';
+        function showToast(msg, type = 'success', ms, icon) {
             const box = document.getElementById('toastBox');
             if (!box) return;
             const el = document.createElement('div');
             el.className = 'toast-pop t-' + (type === 'error' ? 'err' : type === 'info' ? 'info' : 'ok');
-            const ic = document.createElement('i');
-            ic.className = 'fa-solid ' + (type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check');
+            let ic;
+            if (icon === 'craft') { ic = document.createElement('span'); ic.className = 'ti-wrap'; ic.innerHTML = TOAST_CRAFT; }
+            else { ic = document.createElement('i'); ic.className = icon ? (/\bfa-(solid|regular)\b/.test(icon) ? icon : 'fa-solid ' + icon) : 'fa-solid ' + (type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check'); }
             const tx = document.createElement('span'); tx.textContent = msg;
             el.append(ic, tx);
             box.appendChild(el);
@@ -2185,7 +2192,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             el.classList.add('toast-out'); setTimeout(() => el.remove(), 360);
         }
         /* Thông báo đổi chế độ: hiện 1 giây rồi tự thu */
-        function modeToast(msg) { showToast(msg, 'info', 1000); }
+        function modeToast(msg, icon) { showToast(msg, 'info', 1000, icon); }
 
         /* =========================================================================
            2. DỮ LIỆU GỐC (THỰC PHẨM, BẢNG QUY ĐỔI, THƯ VIỆN BÀI TẬP & 6 NGÀY TĂNG TẠ)
@@ -2477,7 +2484,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         (function orientToastInit() {
             if (!window.matchMedia || !('ontouchstart' in window || navigator.maxTouchPoints > 0)) return;
             const mq = window.matchMedia('(orientation: landscape)'); let t = 0;
-            const f = () => { clearTimeout(t); t = setTimeout(() => { if (mq.matches) modeToast('Chế độ làm việc'); }, 250); };
+            const f = () => { clearTimeout(t); t = setTimeout(() => { if (mq.matches) modeToast('Chế độ làm việc', 'craft'); }, 250); };
             mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f);
         })();
         /* ---- Bánh xe chọn kiểu kính cho mọi <select>: chạm = mở bánh xe; giữ ~0,25s rồi vuốt lên/xuống = chọn ngay, buông tay là chốt ---- */
@@ -2635,7 +2642,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function toggleThemeMode() {
             themePref = themePref === 'auto' ? 'dark' : themePref === 'dark' ? 'light' : 'auto';
             safeSet('pt_crm_theme_mode', themePref); applyThemePref();
-            showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info');
+            showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info', 0, themePref === 'auto' ? 'fa-circle-half-stroke' : themePref === 'dark' ? 'fa-moon ti-sky' : 'fa-sun ti-amber');
         }
         if (sysDarkMq) { const f = () => { if (themePref === 'auto') applyThemePref(); }; sysDarkMq.addEventListener ? sysDarkMq.addEventListener('change', f) : sysDarkMq.addListener(f); }
 
@@ -2656,7 +2663,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const tdee = Math.round((370 + 21.6 * w * (1 - bf / 100)) * mult);
             document.getElementById('cTdee').value = tdee;
             renderSuggest();
-            showToast(`Ước tính TDEE: ${tdee} kcal/ngày (hệ số ${mult})`, 'info');
+            showToast(`Ước tính TDEE: ${tdee} kcal/ngày (hệ số ${mult})`, 'info', 0, 'fa-fire-flame-curved ti-amber');
         }
         // Đổi cường độ: nếu đã có cân nặng + bodyfat thì tính lại TDEE ngay
         function onActivityChange() {
@@ -2727,7 +2734,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const r = cSuggestCache; if (!r) return;
             document.getElementById('cTarget').value = r.kcal;
             document.getElementById('cApplyRatio').checked = true;
-            showToast('Đã điền ' + r.kcal + ' kcal. Bấm Lưu để áp dụng cho khách.', 'info');
+            showToast('Đã điền ' + r.kcal + ' kcal. Bấm Lưu để áp dụng cho khách.', 'info', 0, 'fa-bullseye ti-red');
         }
 
         function resetClientForm() {
@@ -3053,7 +3060,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function needXLSX(fn) {
             return function () { const a = arguments, me = this; if (window.XLSX) return fn.apply(me, a);
-                showToast('Đang tải công cụ Excel…', 'info', 1200);
+                showToast('Đang tải công cụ Excel…', 'info', 1200, 'fa-file-excel ti-green');
                 loadXLSX().then(() => fn.apply(me, a)).catch(() => showToast('Không tải được công cụ Excel. Kiểm tra mạng rồi thử lại.', 'error')); };
         }
         (window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => setTimeout(() => loadXLSX().catch(() => {}), 1500));
@@ -3171,7 +3178,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function mealRebalanceNow(planType) {
             const r = mealRebalance(planType, selectedMealClientId);
             saveState(); renderMealPlan();
-            if (r && !r.free) showToast('Tất cả món đang giữ gram bạn nhập. Mở khóa 🔒 món cần tự cân.', 'info');
+            if (r && !r.free) showToast('Tất cả món đang giữ gram bạn nhập. Mở khóa 🔒 món cần tự cân.', 'info', 0, 'fa-lock ti-amber');
         }
 
 
@@ -3221,7 +3228,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         });
         const mDragEnd = (e) => {
             if (!mDrag) return; const d = mDrag; mDrag = null; mDragClear(); if (d.g) d.g.remove();
-            if (e.type === 'pointerup' && d.out) { deleteMealItem(d.pt, d.id); return; }
+            if (e.type === 'pointerup' && d.out) { undoIcon = 'fa-circle-xmark'; deleteMealItem(d.pt, d.id); undoIcon = ''; return; }
             if (e.type === 'pointerup' && d.target) mealMoveTo(d.pt, d.id, d.target, d.before);
         };
         document.addEventListener('pointerup', mDragEnd);
@@ -3303,7 +3310,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function spCtx(pt) { const cfg = getMealCfg(selectedMealClientId); return { cfg, S: splitCfg(cfg, pt) }; }
         function spSave() { saveState(); renderMealPlan(); }
-        function spSetManual(pt, on) { const { S } = spCtx(pt); if (S.manual === !!on) return; S.manual = !!on; spSave(); modeToast(on ? 'Chia bữa: Thủ công' : 'Chia bữa: App tự chia'); }
+        function spSetManual(pt, on) { const { S } = spCtx(pt); if (S.manual === !!on) return; S.manual = !!on; spSave(); modeToast(on ? 'Chia bữa: Thủ công' : 'Chia bữa: App tự chia', on ? 'fa-hand-pointer' : 'fa-wand-magic-sparkles ti-amber'); }
         function spAddMeal(pt) { const { S } = spCtx(pt); S.meals.push({ id: 'ml_' + Date.now().toString(36), name: 'Bữa ' + (S.meals.length + 1), items: [] }); spSave(); }
         function spDelMeal(pt, mid) { const { S } = spCtx(pt); S.meals = S.meals.filter(m => m.id !== mid); spSave(); }
         function spRenameMeal(pt, mid, v) { const { S } = spCtx(pt); const m = S.meals.find(x => x.id === mid); if (m) { m.name = String(v || '').trim() || m.name; saveState(); } }
@@ -3431,7 +3438,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             else { F.hide = F.hide.filter(x => x !== id); if (!F.pin.includes(id)) F.pin.push(id); }
             saveState(); renderFoodLibrary();
             const f = appState.foods.find(x => x.id === id);
-            modeToast(on ? `Đã bỏ "${f ? f.name : ''}" khỏi Hay dùng` : `Đã thêm "${f ? f.name : ''}" vào Hay dùng`);
+            modeToast(on ? `Đã bỏ "${f ? f.name : ''}" khỏi Hay dùng` : `Đã thêm "${f ? f.name : ''}" vào Hay dùng`, on ? 'fa-regular fa-star ti-slate' : 'fa-solid fa-star ti-amber');
         }
         function renderFavFoods() {
             const box = document.getElementById('favList'); if (!box) return;
@@ -3491,7 +3498,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 (pt === 'cardio' ? cfg.cardio : cfg.main).push({ id: 'mi_' + Date.now(), foodId: D.f.id, grams: D.f.baseGram || 100 });
                 foodUseBump(D.f.id); mealRebalance(pt, selectedMealClientId); saveState(); renderMealPlan(); renderFavFoods();
                 const nz = document.querySelector(`[data-meal-zone="${pt}"]`); if (nz) { nz.classList.remove('wp-card-bounce'); void nz.offsetWidth; nz.classList.add('wp-card-bounce'); setTimeout(() => nz.classList.remove('wp-card-bounce'), 600); }
-                showToast(`Đã thêm "${D.f.name}" vào thực đơn${cfg.mode === 2 ? (pt === 'cardio' ? ' ngày cardio' : ' ngày tập') : ''}`);
+                showToast(`Đã thêm "${D.f.name}" vào thực đơn${cfg.mode === 2 ? (pt === 'cardio' ? ' ngày cardio' : ' ngày tập') : ''}`, 'success', 0, 'fa-circle-check ti-green');
             };
             document.addEventListener('pointerup', (e) => end(e, false)); document.addEventListener('pointercancel', (e) => end(e, true));
             document.addEventListener('click', (e) => { if (eat && e.target.closest && e.target.closest('.food-dnd')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -3500,7 +3507,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const selMain = document.getElementById('mealSel_main');
             if (selMain) {
                 selMain.value = foodId;
-                showToast('Đã đưa món vào Ô Xanh (Bảng 1)!', 'info');
+                showToast('Đã đưa món vào Ô Xanh (Bảng 1)!', 'info', 0, 'fa-arrow-right-to-bracket ti-sky');
             }
         }
 
@@ -3611,7 +3618,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function setUiMode(m) {
             if (m !== 'simple' && m !== 'full') return; const ch = m !== uiMode; uiMode = m;
             try { localStorage.setItem('pt_crm_ui_mode', m); } catch (e) {}
-            uiModeRender(); if (ch) { try { renderProgression(); } catch (e) {} } if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ Đơn Giản' : 'Chế độ Đầy Đủ');
+            uiModeRender(); if (ch) { try { renderProgression(); } catch (e) {} } if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ Đơn Giản' : 'Chế độ Đầy Đủ', m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
         }
         document.addEventListener('DOMContentLoaded', uiModeRender);
         function setMealMode(mode) {
@@ -3621,7 +3628,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             cfg.mode = mode === 2 ? 2 : 1;
             saveState();
             renderMealPlan();
-            modeToast(cfg.mode === 2 ? 'Meal plan: Ngày tập + Ngày cardio' : 'Meal plan: Chung');
+            modeToast(cfg.mode === 2 ? 'Meal plan: Ngày tập + Ngày cardio' : 'Meal plan: Chung', cfg.mode === 2 ? 'fa-person-running ti-green' : 'fa-bowl-rice ti-amber');
         }
 
         function toggleMealLock() {
@@ -4259,7 +4266,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             pl.shiftMode = mode === 2 ? 2 : 1; pl.isShiftModeLocked = false;
             saveState();
             renderWp();
-            modeToast(pl.shiftMode === 2 ? 'Chế độ 2 ca — mỗi ngày Ca 1 & Ca 2' : 'Chế độ 1 ca — mỗi ngày 1 buổi');
+            modeToast(pl.shiftMode === 2 ? 'Chế độ 2 ca — mỗi ngày Ca 1 & Ca 2' : 'Chế độ 1 ca — mỗi ngày 1 buổi', pl.shiftMode === 2 ? 'fa-clone' : 'fa-dumbbell');
         }
 
         function wpToggleShiftLock() {
@@ -4537,7 +4544,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             wpDndCleanup();
             if (t) wpDndDrop(d, t);
             else if (del) {
-                wpRemoveEx(d.dayId, d.sNum, d.exId);
+                undoIcon = 'fa-circle-xmark'; wpRemoveEx(d.dayId, d.sNum, d.exId); undoIcon = '';
             }
         }
         /* Ngón tay/chuột đang ở ngoài mọi thẻ ngày tập (kéo bài ra ngoài = xóa) */
@@ -4656,7 +4663,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             wpLibEdit = !wpLibEdit;
             if (!wpLibEdit) { wpLibEditingId = null; wpLibAddingCat = null; }
             wpRenderLib();
-            showToast(wpLibEdit ? 'Đang mở chỉnh sửa Thư viện (vẫn kéo thả được)' : 'Đã khóa chỉnh sửa Thư viện', 'info');
+            showToast(wpLibEdit ? 'Đang mở chỉnh sửa Thư viện (vẫn kéo thả được)' : 'Đã khóa chỉnh sửa Thư viện', 'info', 0, wpLibEdit ? 'fa-pen-to-square' : 'fa-lock ti-amber');
         }
 
         function wpSaveLib(e) {
@@ -4689,7 +4696,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (wpLibEditingId === id) wpLibEditingId = null;
             saveState();
             renderWp();
-            showToast('Đã xóa bài khỏi Thư viện (các bài đã thêm vào plan không bị ảnh hưởng)', 'info');
+            showToast('Đã xóa bài khỏi Thư viện (các bài đã thêm vào plan không bị ảnh hưởng)', 'info', 0, 'fa-trash-can ti-red');
         }
 
         function wpLibStartEdit(id) {
@@ -5418,7 +5425,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function exportProgressionExcel() {
             const mp = appState.myProgression, wk = progWk();
             const vw = wk.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, wk.currentWeek - 3);
-            if (!selectedProgOwnerId) { showToast('Chưa có khách hàng để xuất', 'info'); return; }
+            if (!selectedProgOwnerId) { showToast('Chưa có khách hàng để xuất', 'info', 0, 'fa-user-slash ti-slate'); return; }
             const isSelf = selectedProgOwnerId === 'PT_SELF';
             const client = isSelf ? null : appState.clients.find(c => c.id === selectedProgOwnerId);
             const rows = [];
@@ -5562,7 +5569,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderSchedule();
         }
 
-        function setSchedOvMode(m) { if (schedOvMode === m) return; schedOvMode = m; renderScheduleOverview(); modeToast(m === 'one' ? 'Lịch tuần: Khách đang chọn' : 'Lịch tuần: Tất cả khách'); }
+        function setSchedOvMode(m) { if (schedOvMode === m) return; schedOvMode = m; renderScheduleOverview(); modeToast(m === 'one' ? 'Lịch tuần: Khách đang chọn' : 'Lịch tuần: Tất cả khách', m === 'one' ? 'fa-user' : 'fa-users-gear ti-amber'); }
         /* Bấm vào 1 ngày ở lịch tuần: mở pop-up lịch chi tiết của ngày đó */
         function openSchedDay(dow) {
             closeSchedDay();
@@ -6336,7 +6343,7 @@ service cloud.firestore {
                     const exp = addMonths(Math.max(Date.now(), cur), +p.months || 1);
                     await window.FB.adminConfirmPay(uid, { expiresAt: exp, plan: 'paid', lastPay: { months: +p.months || 1, amount: +p.amount || 0, content: p.content || '', at: Date.now() } });
                     showToast('Đã gia hạn ' + (p.email || '') + ' tới ' + fmtDate(exp) + '.');
-                } else { await window.FB.adminDismissPay(uid); showToast('Đã bỏ qua thông báo.', 'info'); }
+                } else { await window.FB.adminDismissPay(uid); showToast('Đã bỏ qua thông báo.', 'info', 0, 'fa-bell-slash ti-slate'); }
             } catch (e) { showToast('Không thực hiện được: ' + ((e && e.code) || 'lỗi'), 'error'); }
         }
         async function adminSaveBilling() {
@@ -6420,8 +6427,8 @@ service cloud.firestore {
             try {
                 if (act === 'revoke') { if (adminArm !== 'revoke:' + uid) { adminArm = 'revoke:' + uid; renderAdmin(); return; } adminArm = ''; await window.FB.adminRevoke(uid, r.email); showToast('Đã thu hồi quyền của ' + (r.email || 'tài khoản này') + '.'); }
                 else if (act === 'approve') { const sel = document.getElementById('tr_' + uid), days = sel ? +sel.value : 7; await window.FB.adminApprove(uid, r.email, days); showToast('Đã duyệt ' + (r.email || 'tài khoản') + (days ? ', dùng thử ' + days + ' ngày.' : ', không giới hạn.')); }
-                else if (act === 'reject') { await window.FB.adminReject(uid, r.email); showToast('Đã từ chối.', 'info'); }
-                else if (act === 'remove') { await window.FB.adminRemove(uid); showToast('Đã xóa khỏi danh sách.', 'info'); }
+                else if (act === 'reject') { await window.FB.adminReject(uid, r.email); showToast('Đã từ chối.', 'info', 0, 'fa-user-xmark ti-red'); }
+                else if (act === 'remove') { await window.FB.adminRemove(uid); showToast('Đã xóa khỏi danh sách.', 'info', 0, 'fa-user-minus ti-slate'); }
             } catch (e) { showToast('Không thực hiện được: ' + ((e && e.code) || 'lỗi'), 'error'); }
         }
 
@@ -6621,7 +6628,7 @@ service cloud.firestore {
             if (on) return sharePublish();
             try { await window.FB.setShareActive(sh.token, false); } catch (e) { return showToast('Không tắt được link. Kiểm tra mạng và Rules.', 'error'); }
             sh.active = false; saveState(); renderShareModal(); updateShareDot();
-            showToast('Đã tắt link. Khách mở sẽ không xem được nữa.', 'info');
+            showToast('Đã tắt link. Khách mở sẽ không xem được nữa.', 'info', 0, 'fa-link-slash ti-red');
         }
         async function shareRegen() {
             if (!shareRegenArmed) { shareRegenArmed = true; renderShareModal(); setTimeout(() => { if (shareRegenArmed) { shareRegenArmed = false; if (!document.getElementById('shareModal').classList.contains('hidden')) renderShareModal(); } }, 5000); return; }
@@ -7011,7 +7018,7 @@ service cloud.firestore {
         async function cloudLogout() {
             if (window.FB) await window.FB.logout();
             closeAccountModal();
-            showToast('Đã đăng xuất. Dữ liệu vẫn còn trên máy này.', 'info');
+            showToast('Đã đăng xuất. Dữ liệu vẫn còn trên máy này.', 'info', 0, 'fa-right-from-bracket ti-slate');
         }
 
         async function syncNowCloud() {
@@ -7110,12 +7117,13 @@ service cloud.firestore {
             undoState.el.classList.add('undo-out'); const el = undoState.el; setTimeout(() => el.remove(), 250);
             undoState = null;
         }
+        var undoIcon = ''; /* icon cho viên hoàn tác: kéo ra ngoài để xóa thì hiện dấu X */
         function undoShow(label, snap, sel) {
             undoHide();
             const el = document.createElement('div');
             el.className = 'undo-bar';
             el.setAttribute('role', 'status');
-            el.innerHTML = `<i class="fa-solid fa-trash-can"></i><span class="undo-msg"></span><button type="button" class="undo-btn"><i class="fa-solid fa-rotate-left mr-1"></i>Hoàn tác <b class="undo-sec">10</b></button><i class="undo-prog"></i>`;
+            el.innerHTML = `<i class="fa-solid ${undoIcon || 'fa-trash-can'}${undoIcon ? ' undo-x' : ''}"></i><span class="undo-msg"></span><button type="button" class="undo-btn"><i class="fa-solid fa-rotate-left mr-1"></i>Hoàn tác <b class="undo-sec">10</b></button><i class="undo-prog"></i>`;
             el.querySelector('.undo-msg').textContent = 'Đã xóa ' + label;
             el.querySelector('.undo-btn').onclick = () => undoApply();
             (document.getElementById('toastBox') || document.body).prepend(el);
