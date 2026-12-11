@@ -542,11 +542,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appHeader > div > div:first-child > div:first-child { min-width: 0; gap: 8px; }
             #appHeader .lq-seg.hdr-mode { margin-left: 0; }
             #appHeader .hdr-actions { grid-column: 1 / -1; min-width: 0; }
+            /* Logo to, cao bằng 2 hàng (lấp khoảng trống dưới logo); bên phải: nút chế độ trên, hàng nút dưới */
+            #appHeader > div > div:first-child { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+            #appHeader > div > div:first-child > div:first-child { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+            #appHeader .lq-seg.hdr-mode { grid-column: 2; grid-row: 1; justify-self: end; }
+            #appHeader .hdr-actions { grid-column: 2; grid-row: 2; justify-content: flex-end; }
+            #appLogo { width: 76px !important; height: 76px !important; border-radius: 22px !important; box-shadow: 0 6px 18px rgba(5,150,105,.35), inset 0 1px 0 rgba(255,255,255,.3) !important; }
+            #appLogo > i { font-size: 34px; }
+            #appLogo::after { width: 15px; height: 15px; right: -2px; bottom: -2px; box-shadow: 0 0 0 3px #0f172a; }
         }
         @media (max-width: 370px) {
             #appHeader .lq-seg.hdr-mode { width: 132px; }
             #appHeader .lq-seg.hdr-mode > button { font-size: 10.5px; padding: 4px 2px; }
-            #appHeader > div > div:first-child > div:first-child > div:first-child { width: 36px; height: 36px; }
+            #appLogo { width: 66px !important; height: 66px !important; border-radius: 19px !important; }
+            #appLogo > i { font-size: 29px; }
             #hdrSyncBadge { font-size: 9px; padding: 1px 6px; }
         }
         /* ====== LAPTOP + MÁY TÍNH BẢNG NGANG: MENU CỘT DỌC KÍNH LỎNG BÊN TRÁI/PHẢI, RÊ CHUỘT/CHẠM ĐỂ XỔ RA ====== */
