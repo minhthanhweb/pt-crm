@@ -759,6 +759,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
         /* Bảng lớn ở xa màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn tới (mượt hơn khi đổi tab/cuộn) */
         #foodSwapCard { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+        /* Mượt hơn khi đổi tab / cuộn: các khối dài nằm ngoài màn hình được bỏ qua bố cục & vẽ cho tới khi cuộn tới */
+        #mealBoardsWrap > *, #wpDaysContainer > *, #schedTimelineList > *, #foodLibTbody > tr { content-visibility: auto; contain-intrinsic-size: auto 520px; }
+        #foodLibTbody > tr { contain-intrinsic-size: auto 44px; }
         /* ====== BÁNH XE CHỌN KIỂU KÍNH (thay hộp chọn <select>): chạm để mở, hoặc giữ rồi vuốt lên/xuống ====== */
         .whl-ov { position: fixed; inset: 0; z-index: 9995; background: transparent; }
         @keyframes whlOv { from { opacity: 0; } to { opacity: 1; } }
