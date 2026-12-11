@@ -1153,7 +1153,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">
                                 <i class="fa-solid fa-user-check mr-1"></i> Chọn Khách Hàng Lên Bảng "Đồ Mình Ăn"
                             </label>
-                            <select id="mealClientSel" onchange="selectedMealClientId=this.value; renderMealPlan();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                            <select id="mealClientSel" onchange="pickClient(this.value); renderMealPlan();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" id="btnShareClient" onclick="openShareModal()" class="relative px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-2 cursor-pointer whitespace-nowrap">
@@ -1238,7 +1238,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1">
                             <i class="fa-solid fa-user-check mr-1"></i> Chọn Khách Hàng Thiết Kế Plan Tập
                         </label>
-                        <select id="wpClientSelect" onchange="selectedWpClientId=this.value; renderWp();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                        <select id="wpClientSelect" onchange="pickClient(this.value); renderWp();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="wpBtnAddDay" onclick="wpAddDay()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
@@ -1332,7 +1332,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <div class="flex flex-wrap items-center gap-3">
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-indigo-600 mb-1">Chọn Plan Theo Dõi Tạ</label>
-                            <select id="progOwnerSel" onchange="selectedProgOwnerId=this.value; progDayPick=1; renderProgression();" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                            <select id="progOwnerSel" onchange="if (this.value === 'PT_SELF') { selectedProgOwnerId = 'PT_SELF'; progDayPick = 1; } else pickClient(this.value); renderProgression();" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" id="progRetentionLabel">Lưu 4 tuần gần nhất</label>
@@ -1391,7 +1391,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <h2 class="font-extrabold text-sm text-slate-800 whitespace-nowrap"><i class="fa-solid fa-sliders text-indigo-600 mr-1.5"></i>Cấu Hình Lộ Trình Khách Hàng</h2>
                     <button type="button" id="schedCfgToggle" onclick="toggleSchedCfg()" class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button>
                 </div>
-                <select id="schedClientSel" onchange="selectedSchedClientId=this.value; renderSchedule();" class="w-full px-3 py-2 text-xs font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                <select id="schedClientSel" onchange="pickClient(this.value); renderSchedule();" class="w-full px-3 py-2 text-xs font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tổng số buổi</label>
@@ -1531,7 +1531,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div class="flex-1">
                         <label class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600 mb-1"><i class="fa-solid fa-heart-pulse mr-1"></i> Check-in của khách</label>
-                        <select id="ckClientSel" onchange="selectedCkClientId=this.value; renderCheckins();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                        <select id="ckClientSel" onchange="pickClient(this.value); renderCheckins();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm flex items-center gap-2 cursor-pointer"><i class="fa-solid fa-share-nodes"></i> Link khách</button>
@@ -2091,6 +2091,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         let selectedWpClientId = appState.clients[0]?.id || '';
         let selectedProgOwnerId = 'PT_SELF';
         let progDayPick = 1; // 0 = cả tuần, n = buổi n
+        /* Chọn khách ở bất kỳ tab nào thì mọi tab khác (Meal, Plan tập, Tăng tạ, Lịch, Check-in) cùng chuyển sang khách đó */
+        function pickClient(id) {
+            if (!id || !appState.clients.some(c => c.id === id)) return;
+            if (selectedProgOwnerId !== id) progDayPick = 1;
+            selectedMealClientId = selectedWpClientId = selectedSchedClientId = selectedProgOwnerId = id;
+            try { selectedCkClientId = id; } catch (e) {}
+        }
         function progPickDay(n) { progDayPick = n; renderProgression(); }
         let selectedSchedClientId = appState.clients[0]?.id || '';
 
@@ -2526,6 +2533,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function closeClientForm() { const f = document.getElementById('clientForm'); if (f) f.classList.remove('cf-open'); }
         function editClient(id) {
+            pickClient(id);
             const c = appState.clients.find(x => x.id === id);
             if (!c) return;
             openClientForm(true);
@@ -5042,7 +5050,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function closeSchedDay() { const w = document.getElementById('sdPopWrap'); if (w) w.remove(); }
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSchedDay(); });
-        function schedPickClient(cid) { selectedSchedClientId = cid; renderSchedule(); }
+        function schedPickClient(cid) { pickClient(cid); renderSchedule(); }
 
         /* ---- Bảng lịch làm việc cả tuần (dạng lịch tuần, khối màu theo khách) ---- */
         function renderScheduleOverview() {
