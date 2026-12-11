@@ -284,6 +284,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-ui="simple"] #tab4:not([data-cv]) > #progHeadCard, html[data-ui="simple"] #tab4:not([data-cv]) > #progDayTabs, html[data-ui="simple"] #tab4:not([data-cv]) > #progDaysContainer,
         html[data-ui="simple"] #tab4[data-cv="chart"] > #progHeadCard, html[data-ui="simple"] #tab4[data-cv="chart"] > #progDayTabs, html[data-ui="simple"] #tab4[data-cv="chart"] > #progDaysContainer { display: none !important; }
         html[data-ui="simple"] #tab4[data-cv="log"] > #progHeadCard, html[data-ui="simple"] #tab4[data-cv="log"] > #progDaysContainer { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
+        .cl-tile-i { background: linear-gradient(160deg, #93c5fd, #60a5fa 50%, #3b82f6); --tsh: rgba(37,99,235,.5); }
+        .cl-tile-j { background: linear-gradient(160deg, #86efac, #4ade80 50%, #22c55e); --tsh: rgba(22,163,74,.5); }
+        html[data-ui="simple"] #tab5:not([data-cv]) > #schedOvCard, html[data-ui="simple"] #tab5:not([data-cv]) > #schedCfgCard, html[data-ui="simple"] #tab5:not([data-cv]) > #schedMainCol,
+        html[data-ui="simple"] #tab5[data-cv="week"] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv="week"] > #schedMainCol, html[data-ui="simple"] #tab5[data-cv="cfg"] > #schedOvCard { display: none !important; }
+        html[data-ui="simple"] #tab5 > .cl-tiles, html[data-ui="simple"] #tab5 > .cl-back { order: -2; }
+        html[data-ui="simple"] #tab5[data-cv="cfg"] #schedCfgToggle { display: none !important; }
+        html[data-ui="simple"] #tab5[data-cv] > #schedOvCard, html[data-ui="simple"] #tab5[data-cv] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv] > #schedMainCol { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         html[data-ui="simple"] #tab2:not([data-cv]) > #foodLibCard, html[data-ui="simple"] #tab2:not([data-cv]) > #mealMainCol { display: none !important; }
         html[data-ui="simple"] #tab2[data-cv="food"] > #mealMainCol { display: none !important; }
         /* Thực đơn khách: cầm dọc chỉ hiện thực đơn; xoay ngang giữ cột món bên trái để kéo thả như bản Đầy Đủ */
@@ -1548,8 +1555,25 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 5: LỊCH TẬP & LÙI BUỔI TỰ ĐỘNG
              ========================================================================= -->
         <section id="tab5" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Chế độ Đơn Giản: 2 ô lớn (Lịch làm việc / Cấu hình lịch khách) -->
+            <div class="cl-tiles lg:col-span-12">
+                <button type="button" class="cl-tile cl-tile-i" data-kind="week" onclick="schedView('week')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-calendar-days"></i></span>
+                    <span class="cl-tile-name">Lịch làm việc</span>
+                    <span class="cl-tile-sub" id="schedTileWeek">Cả tuần, mọi khách</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-j" data-kind="cfg" onclick="schedView('cfg')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-sliders"></i></span>
+                    <span class="cl-tile-name">Cấu hình lịch</span>
+                    <span class="cl-tile-sub" id="schedTileCfg">Gói buổi, ngày giờ, lộ trình</span>
+                </button>
+            </div>
+            <div class="cl-back lg:col-span-12">
+                <button type="button" onclick="schedView('')"><i class="fa-solid fa-chevron-left"></i><span>Lịch</span></button>
+                <span class="cl-back-title" id="schedBackTitle"></span>
+            </div>
             <!-- Bảng lịch làm việc cả tuần -->
-            <div class="lg:col-span-12 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div id="schedOvCard" class="lg:col-span-12 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="font-extrabold text-sm sm:text-base text-slate-800"><i class="fa-solid fa-table-cells text-indigo-600 mr-1.5"></i>Lịch Làm Việc Cả Tuần</h2>
@@ -1589,7 +1613,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             </div>
 
             <!-- Tiến độ & lộ trình -->
-            <div class="lg:col-span-8 space-y-5">
+            <div id="schedMainCol" class="lg:col-span-8 space-y-5">
                 <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
@@ -2757,6 +2781,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         ? { head: '<i class="fa-solid fa-chart-column"></i>Biểu đồ tăng tạ', cls: 'cl-tile-g', body, menu: [['Xem biểu đồ', 'fa-chart-column', () => progView('chart')]] }
                         : { head: '<i class="fa-solid fa-table-cells"></i>Bảng ghi tạ', cls: 'cl-tile-h', body, menu: [['Mở bảng ghi tạ', 'fa-table-cells', () => progView('log')], ['Xuất Excel tăng tạ', 'fa-file-excel', () => exportProgressionExcel()]] };
                 }
+                if (kind === 'week' || kind === 'cfg') {
+                    const DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+                    if (kind === 'week') {
+                        const rows = []; [1, 2, 3, 4, 5, 6, 0].forEach(d => { const list = cl.map(c => { const sc = appState.schedules[c.id], dd = sc && sc.days && sc.days[d]; return dd && dd.on ? `${esc(c.name)} ${esc(String(dd.slot || '').split(' - ')[0])}` : null; }).filter(Boolean); if (list.length) rows.push(`<div class="lp-row"><span>${DN[d]}</span><b class="text-right">${list.slice(0, 3).join(', ')}${list.length > 3 ? ' +' + (list.length - 3) : ''}</b></div>`); });
+                        return { head: '<i class="fa-solid fa-calendar-days"></i>Lịch làm việc', cls: 'cl-tile-i', body: rows.join('') || '<div class="text-center text-slate-400 py-4">Chưa có buổi tập nào</div>', menu: [['Mở lịch làm việc', 'fa-calendar-days', () => schedView('week')]] };
+                    }
+                    const c = cl.find(x => x.id === selectedSchedClientId) || cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
+                    if (c) { const sc = appState.schedules[c.id] || { target: 12, days: {} }; const on = Object.keys(sc.days || {}).filter(k => sc.days[k] && sc.days[k].on);
+                        body = [['Khách', esc(c.name)], ['Gói', (sc.target || 12) + ' buổi'], ['Bắt đầu', sc.start ? fmtDM(sc.start) : '–'], ['Ngày tập', on.map(k => DN[+k]).join(', ') || '–'], ['Giờ', on.length ? esc(String(sc.days[on[0]].slot || '')) : '–']].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(''); }
+                    return { head: '<i class="fa-solid fa-sliders"></i>Cấu hình lịch', cls: 'cl-tile-j', body, menu: [['Mở cấu hình', 'fa-sliders', () => schedView('cfg')]] };
+                }
                 if (kind === 'menu') {
                     const c = cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
                     if (c) { const m = getMealCfg(c.id); body = [['Khách', esc(c.name)], ['Chế độ', m.mode === 2 ? 'Ngày tập + Ngày cardio' : 'Chung'], ['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')]]
@@ -2837,7 +2872,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderProgression();
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        function tileOpen(kind) { if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else clientView(kind); }
+        function schedView(v) {
+            const t = document.getElementById('tab5'); if (!t) return;
+            if (v) t.dataset.cv = v; else delete t.dataset.cv;
+            const ti = document.getElementById('schedBackTitle'); if (ti) ti.textContent = v === 'week' ? 'Lịch làm việc' : v === 'cfg' ? 'Cấu hình lịch' : '';
+            if (v === 'cfg') document.getElementById('schedCfgCard').classList.add('fl-open');
+            if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function tileOpen(kind) { if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else clientView(kind); }
         function editClient(id) {
             pickClient(id);
             const c = appState.clients.find(x => x.id === id);
@@ -5461,6 +5503,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 return;
             }
             const totalMin = blocks.reduce((t, b) => t + (b.e - b.s), 0);
+            { const n = document.getElementById('schedTileWeek'); if (n) n.innerHTML = `<b>${blocks.length}</b> buổi/tuần • ${new Set(blocks.map(b => b.cid)).size} khách`; }
             document.getElementById('schedOvSummary').textContent = `${blocks.length} buổi / tuần • ${(totalMin / 60).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ / tuần • ${new Set(blocks.map(b => b.cid)).size} khách`;
 
             let startH = Math.floor(Math.min(...blocks.map(b => b.s)) / 60), endH = Math.ceil(Math.max(...blocks.map(b => b.e)) / 60);
@@ -5525,6 +5568,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const sc = getSched(client.id);
 
             document.getElementById('schedClientTitle').textContent = client.name;
+            { const n = document.getElementById('schedTileCfg'); if (n) n.innerHTML = `<b>${esc(client.name)}</b> • gói ${sc.target} buổi • ${Object.values(sc.days || {}).filter(d => d && d.on).length} buổi/tuần`; }
             const av = document.getElementById('schedAvatar');
             av.textContent = (client.name || '?').trim().charAt(0).toUpperCase();
             av.style.background = clientColor(client.id);
