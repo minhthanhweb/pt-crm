@@ -321,11 +321,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .ck-wk-b > .ck-row + .ck-row { border-top: 1px solid #f1f5f9; }
         html.dark .ck-wk-h { background: #0f172a; } html.dark .ck-wk-h:hover { background: #162033; }
         html.dark .ck-wk + .ck-wk { border-top-color: #0b1120; } html.dark .ck-wk-b > .ck-row + .ck-row { border-top-color: rgba(255,255,255,.06); }
-        .ck-pill { width: 300px; }
-        .ck-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .ck-chips::-webkit-scrollbar { display: none; }
-        .ck-chips button { flex: 0 0 auto; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; cursor: pointer; }
-        .ck-chips button.on { background: #059669; border-color: #059669; color: #fff; }
-        html.dark .ck-chips button { background: #1e293b; border-color: rgba(255,255,255,.08); color: #cbd5e1; } html.dark .ck-chips button.on { background: #059669; color: #fff; }
         html[data-ui="simple"] #tab2:not([data-cv]) > #foodLibCard, html[data-ui="simple"] #tab2:not([data-cv]) > #mealMainCol { display: none !important; }
         html[data-ui="simple"] #tab2[data-cv="food"] > #mealMainCol { display: none !important; }
         /* Thực đơn khách: cầm dọc chỉ hiện thực đơn; xoay ngang giữ cột món bên trái để kéo thả như bản Đầy Đủ */
@@ -368,7 +363,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lp-menu button + button { border-top: 1px solid rgba(15,23,42,.08); }
         .lp-menu button:active, .lp-menu button.lp-hov { background: rgba(15,23,42,.08); }
         html.dark .lp-menu button.lp-hov { background: rgba(255,255,255,.08); }
-        .lp-menu button.lp-red { color: #e11d48; }
         html.dark .lp-card { background: #131c2e; color: #e2e8f0; } html.dark .lp-row { border-color: rgba(255,255,255,.06); } html.dark .lp-row span { color: #94a3b8; }
         html.dark .lp-menu { background: rgba(30,41,59,.82); } html.dark .lp-menu button { color: #e2e8f0; } html.dark .lp-menu button + button { border-color: rgba(255,255,255,.08); }
         /* Nút chế độ Đơn Giản / Đầy Đủ ở đầu trang */
@@ -762,7 +756,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wp-locked .dnd-handle, .wp-locked .wp-add-bar,
         .wp-locked [onclick^="wpMoveEx"], .wp-locked [onclick^="wpRemoveEx"], .wp-locked [onclick^="wpRemoveDay"],
         .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"] { display: none !important; }
-        .wp-lockbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--acc); background: var(--acc-tint); color: var(--acc-text); font-size: 12px; font-weight: 700; }
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
         /* Bảng lớn ở xa màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn tới (mượt hơn khi đổi tab/cuộn) */
         #foodSwapCard { content-visibility: auto; contain-intrinsic-size: auto 900px; }
@@ -975,8 +968,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .pv-hud{position:absolute;left:0;right:0;bottom:0;padding:0 5cqw 3.4cqw;display:flex;align-items:center;gap:2.4cqw;font-size:2.6cqw;color:#cbd5e1;font-variant-numeric:tabular-nums}
         .pv-track{flex:1;height:.9cqw;min-height:3px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
         .pv-track>i{display:block;height:100%;width:0;background:#34d399}
-        .pv-tag{position:absolute;top:3.4cqw;right:4cqw;font-size:2.3cqw;font-weight:800;letter-spacing:.08em;color:#cbd5e1;background:rgba(15,23,42,.55);padding:.8cqw 2cqw;border-radius:99px;z-index:2}
-        .pv-tag b{color:#f87171}
         /* hiệu ứng: chỉ chạy khi cảnh đang phát (.play) */
         .pv-in{opacity:0}
         .play .pv-in{animation:pvIn .55s cubic-bezier(.2,.8,.2,1) var(--d,0s) both}
@@ -3631,13 +3622,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             modeToast(cfg.mode === 2 ? 'Meal plan: Ngày tập + Ngày cardio' : 'Meal plan: Chung', cfg.mode === 2 ? 'fa-person-running ti-green' : 'fa-bowl-rice ti-amber');
         }
 
-        function toggleMealLock() {
-            const cfg = getMealCfg(selectedMealClientId);
-            cfg.isLocked = !cfg.isLocked;
-            saveState();
-            renderMealPlan();
-            showToast(cfg.isLocked ? `Đã khóa Chế độ ${cfg.mode}!` : 'Đã mở khóa chỉnh sửa Meal Plan.');
-        }
 
         function updateMealRatio(planType, key, val) {
             const cfg = getMealCfg(selectedMealClientId);
@@ -4228,14 +4212,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             showToast('Plan đang khóa — bấm "Mở khóa Plan" để chỉnh sửa.', 'error');
             return true;
         }
-        function wpTogglePlanLock() {
-            const pl = getWpPlan(selectedWpClientId);
-            pl.planLocked = !pl.planLocked;
-            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-            saveState();
-            renderWp();
-            showToast(pl.planLocked ? 'Đã khóa Plan Tập — không thể chỉnh sửa nhầm nữa.' : 'Đã mở khóa Plan Tập — có thể chỉnh sửa.', 'info');
-        }
         /* Reset Plan Tập của khách đang chọn (có hộp xác nhận; bị chặn khi Plan đang khóa) */
         function wpOpenResetModal() {
             if (wpBlocked()) return;
@@ -4269,14 +4245,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             modeToast(pl.shiftMode === 2 ? 'Chế độ 2 ca — mỗi ngày Ca 1 & Ca 2' : 'Chế độ 1 ca — mỗi ngày 1 buổi', pl.shiftMode === 2 ? 'fa-clone' : 'fa-dumbbell');
         }
 
-        function wpToggleShiftLock() {
-            if (wpBlocked()) return;
-            const pl = getWpPlan(selectedWpClientId);
-            pl.isShiftModeLocked = !pl.isShiftModeLocked;
-            saveState();
-            renderWp();
-            if (pl.isShiftModeLocked) showToast(pl.shiftMode === 2 ? 'Đã chốt Chế độ 2 Ca — mỗi ngày hiện Ca 1 & Ca 2' : 'Đã chốt Chế độ 1 Ca — mỗi ngày 1 buổi', 'info');
-        }
 
         function wpAddDay() {
             if (wpBlocked()) return;
@@ -5035,12 +5003,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 wrap.innerHTML = `<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Chưa có ngày tập nào cho khách hàng này. Hãy bấm nút <strong>+ Thêm Ngày Tập</strong> ở trên để bắt đầu!</div>`;
                 return;
             }
-            const pendingBanner = (pl.shiftMode === 2 && !isL)
-                ? `<div class="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-3 py-2 text-xs font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Bạn đang chọn Chế độ 2 Ca nhưng chưa chốt. Bấm <strong>Chọn &amp; Khóa</strong> ở phía trên để hiện Ca 1 và Ca 2.</div>` : '';
-            const lockBar = planL
-                ? `<div class="wp-lockbar"><span><i class="fa-solid fa-lock mr-1.5"></i>Plan Tập đã khóa — chỉ xem, không thể sửa / xóa / thêm bài.</span><button type="button" onclick="wpTogglePlanLock()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer"><i class="fa-solid fa-lock-open mr-1"></i>Mở khóa</button></div>`
-                : '';
-            wrap.innerHTML = lockBar + pendingBanner + pl.days.map((day, idx) => {
+            wrap.innerHTML = pl.days.map((day, idx) => {
                 const dn = idx + 1;
                 const hiddenS2 = (!showShifts && day.hasShift2) ? wpGetExList(day, 2).length : 0;
                 return `
@@ -5178,18 +5141,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Vuốt ngang trên viên chọn tuần: chữ trượt theo ngón tay, thả quá 40px thì sang tuần trước/sau */
         (function progWeekSwipeInit() {
             let st = null;
-            document.addEventListener('touchstart', (e) => { const pill = e.target.closest && e.target.closest('#progWeekPill, #ckMetricPill'); if (!pill || e.target.closest('.wk-arr')) return;
-                const t = e.touches[0], ck = pill.id === 'ckMetricPill'; st = { x: t.clientX, y: t.clientY, h: null, ck, sid: ck ? 'ckMetricSel' : 'progWeekSel', sel: pill.querySelector('select') }; }, { passive: true });
+            document.addEventListener('touchstart', (e) => { const pill = e.target.closest && e.target.closest('#progWeekPill'); if (!pill || e.target.closest('.wk-arr')) return;
+                const t = e.touches[0]; st = { x: t.clientX, y: t.clientY, h: null, sel: pill.querySelector('select') }; }, { passive: true });
             document.addEventListener('touchmove', (e) => { if (!st) return; const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y;
                 if (st.h === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; st.h = Math.abs(dx) > Math.abs(dy); if (!st.h) { st = null; return; } }
                 e.preventDefault(); st.sel.classList.remove('wk-snap'); st.sel.style.transform = `translateX(${dx * 0.6}px)`; st.sel.style.opacity = String(Math.max(.3, 1 - Math.abs(dx) / 220)); st.dx = dx; }, { passive: false });
-            const end = () => { if (!st) return; const { sel, dx, h, ck, sid } = st; st = null; if (!h) return;
+            const end = () => { if (!st) return; const { sel, dx, h } = st; st = null; if (!h) return;
                 const dir = dx <= -40 ? 1 : dx >= 40 ? -1 : 0;
-                let ok; if (ck) { const i = sel.selectedIndex + dir; ok = dir && i >= 0 && i < sel.options.length; } else { const mp = progWk(), nw = mp.viewingWeek + dir; ok = dir && nw >= Math.max(1, mp.currentWeek - 3) && nw <= progMaxW(mp); }
+                const mp = progWk(), nw = mp.viewingWeek + dir, ok = dir && nw >= Math.max(1, mp.currentWeek - 3) && nw <= progMaxW(mp);
                 sel.classList.add('wk-snap');
                 if (!ok) { sel.style.transform = ''; sel.style.opacity = ''; if (dir && navigator.vibrate) navigator.vibrate([8, 40, 8]); return; }
                 sel.style.transform = `translateX(${dir * -60}px)`; sel.style.opacity = '0';
-                setTimeout(() => { if (ck) ckMetricStep(dir); else progChangeWeek(dir); const s2 = document.getElementById(sid); if (!s2) return; s2.classList.remove('wk-snap'); s2.style.transform = `translateX(${dir * 60}px)`; s2.style.opacity = '0';
+                setTimeout(() => { progChangeWeek(dir); const s2 = document.getElementById('progWeekSel'); if (!s2) return; s2.classList.remove('wk-snap'); s2.style.transform = `translateX(${dir * 60}px)`; s2.style.opacity = '0';
                     void s2.offsetWidth; s2.classList.add('wk-snap'); s2.style.transform = ''; s2.style.opacity = ''; if (navigator.vibrate) navigator.vibrate(6); }, 140);
             };
             document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
@@ -6092,12 +6055,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             PV.timer = setInterval(pvTick, 100); pvTick();
         }
         function promoStop() { if (!PV.timer) return; clearInterval(PV.timer); PV.timer = null; pvSet(false); }
-        function promoToggle() {
-            const st = document.getElementById('pvStage'), ic = document.getElementById('pvIcon'); if (!st) return;
-            PV.paused = !PV.paused; pvSet(!PV.paused);
-            st.classList.toggle('paused', PV.paused);
-            if (ic) ic.className = PV.paused ? 'fa-solid fa-play' : 'fa-solid fa-pause';
-        }
         setTimeout(() => { const g = document.getElementById('accessGate'); if (g && !g.classList.contains('hidden')) promoStart(); }, 0);
         function renderGate(state, info) {
             const g = gateEl(), body = document.getElementById('gateBody'); if (!g || !body) return;
@@ -6877,11 +6834,6 @@ service cloud.firestore {
         let ckBox = { key: 'weight', menu: false };
         function ckProgPick(key, box) { const S = box ? ckBox : ckProg; S.key = key; S.menu = false; if (box) ckBoxPaint(); else ckProgPaint(); }
         function ckProgMenu(box) { const S = box ? ckBox : ckProg; S.menu = !S.menu; if (box) ckBoxPaint(); else ckProgPaint(); }
-        function ckMetricStep(dir) {
-            const sel = document.getElementById('ckMetricSel'); if (!sel) return false;
-            const i = sel.selectedIndex + dir; if (i < 0 || i >= sel.options.length) return false;
-            ckProgPick(sel.options[i].value, 1); return true;
-        }
         function ckBoxPaint() {
             const el = document.getElementById('ckChartBox'), t = document.getElementById('tab7');
             if (!el || !t || t.dataset.cv !== 'ckchart' || !ckShares()[selectedCkClientId]) return;
