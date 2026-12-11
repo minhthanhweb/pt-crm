@@ -123,6 +123,14 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .wk-parts div{background:rgba(255,255,255,.72);border-radius:12px;padding:8px 6px;text-align:center;font-size:11px;color:var(--mute);line-height:1.35}
 .wk-parts b{display:block;font-size:15px;color:var(--navy)}
 .wk-msg{font-size:13.5px;line-height:1.55;color:var(--navy)}
+.wk-more{border:0;background:rgba(255,255,255,.75);border-radius:12px;min-height:40px;font-weight:800;font-size:13px;color:var(--wkc);display:flex;align-items:center;justify-content:center;gap:6px}
+.wk-more svg{transition:transform .25s}.wk-more.on svg{transform:rotate(180deg)}
+.wk-chart{background:#fff;border-radius:14px;padding:10px 8px 8px;animation:wkIn .3s ease both}
+@keyframes wkIn{from{opacity:0;transform:translateY(-6px)}}
+.wk-chart .t{font-size:13px;font-weight:800;padding:0 6px}.wk-chart .s{font-size:11px;color:var(--mute);padding:0 6px 4px}
+.kg-grid{stroke:#cbd5e1;stroke-width:1;stroke-dasharray:4 4}.kg-axis{stroke:#94a3b8;stroke-width:1.5}.kg-tick{fill:#64748b;font-size:11px;font-weight:600}
+.kg-bar{fill:#059669}.kg-bar.c{fill:#0ea5e9}.kg-lab{fill:#0f2a43;font-size:12px;font-weight:800}.kg-target{stroke:#d97706;stroke-width:1.5;stroke-dasharray:6 4}.kg-tlab{fill:#b45309;font-size:10px;font-weight:700}
+.kg-leg{display:flex;justify-content:center;gap:16px;font-size:11px;font-weight:700;color:#475569;margin-top:2px}.kg-leg span{display:inline-flex;align-items:center;gap:6px}.kg-leg i{width:12px;height:12px;border-radius:3px;background:#059669}.kg-leg i.c{background:#0ea5e9}
 .wk-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:rgba(255,255,255,.6);color:var(--mute);font-size:16px;line-height:1}
 .msg.err{color:#be123c;font-weight:600}
 .center{padding:48px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
@@ -300,17 +308,18 @@ function applyDoc(d) {
    Ăn đúng kcal 70đ (mỗi ngày: 100 − 2 × độ lệch % so với kcal HLV đặt, ngày không ghi = 0) · Ghi đều 20đ (số ngày có ghi / 7) · Cân cuối tuần 10đ */
 function weekSummary() {
     const mon = new Date(S.date); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - 7);
-    let sumDay = 0, logged = 0, weighed = false;
+    let sumDay = 0, logged = 0, weighed = false; const days = [];
     for (let i = 0; i < 7; i++) {
         const d = new Date(mon); d.setDate(mon.getDate() + i);
         const x = S.hist && S.hist[ymd(d)];
+        days.push({ d, v: x && x.planKcal > 0 && x.kcal > 0 ? Math.round(x.kcal / x.planKcal * 100) : null, cardio: !!(x && x.mode === 'cardio') });
         if (!x) continue;
         if (x.planKcal > 0 && (x.kcal > 0 || (x.detail || []).some((r) => r.ate > 0))) { logged++; const pct = x.kcal / x.planKcal * 100; sumDay += Math.max(0, 100 - Math.abs(100 - pct) * 2); }
         if (x.weight != null) weighed = true;
     }
     const kc = Math.round(sumDay / 7 * 0.7), lg = Math.round(logged / 7 * 20), wg = weighed ? 10 : 0;
     const end = new Date(mon); end.setDate(mon.getDate() + 6);
-    return { score: Math.min(100, kc + lg + wg), kc, lg, wg, logged, weighed, from: dm(mon), to: dm(end), key: ymd(mon) };
+    return { score: Math.min(100, kc + lg + wg), kc, lg, wg, logged, weighed, from: dm(mon), to: dm(end), key: ymd(mon), days };
 }
 const WK_FACE = {
     t1: '<svg class="wk-face" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="24" fill="#34d399"/><circle cx="32" cy="34" r="24" fill="url(#g1)"/><defs><radialGradient id="g1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path d="M22 31q3-4 6 0M36 31q3-4 6 0" stroke="#064e3b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M21 39q11 11 22 0" fill="#064e3b"/><circle cx="19" cy="38" r="3" fill="#f9a8d4" opacity=".7"/><circle cx="45" cy="38" r="3" fill="#f9a8d4" opacity=".7"/><path d="M52 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fbbf24"/><path d="M10 12l1.4 3.4 3.4 1.4-3.4 1.4L10 21.6l-1.4-3.4-3.4-1.4 3.4-1.4z" fill="#fbbf24"/></svg>',
@@ -318,6 +327,28 @@ const WK_FACE = {
     t3: '<svg class="wk-face" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="24" fill="#fcd34d"/><circle cx="25" cy="31" r="3" fill="#78350f"/><circle cx="39" cy="31" r="3" fill="#78350f"/><path d="M25 42q7 4 14 0" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M48 6v8M44 10h8" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/></svg>',
     t4: '<svg class="wk-face" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="24" fill="#93c5fd"/><path d="M22 31q3 2 6 0M36 31q3 2 6 0" stroke="#1e3a8a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 43q6-3 12 0" stroke="#1e3a8a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M47 4c0 6-6 9-6 9s5 1 8-2c0 0 1 5-3 9" stroke="#16a34a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M47 4c4 2 6 5 5 9" stroke="#22c55e" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
 };
+/* Biểu đồ "Ăn đủ kcal" theo ngày của tuần trước (giống biểu đồ HLV xem) */
+function weekChart(w) {
+    const W = 560, H = 250, PL = 46, PR = 20, PT = 30, PB = 46, pw = W - PL - PR, ph = H - PT - PB, n = 7;
+    const vals = w.days.map((x) => x.v).filter((v) => v != null);
+    if (!vals.length) return '<div class="wk-chart"><div class="note" style="text-align:center;padding:24px 8px">Tuần trước chưa có ngày nào được ghi lại.</div></div>';
+    const hi = Math.max(120, Math.ceil(Math.max.apply(null, vals) / 20) * 20), X = (i) => PL + (i + 0.5) * pw / n, Y = (v) => PT + (1 - v / hi) * ph;
+    const DN = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    let g = '';
+    for (let t = 0; t <= hi; t += 20) { const y = Y(t).toFixed(1); g += '<line class="kg-grid" x1="' + PL + '" x2="' + (W - PR) + '" y1="' + y + '" y2="' + y + '"/><text class="kg-tick" x="' + (PL - 8) + '" y="' + (+y + 4) + '" text-anchor="end">' + t + '</text>'; }
+    g += '<line class="kg-axis" x1="' + PL + '" x2="' + PL + '" y1="' + PT + '" y2="' + (PT + ph) + '"/><line class="kg-axis" x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (PT + ph) + '" y2="' + (PT + ph) + '"/>';
+    const yt = Y(100).toFixed(1); g += '<line class="kg-target" x1="' + PL + '" x2="' + (W - PR) + '" y1="' + yt + '" y2="' + yt + '"/><text class="kg-tlab" x="' + (W - PR) + '" y="' + (yt - 4) + '" text-anchor="end">Mục tiêu 100%</text>';
+    const bw = Math.min(38, pw / n * 0.55), b = PT + ph;
+    w.days.forEach((x, i) => {
+        g += '<text class="kg-tick" x="' + X(i).toFixed(1) + '" y="' + (b + 17) + '" text-anchor="middle">' + DN[i] + '</text><text class="kg-tick" style="font-weight:500;font-size:10px" x="' + X(i).toFixed(1) + '" y="' + (b + 31) + '" text-anchor="middle">' + dm(x.d) + '</text>';
+        if (x.v == null) return;
+        const x0 = X(i) - bw / 2, y = Y(x.v), h = Math.max(b - y, 1), r = Math.min(4, h);
+        g += '<path class="kg-bar' + (hasCardio() && x.cardio ? ' c' : '') + '" d="M' + x0.toFixed(1) + ',' + b + ' V' + (y + r).toFixed(1) + ' Q' + x0.toFixed(1) + ',' + y.toFixed(1) + ' ' + (x0 + r).toFixed(1) + ',' + y.toFixed(1) + ' H' + (x0 + bw - r).toFixed(1) + ' Q' + (x0 + bw).toFixed(1) + ',' + y.toFixed(1) + ' ' + (x0 + bw).toFixed(1) + ',' + (y + r).toFixed(1) + ' V' + b + ' Z"/><text class="kg-lab" x="' + X(i).toFixed(1) + '" y="' + (y - 6).toFixed(1) + '" text-anchor="middle">' + x.v + '%</text>';
+    });
+    const avg = Math.round(vals.reduce((a, v) => a + v, 0) / vals.length);
+    return '<div class="wk-chart"><div class="t">Ăn đủ kcal (%)</div><div class="s">Tuần ' + w.from + ' – ' + w.to + ' · trung bình ' + avg + '%</div><svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Biểu đồ ăn đủ kcal tuần trước">' + g + '</svg>' +
+        (hasCardio() ? '<div class="kg-leg"><span><i></i>Ngày tập</span><span><i class="c"></i>Ngày cardio</span></div>' : '') + '</div>';
+}
 function weekCard() {
     const forced = /[?&]tk=1/.test(location.search);
     if (!forced && S.date.getDay() !== 1) return '';
@@ -341,7 +372,9 @@ function weekCard() {
         '<div class="wk-top">' + WK_FACE[tier] + '<div><div class="wk-lbl">Tổng kết tuần ' + w.from + ' – ' + w.to + '</div><div class="wk-score">' + w.score + '<small> / 100</small></div><div class="wk-title">' + title + '</div></div></div>' +
         '<div class="wk-bar"><i style="width:' + w.score + '%"></i></div>' +
         '<div class="wk-parts"><div><b>' + w.kc + '/70</b>Ăn đúng kcal</div><div><b>' + w.logged + '/7</b>Ngày có ghi</div><div><b>' + (w.weighed ? '✓' : '–') + '</b>Cân cuối tuần</div></div>' +
-        '<div class="wk-msg">' + msg + '</div></div>';
+        '<div class="wk-msg">' + msg + '</div>' +
+        '<button class="wk-more' + (S.wkOpen ? ' on' : '') + '" data-act="wkchart">' + (S.wkOpen ? 'Ẩn biểu đồ tuần trước' : 'Xem biểu đồ tuần trước') + ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>' +
+        (S.wkOpen ? weekChart(w) : '') + '</div>';
 }
 
 const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.length) ? S.share.meas.slice(0, 6).map(String) : ['Ngực', 'Eo', 'Mông'];
@@ -456,6 +489,7 @@ document.addEventListener('input', (e) => {
 document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+    if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
     if (a === 'retry') { if (S.save === 'err') { dirty = true; flush(); } return; }
     if (a === 'mode') { S.mode = v; S.openId = null; S.addVal = ''; queueSave(); return render(); }
