@@ -233,6 +233,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .xl-opt small, html.dark .fav-item .fav-sub, html.dark .tmr-hint,
         html.dark .tmr-num small, html.dark .tmr-laps div span:first-child { color: #94a3b8; }
         html.dark .td-chip { color: #cbd5e1; }
+        /* Ô nhập trong bảng màu Excel (KG tăng tạ, plan): nền trắng chữ đen như bản sáng */
+        html.dark [class*="bg-[#"] input:not([type="checkbox"]):not([type="radio"]), html.dark [class*="bg-[#"] select,
+        html.dark .excel-keep-light input:not([type="checkbox"]):not([type="radio"]), html.dark .excel-keep-light select { background-color: #ffffff !important; color: #000000 !important; border-color: #0f172a !important; }
         html.dark .lq-chips > .lq-thumb, html.dark .lq-seg.lq-light .lq-thumb, html.dark .lq-seg.lq-light.m2 .lq-thumb { background-color: var(--acc-btn); }
         /* Lịch tập: trạng thái (màu đặt trong JS qua biến, sáng chỉ dùng màu gốc) */
         html.dark { --st-g: #34d399; --st-r: #fb7185; --st-a: #fbbf24; --st-n: #94a3b8; }
