@@ -1557,15 +1557,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         <section id="tab5" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Chế độ Đơn Giản: 2 ô lớn (Lịch làm việc / Cấu hình lịch khách) -->
             <div class="cl-tiles lg:col-span-12">
-                <button type="button" class="cl-tile cl-tile-i" data-kind="week" onclick="schedView('week')">
-                    <span class="cl-tile-ico"><i class="fa-solid fa-calendar-days"></i></span>
-                    <span class="cl-tile-name">Lịch làm việc</span>
-                    <span class="cl-tile-sub" id="schedTileWeek">Cả tuần, mọi khách</span>
-                </button>
                 <button type="button" class="cl-tile cl-tile-j" data-kind="cfg" onclick="schedView('cfg')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-sliders"></i></span>
                     <span class="cl-tile-name">Cấu hình lịch</span>
                     <span class="cl-tile-sub" id="schedTileCfg">Gói buổi, ngày giờ, lộ trình</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-i" data-kind="week" onclick="schedView('week')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-calendar-days"></i></span>
+                    <span class="cl-tile-name">Lịch làm việc</span>
+                    <span class="cl-tile-sub" id="schedTileWeek">Cả tuần, mọi khách</span>
                 </button>
             </div>
             <div class="cl-back lg:col-span-12">
