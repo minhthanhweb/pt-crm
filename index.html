@@ -252,6 +252,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .wk-mid select { color: #e0e7ff; } html.dark .wk-arr { color: #a5b4fc; }
         /* ====== CHẾ ĐỘ ĐƠN GIẢN – TAB KHÁCH: 2 ô lớn kiểu phím tắt iOS ====== */
         .cl-tiles, .cl-back { display: none; grid-column: 1 / -1; }
+        /* Tab Khách ở chế độ Đầy Đủ trên điện thoại/máy tính bảng cầm dọc: danh sách khách trước, form chỉ mở khi bấm "+ Thêm khách" hoặc "Sửa" */
+        @media (orientation: portrait) and (max-width: 1199px) {
+            html:not([data-ui="simple"]) #tab1 #clientForm:not(.cf-open) { display: none; }
+            html:not([data-ui="simple"]) #tab1 #clientAddBtn, html:not([data-ui="simple"]) #tab1 #cfCloseBtn { display: inline-flex !important; align-items: center; }
+        }
+        /* Màn cảm ứng: nút nhỏ trong bảng (xóa món/bài, lên xuống thứ tự, xóa khách) to bằng đầu ngón tay, phần nhìn thấy giữ nguyên */
+        @media (pointer: coarse) {
+            button[onclick^="wpRemoveEx"], button[onclick^="deleteMealItem"], button[onclick^="deleteClient"], button[onclick^="spDelItem"], button[onclick^="spDelMeal"] { position: relative; min-width: 32px; min-height: 32px; }
+            button[onclick^="wpRemoveEx"]::before, button[onclick^="deleteMealItem"]::before, button[onclick^="deleteClient"]::before, button[onclick^="spDelItem"]::before, button[onclick^="spDelMeal"]::before { content: ""; position: absolute; inset: -6px; }
+            button[onclick^="wpMoveEx"] { min-width: 24px; min-height: 20px; font-size: 11px !important; }
+        }
         /* ---- Hôm nay ---- */
         .td-card { grid-column: 1 / -1; padding: 14px 16px; }
         html[data-ui="simple"] #tab1[data-cv] > #todayCard { display: none; }
@@ -287,6 +298,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .td-go { color: #94a3b8; flex: none; }
         .td-empty { font-size: 13px; color: #64748b; padding: 8px 2px; }
         .td-row[onclick] { cursor: pointer; }
+        .td-ob { grid-column: 1 / -1; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, rgba(16,185,129,.1), rgba(56,189,248,.08)); border: 1px solid rgba(16,185,129,.25); }
+        .td-ob-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+        .td-ob-h b { font-size: 14px; font-weight: 800; } .td-ob-h span { font-size: 12px; color: #64748b; font-weight: 700; }
+        .td-ob-h button { margin-left: auto; font-size: 12px; font-weight: 700; color: #64748b; padding: 4px 8px; }
+        .td-ob .td-row { background: rgba(255,255,255,.7); } html.dark .td-ob .td-row { background: rgba(255,255,255,.05); }
+        .td-ob .td-ico { font-weight: 800; }
         html[data-ui="simple"] .tab-panel:not([data-cv]) > .cl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         html[data-ui="simple"] #tab1:not([data-cv]) > #clientForm, html[data-ui="simple"] #tab1:not([data-cv]) > #clientListCard { display: none !important; }
         html[data-ui="simple"] .tab-panel[data-cv] > .cl-back { display: flex; align-items: center; gap: 10px; }
@@ -1512,7 +1529,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </button>
                         <span class="hidden sm:block w-px h-7 bg-slate-300 mx-1.5" aria-hidden="true"></span>
                         <button type="button" id="wpBtnReset" onclick="wpOpenResetModal()" title="Xóa toàn bộ plan tập của khách đang chọn" class="ml-auto sm:ml-4 px-3 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 font-bold text-[11px] rounded-lg flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-rotate-left"></i><span>Reset Plan</span>
+                            <i class="fa-solid fa-rotate-left"></i><span>Làm lại plan</span>
                         </button>
                     </div>
                 </div>
@@ -1977,7 +1994,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
     <div id="wpResetModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-200">
             <h3 class="font-extrabold text-sm text-rose-600 flex items-center gap-2">
-                <i class="fa-solid fa-triangle-exclamation"></i> Reset Plan Tập?
+                <i class="fa-solid fa-triangle-exclamation"></i> Làm lại plan tập?
             </h3>
             <p id="wpResetText" class="text-xs text-slate-600 leading-relaxed"></p>
             <div class="flex justify-end gap-2">
@@ -2502,10 +2519,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }).join('') : '<div class="td-empty">Hôm nay không có buổi dạy nào. Nghỉ ngơi thôi!</div>';
             const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
                 : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
+            /* Coach mới: 3 bước bắt đầu (ẩn khi đã xong cả 3 hoặc bấm Ẩn) */
+            const cl = appState.clients, hasMeal = cl.some(c => { const m = appState.mealConfigs && appState.mealConfigs[c.id]; return m && ((m.main || []).length || (m.cardio || []).length); });
+            const hasShare = cl.some(c => (typeof ckShares === 'function') && ckShares()[c.id]);
+            let obHide = false; try { obHide = localStorage.getItem('pt_crm_ob_hide') === '1'; } catch (e) {}
+            const steps = [[cl.length > 0, 'Thêm khách đầu tiên', 'Tên, tuổi, cân nặng, mục tiêu', "switchTab('tab1'); if (uiMode === 'simple') clientView('form'); else openClientForm();"],
+                [hasMeal, 'Lên thực đơn cho khách', 'Tab Meal: chọn món, app tự chia gram', "switchTab('tab2')"],
+                [hasShare, 'Gửi link cho khách', 'Khách tự ghi bữa ăn, bạn xem ở Check-in', "switchTab('tab2'); setTimeout(() => { try { openShareModal(selectedMealClientId); } catch (e) {} }, 300)"]];
+            const obHtml = (!obHide && steps.some(x => !x[0])) ? '<div class="td-ob"><div class="td-ob-h"><b>Bắt đầu nhanh</b><span>' + steps.filter(x => x[0]).length + '/3 bước</span><button type="button" onclick="event.stopPropagation(); try { localStorage.setItem(\'pt_crm_ob_hide\', \'1\'); } catch (e) {} renderToday();">Ẩn</button></div>' +
+                steps.map((x, i) => '<div class="td-row' + (x[0] ? ' done' : '') + '" onclick="' + x[3].replace(/"/g, '&quot;') + '"><span class="td-ico ' + (x[0] ? 'g' : 'b') + '">' + (x[0] ? '<i class="fa-solid fa-check"></i>' : (i + 1)) + '</span><div class="td-main"><b>' + x[1] + '</b><span>' + x[2] + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('') + '</div>' : '';
             let min = false; try { min = localStorage.getItem('pt_crm_today_min') === '1'; } catch (e) {}
             el.classList.toggle('td-min', min);
             el.innerHTML = '<div class="td-head" onclick="todayToggle()"><i class="fa-solid fa-chevron-down td-chev"></i><div><h2>Hôm nay</h2><div class="td-date">' + DOWN[now.getDay()] + ', ' + ckDM(now) + (ses.length ? ' · còn ' + left + ' buổi chưa dạy' : '') + '</div></div><div class="td-chips">' + chips + '</div></div>' +
-                '<div class="td-body"><div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div><div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
+                '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div><div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
         }
         let selectedSchedClientId = appState.clients[0]?.id || '';
 
@@ -2938,7 +2964,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!keep) resetClientForm();
             const f = document.getElementById('clientForm'); if (!f) return;
             f.classList.add('cf-open');
-            if (window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches) f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (window.matchMedia('(max-height: 500px) and (orientation: landscape), (orientation: portrait) and (max-width: 1199px)').matches) setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
         }
         function closeClientForm() { const f = document.getElementById('clientForm'); if (f) f.classList.remove('cf-open'); }
         /* Nhấn giữ ô ở tab Khách ~0,45s (kiểu iOS): xổ khung xem trước + menu thao tác; chạm ra ngoài để đóng */
@@ -3874,7 +3900,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div data-meal-zone="${planType}" class="bg-white rounded-2xl border-2 border-slate-300 p-4 sm:p-5 space-y-4 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
                         <div class="flex items-center gap-2.5">
-                            <span class="px-3 py-1 rounded-xl text-xs font-black uppercase ${badgeClass}">${esc(badgeText)}</span>
+                            <span class="px-3 py-1 rounded-xl text-xs font-black ${badgeClass}">${esc(badgeText)}</span>
                             <h3 class="text-sm sm:text-base font-extrabold">${esc(title)}</h3>
                         </div>
                         <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
@@ -4032,9 +4058,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('mealLockBadge').textContent = isL ? `ĐÃ KHÓA (CHẾ ĐỘ ${cfg.mode})` : `Đang mở chọn (Chế độ ${cfg.mode})`;
 
             document.getElementById('mealBoardsWrap').innerHTML = !isM2
-                ? buildMealBoardHtml(client, 'main', 'Thực Đơn Tiêu Chuẩn (Chế độ 1)', 'BẢNG 1', 'bg-indigo-100 text-indigo-900')
-                : buildMealBoardHtml(client, 'main', 'BẢNG 1: THỰC ĐƠN NGÀY TẬP (TRAINING DAY)', 'NGÀY TẬP', 'bg-indigo-600 text-white') +
-                  buildMealBoardHtml(client, 'cardio', 'BẢNG 2: THỰC ĐƠN NGÀY CARDIO (CARDIO DAY)', 'NGÀY CARDIO', 'bg-rose-600 text-white');
+                ? buildMealBoardHtml(client, 'main', 'Thực đơn chung (mọi ngày)', 'Bảng 1', 'bg-indigo-100 text-indigo-900')
+                : buildMealBoardHtml(client, 'main', 'Thực đơn ngày tập', 'Ngày tập', 'bg-indigo-600 text-white') +
+                  buildMealBoardHtml(client, 'cardio', 'Thực đơn ngày cardio', 'Ngày cardio', 'bg-rose-600 text-white');
 
             document.getElementById('eqPreviewBody').innerHTML = EQUIVALENCE_ROWS.map(r => `
                 <tr>
