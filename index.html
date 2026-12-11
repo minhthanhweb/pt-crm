@@ -4963,6 +4963,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return appState.progWeeks[oid];
         }
         function progWk() { return progWkOf(selectedProgOwnerId); }
+        /* Tuần xa nhất được xem: hết vòng hiện tại (khách theo gói Lịch), Plan gốc PT = tuần hiện tại */
+        function progMaxW(wk, oid) { oid = oid === undefined ? selectedProgOwnerId : oid; wk = wk || progWkOf(oid); const n = progCycle(oid); return n ? (progRound(wk.currentWeek, oid) - 1) * n + n : wk.currentWeek; }
         function progCycle(oid) {
             oid = oid === undefined ? selectedProgOwnerId : oid; if (!oid || oid === 'PT_SELF') return 0;
             const sc = appState.schedules && appState.schedules[oid];
@@ -4992,14 +4994,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 Object.keys(map).forEach(wk => { if (parseInt(wk, 10) < mw) delete map[wk]; });
             });
             if (mp.viewingWeek < minW) mp.viewingWeek = mp.currentWeek;
-            const w = progWk(); if (w.viewingWeek < Math.max(1, w.currentWeek - 3) || w.viewingWeek > w.currentWeek) w.viewingWeek = w.currentWeek;
+            const w = progWk(); if (w.viewingWeek < Math.max(1, w.currentWeek - 3) || w.viewingWeek > progMaxW(w)) w.viewingWeek = w.currentWeek;
         }
 
         function progChangeWeek(delta) {
             const mp = progWk();
             const minW = Math.max(1, mp.currentWeek - 3);
             const nw = mp.viewingWeek + delta;
-            if (nw < minW || nw > mp.currentWeek) return;
+            if (nw < minW || nw > progMaxW(mp)) return;
             mp.viewingWeek = nw;
             saveState();
             renderProgression();
@@ -5007,7 +5009,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         function progSetWeek(v) {
             const mp = progWk(), w = parseInt(v, 10), minW = Math.max(1, mp.currentWeek - 3);
-            if (!(w >= minW && w <= mp.currentWeek) || w === mp.viewingWeek) return;
+            if (!(w >= minW && w <= progMaxW(mp)) || w === mp.viewingWeek) return;
             mp.viewingWeek = w; saveState(); renderProgression();
         }
         /* Vuốt ngang trên viên chọn tuần: chữ trượt theo ngón tay, thả quá 40px thì sang tuần trước/sau */
@@ -5019,7 +5021,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (st.h === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; st.h = Math.abs(dx) > Math.abs(dy); if (!st.h) { st = null; return; } }
                 e.preventDefault(); st.sel.classList.remove('wk-snap'); st.sel.style.transform = `translateX(${dx * 0.6}px)`; st.sel.style.opacity = String(Math.max(.3, 1 - Math.abs(dx) / 220)); st.dx = dx; }, { passive: false });
             const end = () => { if (!st) return; const { sel, dx, h } = st; st = null; if (!h) return;
-                const mp = progWk(), dir = dx <= -40 ? 1 : dx >= 40 ? -1 : 0, nw = mp.viewingWeek + dir, ok = dir && nw >= Math.max(1, mp.currentWeek - 3) && nw <= mp.currentWeek;
+                const mp = progWk(), dir = dx <= -40 ? 1 : dx >= 40 ? -1 : 0, nw = mp.viewingWeek + dir, ok = dir && nw >= Math.max(1, mp.currentWeek - 3) && nw <= progMaxW(mp);
                 sel.classList.add('wk-snap');
                 if (!ok) { sel.style.transform = ''; sel.style.opacity = ''; if (dir && navigator.vibrate) navigator.vibrate([8, 40, 8]); return; }
                 sel.style.transform = `translateX(${dir * -60}px)`; sel.style.opacity = '0';
@@ -5145,7 +5147,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
                 appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>👤 Plan Khách: ${esc(c.name)}</option>`).join('');
 
-            { const ws = document.getElementById('progWeekSel'); if (ws) { let h = ''; for (let w = minW; w <= wk.currentWeek; w++) h += `<option value="${w}" ${w === vw ? 'selected' : ''}>${progWkName(w).toUpperCase()}${cyc && progRound(w) > 1 ? ' • V' + progRound(w) : ''}${w === wk.currentWeek ? ' (Hiện tại)' : ''}</option>`; ws.innerHTML = h; } }
+            { const ws = document.getElementById('progWeekSel'); if (ws) { let h = ''; for (let w = minW, mx = progMaxW(wk); w <= mx; w++) h += `<option value="${w}" ${w === vw ? 'selected' : ''}>${progWkName(w).toUpperCase()}${cyc && progRound(w) > 1 ? ' • V' + progRound(w) : ''}${w === wk.currentWeek ? ' (Hiện tại)' : ''}</option>`; ws.innerHTML = h; } }
             document.getElementById('progWeekLabel').textContent = `${progWkName(vw).toUpperCase()}${cyc && progRound(vw) > 1 ? ' • VÒNG ' + progRound(vw) : ''}${vw === wk.currentWeek ? ' (Hiện tại)' : ''}`;
             document.getElementById('progRetentionLabel').textContent = cyc ? `Gói ${cyc} tuần (theo Lịch) • lưu 4 tuần gần nhất` : `Lưu 4 tuần: Tuần ${minW} → Tuần ${wk.currentWeek}`;
             document.getElementById('progFinalizeText').textContent = cyc && progWkNo(wk.currentWeek + 1) === 1 ? `Hoàn Thành ${progWkName(wk.currentWeek)} & Quay Lại Tuần 1` : `Hoàn Thành Tuần ${progWkNo(wk.currentWeek)} & Qua Tuần ${progWkNo(wk.currentWeek + 1)}`;
