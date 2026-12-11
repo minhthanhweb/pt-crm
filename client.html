@@ -137,14 +137,16 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 @keyframes zIn{from{opacity:0}}
 .zoom-card{background:#fff;border-radius:22px;padding:14px 12px 10px;box-shadow:0 20px 60px rgba(15,42,67,.35);width:min(96vw,900px);animation:zPop .35s cubic-bezier(.34,1.4,.5,1) both}
 @keyframes zPop{from{transform:scale(.6);opacity:0}}
-.zoom-card .wk-chart{padding:0;cursor:zoom-out;animation:none}.zoom-card .wk-zoomhint{display:none}
+.zoom-card .wk-chart{padding:0;animation:none}.zoom-card .wk-zoomhint{display:none}
 .zoom-card{max-height:calc(100dvh - 16px);overflow:hidden}.zoom-card svg{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
 .zoom-card .t{font-size:16px}.zoom-card .s{font-size:12px}
 .zoom-x{display:block;margin:8px auto 0;border:0;background:#f1f5f9;border-radius:99px;padding:8px 18px;font-weight:800;font-size:13px;color:#334155}
-/* Điện thoại dọc: xoay biểu đồ theo chiều dài màn để to hơn */
-@media (orientation:portrait) and (max-width:600px){.zoom-card{width:calc(100vh - 40px);width:calc(100dvh - 40px);max-width:none;max-height:calc(100vw - 16px);transform:rotate(90deg);animation:zPopR .35s cubic-bezier(.34,1.4,.5,1) both}}
-@media (orientation:portrait) and (max-width:600px){.zoom-card svg{max-height:calc(100vw - 150px)}}
-@keyframes zPopR{from{transform:rotate(90deg) scale(.6);opacity:0}to{transform:rotate(90deg)}}
+.zoom-pan{overflow:hidden;touch-action:none;border-radius:12px;position:relative}
+.zoom-pan>.wk-chart{transform-origin:0 0;will-change:transform;cursor:grab}
+.zoom-pan.zm-anim>.wk-chart{transition:transform .25s cubic-bezier(.3,1.2,.5,1)}
+.zoom-tip{text-align:center;font-size:11px;color:#64748b;font-weight:600;margin-top:6px}
+.zoom-bar{display:flex;justify-content:center;gap:8px;margin-top:8px}.zoom-bar .zoom-x{margin:0}
+.zoom-b{width:38px;height:36px;border:0;border-radius:99px;background:#f1f5f9;font-weight:800;font-size:18px;color:#334155}
 .wk-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:rgba(255,255,255,.6);color:var(--mute);font-size:16px;line-height:1}
 .msg.err{color:#be123c;font-weight:600}
 .center{padding:48px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
@@ -500,15 +502,51 @@ document.addEventListener('input', (e) => {
     else if (el.id === 'bnote') { S.body.note = el.value; }
 });
 
-/* Phóng to biểu đồ: chạm hoặc giữ vào biểu đồ; chạm ra ngoài / nút Đóng để thu lại */
+/* Phóng to biểu đồ: chạm hoặc giữ vào biểu đồ để mở to; trong đó dùng 2 ngón (hoặc lăn chuột, nút +/−, chạm đúp) để zoom, 1 ngón kéo để xem.
+   Chạm ra ngoài / nút Đóng để thu lại */
 function openZoom(el) {
     closeZoom();
     const ov = document.createElement('div'); ov.className = 'zoom-ov';
-    ov.innerHTML = '<div class="zoom-card">' + el.outerHTML + '<button class="zoom-x" data-zclose="1">Đóng</button></div>';
-    ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-zclose]') || e.target.closest('.wk-chart')) { e.stopPropagation(); closeZoom(); } });
+    ov.innerHTML = '<div class="zoom-card"><div class="zoom-pan">' + el.outerHTML + '</div><div class="zoom-tip">Dùng 2 ngón để phóng to, kéo để xem</div>' +
+        '<div class="zoom-bar"><button class="zoom-b" data-zs="-1" aria-label="Thu nhỏ">−</button><button class="zoom-x" data-zclose="1">Đóng</button><button class="zoom-b" data-zs="1" aria-label="Phóng to">+</button></div></div>';
+    ov.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const zb = e.target.closest('[data-zs]'); if (zb) { zoomBy(+zb.dataset.zs > 0 ? 1.6 : 1 / 1.6); return; }
+        if (e.target === ov || e.target.closest('[data-zclose]')) closeZoom();
+    });
     document.body.appendChild(ov); if (navigator.vibrate) navigator.vibrate(10);
+    zoomInit(ov.querySelector('.zoom-pan'));
 }
-function closeZoom() { const o = document.querySelector('.zoom-ov'); if (o) o.remove(); }
+let ZM = null;
+function zoomApply(anim) {
+    const z = ZM; if (!z) return;
+    const w = z.box.clientWidth, h = z.box.clientHeight;
+    z.s = Math.max(1, Math.min(3, z.s));
+    z.x = Math.min(0, Math.max(w - w * z.s, z.x)); z.y = Math.min(0, Math.max(h - h * z.s, z.y));
+    z.box.classList.toggle('zm-anim', !!anim);
+    z.el.style.transform = 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.s + ')';
+}
+function zoomAt(ns, cx, cy, anim) { const z = ZM; const k = Math.max(1, Math.min(3, ns)) / z.s; z.x = cx - (cx - z.x) * k; z.y = cy - (cy - z.y) * k; z.s *= k; zoomApply(anim); }
+function zoomBy(f) { if (!ZM) return; zoomAt(ZM.s * f, ZM.box.clientWidth / 2, ZM.box.clientHeight / 2, true); }
+function zoomInit(box) {
+    ZM = { box, el: box.firstElementChild, s: 1, x: 0, y: 0 };
+    const pts = new Map(); let last = null, tapT = 0;
+    const rel = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const pinch = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2 }; };
+    box.addEventListener('pointerdown', (e) => {
+        box.setPointerCapture(e.pointerId); pts.set(e.pointerId, rel(e)); last = pts.size === 2 ? pinch() : null;
+        if (pts.size === 1) { const t = Date.now(); if (t - tapT < 300) { const [x, y] = rel(e); zoomAt(ZM.s > 1.05 ? 1 : 2.2, x, y, true); tapT = 0; } else tapT = t; }
+    });
+    box.addEventListener('pointermove', (e) => {
+        if (!pts.has(e.pointerId)) return; const prev = pts.get(e.pointerId), cur = rel(e); pts.set(e.pointerId, cur);
+        if (pts.size === 2) { const p = pinch(); if (last && last.d > 0) { ZM.x += p.cx - last.cx; ZM.y += p.cy - last.cy; zoomAt(ZM.s * p.d / last.d, p.cx, p.cy); } last = p; }
+        else if (pts.size === 1 && ZM.s > 1) { ZM.x += cur[0] - prev[0]; ZM.y += cur[1] - prev[1]; zoomApply(); }
+    });
+    const up = (e) => { pts.delete(e.pointerId); last = pts.size === 2 ? pinch() : null; };
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    box.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = rel(e); zoomAt(ZM.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y); }, { passive: false });
+}
+function closeZoom() { const o = document.querySelector('.zoom-ov'); if (o) o.remove(); ZM = null; }
 let zHold = null;
 document.addEventListener('pointerdown', (e) => { const c = e.target.closest && e.target.closest('.wk .wk-chart'); if (!c) return; zHold = setTimeout(() => { zHold = 'done'; openZoom(c); }, 420); });
 ['pointerup', 'pointercancel', 'pointermove'].forEach((t) => document.addEventListener(t, (e) => { if (zHold && zHold !== 'done' && (t !== 'pointermove' || Math.abs(e.movementY) + Math.abs(e.movementX) > 6)) { clearTimeout(zHold); zHold = null; } }));
@@ -517,7 +555,7 @@ document.addEventListener('click', (e) => { if (zHold === 'done') { zHold = null
 document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
-    if (a === 'wkzoom') { if (b.closest('.zoom-ov')) { closeZoom(); return; } openZoom(b); return; }
+    if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
     if (a === 'retry') { if (S.save === 'err') { dirty = true; flush(); } return; }
