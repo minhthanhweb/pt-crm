@@ -427,6 +427,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appHeader .hdr-actions { flex-basis: 100%; }
             .lq-seg.hdr-mode { width: 156px; }
             .lq-seg.hdr-mode > button { font-size: 11px; padding: 4px 4px; }
+            /* Mọi bề rộng điện thoại: luôn 2 hàng. Hàng 1 = logo + nhãn (co lại được) | nút chế độ; hàng 2 = các nút */
+            #appHeader > div > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 10px; }
+            #appHeader > div > div:first-child > div:first-child { min-width: 0; gap: 8px; }
+            #appHeader .lq-seg.hdr-mode { margin-left: 0; }
+            #appHeader .hdr-actions { grid-column: 1 / -1; min-width: 0; }
+        }
+        @media (max-width: 370px) {
+            #appHeader .lq-seg.hdr-mode { width: 132px; }
+            #appHeader .lq-seg.hdr-mode > button { font-size: 10.5px; padding: 4px 2px; }
+            #appHeader > div > div:first-child > div:first-child > div:first-child { width: 36px; height: 36px; }
+            #hdrSyncBadge { font-size: 9px; padding: 1px 6px; }
         }
         /* ====== LAPTOP + MÁY TÍNH BẢNG NGANG: MENU CỘT DỌC KÍNH LỎNG BÊN TRÁI/PHẢI, RÊ CHUỘT/CHẠM ĐỂ XỔ RA ====== */
         @media (orientation: landscape) and (min-height: 501px) {
