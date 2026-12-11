@@ -134,6 +134,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .ckp-axis { stroke: #94a3b8; stroke-width: 1.5; }
         .ckp-line { stroke: var(--acc); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
         .ckp-dot { fill: var(--acc); stroke: #fff; stroke-width: 2; }
+        .ckp-bar.ckp-c, .ckp-dot.ckp-c { fill: #0ea5e9; } html.dark .ckp-bar.ckp-c, html.dark .ckp-dot.ckp-c { fill: #38bdf8; }
+        .ckp-legend { display: flex; justify-content: center; gap: 16px; margin-top: 4px; font-size: 11px; font-weight: 700; color: #475569; }
+        .ckp-legend span { display: inline-flex; align-items: center; gap: 6px; } .ckp-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--acc); } .ckp-legend i.c { background: #0ea5e9; }
+        html.dark .ckp-legend { color: #94a3b8; } html.dark .ckp-legend i.c { background: #38bdf8; }
         .ckp-bar { fill: var(--acc); }
         .ckp-tick { fill: #64748b; font-size: 11px; font-weight: 600; }
         .ckp-lab { fill: #0f2a43; font-size: 12px; font-weight: 800; }
@@ -313,6 +317,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-ui="simple"] #tab7[data-cv] > :not(.cl-back) { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         /* Nút 3 gạch chọn chỉ số: select trong suốt phủ lên nút, chạm/giữ mở bánh xe kính */
         .ckp-pick { width: 40px; height: 40px; border-radius: 12px; border: 2px solid #e2e8f0; background: #f8fafc; color: #334155; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .ckp-pick.hidden { display: none; }
         .ckp-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
         html.dark .ckp-pick { background: #1e293b; border-color: rgba(255,255,255,.1); color: #cbd5e1; }
         .ck-wk + .ck-wk { border-top: 6px solid #f1f5f9; }
@@ -6833,7 +6838,7 @@ service cloud.firestore {
                 const bw = Math.min(38, pw / n * 0.55), r = 4, yt = Y(100);
                 g += `<line class="ckp-target" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}"/><text class="ckp-targetlab" x="${CK_W - CK_PR}" y="${(yt - 4).toFixed(1)}" text-anchor="end">Mục tiêu 100%</text>`;
                 pts.forEach((p, i) => { if (p.v == null) return; const x = X(i) - bw / 2, y = Y(p.v), b = CK_PT + ph, h = Math.max(b - y, 1), rr = Math.min(r, h);
-                    g += `<path class="ckp-bar" d="M${x.toFixed(1)},${b} V${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} H${(x + bw - rr).toFixed(1)} Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)} V${b} Z"><title>${esc(p.tip)}</title></path><text class="ckp-lab" x="${X(i).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${p.v}%</text>`; });
+                    g += `<path class="ckp-bar${p.cardio ? ' ckp-c' : ''}" d="M${x.toFixed(1)},${b} V${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} H${(x + bw - rr).toFixed(1)} Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)} V${b} Z"><title>${esc(p.tip)}</title></path><text class="ckp-lab" x="${X(i).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${p.v}%</text>`; });
             } else {
                 let seg = [], segs = [];
                 pts.forEach((p, i) => { if (p.v == null) { if (!m.bridge && seg.length) { segs.push(seg); seg = []; } return; } seg.push([X(i), Y(p.v)]); });
@@ -6841,7 +6846,7 @@ service cloud.firestore {
                 segs.forEach(sg => { if (sg.length > 1) g += `<polyline class="ckp-line" points="${sg.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}"/>`; });
                 if (m.kind === 'week') pts.forEach((p, i) => { if (p.v == null) return; g += `<line class="ckp-drop" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="${Y(p.v).toFixed(1)}" y2="${CK_PT + ph}"/><line class="ckp-drop" x1="${CK_PL}" x2="${X(i).toFixed(1)}" y1="${Y(p.v).toFixed(1)}" y2="${Y(p.v).toFixed(1)}"/>`; });
                 pts.forEach((p, i) => { if (p.v == null) return; const x = X(i), y = Y(p.v);
-                    g += `<circle class="ckp-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="transparent"><title>${esc(p.tip)}</title></circle><text class="ckp-lab" x="${x.toFixed(1)}" y="${Math.max(y - 11, 12).toFixed(1)}" text-anchor="middle">${ckFmt(p.v, m.unit)}${m.unit === 'kg' || m.unit === 'cm' ? ' ' + m.unit : ''}</text>`; });
+                    g += `<circle class="ckp-dot${p.cardio ? ' ckp-c' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="transparent"><title>${esc(p.tip)}</title></circle><text class="ckp-lab" x="${x.toFixed(1)}" y="${Math.max(y - 11, 12).toFixed(1)}" text-anchor="middle">${ckFmt(p.v, m.unit)}${m.unit === 'kg' || m.unit === 'cm' ? ' ' + m.unit : ''}</text>`; });
             }
             return `<svg viewBox="0 0 ${CK_W} ${CK_H}" class="w-full h-auto" role="img" aria-label="Biểu đồ ${esc(m.label)}">${g}</svg>`;
         }
@@ -6869,7 +6874,7 @@ service cloud.firestore {
             const metrics = ckProgMetrics(cid, docs, 4);
             let m = metrics.find(x => x.key === S.key); if (!m) { m = metrics[0]; S.key = m.key; }
             const byDay = {}; docs.forEach(d => { byDay[d.day] = d; });
-            let pts = [], sub = '', table = '';
+            let pts = [], sub = '', table = '', legend = '';
             if (m.kind === 'week') {
                 m.bridge = true;
                 for (let i = 3; i >= 0; i--) {
@@ -6884,9 +6889,13 @@ service cloud.firestore {
                 table = '<tr class="text-slate-500"><th class="py-1 text-left font-bold"></th>' + pts.map(p => `<th class="py-1 font-bold">${p.x}</th>`).join('') + '</tr><tr><td class="py-1 text-left font-bold">' + esc(m.label) + '</td>' + pts.map(p => `<td class="py-1 font-extrabold">${p.v != null ? ckFmt(p.v, m.unit) : '—'}</td>`).join('') + '</tr><tr class="text-slate-500"><td class="py-1 text-left font-bold">So tuần trước</td>' + pts.map(p => { let c = '—'; if (p.v != null && prev != null) { const df = p.v - prev; c = (df > 0 ? '+' : df < 0 ? '−' : '') + dmComma(Math.abs(df)); } if (p.v != null) prev = p.v; return `<td class="py-1">${c}</td>`; }).join('') + '</tr>';
             } else {
                 m.bridge = false;
+                /* Meal 2 chế độ: tô màu khác cho ngày khách chọn là Ngày cardio */
+                const c2 = getMealCfg(cid).mode === 2 || docs.some(d => d.mode === 'cardio');
+                if (c2) legend = '<div class="ckp-legend"><span><i></i>Ngày tập</span><span><i class="c"></i>Ngày cardio</span></div>';
                 for (let i = 0; i < 7; i++) {
                     const a = ckAddDays(ws, i), dd = byDay[localYMD(a)], v = ckVal(dd, m.key);
-                    pts.push({ x: CK_DAYS[i], sub: ckDM(a), v, tip: CK_DAYS[i] + ' ' + ckDM(a) + ': ' + (v != null ? v + (m.unit === '%' ? '%' : '/5') : 'chưa ghi') });
+                    const cd = c2 && dd && dd.mode === 'cardio';
+                    pts.push({ x: CK_DAYS[i], sub: ckDM(a), v, cardio: cd, tip: CK_DAYS[i] + ' ' + ckDM(a) + (c2 && dd ? (cd ? ' · Ngày cardio' : ' · Ngày tập') : '') + ': ' + (v != null ? v + (m.unit === '%' ? '%' : '/5') : 'chưa ghi') });
                 }
                 const got = pts.filter(p => p.v != null);
                 const avg = got.length ? got.reduce((a, p) => a + p.v, 0) / got.length : null;
@@ -6902,7 +6911,7 @@ service cloud.firestore {
                     <div class="flex-1 min-w-0"><div class="text-base font-extrabold">${esc(m.label)} <span class="text-xs font-bold text-slate-500">(${m.unit === '/5' ? 'thang 1–5' : m.unit})</span></div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>
                     ${box ? '' : `<button type="button" onclick="ckProgToggle('${ckProg.day}')" aria-label="Đóng" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>`}
                 </div>
-                <div class="mt-2">${ckChartSvg(pts, m)}</div>
+                <div class="mt-2">${ckChartSvg(pts, m)}</div>${legend}
                 <div class="overflow-x-auto mt-1"><table class="w-full text-[11px] text-center"><tbody>${table}</tbody></table></div>
                 <div class="text-[10px] text-slate-500 mt-2">${m.kind === 'week' ? 'Chỉ hiển thị 4 tuần liền nhau, các tuần cũ hơn tự ẩn. Mỗi tuần lấy số đo mới nhất khách nhập (Thứ 7 hoặc Chủ nhật).' : 'Biểu đồ theo ngày, bắt đầu lại vào mỗi Thứ Hai.'}</div>
             </div>`;
