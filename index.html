@@ -219,6 +219,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .hdr-stats i { font-size: 11px; color: #64748b; }
         .hdr-stats strong { color: #fff; font-weight: 800; }
         .nav-side-btn { display: none; }
+        /* Meal Plan: bảng Client Macro thu gọn (1 dòng tóm tắt), bấm mở; điện thoại/máy tính bảng dọc ẩn Bảng quy đổi (Excel vẫn chọn xuất được) */
+        .mc-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 8px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; text-align: left; font: inherit; }
+        .mc-chip { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; white-space: nowrap; }
+        .mc-chip b { font-weight: 900; }
+        .mc-p { background: #dbeafe; color: #1e40af; } .mc-c { background: #fef3c7; color: #92400e; } .mc-f { background: #ffe4e6; color: #9f1239; } .mc-k { background: #d1fae5; color: #065f46; }
+        .mc-more { margin-left: auto; font-size: 11px; font-weight: 800; color: #64748b; white-space: nowrap; }
+        .mc-more i { transition: transform .3s; }
+        .mc-wrap .mc-table { display: none; margin-top: 8px; }
+        .mc-wrap.mc-open .mc-table { display: block; animation: clTileIn .3s ease both; }
+        .mc-wrap.mc-open .mc-more i { transform: rotate(180deg); }
+        html.dark .mc-sum { background: #0f1729; border-color: rgba(255,255,255,.08); }
+        html.dark .mc-p { background: rgba(59,130,246,.18); color: #93c5fd; } html.dark .mc-c { background: rgba(245,158,11,.18); color: #fcd34d; }
+        html.dark .mc-f { background: rgba(244,63,94,.18); color: #fda4af; } html.dark .mc-k { background: rgba(16,185,129,.18); color: #6ee7b7; }
+        @media (orientation: portrait) { #tab2 #foodSwapCard { display: none !important; } }
         /* ====== CHẾ ĐỘ ĐƠN GIẢN – TAB KHÁCH: 2 ô lớn kiểu phím tắt iOS ====== */
         .cl-tiles, .cl-back { display: none; grid-column: 1 / -1; }
         html[data-ui="simple"] .tab-panel:not([data-cv]) > .cl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -2704,6 +2718,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (v === 'form') document.getElementById('clientForm').classList.add('cf-open');
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        var macroOpen = safeGet('pt_crm_macro_open') === '1';
+        function toggleMacro() { macroOpen = !macroOpen; safeSet('pt_crm_macro_open', macroOpen ? '1' : '0'); document.querySelectorAll('.mc-wrap').forEach(w => w.classList.toggle('mc-open', macroOpen)); }
         function mealView(v) {
             const t = document.getElementById('tab2'); if (!t) return;
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
@@ -3482,8 +3498,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                     ${autoStrip}
 
-                    <!-- Bảng Client Macro & Đối Chiếu -->
-                    <div class="overflow-x-auto rounded-xl border border-slate-300">
+                    <!-- Bảng Client Macro: thu gọn thành 1 dòng tóm tắt, bấm để mở bảng đầy đủ -->
+                    <div class="mc-wrap${macroOpen ? ' mc-open' : ''}">
+                    <button type="button" class="mc-sum" onclick="toggleMacro()">
+                        <span class="mc-chip mc-p">Đ <b>${fmtNum(tP)}</b>/${fmtNum(targetP)}g</span>
+                        <span class="mc-chip mc-c">B <b>${fmtNum(tC)}</b>/${fmtNum(targetC)}g</span>
+                        <span class="mc-chip mc-f">M <b>${fmtNum(tF)}</b>/${fmtNum(targetF)}g</span>
+                        <span class="mc-chip mc-k"><b>${fmtNum(tCal)}</b>/${tk} kcal${tCal < bmr && tCal > 0 ? ' ⚠️' : ''}</span>
+                        <span class="mc-more">Bảng macro <i class="fa-solid fa-chevron-down"></i></span>
+                    </button>
+                    <div class="mc-table overflow-x-auto rounded-xl border border-slate-300">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="bg-slate-800 text-white uppercase text-[10px] font-bold">
@@ -3546,6 +3570,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
                     </div>
 
                     <!-- Thêm món + Tìm kiếm nhanh -->
