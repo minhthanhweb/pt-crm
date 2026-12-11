@@ -7887,10 +7887,12 @@ if (window.ckSync) window.ckSync();
 .tmr-logo.tmr-run .tmr-dot { display: block; }
 @keyframes tmrBlink { 50% { opacity: .35; } }
 .tmr-ov { position: fixed; inset: 0; z-index: 9990; display: flex; padding: 0; background: rgba(15,23,42,.35); -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%); animation: tmrFade .25s ease both; }
-.tmr-ov.out { animation: tmrFade .2s ease reverse both; }
+.tmr-ov.out { animation: tmrFadeOut .34s ease both; pointer-events: none; }
+@keyframes tmrFadeOut { to { opacity: 0; } }
 @keyframes tmrFade { from { opacity: 0; } }
 .tmr-card { width: 100%; height: 100%; display: flex; flex-direction: column; padding: calc(var(--sat, 0px) + 14px) calc(var(--sar, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) calc(var(--sal, 0px)); color: #0f172a; background: linear-gradient(160deg, rgba(248,250,252,.97), rgba(236,241,247,.95)); overflow: hidden; animation: tmrPop .4s cubic-bezier(.3,1.25,.5,1) both; touch-action: pan-y; }
-.tmr-ov.out .tmr-card { animation: none; transform: scale(.94); transition: transform .2s; }
+.tmr-ov.out .tmr-card { animation: tmrUnpop .34s cubic-bezier(.5,0,.75,0) both; }
+@keyframes tmrUnpop { to { transform: scale(.85); opacity: 0; border-radius: 40px; } }
 @keyframes tmrPop { from { transform: scale(.85); opacity: 0; border-radius: 40px; } }
 html.dark .tmr-card { color: #e2e8f0; background: linear-gradient(160deg, rgba(19,28,46,.97), rgba(11,17,32,.96)); }
 .tmr-top { display: flex; align-items: center; gap: 12px; padding: 0 16px 10px; }
@@ -8081,7 +8083,8 @@ window.appNotify = function (title, body, tag) {
         tabs.addEventListener('pointerdown', (e) => { tx = e.clientX; });
         tabs.addEventListener('pointerup', (e) => { if (tx != null && Math.abs(e.clientX - tx) > 25) setPage(e.clientX < tx ? 1 : 0); tx = null; });
     }
-    function close() { const o = TMR.ov; if (!o) return; TMR.ov = null; TMR.closedAt = Date.now(); o.classList.add('out'); setTimeout(() => o.remove(), 200); paint(); }
+    function close() { const o = TMR.ov; if (!o) return; TMR.ov = null; TMR.closedAt = Date.now(); o.classList.add('out'); setTimeout(() => o.remove(), 340); paint();
+        if (typeof modeToast === 'function') modeToast('Chế độ quản lý', 'fa-solid fa-clipboard-check ti-green'); }
     TMR.open = open; TMR.close = close;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && TMR.ov) close(); });
     /* chạm 2 lần (double tap) vào logo: đầu trang thì mở đồng hồ, trong đồng hồ thì quay lại app */
