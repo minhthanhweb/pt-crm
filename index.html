@@ -7505,14 +7505,18 @@ service cloud.firestore {
                 return false;
             }
             window.appBack = appBack;
-            let armed = false;
-            const arm = () => { if (armed) return; try { history.pushState({ ptBack: 1 }, ''); armed = true; } catch (e) {} };
-            document.addEventListener('pointerdown', arm, true);
-            document.addEventListener('keydown', arm, true);
-            window.addEventListener('popstate', () => {
-                armed = false;
-                if (appBack()) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} return; }
-                showToast('Vuốt lại lần nữa để thoát', 'info', 1800, 'fa-arrow-right-from-bracket');
+            /* Giữ sẵn tối đa 6 mốc "quay lại" (đặt lúc người dùng chạm, vì Chrome bỏ qua mốc tạo khi chưa chạm).
+               Mỗi lần vuốt back tiêu 1 mốc; hết bước để lùi thì báo và bỏ hết mốc còn lại → lần vuốt sau mới thoát. */
+            const MAX = 6; let depth = (history.state && history.state.ptBack) | 0, skip = 0;
+            const top = () => { try { while (depth < MAX) { depth++; history.pushState({ ptBack: depth }, ''); } } catch (e) {} };
+            ['click', 'touchend', 'pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, top, true));
+            window.addEventListener('popstate', (e) => {
+                depth = (e.state && e.state.ptBack) | 0;
+                if (skip) { skip = 0; return; }
+                if (appBack()) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {} return; }
+                showToast('Vuốt lại lần nữa để thoát ứng dụng', 'info', 2200, 'fa-arrow-right-from-bracket');
+                if (navigator.vibrate) try { navigator.vibrate([10, 60, 10]); } catch (_) {}
+                if (depth > 0) { skip = 1; const n = depth; depth = 0; history.go(-n); }
             });
         })();
         /* Bàn phím không tự bật lại: rời app (kéo thanh thông báo, đổi app) thì bỏ chọn ô đang gõ */
