@@ -2738,7 +2738,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const name = oid === 'PT_SELF' ? 'Plan gốc của tôi' : (c ? c.name : '–');
                     const pl = oid && oid !== 'PT_SELF' ? getWpPlan(oid) : null, nd = pl ? pl.days.length : 0;
                     const nex = pl ? pl.days.reduce((t, d) => t + (d.exercises || []).length + (d.hasShift2 ? (d.exercisesShift2 || []).length : 0), 0) : 0;
-                    const body = [['Khách', esc(name)], ['Tuần đang xem', 'Tuần ' + mp.viewingWeek], ...(pl ? [['Số buổi', nd + ' buổi'], ['Số bài', nex + ' bài']] : [])].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+                    const body = [['Khách', esc(name)], ['Tuần đang xem', progWkName(progWkOf(oid).viewingWeek, oid)], ...(pl ? [['Số buổi', nd + ' buổi'], ['Số bài', nex + ' bài']] : [])].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
                     return kind === 'chart'
                         ? { head: '<i class="fa-solid fa-chart-column"></i>Biểu đồ tăng tạ', cls: 'cl-tile-g', body, menu: [['Xem biểu đồ', 'fa-chart-column', () => progView('chart')]] }
                         : { head: '<i class="fa-solid fa-table-cells"></i>Bảng ghi tạ', cls: 'cl-tile-h', body, menu: [['Mở bảng ghi tạ', 'fa-table-cells', () => progView('log')], ['Xuất Excel tăng tạ', 'fa-file-excel', () => exportProgressionExcel()]] };
@@ -4935,6 +4935,30 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* =========================================================================
            8. MỤC 4: TIẾN ĐỘ TĂNG TẠ (PLAN GỐC 6 NGÀY PT + PLAN KHÁCH • 2 SET S1/S2)
            ========================================================================= */
+        /* Số tuần theo từng khách: mỗi khách có bộ đếm tuần riêng; số tuần 1 vòng = số buổi của gói ÷ số buổi/tuần ở Lịch Tập
+           (VD 12 buổi, 3 buổi/tuần = 4 tuần; 30 buổi = 10 tuần). Hết vòng thì quay lại Tuần 1 (vòng 2, 3...). Plan gốc PT dùng bộ đếm chung như cũ. */
+        function progWkOf(oid) {
+            const mp = appState.myProgression; if (!oid || oid === 'PT_SELF') return mp;
+            if (!appState.progWeeks) appState.progWeeks = {};
+            if (!appState.progWeeks[oid]) {
+                /* Khách đã có số liệu tạ: giữ nguyên số tuần chung cũ để không lệch dữ liệu; khách mới: bắt đầu từ Tuần 1 */
+                const has = Object.keys(appState.clientWeights || {}).some(k => k.startsWith(oid + '_') && Object.values(appState.clientWeights[k] || {}).some(v => String(v).trim()));
+                const w0 = has ? mp.currentWeek : 1;
+                appState.progWeeks[oid] = { currentWeek: w0, viewingWeek: w0 };
+            }
+            return appState.progWeeks[oid];
+        }
+        function progWk() { return progWkOf(selectedProgOwnerId); }
+        function progCycle(oid) {
+            oid = oid === undefined ? selectedProgOwnerId : oid; if (!oid || oid === 'PT_SELF') return 0;
+            const sc = appState.schedules && appState.schedules[oid];
+            const target = Math.max(1, parseInt(sc && sc.target, 10) || 12);
+            const per = sc && sc.days ? Object.values(sc.days).filter(d => d && d.on).length : 3;
+            return Math.max(1, Math.ceil(target / Math.max(1, per || 3)));
+        }
+        function progWkNo(w, oid) { const n = progCycle(oid); return w < 1 ? 0 : n ? ((w - 1) % n) + 1 : w; }
+        function progWkName(w, oid) { const n = progCycle(oid); return n ? `Tuần ${progWkNo(w, oid)}/${n}` : `Tuần ${w}`; }
+        function progRound(w, oid) { const n = progCycle(oid); return n ? Math.floor((w - 1) / n) + 1 : 1; }
         function purgeOldWeeks() {
             const mp = appState.myProgression;
             const minW = Math.max(1, mp.currentWeek - 3);
@@ -4946,15 +4970,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     });
                 });
             });
+            const ids = appState.clients.map(c => c.id).sort((x, y) => y.length - x.length);
             Object.keys(appState.clientWeights || {}).forEach(ck => {
-                const map = appState.clientWeights[ck];
-                if (map) Object.keys(map).forEach(wk => { if (parseInt(wk, 10) < minW) delete map[wk]; });
+                const map = appState.clientWeights[ck]; if (!map) return;
+                const cid = ids.find(id => ck.startsWith(id + '_'));
+                const cw = cid ? progWkOf(cid) : mp, mw = Math.max(1, cw.currentWeek - 3);
+                Object.keys(map).forEach(wk => { if (parseInt(wk, 10) < mw) delete map[wk]; });
             });
             if (mp.viewingWeek < minW) mp.viewingWeek = mp.currentWeek;
+            const w = progWk(); if (w.viewingWeek < Math.max(1, w.currentWeek - 3) || w.viewingWeek > w.currentWeek) w.viewingWeek = w.currentWeek;
         }
 
         function progChangeWeek(delta) {
-            const mp = appState.myProgression;
+            const mp = progWk();
             const minW = Math.max(1, mp.currentWeek - 3);
             const nw = mp.viewingWeek + delta;
             if (nw < minW || nw > mp.currentWeek) return;
@@ -4964,13 +4992,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function progFinalizeWeek() {
-            const mp = appState.myProgression;
+            const mp = progWk();
             mp.currentWeek += 1;
             mp.viewingWeek = mp.currentWeek;
             purgeOldWeeks();
             saveState();
             renderProgression();
-            showToast(`Đã chốt tuần & chuyển sang Tuần ${mp.currentWeek} (tự xóa dữ liệu quá 4 tuần)!`);
+            const n = progCycle(), back = n && progWkNo(mp.currentWeek) === 1;
+            showToast(back ? `Hết ${n} tuần của gói: quay lại Tuần 1 (vòng ${progRound(mp.currentWeek)})` : `Đã chốt tuần & chuyển sang ${progWkName(mp.currentWeek)}`);
         }
 
         function progAddMyDay() {
@@ -5036,9 +5065,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     occ.forEach((o, oi) => {
                         const v = o.vals[wi]; if (v == null) return;
                         const h = Math.max(2, (H - PB - PT) * v / max), x = x0 + oi * (bw + 3), y = H - PB - h, r = Math.min(4, h / 2, bw / 2);
-                        bars += `<g><title>${esc(o.tag)} · Tuần ${w}: ${fmt(v)} kg</title><path d="M${x},${H - PB}V${y + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - PB}Z" fill="${COLORS[oi]}"/><text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" class="pc-val">${fmt(v)}</text></g>`;
+                        bars += `<g><title>${esc(o.tag)} · Tuần ${progWkNo(w)}: ${fmt(v)} kg</title><path d="M${x},${H - PB}V${y + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - PB}Z" fill="${COLORS[oi]}"/><text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" class="pc-val">${fmt(v)}</text></g>`;
                     });
-                    bars += `<text x="${wi * gw + gw / 2}" y="${H - 6}" text-anchor="middle" class="pc-ax">${w === vw ? 'Tuần ' + w : 'T' + w}</text>`;
+                    bars += `<text x="${wi * gw + gw / 2}" y="${H - 6}" text-anchor="middle" class="pc-ax">${w === vw ? 'Tuần ' + progWkNo(w) : 'T' + progWkNo(w)}</text>`;
                 });
                 const cmp = occ.map((o, oi) => {
                     const cur = o.vals[weeks.length - 1], prev = weeks.length > 1 ? o.vals[weeks.length - 2] : null;
@@ -5065,24 +5094,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function renderProgression() {
-            purgeOldWeeks();
-            const mp = appState.myProgression;
-            const vw = mp.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, mp.currentWeek - 3);
             // Plan Gốc PT chỉ hiện trên tài khoản chủ web
             const ptSelfOk = adminOn;
             if (!ptSelfOk && (selectedProgOwnerId === 'PT_SELF' || !appState.clients.some(c => c.id === selectedProgOwnerId))) {
                 selectedProgOwnerId = appState.clients[0] ? appState.clients[0].id : '';
             }
+            purgeOldWeeks();
+            const mp = appState.myProgression, wk = progWk();
+            const vw = wk.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, wk.currentWeek - 3), cyc = progCycle();
 
             document.getElementById('progOwnerSel').innerHTML =
                 (ptSelfOk ? `<option value="PT_SELF" ${selectedProgOwnerId === 'PT_SELF' ? 'selected' : ''}>⭐ Plan Gốc Của Tôi (PT — 6 Ngày Mẫu)</option>` : '') +
                 (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
                 appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>👤 Plan Khách: ${esc(c.name)}</option>`).join('');
 
-            document.getElementById('progWeekLabel').textContent = `TUẦN ${vw}${vw === mp.currentWeek ? ' (Hiện tại)' : ''}`;
-            document.getElementById('progRetentionLabel').textContent = `Lưu 4 tuần: Tuần ${minW} → Tuần ${mp.currentWeek}`;
-            document.getElementById('progFinalizeText').textContent = `Hoàn Thành Tuần ${mp.currentWeek} & Qua Tuần ${mp.currentWeek + 1}`;
-            document.getElementById('progPurgeNotice').textContent = mp.currentWeek > 4 ? `Đã tự xóa dữ liệu Tuần 1 → Tuần ${mp.currentWeek - 4}` : '';
+            document.getElementById('progWeekLabel').textContent = `${progWkName(vw).toUpperCase()}${cyc && progRound(vw) > 1 ? ' • VÒNG ' + progRound(vw) : ''}${vw === wk.currentWeek ? ' (Hiện tại)' : ''}`;
+            document.getElementById('progRetentionLabel').textContent = cyc ? `Gói ${cyc} tuần (theo Lịch) • lưu 4 tuần gần nhất` : `Lưu 4 tuần: Tuần ${minW} → Tuần ${wk.currentWeek}`;
+            document.getElementById('progFinalizeText').textContent = cyc && progWkNo(wk.currentWeek + 1) === 1 ? `Hoàn Thành ${progWkName(wk.currentWeek)} & Quay Lại Tuần 1` : `Hoàn Thành Tuần ${progWkNo(wk.currentWeek)} & Qua Tuần ${progWkNo(wk.currentWeek + 1)}`;
+            document.getElementById('progPurgeNotice').textContent = !cyc && wk.currentWeek > 4 ? `Đã tự xóa dữ liệu Tuần 1 → Tuần ${wk.currentWeek - 4}` : '';
             document.getElementById('progAddDayBtn').classList.toggle('hidden', selectedProgOwnerId !== 'PT_SELF');
 
             const dayTabs = document.getElementById('progDayTabs');
@@ -5120,7 +5149,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             /* Chế độ Đơn Giản: ô "Biểu đồ tăng tạ" vẽ biểu đồ cả tuần riêng, có ô chọn khách */
             const simpleProg = uiMode === 'simple';
             { const cb = document.getElementById('progChartBox'), ow = appState.clients.find(c => c.id === selectedProgOwnerId);
-              const st = document.getElementById('progTileSub'); if (st) st.innerHTML = `<b>${selectedProgOwnerId === 'PT_SELF' ? 'Plan gốc' : esc(ow ? ow.name : '')}</b> • tuần ${vw} • điền KG từng buổi`;
+              const st = document.getElementById('progTileSub'); if (st) st.innerHTML = `<b>${selectedProgOwnerId === 'PT_SELF' ? 'Plan gốc' : esc(ow ? ow.name : '')}</b> • ${progWkName(vw).toLowerCase()} • điền KG từng buổi`;
               if (cb) cb.innerHTML = simpleProg && document.getElementById('tab4').dataset.cv === 'chart' ? `<div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-wrap items-center gap-2"><label class="text-[11px] font-bold uppercase text-indigo-600"><i class="fa-solid fa-user-check mr-1"></i>Khách</label><select onchange="if (this.value === 'PT_SELF') { selectedProgOwnerId = 'PT_SELF'; progDayPick = 1; } else pickClient(this.value); renderProgression();" class="flex-1 min-w-0 px-3 py-2 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40">${document.getElementById('progOwnerSel').innerHTML}</select></div>` +
                 (allDays.length ? progChartsHtml(allDays, minW, vw) : '<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Khách này chưa có Plan Tập nên chưa có biểu đồ.</div>') : ''; }
             const wrap = document.getElementById('progDaysContainer');
@@ -5143,7 +5172,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                     <th class="py-2.5 px-2 text-center border-r border-[#7ba4cc] w-16">RIR</th>
                                     <th class="py-2.5 px-3 text-center border-r border-[#7ba4cc] min-w-[250px] bg-[#8ab4dc]">
                                         <div>KG (Set 1 / Set 2)</div>
-                                        <div class="text-[10px]">T${w2 > 0 ? w2 : '-'} / T${w1 > 0 ? w1 : '-'} / <span class="underline">Tuần ${vw}</span></div>
+                                        <div class="text-[10px]">T${w2 > 0 ? progWkNo(w2) : '-'} / T${w1 > 0 ? progWkNo(w1) : '-'} / <span class="underline">Tuần ${progWkNo(vw)}</span></div>
                                     </th>
                                     <th class="py-2.5 px-2 text-center w-16">Rest</th>
                                 </tr>
@@ -5190,14 +5219,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function exportProgressionExcel() {
-            const mp = appState.myProgression;
-            const vw = mp.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, mp.currentWeek - 3);
+            const mp = appState.myProgression, wk = progWk();
+            const vw = wk.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, wk.currentWeek - 3);
             if (!selectedProgOwnerId) { showToast('Chưa có khách hàng để xuất', 'info'); return; }
             const isSelf = selectedProgOwnerId === 'PT_SELF';
             const client = isSelf ? null : appState.clients.find(c => c.id === selectedProgOwnerId);
             const rows = [];
             if (client) {
-                rows.push([`TIẾN ĐỘ TĂNG TẠ — ${client.name.toUpperCase()} (TUẦN ${vw}) | TDEE: ${client.tdee} kcal`], []);
+                rows.push([`TIẾN ĐỘ TĂNG TẠ — ${client.name.toUpperCase()} (${progWkName(vw).toUpperCase()}) | TDEE: ${client.tdee} kcal`], []);
             } else {
                 rows.push([`TIẾN ĐỘ TĂNG TẠ — PLAN GỐC PT (TUẦN ${vw})`], []);
             }
@@ -7089,7 +7118,7 @@ function handlePushError(e) {
    users/{uid}/data/state     : bản cũ, GIỮ NGUYÊN làm dự phòng, không ghi đè, không xóa. */
 const coreRef = (uid) => doc(db, 'users', uid, 'data', 'core');
 const clientsCol = (uid) => collection(db, 'users', uid, 'clients');
-const PER_MAPS = ['mealConfigs', 'workoutPlans', 'schedules', 'clientShares'];
+const PER_MAPS = ['mealConfigs', 'workoutPlans', 'schedules', 'clientShares', 'progWeeks'];
 const cDocId = (cid) => (String(cid).replace(/[^A-Za-z0-9_-]/g, '_') || '_').slice(0, 300);
 const DOC_MAX = 900000;
 let srv = { core: null, parts: {} };   // bản trên Cloud mà máy này đang biết
