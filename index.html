@@ -527,12 +527,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .sk-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .3s cubic-bezier(.34,1.5,.5,1); }
         .sk-head input:checked + .sk-sw { background: #10b981; } .sk-head input:checked + .sk-sw::after { transform: translateX(16px); }
         .sk-t b { display: block; font-size: 12.5px; font-weight: 800; color: #1e293b; } .sk-t small { display: block; font-size: 11px; font-weight: 600; color: #64748b; }
-        .sk-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 9px; animation: clTileIn .3s ease both; }
-        .sk-opts button { padding: 8px 6px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; font-size: 12px; font-weight: 800; color: #475569; cursor: pointer; }
-        .sk-opts button.on { background: #059669; border-color: #059669; color: #fff; }
+        .sk-opts { margin-top: 9px; animation: clTileIn .3s ease both; } .sk-opts .lq-seg { width: 100%; }
         html.dark .sk-box { background: #0f1729; border-color: rgba(255,255,255,.08); } html.dark .sk-box.on { background: rgba(16,185,129,.12); border-color: rgba(52,211,153,.4); }
         html.dark .sk-sw { background: #334155; } html.dark .sk-t b { color: #e2e8f0; } html.dark .sk-t small { color: #94a3b8; }
-        html.dark .sk-opts button { background: #131c2e; border-color: rgba(255,255,255,.12); color: #cbd5e1; } html.dark .sk-opts button.on { background: #047857; border-color: #047857; color: #fff; }
+       
         /* Theme tối: kính ánh xanh ngọc nhẹ để nổi khỏi nền xanh than */
         html.dark #appHeader::before { background: linear-gradient(160deg, rgba(30,48,64,.72), rgba(14,22,38,.84)); border-color: rgba(110,231,183,.14); }
         html.dark #appNav { border-color: rgba(110,231,183,.14) !important; }
@@ -5761,8 +5759,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             box.innerHTML = `<div class="sk-box${k ? ' on' : ''}">
                 <label class="sk-head"><input type="checkbox" ${k ? 'checked' : ''} onchange="setSchedSkip(this.checked ? 1 : 0)"><span class="sk-sw"></span>
                     <span class="sk-t"><b>Tập cách tuần</b><small>${k ? 'Tập 1 tuần, nghỉ ' + k + ' tuần rồi lặp lại' : 'Tắt: tuần nào cũng tập'}</small></span></label>
-                ${k ? `<div class="sk-opts">${[1, 2].map(n => `<button type="button" class="${k === n ? 'on' : ''}" onclick="setSchedSkip(${n})">Cách ${n} tuần</button>`).join('')}</div>` : ''}
+                ${k ? `<div class="sk-opts">${lqSegHtml('skipwk', k === 2, ...[1, 2].map(n => `<button type="button" class="${k === n ? 'on' : ''}" onclick="${k === n ? '' : 'setSchedSkip(' + n + ')'}">Cách ${n} tuần</button>`), '')}</div>` : ''}
             </div>`;
+            lqSegSync(box);
         }
         function generateTimeline(sc) {
             const res = [];
