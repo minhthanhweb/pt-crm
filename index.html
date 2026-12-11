@@ -7624,14 +7624,10 @@ if (window.ckSync) window.ckSync();
 </script>
 
 <style>
-/* ===== Đồng hồ: giữ logo 2 giây để mở / quay lại. Trang 1 bấm giờ, vuốt ngang sang trang 2 hẹn giờ ===== */
+/* ===== Đồng hồ: chạm 2 lần vào logo để mở / quay lại. Trang 1 bấm giờ, vuốt ngang sang trang 2 hẹn giờ ===== */
 .tmr-logo { position: relative; cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
-.tmr-logo .tmr-hold { position: absolute; inset: -4px; pointer-events: none; opacity: 0; transition: opacity .15s; }
-.tmr-logo.holding .tmr-hold { opacity: 1; }
-.tmr-logo .tmr-hold circle { fill: none; stroke: #34d399; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 151; stroke-dashoffset: 151; transform: rotate(-90deg); transform-origin: 50% 50%; }
-.tmr-logo.holding .tmr-hold circle { transition: stroke-dashoffset 2s linear; stroke-dashoffset: 0; }
-.tmr-logo.holding { animation: tmrPress 2s ease-in both; }
-@keyframes tmrPress { to { transform: scale(.88); } }
+.tmr-logo.tap2 { animation: tmrTap2 .35s cubic-bezier(.3,1.6,.5,1); }
+@keyframes tmrTap2 { 40% { transform: scale(.82); } }
 .tmr-logo .tmr-dot { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 2px #0f172a; display: none; animation: tmrBlink 1.2s ease-in-out infinite; }
 .tmr-logo.tmr-run .tmr-dot { display: block; }
 @keyframes tmrBlink { 50% { opacity: .35; } }
@@ -7695,10 +7691,10 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
   .tmr-pg { display: grid; grid-template-columns: auto minmax(0, 380px); justify-content: center; column-gap: 28px; row-gap: 8px; align-items: center; align-content: center; padding-top: 2px; }
   .tmr-ring { grid-row: 1 / span 4; width: min(62vh, 260px); height: min(62vh, 260px); } .tmr-num b { font-size: 40px; } .tmr-num small { font-size: 14px; }
   .tmr-chips { justify-content: flex-start; gap: 6px; } .tmr-chips button { height: 30px; padding: 0 10px; } .tmr-btns button { height: 44px; } .tmr-laps { max-height: 90px; } .tmr-dots { margin-top: 4px; } }
-@media (prefers-reduced-motion: reduce) { .tmr-track, .tmr-thumb { transition: none; } .tmr-card, .tmr-logo.holding { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tmr-track, .tmr-thumb { transition: none; } .tmr-card, .tmr-logo.tap2 { animation: none; } }
 </style>
 <script>
-/* ===== Đồng hồ bấm giờ / hẹn giờ (giữ logo 2 giây) =====
+/* ===== Đồng hồ bấm giờ / hẹn giờ (chạm 2 lần vào logo) =====
    TMR.sw: bấm giờ {run, t0, acc, laps[]}; TMR.cd: hẹn giờ {total, left, end, run}
    Đồng hồ vẫn chạy khi quay lại app; logo có chấm xanh nhấp nháy. Hết giờ: kêu bíp + rung + thông báo. */
 (function () {
@@ -7718,10 +7714,13 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
             '<div class="tmr-pg">' + ring('sw') + '<div class="tmr-btns"><button data-ta="swlap">Vòng</button><button data-ta="swgo">Bắt đầu</button></div><div class="tmr-laps" id="swLaps"></div></div>' +
             '<div class="tmr-pg">' + ring('cd') + '<div class="tmr-chips">' + PRE.map((s) => '<button data-tset="' + s + '">' + (s < 60 ? s + 's' : (s % 60 ? Math.floor(s / 60) + 'p' + (s % 60) : s / 60 + ' phút')) + '</button>').join('') + '</div>' +
             '<div class="tmr-adj"><button data-tadd="-15">−15s</button><button data-tadd="15">+15s</button><button data-tadd="60">+1 phút</button></div><div class="tmr-btns"><button data-ta="cdreset">Đặt lại</button><button data-ta="cdgo">Bắt đầu</button></div></div>' +
-            '</div></div><div class="tmr-dots"><i></i><i></i></div><div class="tmr-hint">Giữ logo 2 giây để quay lại app</div></div>';
+            '</div></div><div class="tmr-dots"><i></i><i></i></div><div class="tmr-hint">Chạm 2 lần vào logo để quay lại app</div></div>';
     }
+    const PAGE_TOAST = [['Chế độ bấm giờ', 'fa-solid fa-stopwatch ti-green'], ['Chế độ hẹn giờ', 'fa-solid fa-hourglass-half ti-amber']];
+    function pageToast(p) { if (typeof modeToast === 'function') modeToast(PAGE_TOAST[p][0], PAGE_TOAST[p][1]); }
     function setPage(p, anim) {
-        TMR.page = p; const o = TMR.ov; if (!o) return;
+        const changed = p !== TMR.page; TMR.page = p; const o = TMR.ov; if (!o) return;
+        if (changed) pageToast(p);
         const tr = o.querySelector('.tmr-track'); tr.classList.remove('drag'); tr.style.transform = 'translateX(' + (-50 * p) + '%)';
         o.querySelector('.tmr-thumb').style.transform = 'translateX(' + (p * 100) + '%)';
         o.querySelectorAll('[data-tp]').forEach((b) => b.classList.toggle('on', +b.dataset.tp === p));
@@ -7774,11 +7773,11 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
     function open() {
         if (TMR.ov) return;
         const ov = document.createElement('div'); ov.className = 'tmr-ov'; ov.innerHTML = html(); document.body.appendChild(ov); TMR.ov = ov;
-        /* logo giống đầu trang, giữ 2 giây để quay lại app */
+        /* logo giống đầu trang, chạm 2 lần để quay lại app */
         const src = document.getElementById('appLogo'), back = src ? src.cloneNode(true) : document.createElement('div');
-        back.removeAttribute('id'); back.classList.remove('holding', 'tmr-run'); back.classList.add('tmr-back'); back.removeAttribute('data-tmr'); back.title = 'Giữ 2 giây để quay lại';
-        ov.querySelector('.tmr-backslot').replaceWith(back); bindHold(back, close);
-        setPage(TMR.page); paintLaps(); paint(); if (navigator.vibrate) navigator.vibrate(18);
+        back.removeAttribute('id'); back.classList.remove('holding', 'tmr-run'); back.classList.add('tmr-back'); back.removeAttribute('data-tmr'); back.title = 'Chạm 2 lần để quay lại';
+        ov.querySelector('.tmr-backslot').replaceWith(back); bindTap2(back, close);
+        setPage(TMR.page); paintLaps(); paint(); pageToast(TMR.page);
         const openedAt = Date.now();
         ov.addEventListener('click', (e) => {
             const t = e.target;
@@ -7809,22 +7808,22 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
     function close() { const o = TMR.ov; if (!o) return; TMR.ov = null; TMR.closedAt = Date.now(); o.classList.add('out'); setTimeout(() => o.remove(), 200); paint(); }
     TMR.open = open; TMR.close = close;
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && TMR.ov) close(); });
-    /* giữ 2 giây trên logo (đầu trang: mở; trong đồng hồ: quay lại) */
-    const HOLD_MS = 2000;
-    function bindHold(el, fn) {
+    /* chạm 2 lần (double tap) vào logo: đầu trang thì mở đồng hồ, trong đồng hồ thì quay lại app */
+    function bindTap2(el, fn) {
         el.classList.add('tmr-logo');
-        if (!el.querySelector('.tmr-hold')) el.insertAdjacentHTML('beforeend', '<svg class="tmr-hold" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/></svg><span class="tmr-dot"></span>');
-        let h = null, sx = 0, sy = 0;
-        const stop = () => { clearTimeout(h); h = null; el.classList.remove('holding'); };
-        el.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; el.classList.add('holding'); beepUnlock(); h = setTimeout(() => { stop(); if (navigator.vibrate) navigator.vibrate(18); fn(); }, HOLD_MS); });
-        el.addEventListener('pointermove', (e) => { if (h && Math.hypot(e.clientX - sx, e.clientY - sy) > 12) stop(); });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) => el.addEventListener(t, stop));
+        if (!el.querySelector('.tmr-dot')) el.insertAdjacentHTML('beforeend', '<span class="tmr-dot"></span>');
+        let last = 0, lx = 0, ly = 0;
+        el.addEventListener('pointerup', (e) => {
+            const now = Date.now();
+            if (now - last < 380 && Math.hypot(e.clientX - lx, e.clientY - ly) < 30) { last = 0; el.classList.remove('tap2'); void el.offsetWidth; el.classList.add('tap2'); beepUnlock(); if (navigator.vibrate) navigator.vibrate(15); fn(); }
+            else { last = now; lx = e.clientX; ly = e.clientY; }
+        });
+        el.addEventListener('dblclick', (e) => e.preventDefault());
     }
     function initLogo() {
         const logo = document.getElementById('appLogo'); if (!logo || logo.dataset.tmr) return; logo.dataset.tmr = '1';
-        logo.title = 'Giữ 2 giây để mở đồng hồ';
-        bindHold(logo, open);
-        logo.addEventListener('click', () => { if ((TMR.sw.run || TMR.cd.run) && Date.now() - (TMR.closedAt || 0) > 800) open(); }); /* đang chạy thì chạm 1 lần là mở lại */
+        logo.title = 'Chạm 2 lần để mở đồng hồ';
+        bindTap2(logo, open);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLogo); else initLogo();
 })();
