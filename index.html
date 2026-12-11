@@ -333,6 +333,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .td-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: #f8fafc; margin-bottom: 6px; }
         html.dark .td-row { background: rgba(255,255,255,.04); }
         .td-row.done { opacity: .6; }
+        .td-row.td-out { animation: tdOut .28s cubic-bezier(.5,0,.75,0) forwards; overflow: hidden; pointer-events: none; }
+        @keyframes tdOut { 40% { opacity: .6; transform: translateX(14px) scale(.98); } 100% { opacity: 0; transform: translateX(60px) scale(.96); height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: 0; } }
+        .td-donenote { font-size: 12px; font-weight: 700; color: #059669; padding: 2px 4px 4px; } html.dark .td-donenote { color: #34d399; }
+        .td-alldone { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         .td-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
         .td-ico { width: 30px; height: 30px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; }
         .td-ico.g { background: #d1fae5; color: #047857; } .td-ico.a { background: #fef3c7; color: #b45309; } .td-ico.r { background: #ffe4e6; color: #be123c; } .td-ico.b { background: #e0f2fe; color: #0369a1; }
@@ -868,7 +872,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 6px 20px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);
             overflow: hidden; transform-origin: top center; animation: toastIn .38s cubic-bezier(.34,1.5,.5,1); }
         .undo-bar > .fa-trash-can { color: #fb7185; font-size: 12px; }
-        .undo-bar > .undo-x { color: #fb7185; font-size: 13px; }
+        .undo-bar > .undo-x { color: #fb7185; font-size: 13px; } .undo-bar > .undo-ok { color: #10b981; font-size: 13px; }
         .undo-bar .undo-msg { flex: 1 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .undo-bar .undo-btn { flex-shrink: 0; background: #facc15; color: #0f172a; border: 0; border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11px; font-weight: 800; cursor: pointer; min-height: 26px; }
         .undo-bar .undo-sec { display: inline-block; min-width: 1.4em; text-align: center; }
@@ -2609,12 +2613,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         let TD_GO = [];
         function todayGo(i) { const f = TD_GO[i]; if (f) f(); }
+        /* Hôm nay: bấm ✓ / Vắng → dòng trượt đi, thông báo kèm Hoàn tác 10s */
         function todaySet(cid, st, ev) {
             if (ev) ev.stopPropagation();
-            const sc = getSched(cid), today = localYMD(new Date());
-            sc.statuses[today] = sc.statuses[today] === st ? 'scheduled' : st;
-            saveState(); renderToday(); try { renderSchedule(); renderRevenue(); } catch (e) {}
-            if (sc.statuses[today] === 'done') showToast('Đã ghi buổi dạy', 'success', 1600, 'fa-solid fa-circle-check ti-green');
+            const row = ev && ev.target.closest && ev.target.closest('.td-row');
+            const go = () => {
+                const snap = JSON.stringify(appState);
+                const sel = { meal: selectedMealClientId, wp: selectedWpClientId, sched: selectedSchedClientId, prog: selectedProgOwnerId };
+                const sc = getSched(cid), today = localYMD(new Date()), c = appState.clients.find(x => x.id === cid);
+                sc.statuses[today] = st;
+                saveState(); renderToday(); try { renderSchedule(); renderRevenue(); } catch (e) {}
+                undoIcon = st === 'done' ? 'fa-circle-check' : 'fa-user-xmark'; undoVerb = st === 'done' ? 'Đã dạy xong: ' : 'Đã ghi vắng: ';
+                undoShow((c ? c.name : 'khách'), snap, sel);
+                undoIcon = ''; undoVerb = '';
+            };
+            if (row) { row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('td-out'); setTimeout(go, 280); } else go();
         }
         function todayToggle() {
             const el = document.getElementById('todayCard'); if (!el) return;
@@ -2626,12 +2639,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const now = new Date(), DOWN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
             const nCk = al.filter(a => a.k === 'ck').length, nPkg = al.filter(a => a.k === 'pkg').length, left = ses.filter(x => x.st === 'scheduled').length;
             const chips = '<span class="td-chip g">' + ses.length + ' buổi dạy</span>' + (nCk ? '<span class="td-chip a">' + nCk + ' check-in mới</span>' : '') + (nPkg ? '<span class="td-chip r">' + nPkg + ' gói sắp hết</span>' : '');
-            const sesHtml = ses.length ? ses.map(x => {
+            const pend = ses.filter(x => x.st === 'scheduled'), nDone = ses.filter(x => x.st === 'done').length, nAbs = ses.filter(x => x.st === 'absent').length;
+            const sesHtml = !ses.length ? '<div class="td-empty">Hôm nay không có buổi dạy nào. Nghỉ ngơi thôi!</div>'
+                : !pend.length ? '<div class="td-row td-alldone"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Đã xong tất cả buổi hôm nay</b><span>' + nDone + ' buổi đã dạy' + (nAbs ? ' · ' + nAbs + ' vắng' : '') + '</span></div></div>'
+                : pend.map(x => {
                 const col = clientColor(x.c.id);
                 return '<div class="td-row' + (x.st !== 'scheduled' ? ' done' : '') + '"><span class="td-dot" style="background:' + col + '"></span><div class="td-main td-link" onclick="todayOpen(\'' + x.c.id + '\')" title="Xem buổi này ở Lịch tập"><b>' + esc(x.c.name) + '</b><span>' + esc(x.slot) + (x.num ? ' · buổi ' + x.num + '/' + x.total : '') + '</span></div>' +
                     '<button type="button" class="td-btn' + (x.st === 'done' ? ' on-done' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'done\',event)" title="Đã dạy"><i class="fa-solid fa-check"></i></button>' +
                     '<button type="button" class="td-btn' + (x.st === 'absent' ? ' on-absent' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'absent\',event)" title="Khách vắng">Vắng</button></div>';
-            }).join('') : '<div class="td-empty">Hôm nay không có buổi dạy nào. Nghỉ ngơi thôi!</div>';
+            }).join('') + ((nDone || nAbs) ? '<div class="td-donenote"><i class="fa-solid fa-check"></i> Đã xong ' + (nDone + nAbs) + ' buổi' + (nAbs ? ' (' + nAbs + ' vắng)' : '') + '</div>' : '');
             const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
                 : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
             /* Coach mới: 3 bước bắt đầu (ẩn khi đã xong cả 3 hoặc bấm Ẩn) */
@@ -7380,14 +7396,15 @@ service cloud.firestore {
             undoState.el.classList.add('undo-out'); const el = undoState.el; setTimeout(() => el.remove(), 250);
             undoState = null;
         }
+        var undoVerb = ''; /* chữ đầu thông báo hoàn tác, mặc định 'Đã xóa ' */
         var undoIcon = ''; /* icon cho viên hoàn tác: kéo ra ngoài để xóa thì hiện dấu X */
         function undoShow(label, snap, sel) {
             undoHide();
             const el = document.createElement('div');
             el.className = 'undo-bar';
             el.setAttribute('role', 'status');
-            el.innerHTML = `<i class="fa-solid ${undoIcon || 'fa-trash-can'}${undoIcon ? ' undo-x' : ''}"></i><span class="undo-msg"></span><button type="button" class="undo-btn"><i class="fa-solid fa-rotate-left mr-1"></i>Hoàn tác <b class="undo-sec">10</b></button><i class="undo-prog"></i>`;
-            el.querySelector('.undo-msg').textContent = 'Đã xóa ' + label;
+            el.innerHTML = `<i class="fa-solid ${undoIcon || 'fa-trash-can'}${undoIcon ? (undoIcon === 'fa-circle-check' ? ' undo-ok' : ' undo-x') : ''}"></i><span class="undo-msg"></span><button type="button" class="undo-btn"><i class="fa-solid fa-rotate-left mr-1"></i>Hoàn tác <b class="undo-sec">10</b></button><i class="undo-prog"></i>`;
+            el.querySelector('.undo-msg').textContent = (undoVerb || 'Đã xóa ') + label;
             el.querySelector('.undo-btn').onclick = () => undoApply();
             (document.getElementById('toastBox') || document.body).prepend(el);
             const end = Date.now() + 10000;
