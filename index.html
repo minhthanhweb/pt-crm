@@ -1743,7 +1743,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <div class="flex flex-wrap items-center gap-3">
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-indigo-600 mb-1">Chọn Plan Theo Dõi Tạ</label>
-                            <select id="progOwnerSel" onchange="if (this.value === 'PT_SELF') { selectedProgOwnerId = 'PT_SELF'; progDayPick = 1; } else pickClient(this.value); renderProgression();" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                            <select id="progOwnerSel" onchange="if (this.value === 'PT_SELF') { selectedProgOwnerId = 'PT_SELF'; progDayPick = 1; selSave(); } else pickClient(this.value); renderProgression();" class="px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                         </div>
                         <div>
                             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1" id="progRetentionLabel">Lưu 4 tuần gần nhất</label>
@@ -2582,8 +2582,35 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (selectedProgOwnerId !== id) progDayPick = 1;
             selectedMealClientId = selectedWpClientId = selectedSchedClientId = selectedProgOwnerId = id;
             try { selectedCkClientId = id; } catch (e) {}
+            selSave();
         }
-        function progPickDay(n) { progDayPick = n; renderProgression(); }
+        function progPickDay(n) { progDayPick = n; renderProgression(); selSave(); }
+        /* Nhớ chỗ đang làm (khách, buổi ở Bảng ghi tạ, tab + trang con) để mở lại app (máy tự tải lại khi chuyển app) vẫn đúng chỗ cũ */
+        function selSave() {
+            try {
+                const pn = document.querySelector('.tab-panel:not(.hidden)');
+                localStorage.setItem('pt_crm_sel', JSON.stringify({ c: selectedProgOwnerId, d: progDayPick, t: pn ? pn.id : '', v: pn ? (pn.dataset.cv || '') : '', at: Date.now() }));
+            } catch (e) {}
+        }
+        var selRestored = false;
+        function selRestore() {
+            if (selRestored) return;
+            let o = null; try { o = JSON.parse(localStorage.getItem('pt_crm_sel') || 'null'); } catch (e) {}
+            if (!o) { selRestored = true; return; }
+            const okC = o.c === 'PT_SELF' || appState.clients.some(c => c.id === o.c);
+            if (!okC) { if (!appState.clients.length) return; selRestored = true; return; } /* chờ dữ liệu khách tải xong */
+            selRestored = true;
+            if (o.c === 'PT_SELF') selectedProgOwnerId = 'PT_SELF'; else pickClient(o.c);
+            progDayPick = o.d >= 0 ? o.d : 1;
+            if (o.t && Date.now() - (o.at || 0) < 30 * 60 * 1000 && document.getElementById(o.t) && o.t !== 'tab8') {
+                switchTab.back = true; try { switchTab(o.t); } finally { switchTab.back = false; }
+                const fn = { tab1: 'clientView', tab2: 'mealView', tab3: 'wpView', tab4: 'progView', tab5: 'schedView', tab6: 'revView', tab7: 'ckView' }[o.t];
+                if (o.v && fn && typeof window[fn] === 'function' && document.documentElement.dataset.ui === 'simple') window[fn](o.v);
+                window.scrollTo({ top: 0 });
+            }
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') selSave(); });
+        window.addEventListener('pagehide', selSave);
 
         /* ===== HÔM NAY: buổi dạy hôm nay + việc cần chú ý (check-in mới, lâu không ghi meal, gói sắp hết) ===== */
         function todaySessions() {
@@ -2712,6 +2739,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (tabId === 'tab7') renderCheckins();
             if (tabId === 'tab8') renderLib();
             if (prevTab !== tabId && typeof libClearFrom === 'function') libClearFrom();
+            if (typeof selSave === 'function' && selRestored) selSave();
         }
 
         /* Ô sáng kính lỏng trượt theo tab đang chọn (thanh menu đáy trên điện thoại dọc) */
@@ -7487,6 +7515,7 @@ service cloud.firestore {
             renderRevenue();
             if (window.ckSync) ckSync();
             ckUpdateBadge();
+            if (!selRestored) { selRestore(); if (selRestored) { renderProgression(); renderMealPlan(); renderWp(); renderSchedule(); } }
         }
 
 
