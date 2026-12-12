@@ -1193,9 +1193,27 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .gate-liquid::after{background:linear-gradient(160deg,rgba(15,23,42,.72),rgba(15,23,42,.5) 55%,rgba(15,23,42,.66));box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
         html.dark .gate-liquid input:not([type="checkbox"]):not([type="radio"]){background-color:rgba(15,23,42,.65)!important;border-color:rgba(148,163,184,.4)!important}
         @media (prefers-reduced-motion:reduce){.gate-liquid::before{animation:none}}
+
+        /* Nền Aurora: các vệt sáng xanh lá/ngọc/xanh trời mờ phía sau, đứng yên khi cuộn; kính (đầu trang, menu) ánh màu qua */
+        #bgFx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+/* A: Aurora */
+.bgA{background:
+ radial-gradient(60vmax 45vmax at 92% -6%, rgba(16,185,129,0.51), transparent 60%),
+ radial-gradient(50vmax 40vmax at -10% 38%, rgba(45,212,191,0.37), transparent 62%),
+ radial-gradient(55vmax 45vmax at 110% 86%, rgba(56,189,248,0.31), transparent 60%),
+ radial-gradient(40vmax 30vmax at 20% 108%, rgba(163,230,53,0.27), transparent 60%), #f3f7f6}
+html.dark .bgA{background:
+ radial-gradient(60vmax 45vmax at 92% -6%, rgba(16,185,129,0.48), transparent 60%),
+ radial-gradient(50vmax 40vmax at -10% 38%, rgba(20,184,166,0.31), transparent 62%),
+ radial-gradient(55vmax 45vmax at 110% 86%, rgba(59,130,246,0.31), transparent 60%),
+ radial-gradient(40vmax 30vmax at 20% 108%, rgba(52,211,153,0.24), transparent 60%), #0b1120}
+        body { background-color: transparent !important; }
+        html.dark body { background-color: transparent !important; }
+        html { background-color: #f3f7f6; } html.dark { background-color: #0b1120; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+    <div id="bgFx" class="bgA" aria-hidden="true"></div>
     <button id="toTopBtn" type="button" aria-label="Lên đầu trang" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><i class="fa-solid fa-chevron-up"></i></button>
 
     <!-- =========================================================================
