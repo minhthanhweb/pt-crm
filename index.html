@@ -7579,6 +7579,12 @@ service cloud.firestore {
             if (t) t.click();
             /* mở từ Thư viện: nút quay lại (và vuốt back) về Thư viện, nút ghi "Thư viện" */
             backTo(panel, 'tab8');
+            navMark('tab8');
+        }
+        /* chỉ đổi mục sáng trên thanh menu (trang con mở từ Thư viện vẫn sáng mục Thư viện) */
+        function navMark(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(b => { const on = b.id === 'btn-' + tabId; b.classList.toggle('tab-active', on); b.classList.toggle('text-slate-300', !on); });
+            navThumbUpdate(true);
         }
         /* trang con mở từ chỗ khác (Thư viện, Hôm nay): nút quay lại + vuốt back về đúng chỗ đó */
         function backTo(panel, ret) {
@@ -7603,18 +7609,20 @@ service cloud.firestore {
         function libClearFrom() {
             document.querySelectorAll('.tab-panel[data-from-lib]').forEach(p => { delete p.dataset.fromLib; const sp = p.querySelector(':scope > .cl-back > button span'); if (sp && sp.dataset.orig) sp.textContent = sp.dataset.orig; });
         }
-        /* bấm nút quay lại của trang con mở từ Thư viện → về Thư viện */
+        /* bấm nút quay lại (hoặc vuốt back) của trang con mở từ Thư viện/Hôm nay → về thẳng chỗ đó, 1 bước.
+           Chặn trước nút gốc (không hiện lại các ô của tab chủ), đổi tab trước rồi mới đóng trang con khi rảnh cho đỡ giật */
         document.addEventListener('click', (e) => {
             const b = e.target.closest && e.target.closest('.tab-panel > .cl-back > button'); if (!b) return;
             const panel = b.closest('.tab-panel'); if (!panel || !panel.dataset.fromLib) return;
-            setTimeout(() => {
-                const ret = panel.dataset.fromLib === '1' ? 'tab8' : panel.dataset.fromLib;
-                libClearFrom(); switchTab.back = true;
-                try { switchTab(ret); } finally { switchTab.back = false; }
-                if (navHist[navHist.length - 1] === ret) navHist.pop();
-                tabScrollBack(ret);
-            }, 0);
-        });
+            e.stopPropagation(); e.preventDefault();
+            const ret = panel.dataset.fromLib === '1' ? 'tab8' : panel.dataset.fromLib;
+            libClearFrom(); switchTab.back = true;
+            try { switchTab(ret); } finally { switchTab.back = false; }
+            if (navHist[navHist.length - 1] === ret) navHist.pop();
+            tabScrollBack(ret);
+            const reset = () => { if (panel.classList.contains('hidden') && b.onclick) b.onclick.call(b); };
+            (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(reset, { timeout: 800 });
+        }, true);
 
         window.onload = function () {
             const tp = safeGet('pt_crm_theme_mode');
