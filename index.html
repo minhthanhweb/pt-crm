@@ -1193,6 +1193,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .gate-liquid::after{background:linear-gradient(160deg,rgba(15,23,42,.72),rgba(15,23,42,.5) 55%,rgba(15,23,42,.66));box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
         html.dark .gate-liquid input:not([type="checkbox"]):not([type="radio"]){background-color:rgba(15,23,42,.65)!important;border-color:rgba(148,163,184,.4)!important}
         @media (prefers-reduced-motion:reduce){.gate-liquid::before{animation:none}}
+        .me-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:10px;font-weight:800;background:#ecfdf5;color:#047857;vertical-align:middle}
+        html.dark .me-tag{background:rgba(52,211,153,.15);color:#6ee7b7}
+        .ch-bar { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .lq-seg.ch-seg { width: 190px; max-width: 100%; }
+        .lq-seg.ch-seg > button { font-size: 12px; min-height: 32px; padding: 4px 8px; white-space: nowrap; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -2576,6 +2581,41 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         let selectedWpClientId = appState.clients[0]?.id || '';
         let selectedProgOwnerId = 'PT_SELF';
         let progDayPick = 1; // 0 = cả tuần, n = buổi n
+        /* ===== HỒ SƠ CÁ NHÂN (của chính HLV): luôn có, đứng đầu danh sách; tự lên meal, plan tập, ghi tạ, check-in cho mình.
+           Không tính vào thu nhập, lịch dạy, số khách. Thay cho "Plan Gốc Của Tôi (PT)" cũ (chủ web: plan cũ được chép sang) ===== */
+        const SELF_ID = 'ME';
+        function isSelfId(id) { return id === SELF_ID; }
+        function realClients() { return appState.clients.filter(c => !c.self); }
+        function ensureSelf() {
+            if (!Array.isArray(appState.clients)) appState.clients = [];
+            let me = appState.clients.find(c => c.id === SELF_ID);
+            if (!me) {
+                me = { id: SELF_ID, self: true, name: 'Cá nhân', age: 25, weight: 65, bodyfat: 15, goal: 'Giữ dáng', tdee: 2200, targetKcal: 0, activity: 1.55 };
+                appState.clients.unshift(me);
+            } else { me.self = true; const i = appState.clients.indexOf(me); if (i > 0) { appState.clients.splice(i, 1); appState.clients.unshift(me); } }
+            if (!appState.mealConfigs) appState.mealConfigs = {};
+            if (!appState.mealConfigs[SELF_ID]) appState.mealConfigs[SELF_ID] = { mode: 1, isLocked: false, mainRatio: { p: 40, c: 30, f: 30 }, cardioRatio: { p: 45, c: 20, f: 35 }, main: [], cardio: [] };
+            if (!appState.workoutPlans) appState.workoutPlans = {};
+            if (!appState.workoutPlans[SELF_ID]) appState.workoutPlans[SELF_ID] = { shiftMode: 1, isShiftModeLocked: false, days: [] };
+            {
+                /* chủ web: chép "Plan Gốc Của Tôi" cũ (bài + mức tạ + tuần) sang hồ sơ Cá nhân */
+                const mp = appState.myProgression;
+                if (adminOn && mp && Array.isArray(mp.days) && mp.days.length && !appState.meFromPT && !(appState.workoutPlans[SELF_ID].days || []).length) {
+                    appState.meFromPT = true;
+                    if (!appState.clientWeights) appState.clientWeights = {};
+                    appState.workoutPlans[SELF_ID].days = mp.days.map((d, i) => ({
+                        id: 'wpd_me' + i, dayTitle: d.dayTitle || '', shift1Title: 'Ca 1', hasShift2: false, shift2Title: 'Ca 2', exercisesShift2: [],
+                        exercises: (d.exercises || []).map(ex => {
+                            ['s1', 's2'].forEach(k => { if (ex[k] && Object.keys(ex[k]).length) appState.clientWeights[`${SELF_ID}_${ex.id}_${k}`] = Object.assign({}, ex[k]); });
+                            return { id: ex.id, code: ex.code || '', name: ex.name || '', sets: ex.sets || '', reps: ex.reps || '', rir: ex.rir || '', rest: ex.rest || '', note: '', vid: '' };
+                        })
+                    }));
+                    if (!appState.progWeeks) appState.progWeeks = {};
+                    appState.progWeeks[SELF_ID] = { currentWeek: mp.currentWeek || 1, viewingWeek: mp.viewingWeek || mp.currentWeek || 1 };
+                }
+            }
+            if (selectedProgOwnerId === 'PT_SELF') selectedProgOwnerId = SELF_ID;
+        }
         /* Chọn khách ở bất kỳ tab nào thì mọi tab khác (Meal, Plan tập, Tăng tạ, Lịch, Check-in) cùng chuyển sang khách đó */
         function pickClient(id) {
             if (!id || !appState.clients.some(c => c.id === id)) return;
@@ -2625,7 +2665,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function todayAlerts() {
             const today = localYMD(new Date()), out = [];
             appState.clients.forEach(c => {
-                const n = (typeof ckNewCount === 'function') ? ckNewCount(c.id) : 0;
+                const n = (typeof ckNewCount === 'function' && !c.self) ? ckNewCount(c.id) : 0;
                 if (n) out.push({ k: 'ck', ico: 'fa-solid fa-heart-pulse', cls: 'g', c, t: c.name, sub: n + ' check-in mới chưa xem', go: () => { pickClient(c.id); switchTab('tab7'); } });
                 const sh = (typeof ckShares === 'function') ? ckShares()[c.id] : null;
                 if (sh && sh.active !== false && typeof ckDocsOf === 'function' && window.FB && window.FB.user && window.FB.user()) {
@@ -2927,7 +2967,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     totalRev += Number(s.target || 0) * Number(s.price || 0);
                 }
             });
-            document.getElementById('hdrClients').textContent = appState.clients.length;
+            document.getElementById('hdrClients').textContent = realClients().length;
             document.getElementById('hdrSessions').textContent = totalSess;
             document.getElementById('hdrRevenue').textContent = fmtVND(totalRev);
             document.getElementById('hdrAccountLabel').textContent = appState.account ? String(appState.account).split('@')[0] : 'Đăng nhập';
@@ -3203,7 +3243,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         const body = [['Tháng', `${m}/${y}`], ['Thực thu', fmtVND(sum.real)], ['Dự kiến cả tháng', fmtVND(sum.plan)], ['Đã dạy', `${sum.done} / ${sum.total} buổi`]].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
                         return { head: '<i class="fa-solid fa-sack-dollar"></i>Thu nhập tháng', cls: 'cl-tile-k', body, menu: [['Mở thu nhập tháng', 'fa-sack-dollar', () => revView('month')], ['Xuất báo cáo (.xlsx)', 'fa-file-excel', () => exportRevenueExcel()]] };
                     }
-                    const body = cl.length ? cl.slice(0, 8).map(c => { const sc = appState.schedules[c.id] || {}; const t = sc.target || 12, pr = sc.price || 0; return `<div class="lp-row"><b>${esc(c.name)}</b><span>${t} buổi • ${fmtVND(t * pr)}</span></div>`; }).join('') : '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
+                    const rc = realClients(); const body = rc.length ? rc.slice(0, 8).map(c => { const sc = appState.schedules[c.id] || {}; const t = sc.target || 12, pr = sc.price || 0; return `<div class="lp-row"><b>${esc(c.name)}</b><span>${t} buổi • ${fmtVND(t * pr)}</span></div>`; }).join('') : '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
                     return { head: '<i class="fa-solid fa-box-open"></i>Tổng kết theo gói', cls: 'cl-tile-l', body, menu: [['Mở tổng kết gói', 'fa-box-open', () => revView('pkg')], ['Xuất báo cáo (.xlsx)', 'fa-file-excel', () => exportRevenueExcel()]] };
                 }
                 if (kind === 'ckchart' || kind === 'cklog') {
@@ -3339,21 +3379,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function deleteClient(id) {
+            if (isSelfId(id)) { showToast('Hồ sơ Cá nhân luôn có sẵn, không xóa được.', 'error'); return; }
             appState.clients = appState.clients.filter(c => c.id !== id);
             const firstId = appState.clients[0]?.id || '';
             if (selectedMealClientId === id) selectedMealClientId = firstId;
             if (selectedWpClientId === id) selectedWpClientId = firstId;
             if (selectedSchedClientId === id) selectedSchedClientId = firstId;
-            if (selectedProgOwnerId === id) selectedProgOwnerId = 'PT_SELF';
+            if (selectedProgOwnerId === id) selectedProgOwnerId = firstId;
             saveState();
             renderAll();
         }
 
         function renderClients() {
-            { const n = document.getElementById('clTileCount'); if (n) n.textContent = appState.clients.length; }
+            { const n = document.getElementById('clTileCount'); if (n) n.textContent = realClients().length; }
             document.getElementById('clientsTbody').innerHTML = appState.clients.map(c => `
                 <tr class="hover:bg-slate-50">
-                    <td class="p-3 font-extrabold text-slate-900">${esc(c.name)}</td>
+                    <td class="p-3 font-extrabold text-slate-900">${esc(c.name)}${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
@@ -3361,7 +3402,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <td class="p-3 text-right font-extrabold text-indigo-700">${c.tdee} kcal${c.targetKcal > 0 && c.targetKcal !== c.tdee ? `<div class="text-[11px] text-emerald-700">ăn ${c.targetKcal} kcal</div>` : ''}</td>
                     <td class="p-3 text-center space-x-1 whitespace-nowrap">
                         <button type="button" onclick="editClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">Sửa</button>
-                        <button type="button" onclick="deleteClient('${c.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>
+                        ${c.self ? '' : `<button type="button" onclick="deleteClient('${c.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold cursor-pointer"><i class="fa-solid fa-trash-can"></i></button>`}
                     </td>
                 </tr>
             `).join('');
@@ -3384,7 +3425,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function exportClientsExcel() {
             const rows = [
                 ['Họ và tên', 'Tuổi', 'Cân nặng (kg)', 'Bodyfat (%)', 'Mục tiêu tập luyện', 'TDEE (kcal)', 'BMR (kcal)'],
-                ...appState.clients.map(c => [c.name, c.age, c.weight, c.bodyfat, c.goal, c.tdee, calcBMR(c)])
+                ...realClients().map(c => [c.name, c.age, c.weight, c.bodyfat, c.goal, c.tdee, calcBMR(c)])
             ];
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(rows);
@@ -3603,6 +3644,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ${lqSegHtml('meals_' + planType, n === 5, tab(3), tab(5), 'lq-sm min-w-[150px]')}</div>${body}`;
         }
 
+        (function () { const f = renderProgression; renderProgression = function () { const r = f.apply(this, arguments); lqSegSync(); return r; }; })();
         (function () { const f = renderMealPlan; renderMealPlan = function () { const r = f.apply(this, arguments); lqSegSync(); if (typeof renderFavFoods === 'function') renderFavFoods(); return r; }; })();
         /* ---- Chia bữa THỦ CÔNG (mặc định): tự đặt tên bữa, thêm/bớt bữa, chọn món + gram; gợi ý gram còn lại của từng món ---- */
         function splitCfg(cfg, pt) {
@@ -5439,7 +5481,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Tuần xa nhất được xem: hết vòng hiện tại (khách theo gói Lịch), Plan gốc PT = tuần hiện tại */
         function progMaxW(wk, oid) { oid = oid === undefined ? selectedProgOwnerId : oid; wk = wk || progWkOf(oid); const n = progCycle(oid); return n ? (progRound(wk.currentWeek, oid) - 1) * n + n : wk.currentWeek; }
         function progCycle(oid) {
-            oid = oid === undefined ? selectedProgOwnerId : oid; if (!oid || oid === 'PT_SELF') return 0;
+            oid = oid === undefined ? selectedProgOwnerId : oid; if (!oid || oid === 'PT_SELF' || isSelfId(oid)) return 0;
             const sc = appState.schedules && appState.schedules[oid];
             const target = Math.max(1, parseInt(sc && sc.target, 10) || 12);
             const per = sc && sc.days ? Object.values(sc.days).filter(d => d && d.on).length : 3;
@@ -5551,6 +5593,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (selectedProgOwnerId === 'PT_SELF') return (sn === 2 ? ex.s2?.[String(wn)] : ex.s1?.[String(wn)]) || '';
             return appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)] || '';
         }
+        /* Nút gạt kính "Cột / Đường" cho biểu đồ: mỗi khu (tăng tạ, check-in) nhớ lựa chọn riêng */
+        const chartKind = { prog: safeGet('pt_crm_chart_prog') === 'line' ? 'line' : 'bar', ck: safeGet('pt_crm_chart_ck') === 'bar' ? 'bar' : 'line' };
+        function chartSegHtml(area) {
+            const k = chartKind[area], b = (v, ico, t) => `<button type="button" class="${k === v ? 'on' : ''}" onclick="${k === v ? '' : `setChartKind('${area}','${v}')`}"><i class="fa-solid ${ico} mr-1"></i>${t}</button>`;
+            return lqSegHtml('chart_' + area, k === 'line', b('bar', 'fa-chart-column', 'Cột'), b('line', 'fa-chart-line', 'Đường'), 'ch-seg');
+        }
+        function setChartKind(area, v) {
+            chartKind[area] = v === 'line' ? 'line' : 'bar'; safeSet('pt_crm_chart_' + area, chartKind[area]);
+            if (area === 'prog') renderProgression();
+            else { if (ckProg.day) ckProgPaint(); ckBoxPaint(); }
+            lqSegSync();
+        }
         function progChartsHtml(entries, minW, vw) {
             const weeks = []; for (let w = Math.max(minW, vw - 3); w <= vw; w++) if (w >= 1) weeks.push(w);
             const groups = new Map(); let skipped = 0;
@@ -5573,6 +5627,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const max = Math.max(...occ.flatMap(o => o.vals.filter(v => v != null)), 1);
                 const W = 300, H = 128, PB = 22, PT = 16, gw = W / weeks.length, bw = Math.min(26, (gw - 14) / occ.length - 3);
                 let bars = '';
+                if (chartKind.prog === 'line') { /* Đường: mỗi buổi 1 đường qua các tuần */
+                    const X = wi => wi * gw + gw / 2, Y = v => H - PB - Math.max(2, (H - PB - PT) * v / max);
+                    occ.forEach((o, oi) => {
+                        const pts = o.vals.map((v, wi) => v == null ? null : [X(wi), Y(v), v, wi]).filter(Boolean);
+                        if (pts.length > 1) bars += `<polyline points="${pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${COLORS[oi]}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+                        pts.forEach(q => { bars += `<g><title>${esc(o.tag)} · Tuần ${progWkNo(weeks[q[3]])}: ${fmt(q[2])} kg</title><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="${COLORS[oi]}" stroke="var(--pc-ring,#fff)" stroke-width="1.5"/>${occ.length === 1 || oi === 0 ? `<text x="${q[0].toFixed(1)}" y="${(q[1] - 8).toFixed(1)}" text-anchor="middle" class="pc-val">${fmt(q[2])}</text>` : ''}</g>`; });
+                    });
+                    weeks.forEach((w, wi) => { bars += `<text x="${X(wi)}" y="${H - 6}" text-anchor="middle" class="pc-ax">${w === vw ? 'Tuần ' + progWkNo(w) : 'T' + progWkNo(w)}</text>`; });
+                } else
                 weeks.forEach((w, wi) => {
                     const x0 = wi * gw + (gw - (bw + 3) * occ.length + 3) / 2;
                     occ.forEach((o, oi) => {
@@ -5601,14 +5664,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!cards.length && !skipped) return '';
             return `<details open class="pc-wrap bg-slate-50 rounded-2xl border border-slate-200 p-3">
                 <summary class="cursor-pointer text-sm font-extrabold text-slate-800"><i class="fa-solid fa-chart-column mr-1.5" style="color:var(--acc)"></i>Biểu đồ tăng tạ · ${cards.length} bài <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-1"></i><span class="block text-[11px] font-semibold text-slate-500 mt-0.5">Mức tạ cao nhất của S1/S2 mỗi buổi, so tuần này với tuần trước. Bài trùng tên ở nhiều buổi được gộp chung.</span></summary>
-                ${cards.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${cards.join('')}</div>` : '<div class="text-xs text-slate-500 mt-2">Chưa có mức tạ nào được nhập bằng số.</div>'}
+                ${cards.length ? `<div class="ch-bar">${chartSegHtml('prog')}</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${cards.join('')}</div>` : '<div class="text-xs text-slate-500 mt-2">Chưa có mức tạ nào được nhập bằng số.</div>'}
                 ${skipped ? `<div class="text-[11px] text-slate-500 mt-2">${skipped} bài ghi tạ bằng chữ (vd: Dây xanh, BW) hoặc chưa nhập nên không vẽ biểu đồ.</div>` : ''}
             </details>`;
         }
 
         function renderProgression() {
             // Plan Gốc PT chỉ hiện trên tài khoản chủ web
-            const ptSelfOk = adminOn;
+            const ptSelfOk = false; /* Plan gốc PT cũ đã thay bằng hồ sơ Cá nhân */
             if (!ptSelfOk && (selectedProgOwnerId === 'PT_SELF' || !appState.clients.some(c => c.id === selectedProgOwnerId))) {
                 selectedProgOwnerId = appState.clients[0] ? appState.clients[0].id : '';
             }
@@ -5619,7 +5682,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('progOwnerSel').innerHTML =
                 (ptSelfOk ? `<option value="PT_SELF" ${selectedProgOwnerId === 'PT_SELF' ? 'selected' : ''}>⭐ Plan Gốc Của Tôi (PT — 6 Ngày Mẫu)</option>` : '') +
                 (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
-                appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>👤 Plan Khách: ${esc(c.name)}</option>`).join('');
+                appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>${c.self ? '⭐ ' + esc(c.name) + ' (của tôi)' : '👤 Plan Khách: ' + esc(c.name)}</option>`).join('');
 
             { const ws = document.getElementById('progWeekSel'); if (ws) { let h = ''; for (let w = minW, mx = progMaxW(wk); w <= mx; w++) h += `<option value="${w}" ${w === vw ? 'selected' : ''}>${progWkName(w).toUpperCase()}${cyc && progRound(w) > 1 ? ' • V' + progRound(w) : ''}${w === wk.currentWeek ? ' (Hiện tại)' : ''}</option>`; ws.innerHTML = h; } }
             document.getElementById('progWeekLabel').textContent = `${progWkName(vw).toUpperCase()}${cyc && progRound(vw) > 1 ? ' • VÒNG ' + progRound(vw) : ''}${vw === wk.currentWeek ? ' (Hiện tại)' : ''}`;
@@ -5934,9 +5997,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const bAll = document.getElementById('schedOvAll'), bOne = document.getElementById('schedOvOne');
             bAll.className = schedOvMode === 'all' ? 'on' : ''; bOne.className = schedOvMode === 'one' ? 'on' : '';
             lqSegUpdate('schedOvSeg', 'schedOvThumb', schedOvMode, schedOvMode === 'one', false);
-            { const os = document.getElementById('schedOvClientSel'); if (os) os.innerHTML = appState.clients.length ? appState.clients.map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('') : '<option value="">Chưa có khách hàng</option>'; }
+            { const os = document.getElementById('schedOvClientSel'); if (os) os.innerHTML = realClients().length ? realClients().map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('') : '<option value="">Chưa có khách hàng</option>'; }
 
-            const clients = appState.clients.filter(c => schedOvMode === 'all' || c.id === selectedSchedClientId);
+            const clients = realClients().filter(c => schedOvMode === 'all' || c.id === selectedSchedClientId);
             const blocks = [];
             clients.forEach(c => {
                 const sc = getSched(c.id);
@@ -6016,8 +6079,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function renderSchedule() {
-            document.getElementById('schedClientSel').innerHTML = appState.clients.map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-            const client = appState.clients.find(c => c.id === selectedSchedClientId) || appState.clients[0];
+            if (isSelfId(selectedSchedClientId) || !realClients().some(c => c.id === selectedSchedClientId)) selectedSchedClientId = realClients()[0]?.id || ''; /* Cá nhân không có lịch dạy */
+            document.getElementById('schedClientSel').innerHTML = realClients().map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+            const client = realClients().find(c => c.id === selectedSchedClientId) || realClients()[0];
             if (!client) return;
             selectedSchedClientId = client.id;
             const sc = getSched(client.id);
@@ -6152,7 +6216,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderRevenue();
         }
         function toggleAllRevenue(checked) {
-            appState.clients.forEach(c => { getSched(c.id).includeRev = checked; });
+            realClients().forEach(c => { getSched(c.id).includeRev = checked; });
             saveState();
             renderRevenue();
         }
@@ -6181,7 +6245,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return { total: items.length, done, absent, left: paid - done, paid, price, real: done * price, plan: paid * price, on: s.includeRev !== false };
         }
         function revMonthRows(ym) {
-            return appState.clients.map(c => Object.assign({ id: c.id, name: c.name }, revMonthStats(c.id, ym)));
+            return realClients().map(c => Object.assign({ id: c.id, name: c.name }, revMonthStats(c.id, ym)));
         }
         function renderRevenueMonth() {
             const ym = revMonth, [y, m] = ym.split('-');
@@ -6250,7 +6314,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function renderRevenue() {
             renderRevenueMonth();
             let sumS = 0, sumV = 0, allChecked = true;
-            document.getElementById('revTbody').innerHTML = appState.clients.map((c, idx) => {
+            document.getElementById('revTbody').innerHTML = realClients().map((c, idx) => {
                 const s = getSched(c.id);
                 const ok = s.includeRev !== false;
                 if (!ok) allChecked = false;
@@ -6272,7 +6336,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 `;
             }).join('');
             document.getElementById('revCheckAll').checked = allChecked;
-            { const n = document.getElementById('revTilePkg'); if (n) n.innerHTML = `${appState.clients.length} khách • tổng <b>${fmtVND(sumV)}</b>`; }
+            { const n = document.getElementById('revTilePkg'); if (n) n.innerHTML = `${realClients().length} khách • tổng <b>${fmtVND(sumV)}</b>`; }
             document.getElementById('revTfoot').innerHTML = `
                 <tr>
                     <td colspan="3" class="p-3.5 text-sm">TỔNG DOANH THU (CÁC KHÁCH ĐÃ TÍCH CHỌN)</td>
@@ -6286,7 +6350,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function exportRevenueExcel() {
             const rows = [['STT', 'Khách hàng', 'Số buổi', 'Giá / buổi (VNĐ)', 'Tổng thu (VNĐ)']];
             let n = 1, sumS = 0, sumV = 0;
-            appState.clients.forEach(c => {
+            realClients().forEach(c => {
                 const s = getSched(c.id);
                 if (s.includeRev !== false) {
                     const tot = (s.target || 0) * (s.price || 0);
@@ -6703,7 +6767,7 @@ service cloud.firestore {
                 <div class="text-[11px] text-slate-500 mt-2">Giá hiện tại: ${c.plans.map(p => `${p.m} tháng ${fmtVND(planPrice(p, c))}`).join(' · ')}</div>
                 <button type="button" onclick="adminSaveBilling()" class="w-full mt-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i>Lưu</button></details>`;
         }
-        function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); try { renderProgression(); } catch (e) {} }
+        function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); try { ensureSelf(); renderProgression(); renderWp(); } catch (e) {} }
         function setAdminData(kind, data) {
             if (kind === 'error') { const k = data && data.k || 'x'; adminData.errs[k] = (data && data.code) || 'error'; }
             else { delete adminData.errs[kind]; adminData[kind] = data; }
@@ -6872,7 +6936,7 @@ service cloud.firestore {
             const client = appState.clients.find(c => c.id === cid);
             const body = document.getElementById('shareModalBody');
             if (!client) { body.innerHTML = '<p>Chưa có khách hàng.</p>'; return; }
-            document.getElementById('shareModalTitle').textContent = 'Gửi cho khách: ' + client.name;
+            document.getElementById('shareModalTitle').textContent = client.self ? 'Trang check-in của tôi' : 'Gửi cho khách: ' + client.name;
             const logged = Boolean(window.FB && window.FB.user && window.FB.user());
             const sh = ckShares()[cid];
             let h = '';
@@ -6883,10 +6947,11 @@ service cloud.firestore {
             const cfg = getMealCfg(cid);
             const mealCount = (cfg.main || []).length + (cfg.mode === 2 ? (cfg.cardio || []).length : 0);
             if (!sh) {
-                h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
+                if (client.self) h += '<p class="leading-relaxed">Tạo <b>trang check-in riêng của bạn</b> (giống trang gửi khách nhưng chỉ mình bạn dùng): xem thực đơn của mình, ghi gram đã ăn, cân nặng, bước chân, thể trạng. Số liệu hiện ở tab <b>Check-in</b> để bạn tự theo dõi. Cần lên Meal Plan cho hồ sơ Cá nhân trước.</p>';
+                else h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
                 h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : '') + '.</p>';
                 h += shareGenderHtml(client);
-                h += '<button type="button" onclick="shareCreate()" ' + ((client.gender === 'M' || client.gender === 'F') ? '' : 'disabled ') + 'class="w-full py-3 rounded-xl text-white font-extrabold ' + ((client.gender === 'M' || client.gender === 'F') ? 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer' : 'bg-slate-400 cursor-not-allowed') + '">Tạo link cho ' + esc(client.name) + '</button>';
+                h += '<button type="button" onclick="shareCreate()" ' + ((client.gender === 'M' || client.gender === 'F') ? '' : 'disabled ') + 'class="w-full py-3 rounded-xl text-white font-extrabold ' + ((client.gender === 'M' || client.gender === 'F') ? 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer' : 'bg-slate-400 cursor-not-allowed') + '">' + (client.self ? 'Tạo trang check-in của tôi' : 'Tạo link cho ' + esc(client.name)) + '</button>';
                 body.innerHTML = h; return;
             }
             const url = shareUrl(sh.token);
@@ -6894,6 +6959,7 @@ service cloud.firestore {
             const changed = sh.pubHash && sh.pubHash !== sharePlanHash(cid);
             h += '<div class="flex gap-2"><input id="shareUrlInp" readonly value="' + esc(url) + '" onclick="this.select()" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-[11px]">';
             h += '<button type="button" onclick="shareCopy()" class="px-4 rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold cursor-pointer whitespace-nowrap" id="shareCopyBtn">Chép link</button></div>';
+            if (client.self) h += '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="block text-center w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở trang check-in của tôi</a><p class="text-[11px] text-slate-500 leading-relaxed">Trang riêng của bạn, không ai khác thấy. Ghi gram đã ăn, cân nặng, bước chân, thể trạng… số liệu hiện ở tab Check-in giống như khách. Có thể thêm trang này ra màn hình chính.</p>';
             if (navigator.share) h += '<button type="button" onclick="shareNative()" class="w-full py-2.5 rounded-xl border-2 border-indigo-200 text-indigo-700 font-bold cursor-pointer"><i class="fa-solid fa-paper-plane mr-1"></i>Gửi qua Zalo, Messenger…</button>';
             h += shareGenderHtml(client);
             h += '<div class="p-3 rounded-xl ' + (active ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-800') + ' leading-relaxed">';
@@ -6918,7 +6984,7 @@ service cloud.firestore {
         function shareGenderHtml(client) {
             const g = client.gender;
             const btn = (v, label) => `<button type="button" onclick="shareSetGender('${v}')" aria-pressed="${g === v}" class="flex-1 py-2.5 rounded-xl font-extrabold border-2 cursor-pointer ${g === v ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-indigo-400'}">${label}</button>`;
-            return `<div class="space-y-1.5"><div class="font-extrabold text-slate-900">Giới tính khách <span class="text-rose-600">*</span></div><div class="flex gap-2">${btn('M', 'Nam')}${btn('F', 'Nữ')}</div>` +
+            return `<div class="space-y-1.5"><div class="font-extrabold text-slate-900">${client.self ? 'Giới tính của bạn' : 'Giới tính khách'} <span class="text-rose-600">*</span></div><div class="flex gap-2">${btn('M', 'Nam')}${btn('F', 'Nữ')}</div>` +
                 `<div class="text-[11px] text-slate-500 leading-relaxed">${g ? 'Khách sẽ điền số đo cuối tuần: <b>' + SHARE_MEAS[g].join(', ') + '</b>.' : 'Chọn để quyết định các chỉ số khách phải đo (Nữ: ' + SHARE_MEAS.F.join(', ') + '. Nam: ' + SHARE_MEAS.M.join(', ') + ').'}</div></div>`;
         }
 
@@ -7017,7 +7083,7 @@ service cloud.firestore {
             const before = {}; prev.forEach(d => { before[d.day] = d.updatedAt || 0; });
             const fresh = docs.filter(d => (d.updatedAt || 0) > (before[d.day] || 0) && (d.updatedAt || 0) > ckNotifyT0);
             if (!fresh.length) return;
-            const c = appState.clients.find(x => ckTokensOf(x.id).includes(t)); if (!c) return;
+            const c = appState.clients.find(x => ckTokensOf(x.id).includes(t)); if (!c || c.self) return; /* tự ghi của mình: không báo */
             const now = Date.now(); if (now - (ckNotifyLast[c.id] || 0) < 90000) return; ckNotifyLast[c.id] = now; /* khách bấm ăn nhiều lần liên tục: tối đa 1 báo / 90 giây */
             const d = fresh[0], dd = String(d.day || '').split('-');
             const what = d.submitted ? 'gửi thể trạng' : 'cập nhật meal';
@@ -7036,7 +7102,7 @@ service cloud.firestore {
         }
         function ckUpdateBadge() {
             const b = document.getElementById('ckBadge'); if (!b) return;
-            const n = appState.clients.reduce((a, c) => a + ckNewCount(c.id), 0);
+            const n = realClients().reduce((a, c) => a + ckNewCount(c.id), 0);
             b.textContent = n > 99 ? '99+' : String(n);
             b.classList.toggle('hidden', n === 0);
             if (typeof renderToday === 'function') renderToday();
@@ -7052,7 +7118,7 @@ service cloud.firestore {
             const sel = document.getElementById('ckClientSel');
             if (!appState.clients.length) { sel.innerHTML = ''; document.getElementById('ckList').innerHTML = '<div class="p-6 text-center text-xs text-slate-500">Chưa có khách hàng.</div>'; return; }
             if (!appState.clients.find(c => c.id === selectedCkClientId)) selectedCkClientId = (appState.clients.find(c => ckShares()[c.id]) || appState.clients[0]).id;
-            sel.innerHTML = appState.clients.map(c => { const n = ckNewCount(c.id); return `<option value="${c.id}" ${c.id === selectedCkClientId ? 'selected' : ''}>${esc(c.name)}${ckShares()[c.id] ? (n ? ` (${n} mới)` : '') : ' (chưa có link)'}</option>`; }).join('');
+            sel.innerHTML = appState.clients.map(c => { const n = ckNewCount(c.id); return `<option value="${c.id}" ${c.id === selectedCkClientId ? 'selected' : ''}>${c.self ? '⭐ ' : ''}${esc(c.name)}${ckShares()[c.id] ? (n && !c.self ? ` (${n} mới)` : '') : (c.self ? ' (chưa tạo trang)' : ' (chưa có link)')}</option>`; }).join('');
             const sel2 = document.getElementById('ckChartSel'); if (sel2) sel2.innerHTML = sel.innerHTML;
             const cid = selectedCkClientId, sh = ckShares()[cid];
             const cbox = document.getElementById('ckChartBox');
@@ -7061,7 +7127,7 @@ service cloud.firestore {
             if (!sh) {
                 status.textContent = '';
                 tiles.innerHTML = ''; applyBtn.classList.add('hidden');
-                list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 space-y-3"><p>Khách này chưa có link web khách.</p><button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">Tạo link cho khách</button></div>';
+                list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 space-y-3"><p>' + (isSelfId(cid) ? 'Bạn chưa tạo trang check-in cá nhân. Tạo xong, tự ghi meal, cân nặng, bước chân… số liệu hiện ở đây.' : 'Khách này chưa có link web khách.') + '</p><button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">' + (isSelfId(cid) ? 'Tạo trang check-in của tôi' : 'Tạo link cho khách') + '</button></div>';
                 if (cbox) cbox.innerHTML = list.innerHTML;
                 return;
             }
@@ -7187,21 +7253,21 @@ service cloud.firestore {
             const pw = CK_W - CK_PL - CK_PR, ph = CK_H - CK_PT - CK_PB, n = pts.length;
             const vals = pts.map(p => p.v).filter(v => v != null);
             if (!vals.length) return `<div class="py-10 text-center text-xs text-slate-500">${m.kind === 'week' ? 'Chưa có số liệu trong 4 tuần này. Khách điền vào Thứ 7 hoặc Chủ nhật.' : 'Chưa có số liệu trong tuần này.'}</div>`;
-            const isBar = m.key === 'kcal', isScore = m.unit === '/5';
+            const isBar = chartKind.ck === 'bar', isScore = m.unit === '/5', isPct = m.key === 'kcal';
             let lo, hi, step;
             if (isScore) { lo = 1; hi = 5; step = 1; }
-            else if (isBar) { lo = 0; const mx = Math.max(120, Math.ceil(Math.max.apply(null, vals) / 20) * 20); hi = mx; step = 20; }
+            else if (isPct) { lo = 0; const mx = Math.max(120, Math.ceil(Math.max.apply(null, vals) / 20) * 20); hi = mx; step = 20; }
             else { const mn = Math.min.apply(null, vals), mxv = Math.max.apply(null, vals); let span = mxv - mn; if (span <= 0) span = m.unit === 'kg' ? 2 : 4; step = ckNice(span / 3); lo = Math.floor((mn - step * 0.3) / step) * step; hi = Math.ceil((mxv + step * 0.3) / step) * step; }
             const X = i => CK_PL + (i + 0.5) * pw / n, Y = v => CK_PT + (1 - (v - lo) / (hi - lo)) * ph;
             let g = '';
             for (let t = lo; t <= hi + 1e-9; t += step) { const y = Y(t); g += `<line class="ckp-grid" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="ckp-tick" x="${CK_PL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${ckFmt(Math.round(t * 100) / 100, m.unit)}</text>`; }
             g += `<line class="ckp-axis" x1="${CK_PL}" x2="${CK_PL}" y1="${CK_PT}" y2="${CK_PT + ph}"/><line class="ckp-axis" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${CK_PT + ph}" y2="${CK_PT + ph}"/>`;
             pts.forEach((p, i) => { g += `<text class="ckp-tick" x="${X(i).toFixed(1)}" y="${CK_PT + ph + 17}" text-anchor="middle">${esc(p.x)}</text><text class="ckp-tick" style="font-weight:500;font-size:10px" x="${X(i).toFixed(1)}" y="${CK_PT + ph + 31}" text-anchor="middle">${esc(p.sub)}</text>`; });
+            if (isPct) { const yt = Y(100); g += `<line class="ckp-target" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}"/><text class="ckp-targetlab" x="${CK_W - CK_PR}" y="${(yt - 4).toFixed(1)}" text-anchor="end">Mục tiêu 100%</text>`; }
             if (isBar) {
-                const bw = Math.min(38, pw / n * 0.55), r = 4, yt = Y(100);
-                g += `<line class="ckp-target" x1="${CK_PL}" x2="${CK_W - CK_PR}" y1="${yt.toFixed(1)}" y2="${yt.toFixed(1)}"/><text class="ckp-targetlab" x="${CK_W - CK_PR}" y="${(yt - 4).toFixed(1)}" text-anchor="end">Mục tiêu 100%</text>`;
+                const bw = Math.min(38, pw / n * 0.55), r = 4;
                 pts.forEach((p, i) => { if (p.v == null) return; const x = X(i) - bw / 2, y = Y(p.v), b = CK_PT + ph, h = Math.max(b - y, 1), rr = Math.min(r, h);
-                    g += `<path class="ckp-bar${p.cardio ? ' ckp-c' : ''}" d="M${x.toFixed(1)},${b} V${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} H${(x + bw - rr).toFixed(1)} Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)} V${b} Z"><title>${esc(p.tip)}</title></path><text class="ckp-lab" x="${X(i).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${p.v}%</text>`; });
+                    g += `<path class="ckp-bar${p.cardio ? ' ckp-c' : ''}" d="M${x.toFixed(1)},${b} V${(y + rr).toFixed(1)} Q${x.toFixed(1)},${y.toFixed(1)} ${(x + rr).toFixed(1)},${y.toFixed(1)} H${(x + bw - rr).toFixed(1)} Q${(x + bw).toFixed(1)},${y.toFixed(1)} ${(x + bw).toFixed(1)},${(y + rr).toFixed(1)} V${b} Z"><title>${esc(p.tip)}</title></path><text class="ckp-lab" x="${X(i).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${isPct ? p.v + '%' : ckFmt(p.v, m.unit)}</text>`; });
             } else {
                 let seg = [], segs = [];
                 pts.forEach((p, i) => { if (p.v == null) { if (!m.bridge && seg.length) { segs.push(seg); seg = []; } return; } seg.push([X(i), Y(p.v)]); });
@@ -7274,11 +7340,13 @@ service cloud.firestore {
                     <div class="flex-1 min-w-0"><div class="text-base font-extrabold">${esc(m.label)} <span class="text-xs font-bold text-slate-500">(${m.unit === '/5' ? 'thang 1–5' : m.unit})</span></div><div class="text-[11px] text-slate-500 mt-0.5">${sub}</div></div>
                     ${box ? '' : `<button type="button" onclick="ckProgToggle('${ckProg.day}')" aria-label="Đóng" class="w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>`}
                 </div>
+                <div class="ch-bar mt-2">${chartSegHtml('ck')}</div>
                 <div class="mt-2">${ckChartSvg(pts, m)}</div>${legend}
                 <div class="overflow-x-auto mt-1"><table class="w-full text-[11px] text-center"><tbody>${table}</tbody></table></div>
                 <div class="text-[10px] text-slate-500 mt-2">${m.kind === 'week' ? 'Chỉ hiển thị 4 tuần liền nhau, các tuần cũ hơn tự ẩn. Mỗi tuần lấy số đo mới nhất khách nhập (Thứ 7 hoặc Chủ nhật).' : 'Biểu đồ theo ngày, bắt đầu lại vào mỗi Thứ Hai.'}</div>
             </div>`;
             if (box) lqChipsSync(el.querySelector('.lq-chips'), 'ckm');
+            lqSegSync(el);
         }
 
         function ckApplyWeight() {
@@ -7503,6 +7571,7 @@ service cloud.firestore {
         confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');
 
         function renderAll() {
+            ensureSelf();
             updateHeaderStats();
             renderToday();
             renderClients();
