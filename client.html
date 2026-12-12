@@ -14,6 +14,30 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Meal Plan">
 <link rel="manifest" href="manifest-client.json">
+<script>
+/* Thêm vào màn hình chính: manifest riêng có mã của khách trong start_url, để icon luôn mở đúng thực đơn (iPhone tách bộ nhớ Safari và app) */
+(function () {
+    var t = '';
+    try {
+        t = (location.hash || '').replace(/^#\/?/, '').trim() || new URLSearchParams(location.search).get('k') || localStorage.getItem('pt_client_token') || '';
+    } catch (e) {}
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; if (window.a2hsShow) window.a2hsShow(); });
+    if (!t || !/^https?:$/.test(location.protocol)) return;
+    try {
+        var abs = function (u) { return new URL(u, location.href).href; };
+        var m = {
+            name: 'Meal Plan & Check-in', short_name: 'Meal Plan',
+            description: 'Xem thực đơn, ghi gram đã ăn và cập nhật thể trạng cho HLV',
+            lang: 'vi', id: abs('client.html'), start_url: abs('client.html?k=' + encodeURIComponent(t)), scope: abs('./'),
+            display: 'standalone', background_color: '#0f2a43', theme_color: '#0f2a43',
+            icons: [{ src: abs('icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: abs('icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' }]
+        };
+        var l = document.querySelector('link[rel="manifest"]');
+        l.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m));
+    } catch (e) {}
+})();
+</script>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Meal Plan &amp; Check-in</title>
@@ -151,6 +175,13 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .msg.err{color:#be123c;font-weight:600}
 .center{padding:48px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .center h2{margin:0;font-size:20px}
+.a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(15,42,67,.18);padding:12px 40px 12px 12px;display:flex;gap:10px;align-items:center;animation:a2in .35s cubic-bezier(.2,.9,.3,1.2)}
+.a2hs .logo{flex:none}
+.a2hs .t{font-size:13px;line-height:1.4;color:var(--navy)}
+.a2hs .t b{font-weight:800}
+.a2hs .btn{height:36px;padding:0 12px;font-size:13px;flex:none}
+.a2hs .x{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:99px;background:transparent;color:var(--mute);font-size:18px;line-height:1}
+@keyframes a2in{from{transform:translateY(30px);opacity:0}}
 .spin{width:36px;height:36px;border:4px solid #d7e3df;border-top-color:var(--acc);border-radius:50%;animation:sp 0.9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
@@ -292,6 +323,7 @@ async function load() {
     catch (e) { S.fatal = 'Không tải được thực đơn. Kiểm tra mạng rồi mở lại.'; return render(); }
     if (!snap.exists() || snap.data().active === false) { S.fatal = 'Link này không còn hiệu lực. Hãy nhờ HLV gửi link mới.'; return render(); }
     S.share = snap.data();
+    setTimeout(a2hsShow, 2500);
     S.mode = 'main';
 
     // 14 ngày gần nhất: lấy hôm nay và cân nặng gần nhất
@@ -637,6 +669,28 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && S.share && ymd(new Date()) !== S.day) location.reload();
 });
 window.addEventListener('hashchange', () => location.reload());
+/* Gợi ý thêm vào màn hình chính (ẩn khi đã mở từ icon hoặc khách đã bấm tắt) */
+function a2hsShow() {
+    if (!S.share || $('a2hs')) return;
+    const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    if (standalone) return;
+    try { if (localStorage.getItem('pt_client_a2hs_off')) return; } catch (e) {}
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let msg, btn = '';
+    if (window.__bip) { msg = 'Cài <b>Meal Plan</b> ra màn hình chính để mở nhanh như app.'; btn = '<button class="btn" id="a2hsGo">Cài app</button>'; }
+    else if (ios) msg = 'Thêm ra màn hình chính: mở bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b> (ô vuông mũi tên lên) rồi chọn <b>"Thêm vào MH chính"</b>.';
+    else if (/Android/.test(ua)) msg = 'Thêm ra màn hình chính: bấm <b>⋮</b> góc trên trình duyệt rồi chọn <b>"Thêm vào màn hình chính"</b>.';
+    else return;
+    const d = document.createElement('div'); d.className = 'a2hs'; d.id = 'a2hs';
+    d.innerHTML = '<div class="logo">' + ICON_LOGO + '</div><div class="t">' + msg + '</div>' + btn + '<button class="x" id="a2hsX" aria-label="Đóng">×</button>';
+    document.body.appendChild(d);
+    $('a2hsX').onclick = () => { try { localStorage.setItem('pt_client_a2hs_off', '1'); } catch (e) {} d.remove(); };
+    if ($('a2hsGo')) $('a2hsGo').onclick = async () => { const e = window.__bip; window.__bip = null; d.remove(); if (e) { e.prompt(); try { const r = await e.userChoice; if (r.outcome !== 'accepted') a2hsShow(); } catch (x) {} } };
+}
+window.a2hsShow = a2hsShow;
+window.addEventListener('appinstalled', () => { const d = $('a2hs'); if (d) d.remove(); });
+
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
