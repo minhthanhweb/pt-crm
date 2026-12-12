@@ -2679,8 +2679,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         let navHist = [];   /* các tab đã đi qua, để vuốt quay lại */
+        const tabScrollY = {};
+        /* quay lại 1 tab (nút quay lại, vuốt back): cuộn về đúng chỗ trước khi rời tab */
+        function tabScrollBack(t) { const y = tabScrollY[t] || 0; window.scrollTo({ top: y }); requestAnimationFrame(() => { if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo({ top: y }); }); }
         function switchTab(tabId) {
             const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
+            if (prevTab && prevTab !== tabId) tabScrollY[prevTab] = window.scrollY || 0; /* nhớ chỗ đang cuộn, quay lại thì về đúng chỗ */
             if (!switchTab.back && prevTab && prevTab !== tabId) { navHist = navHist.filter(t => t !== prevTab); navHist.push(prevTab); if (navHist.length > 10) navHist.shift(); }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(b => {
@@ -7524,7 +7528,7 @@ service cloud.firestore {
                 const panel = document.querySelector('.tab-panel:not(.hidden)');
                 if (panel && panel.dataset.cv && document.documentElement.dataset.ui === 'simple') { const b = panel.querySelector(':scope > .cl-back > button'); if (b) { b.click(); return true; } }
                 const cf = document.getElementById('clientForm'); if (cf && cf.classList.contains('cf-open') && vis(document.getElementById('cfCloseBtn'))) { closeClientForm(); return true; }
-                while (navHist.length) { const t = navHist.pop(); if (t !== panel?.id && document.getElementById(t)) { switchTab.back = true; try { switchTab(t); } finally { switchTab.back = false; } window.scrollTo({ top: 0 }); return true; } }
+                while (navHist.length) { const t = navHist.pop(); if (t !== panel?.id && document.getElementById(t)) { switchTab.back = true; try { switchTab(t); } finally { switchTab.back = false; } tabScrollBack(t); return true; } }
                 if (panel && panel.id !== 'tab1') { switchTab.back = true; try { switchTab('tab1'); } finally { switchTab.back = false; } return true; }
                 return false;
             }
@@ -7608,7 +7612,7 @@ service cloud.firestore {
                 libClearFrom(); switchTab.back = true;
                 try { switchTab(ret); } finally { switchTab.back = false; }
                 if (navHist[navHist.length - 1] === ret) navHist.pop();
-                window.scrollTo({ top: 0 });
+                tabScrollBack(ret);
             }, 0);
         });
 
