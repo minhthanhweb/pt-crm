@@ -1963,7 +1963,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
                         <i class="fa-solid fa-sack-dollar text-amber-400"></i> Tổng Kết Thu Nhập Theo Khách Hàng
                     </h2>
-                    <p class="text-[11px] text-slate-300 mt-0.5">Tích chọn để cộng vào tổng doanh thu; bỏ tích sẽ tự làm mờ hàng đó và không tính tổng.</p>
                 </div>
                 <button type="button" onclick="exportRevenueExcel()" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs rounded-xl shadow cursor-pointer">
                     <i class="fa-solid fa-file-excel mr-1"></i>Xuất Báo Cáo Thu Nhập (.xlsx)
@@ -8646,6 +8645,8 @@ window.appNotify = function (title, body, tag) {
     /* chỗ trống ở chế độ Đơn Giản: không nằm trong nút/ô/thẻ nào (khung tab và lưới ô không tính là thẻ) */
     function simpleBlank(t) {
         if (t.closest('header, #appNav, .toast-pop, button, a, input, select, textarea, label, [onclick], [role="button"], .cl-tile, .td-card, table')) return false;
+        /* chỉ ở màn ngoài (lưới ô) của tab; trong trang con (đã mở 1 ô) thì không mở đồng hồ */
+        if (document.querySelector('.tab-panel:not(.hidden)[data-cv]')) return false;
         const card = t.closest('.bg-white, .rounded-2xl, .rounded-xl');
         return !card || card.classList.contains('tab-panel') || !!card.querySelector(':scope > .cl-tiles, :scope > .cl-back');
     }
