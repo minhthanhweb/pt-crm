@@ -1013,6 +1013,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .whl-ov.whl-out .whl { animation: none; transform: scale(.94); backdrop-filter: blur(0) saturate(100%); -webkit-backdrop-filter: blur(0) saturate(100%); border-color: transparent; box-shadow: none; background: transparent;
             transition: transform .2s ease, backdrop-filter .2s ease, -webkit-backdrop-filter .2s ease, border-color .2s, box-shadow .2s, background .2s; }
         .whl-ov.whl-out .whl > * { animation: none; opacity: 0; transition: opacity .16s ease; }
+        /* Chrome Android: tắt hiệu ứng vuốt ngang quay lại trang của trình duyệt (hiện ảnh chụp cũ, mờ chồng lên), để app tự xử lý quay lại */
+        html, body { overscroll-behavior-x: none; }
         .whl-list { position: absolute; inset: 0; overflow-y: auto; scroll-snap-type: y mandatory; padding: 90px 0; scrollbar-width: none; overscroll-behavior: contain;
             -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent); perspective: 600px; }
         .whl-list::-webkit-scrollbar { display: none; }
