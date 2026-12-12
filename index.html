@@ -1252,6 +1252,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .pc-mg.on b { color: rgba(255,255,255,.8); }
         .pc-mg:active { transform: scale(.94); }
         html.dark .pc-mg { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); color: #cbd5e1; }
+        .pc-mg { display: inline-flex; align-items: center; gap: 5px; }
+        .mg-ic { width: 20px; height: 24px; flex: none; margin: -4px 0; }
+        .pc-mgh .mg-ic { width: 26px; height: 31px; margin: 0; }
+        .mg-ic .b { fill: #cbd5e1; } .mg-ic .h { fill: var(--acc); }
+        html.dark .mg-ic .b { fill: rgba(255,255,255,.18); } html.dark .mg-ic .h { fill: var(--acc2); }
+        .pc-mg.on .mg-ic .b { fill: rgba(255,255,255,.35); } .pc-mg.on .mg-ic .h { fill: #fff; }
         .pc-mgsec { margin-top: 14px; animation: clTileIn .3s ease both; }
         .pc-mgh { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0 2px 8px; display: flex; align-items: center; gap: 6px; }
         .pc-mgh span { font-size: 11px; font-weight: 700; color: #94a3b8; }
@@ -5713,7 +5719,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         /* Tự chia bài tập theo nhóm cơ lớn: ưu tiên nhóm trong Thư viện bài tập (khớp tên), không có thì đoán theo tên bài */
         const MG_ORDER = ['Ngực', 'Lưng', 'Vai', 'Tay', 'Chân', 'Bụng', 'Khác'];
-        const MG_ICON = { 'Ngực': '🫁', 'Lưng': '🔙', 'Vai': '🤷', 'Tay': '💪', 'Chân': '🦵', 'Bụng': '🎯', 'Khác': '🏋️' };
+        /* Icon nhóm cơ: hình người nhỏ, tô sáng đúng vùng (Lưng vẽ mặt sau). Vùng tô: class h, phần còn lại class b */
+        function mgIcon(g) {
+            if (g === 'Khác') return '<svg class="mg-ic" viewBox="0 0 40 48" aria-hidden="true"><rect class="h" x="5" y="18" width="5" height="12" rx="1.5"/><rect class="h" x="30" y="18" width="5" height="12" rx="1.5"/><rect class="h" x="1.5" y="20.5" width="3.5" height="7" rx="1"/><rect class="h" x="35" y="20.5" width="3.5" height="7" rx="1"/><rect class="b" x="10" y="22.5" width="20" height="3" rx="1.5"/></svg>';
+            const c = k => (k === g ? 'h' : 'b'), back = g === 'Lưng';
+            let x = '<circle class="b" cx="20" cy="5.5" r="4"/>';
+            x += `<ellipse class="${c('Vai')}" cx="11" cy="13.5" rx="3.6" ry="3"/><ellipse class="${c('Vai')}" cx="29" cy="13.5" rx="3.6" ry="3"/>`;
+            if (back) x += '<path class="h" d="M14.5 11.5 Q20 9.5 25.5 11.5 L26.5 18 Q24 25 20.6 29 L20.6 11.2 Z M19.4 11.2 L19.4 29 Q16 25 13.5 18 Z"/>';
+            else x += `<path class="${c('Ngực')}" d="M14 12h5.4v6.4q-3.2 1.2-5.6-.6z"/><path class="${c('Ngực')}" d="M26 12h-5.4v6.4q3.2 1.2 5.6-.6z"/>`
+                + [20, 23.4, 26.8].map(y => `<rect class="${c('Bụng')}" x="15.6" y="${y}" width="4" height="2.8" rx=".8"/><rect class="${c('Bụng')}" x="20.4" y="${y}" width="4" height="2.8" rx=".8"/>`).join('');
+            if (back) x += '<rect class="b" x="15" y="29.5" width="10" height="2.4" rx="1"/>';
+            x += `<ellipse class="${c('Tay')}" cx="8.6" cy="20.5" rx="2.4" ry="4.6"/><ellipse class="${c('Tay')}" cx="31.4" cy="20.5" rx="2.4" ry="4.6"/><ellipse class="${c('Tay')}" cx="7.6" cy="29" rx="2" ry="4"/><ellipse class="${c('Tay')}" cx="32.4" cy="29" rx="2" ry="4"/>`;
+            x += `<path class="${c('Chân')}" d="M14.6 31.5h5v9.5q-2.6 1-4.6 0z"/><path class="${c('Chân')}" d="M25.4 31.5h-5v9.5q2.6 1 4.6 0z"/><rect class="${c('Chân')}" x="15.4" y="41.8" width="3.6" height="5.6" rx="1.6"/><rect class="${c('Chân')}" x="21" y="41.8" width="3.6" height="5.6" rx="1.6"/>`;
+            return `<svg class="mg-ic" viewBox="0 0 40 48" aria-hidden="true">${x}</svg>`;
+        }
         function mgFromText(t) {
             t = ' ' + normVN(t).replace(/[^a-z0-9]+/g, ' ') + ' ';
             const has = re => re.test(t);
@@ -5794,8 +5813,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const mgs = MG_ORDER.filter(m => byMg[m]);
             const mgSel = byMg[progMg] ? progMg : '';
             const chip = (g, label, n) => `<button type="button" class="pc-mg${mgSel === g ? ' on' : ''}" onclick="progPickMg('${g}')">${label} <b>${n}</b></button>`;
-            const mgBar = mgs.length > 1 ? `<div class="pc-mgbar">${chip('', 'Tất cả', cards.length)}${mgs.map(m => chip(m, MG_ICON[m] + ' ' + m, byMg[m].length)).join('')}</div>` : '';
-            const body = (mgSel ? [mgSel] : mgs).map(m => `<div class="pc-mgsec"><div class="pc-mgh">${MG_ICON[m]} ${m} <span>${byMg[m].length} bài</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${byMg[m].join('')}</div></div>`).join('');
+            const mgBar = mgs.length > 1 ? `<div class="pc-mgbar">${chip('', 'Tất cả', cards.length)}${mgs.map(m => chip(m, mgIcon(m) + m, byMg[m].length)).join('')}</div>` : '';
+            const body = (mgSel ? [mgSel] : mgs).map(m => `<div class="pc-mgsec"><div class="pc-mgh">${mgIcon(m)}${m} <span>${byMg[m].length} bài</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${byMg[m].join('')}</div></div>`).join('');
             if (!cards.length && !skipped) return '';
             return `<details open class="pc-wrap bg-slate-50 rounded-2xl border border-slate-200 p-3">
                 <summary class="cursor-pointer text-sm font-extrabold text-slate-800"><i class="fa-solid fa-chart-column mr-1.5" style="color:var(--acc)"></i>Biểu đồ tăng tạ · ${cards.length} bài <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-1"></i><span class="block text-[11px] font-semibold text-slate-500 mt-0.5">Mức tạ cao nhất của S1/S2 mỗi buổi, so tuần này với tuần trước. Bài trùng tên ở nhiều buổi được gộp chung.</span></summary>
