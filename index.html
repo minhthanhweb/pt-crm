@@ -4095,7 +4095,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (m !== 'simple' && m !== 'full') return; const ch = m !== uiMode; uiMode = m;
             try { localStorage.setItem('pt_crm_ui_mode', m); } catch (e) {}
             if (m !== 'simple' && document.getElementById('tab8') && !document.getElementById('tab8').classList.contains('hidden')) switchTab('tab1');
-            uiModeRender(); if (ch) { try { renderProgression(); } catch (e) {} } if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ Đơn Giản' : 'Chế độ Đầy Đủ', m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
+            uiModeRender(); if (ch) { try { renderProgression(); } catch (e) {} }
+            /* số mục menu đổi (Đơn Giản có Thư viện): tính lại vị trí vòng sáng của tab đang chọn */
+            requestAnimationFrame(() => navThumbUpdate(true)); setTimeout(() => navThumbUpdate(false), 350); if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ Đơn Giản' : 'Chế độ Đầy Đủ', m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
         }
         document.addEventListener('DOMContentLoaded', uiModeRender);
         function setMealMode(mode) {
