@@ -23,6 +23,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
     } catch (e) {}
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; if (window.a2hsShow) window.a2hsShow(); });
     if (!t || !/^https?:$/.test(location.protocol)) return;
+    /* đưa mã khách vào địa chỉ trang (?k=): iPhone lấy đúng địa chỉ đang mở làm icon */
+    try { if (new URLSearchParams(location.search).get('k') !== t) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(t)); } catch (e) {}
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ios) { var lm = document.querySelector('link[rel="manifest"]'); if (lm) lm.remove(); return; } /* iPhone: không dùng manifest (start_url cố định làm mất mã khách) */
     try {
         var abs = function (u) { return new URL(u, location.href).href; };
         var m = {
@@ -462,7 +466,15 @@ const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.l
 function render() {
     const root = $('root');
     if (S.fatal) {
-        root.innerHTML = '<div class="hdr"><div class="top"><div class="brand"><div class="logo">' + ICON_LOGO + '</div>Meal Plan</div></div></div><div class="center"><h2>Chưa mở được thực đơn</h2><div class="note" style="font-size:14px">' + esc(S.fatal) + '</div></div>';
+        root.innerHTML = '<div class="hdr"><div class="top"><div class="brand"><div class="logo">' + ICON_LOGO + '</div>Meal Plan</div></div></div><div class="center"><h2>Chưa mở được thực đơn</h2><div class="note" style="font-size:14px">' + esc(S.fatal) + '</div>' +
+            (S.token ? '' : '<div style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:8px;margin-top:8px"><div class="note" style="font-size:13px">Hoặc dán link HLV đã gửi vào đây:</div><input id="tokIn" placeholder="Dán link vào đây" style="height:46px;border:2px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px"><button class="btn" id="tokGo">Mở thực đơn</button></div>') + '</div>';
+        const go = $('tokGo');
+        if (go) go.onclick = () => {
+            const v = ($('tokIn').value || '').trim(); const m = v.match(/[?&]k=([^&#\s]+)/) || v.match(/#\/?([^\s&?#]+)/) || (/^[\w-]{6,}$/.test(v) ? [0, v] : null);
+            if (!m) { $('tokIn').style.borderColor = '#be123c'; return; }
+            const t = decodeURIComponent(m[1]); try { localStorage.setItem('pt_client_token', t); history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(t)); } catch (e) {}
+            S.fatal = ''; root.innerHTML = '<div class="center"><div class="spin"></div><div class="note">Đang tải thực đơn…</div></div>'; load();
+        };
         return;
     }
     const t = calc();
@@ -679,7 +691,7 @@ function a2hsShow() {
     const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     let msg, btn = '';
     if (window.__bip) { msg = 'Cài <b>Meal Plan</b> ra màn hình chính để mở nhanh như app.'; btn = '<button class="btn" id="a2hsGo">Cài app</button>'; }
-    else if (ios) msg = 'Thêm ra màn hình chính: mở bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b> (ô vuông mũi tên lên) rồi chọn <b>"Thêm vào MH chính"</b>.';
+    else if (ios) msg = 'Thêm ra màn hình chính: mở bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b> (ô vuông mũi tên lên) rồi chọn <b>"Thêm vào MH chính"</b>. Đã thêm icon trước đây thì xóa icon cũ rồi thêm lại.';
     else if (/Android/.test(ua)) msg = 'Thêm ra màn hình chính: bấm <b>⋮</b> góc trên trình duyệt rồi chọn <b>"Thêm vào màn hình chính"</b>.';
     else return;
     const d = document.createElement('div'); d.className = 'a2hs'; d.id = 'a2hs';
