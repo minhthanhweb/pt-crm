@@ -33,17 +33,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             name: 'Meal Plan & Check-in', short_name: 'Meal Plan',
             description: 'Xem thực đơn, ghi gram đã ăn và cập nhật thể trạng cho HLV',
             lang: 'vi', id: abs('client.html'), start_url: abs('client.html?k=' + encodeURIComponent(t)), scope: abs('./'),
-            display: 'standalone', background_color: '#0f2a43', theme_color: '#0f2a43',
-            icons: [{ src: abs('icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
-                    { src: abs('icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' }]
+            display: 'standalone', background_color: '#ffffff', theme_color: '#0f2a43',
+            icons: [{ src: abs('client-icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: abs('client-icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' }]
         };
         var l = document.querySelector('link[rel="manifest"]');
         l.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(m));
     } catch (e) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="client-icon-192.png">
+<link rel="apple-touch-icon" href="client-apple-touch-icon.png">
 <title>Meal Plan &amp; Check-in</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
