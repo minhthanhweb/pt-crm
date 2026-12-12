@@ -1244,6 +1244,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .me-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;font-size:10px;font-weight:800;background:#ecfdf5;color:#047857;vertical-align:middle}
         html.dark .me-tag{background:rgba(52,211,153,.15);color:#6ee7b7}
         .ch-bar { display: flex; justify-content: flex-end; margin-top: 10px; }
+        .pc-mgbar { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 2px; scrollbar-width: none; }
+        .pc-mgbar::-webkit-scrollbar { display: none; }
+        .pc-mg { flex: none; font-size: 12px; font-weight: 800; padding: 7px 12px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .2s; }
+        .pc-mg b { font-weight: 800; color: #94a3b8; margin-left: 2px; }
+        .pc-mg.on { background: var(--acc-grad); color: #fff; border-color: transparent; box-shadow: 0 6px 14px -8px rgba(var(--acc-rgb), .8); }
+        .pc-mg.on b { color: rgba(255,255,255,.8); }
+        .pc-mg:active { transform: scale(.94); }
+        html.dark .pc-mg { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); color: #cbd5e1; }
+        .pc-mgsec { margin-top: 14px; animation: clTileIn .3s ease both; }
+        .pc-mgh { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0 2px 8px; display: flex; align-items: center; gap: 6px; }
+        .pc-mgh span { font-size: 11px; font-weight: 700; color: #94a3b8; }
+        html.dark .pc-mgh { color: #e2e8f0; }
         .lq-seg.ch-seg { width: 190px; max-width: 100%; }
         .lq-seg.ch-seg > button { font-size: 12px; min-height: 32px; padding: 4px 8px; white-space: nowrap; }
     </style>
@@ -3736,7 +3748,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ${lqSegHtml('meals_' + planType, n === 5, tab(3), tab(5), 'lq-sm min-w-[150px]')}</div>${body}`;
         }
 
-        (function () { const f = renderProgression; renderProgression = function () { const r = f.apply(this, arguments); lqSegSync(); return r; }; })();
+        (function () { const f = renderProgression; renderProgression = function () { const r = f.apply(this, arguments); lqSegSync();
+            document.querySelectorAll('.pc-mgbar').forEach(bar => { const on = bar.querySelector('.pc-mg.on'); if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; }); return r; }; })();
         (function () { const f = renderMealPlan; renderMealPlan = function () { const r = f.apply(this, arguments); lqSegSync(); if (typeof renderFavFoods === 'function') renderFavFoods(); return r; }; })();
         /* ---- Chia bữa THỦ CÔNG (mặc định): tự đặt tên bữa, thêm/bớt bữa, chọn món + gram; gợi ý gram còn lại của từng món ---- */
         function splitCfg(cfg, pt) {
@@ -5698,6 +5711,28 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             else { if (ckProg.day) ckProgPaint(); ckBoxPaint(); if (document.getElementById('tab7').dataset.cv === 'ckme') renderCheckins(); }
             lqSegSync();
         }
+        /* Tự chia bài tập theo nhóm cơ lớn: ưu tiên nhóm trong Thư viện bài tập (khớp tên), không có thì đoán theo tên bài */
+        const MG_ORDER = ['Ngực', 'Lưng', 'Vai', 'Tay', 'Chân', 'Bụng', 'Khác'];
+        const MG_ICON = { 'Ngực': '🫁', 'Lưng': '🔙', 'Vai': '🤷', 'Tay': '💪', 'Chân': '🦵', 'Bụng': '🎯', 'Khác': '🏋️' };
+        function mgFromText(t) {
+            t = ' ' + normVN(t).replace(/[^a-z0-9]+/g, ' ') + ' ';
+            const has = re => re.test(t);
+            if (has(/ (khoi dong|warm ?up|band around) /)) return 'Khác';
+            if (has(/ (bung|abs?|crunch|plank|sit ?up|core|leg raise|knee raise|twist|ab wheel|wood ?chop) /)) return 'Bụng';
+            if (has(/ (dui|mong|chan|bap chuoi|squat|lunge|leg press|leg curl|leg extension|calf|hip thrust|glute|rdl|romanian|stiff leg|hamstring|quad|split squat|step ?up|adduct\w*|abduct\w*|tibialis|hack|good morning) /)) return 'Chân';
+            if (has(/ (rear delt|face pull|reverse fly|reverse pec) /)) return 'Vai';
+            if (has(/ (kelso|lung|xo|back|row|pulldown|pull ?up|chin ?up|lat|deadlift|pullover|hyperextension|t bar|rack pull) /)) return 'Lưng';
+            if (has(/ (nguc|chest|bench|pec|fly|flye|push ?up|dips?|crossover) /)) return 'Ngực';
+            if (has(/ (tay|bicep|biceps|tricep|triceps|curl|pushdown|skull|preacher|french press|close grip|kickback) /)) return 'Tay';
+            if (has(/ (vai|shoulder|delt|lateral|front raise|overhead press|ohp|military|arnold|upright row|shrugs?|traps?) /)) return 'Vai';
+            return '';
+        }
+        function exMuscleGroup(name) {
+            const k = normVN(name), lib = (appState.exLibrary || []).find(x => normVN(x.name) === k);
+            return (lib && mgFromText(lib.group || '')) || mgFromText(name) || 'Khác';
+        }
+        let progMg = safeGet('pt_crm_prog_mg') || '';
+        function progPickMg(g) { progMg = progMg === g ? '' : g; safeSet('pt_crm_prog_mg', progMg); renderProgression(); }
         function progChartsHtml(entries, minW, vw) {
             const weeks = []; for (let w = Math.max(minW, vw - 3); w <= vw; w++) if (w >= 1) weeks.push(w);
             const groups = new Map(); let skipped = 0;
@@ -5707,7 +5742,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     if (!ex || !String(ex.name || '').trim()) return;
                     const key = normVN(ex.name);
                     const vals = weeks.map(w => { const a = progKg(progGetW(ex, w, 1)), b = progKg(progGetW(ex, w, 2)); return a == null && b == null ? null : Math.max(a ?? -Infinity, b ?? -Infinity); });
-                    if (!groups.has(key)) groups.set(key, { name: ex.name, occ: [] });
+                    if (!groups.has(key)) groups.set(key, { name: ex.name, mg: exMuscleGroup(ex.name), occ: [] });
                     groups.get(key).occ.push({ tag: `Buổi ${d.no}${ca2 ? ' · Ca 2' : ''}`, title: d.title || '', vals });
                 });
             });
@@ -5748,16 +5783,23 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     } else if (cur == null) d = '<span class="text-slate-400">tuần này chưa nhập</span>';
                     return `<div class="flex items-center gap-1.5 min-w-0"><i class="pc-dot" style="background:${COLORS[oi]}"></i><span class="font-bold text-slate-700 shrink-0">${esc(o.tag)}</span><span class="truncate">${d}</span></div>`;
                 }).join('');
-                cards.push(`<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm min-w-0">
+                cards.push({ mg: g.mg, html: `<div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm min-w-0">
                     <div class="text-xs font-extrabold text-slate-800 truncate" title="${esc(g.name)}">${esc(g.name)}${g.occ.length > 1 ? ` <span class="text-[10px] font-bold text-slate-400">· ${g.occ.length} lần/tuần</span>` : ''}</div>
                     <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto mt-1" role="img" aria-label="Mức tạ ${esc(g.name)} theo tuần"><line x1="0" x2="${W}" y1="${H - PB}" y2="${H - PB}" class="pc-base"/>${bars}</svg>
                     <div class="space-y-0.5 text-[11px] mt-1">${cmp}</div>
-                </div>`);
+                </div>` });
             });
+            /* gom theo nhóm cơ: thanh chip lọc + mỗi nhóm 1 tiêu đề */
+            const byMg = {}; cards.forEach(c => (byMg[c.mg] = byMg[c.mg] || []).push(c.html));
+            const mgs = MG_ORDER.filter(m => byMg[m]);
+            const mgSel = byMg[progMg] ? progMg : '';
+            const chip = (g, label, n) => `<button type="button" class="pc-mg${mgSel === g ? ' on' : ''}" onclick="progPickMg('${g}')">${label} <b>${n}</b></button>`;
+            const mgBar = mgs.length > 1 ? `<div class="pc-mgbar">${chip('', 'Tất cả', cards.length)}${mgs.map(m => chip(m, MG_ICON[m] + ' ' + m, byMg[m].length)).join('')}</div>` : '';
+            const body = (mgSel ? [mgSel] : mgs).map(m => `<div class="pc-mgsec"><div class="pc-mgh">${MG_ICON[m]} ${m} <span>${byMg[m].length} bài</span></div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${byMg[m].join('')}</div></div>`).join('');
             if (!cards.length && !skipped) return '';
             return `<details open class="pc-wrap bg-slate-50 rounded-2xl border border-slate-200 p-3">
                 <summary class="cursor-pointer text-sm font-extrabold text-slate-800"><i class="fa-solid fa-chart-column mr-1.5" style="color:var(--acc)"></i>Biểu đồ tăng tạ · ${cards.length} bài <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 ml-1"></i><span class="block text-[11px] font-semibold text-slate-500 mt-0.5">Mức tạ cao nhất của S1/S2 mỗi buổi, so tuần này với tuần trước. Bài trùng tên ở nhiều buổi được gộp chung.</span></summary>
-                ${cards.length ? `<div class="ch-bar">${chartSegHtml('prog')}</div><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">${cards.join('')}</div>` : '<div class="text-xs text-slate-500 mt-2">Chưa có mức tạ nào được nhập bằng số.</div>'}
+                ${cards.length ? `<div class="ch-bar">${chartSegHtml('prog')}</div>${mgBar}${body}` : '<div class="text-xs text-slate-500 mt-2">Chưa có mức tạ nào được nhập bằng số.</div>'}
                 ${skipped ? `<div class="text-[11px] text-slate-500 mt-2">${skipped} bài ghi tạ bằng chữ (vd: Dây xanh, BW) hoặc chưa nhập nên không vẽ biểu đồ.</div>` : ''}
             </details>`;
         }
