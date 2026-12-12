@@ -2851,6 +2851,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function switchTab(tabId) {
             const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
             if (prevTab && prevTab !== tabId) tabScrollY[prevTab] = window.scrollY || 0; /* nhớ chỗ đang cuộn, quay lại thì về đúng chỗ */
+            if (!switchTab.back && prevTab && prevTab !== tabId) navPush();
             if (!switchTab.back && prevTab && prevTab !== tabId) { navHist = navHist.filter(t => t !== prevTab); navHist.push(prevTab); if (navHist.length > 10) navHist.shift(); }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(b => {
@@ -3419,8 +3420,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
         })();
         /* Chế độ Đơn Giản: tab Khách chỉ hiện 2 ô; bấm ô nào mở phần đó, nút "‹ Khách" để quay lại */
+        /* mỗi lần mở trang con / đổi tab: thêm 1 mốc lịch sử ngay lúc đó, để ảnh xem trước khi vuốt quay lại của Android/Chrome
+           chính là màn vừa rời (trước đây mốc tạo sẵn lúc chạm nên ảnh xem trước là màn cũ hơn, vd Hồ sơ khách) */
+        function navPush() { if (window.__navPush) window.__navPush(); }
         function clientView(v) {
             const t = document.getElementById('tab1'); if (!t) return;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('clientBackTitle'); if (ti) ti.textContent = v === 'form' ? (document.getElementById('cId').value ? 'Sửa hồ sơ khách' : 'Hồ sơ khách') : v === 'list' ? 'Khách đang tập' : '';
             if (v === 'form') document.getElementById('clientForm').classList.add('cf-open');
@@ -3430,6 +3435,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function toggleMacro() { macroOpen = !macroOpen; safeSet('pt_crm_macro_open', macroOpen ? '1' : '0'); document.querySelectorAll('.mc-wrap').forEach(w => w.classList.toggle('mc-open', macroOpen)); }
         function mealView(v) {
             const t = document.getElementById('tab2'); if (!t) return;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('mealBackTitle'); if (ti) ti.textContent = v === 'food' ? 'Thư viện món ăn' : v === 'menu' ? 'Thực đơn khách' : '';
             if (v === 'food') document.getElementById('foodLibCard').classList.add('fl-open');
@@ -3437,6 +3443,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function wpView(v) {
             const t = document.getElementById('tab3'); if (!t) return;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('wpBackTitle'); if (ti) ti.textContent = v === 'lib' ? 'Thư viện bài tập' : v === 'plan' ? 'Plan tập khách' : '';
             if (v === 'lib') document.getElementById('wpLibCol').classList.add('fl-open');
@@ -3444,6 +3451,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function progView(v) {
             const t = document.getElementById('tab4'); if (!t) return;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('progBackTitle'); if (ti) ti.textContent = v === 'chart' ? 'Biểu đồ tăng tạ' : v === 'log' ? 'Bảng ghi tạ' : '';
             renderProgression();
@@ -3451,12 +3459,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function schedView(v) {
             const t = document.getElementById('tab5'); if (!t) return;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('schedBackTitle'); if (ti) ti.textContent = v === 'week' ? 'Lịch làm việc' : v === 'cfg' ? 'Cấu hình lịch' : '';
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
         function revView(v) {
             const t = document.getElementById('tab6'); if (!t) return;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('revBackTitle'); if (ti) ti.textContent = v === 'month' ? 'Thu nhập tháng' : v === 'pkg' ? 'Tổng kết theo gói' : v === 'year' ? 'Thu nhập 12 tháng' : '';
             if (v === 'year') renderRevenueYear();
@@ -3468,6 +3478,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             /* Check-in của tôi là mục riêng: vào thì xem hồ sơ Cá nhân, ra thì về lại khách đang xem trước đó */
             if (isMe && !wasMe) { if (!isSelfId(selectedCkClientId)) ckPrevCid = selectedCkClientId; selectedCkClientId = SELF_ID; }
             if (!isMe && wasMe) selectedCkClientId = ckPrevCid;
+            if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
             const ti = document.getElementById('ckBackTitle'); if (ti) ti.textContent = v === 'ckchart' ? 'Biểu đồ tăng tiến' : v === 'cklog' ? 'Nhật ký check-in' : isMe ? 'Check-in của tôi' : '';
             renderCheckins();
@@ -7911,8 +7922,9 @@ service cloud.firestore {
             window.appBack = appBack;
             /* Giữ sẵn tối đa 6 mốc "quay lại" (đặt lúc người dùng chạm, vì Chrome bỏ qua mốc tạo khi chưa chạm).
                Mỗi lần vuốt back tiêu 1 mốc; hết bước để lùi thì báo và bỏ hết mốc còn lại → lần vuốt sau mới thoát. */
-            const MAX = 6; let depth = (history.state && history.state.ptBack) | 0, skip = 0;
+            const MAX = 3; let depth = (history.state && history.state.ptBack) | 0, skip = 0;
             const top = () => { try { while (depth < MAX) { depth++; history.pushState({ ptBack: depth }, ''); } } catch (e) {} };
+            window.__navPush = () => { if (navigator.userActivation && !navigator.userActivation.isActive) return; try { depth++; history.pushState({ ptBack: depth }, ''); } catch (e) {} };
             ['click', 'touchend', 'pointerup', 'keydown'].forEach(ev => document.addEventListener(ev, top, true));
             window.addEventListener('popstate', (e) => {
                 depth = (e.state && e.state.ptBack) | 0;
