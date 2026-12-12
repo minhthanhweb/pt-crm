@@ -24,7 +24,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__bip = e; if (window.a2hsShow) window.a2hsShow(); });
     if (!t || !/^https?:$/.test(location.protocol)) return;
     /* đưa mã khách vào địa chỉ trang (?k=): iPhone lấy đúng địa chỉ đang mở làm icon */
-    try { if (new URLSearchParams(location.search).get('k') !== t) history.replaceState(null, '', location.pathname + '?k=' + encodeURIComponent(t)); } catch (e) {}
+    try { var sp = new URLSearchParams(location.search); if (sp.get('k') !== t || location.hash) { sp.set('k', t); history.replaceState(null, '', location.pathname + '?' + sp.toString()); } } catch (e) {} /* giữ các tham số khác */
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (ios) { var lm = document.querySelector('link[rel="manifest"]'); if (lm) lm.remove(); return; } /* iPhone: không dùng manifest (start_url cố định làm mất mã khách) */
     try {
