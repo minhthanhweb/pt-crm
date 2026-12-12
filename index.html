@@ -8734,15 +8734,19 @@ window.appNotify = function (title, body, tag) {
             && t instanceof Element && !t.closest('header, #appNav, input, select, textarea, table, .overflow-x-auto, .lq-seg, .tmr-ov');
         document.addEventListener('touchstart', (e) => {
             S = null; if (e.touches.length !== 1 || !ok(e.target)) return;
-            const p = e.touches[0]; S = { x: p.clientX, y: p.clientY, t: Date.now(), dx: 0, lock: '', el: panel() };
+            const p = e.touches[0];
+            /* chạm bắt đầu sát mép trái/phải là cử chỉ quay lại của Android: để hệ thống xử lý, không đổi tab */
+            if (p.clientX < 28 || p.clientX > innerWidth - 28) return;
+            S = { x: p.clientX, y: p.clientY, t: Date.now(), dx: 0, lock: '', el: panel() };
         }, { passive: true });
         document.addEventListener('touchmove', (e) => {
             if (!S) return; const p = e.touches[0]; S.dx = p.clientX - S.x; const dy = p.clientY - S.y;
             if (!S.lock) { if (Math.abs(S.dx) > 12 && Math.abs(S.dx) > Math.abs(dy) * 1.3) S.lock = 'x'; else if (Math.abs(dy) > 12) { S = null; return; } }
             if (S.lock === 'x') { S.el.style.transition = 'none'; S.el.style.transform = 'translateX(' + (S.dx * .35) + 'px)'; S.el.style.opacity = String(1 - Math.min(.35, Math.abs(S.dx) / 900)); }
         }, { passive: true });
-        const end = () => {
-            if (!S) return; const d = S; S = null; if (d.lock !== 'x') return;
+        const end = (e) => {
+            if (!S) return; const d = S; S = null;
+            if (d.lock !== 'x' || (e && e.type === 'touchcancel')) { if (d.el) { d.el.style.transition = 'transform .25s ease, opacity .25s ease'; d.el.style.transform = ''; d.el.style.opacity = ''; setTimeout(() => { d.el.style.transition = ''; }, 260); } return; }
             const el = d.el, v = Math.abs(d.dx) / Math.max(1, Date.now() - d.t);
             const tabs = [...document.querySelectorAll('#appNav .tab-btn')].filter(b => b.offsetParent !== null || getComputedStyle(b).display !== 'none').map(b => b.id.replace('btn-', ''));
             const i = tabs.indexOf(el.id), n = tabs.length, go = (Math.abs(d.dx) > 60 || v > .35) ? ((d.dx < 0 ? i + 1 : i - 1) + n) % n : -1; /* vuốt vô hạn: đầu ↔ cuối */
