@@ -1860,7 +1860,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <button type="button" id="progAddDayBtn" onclick="progAddMyDay()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl cursor-pointer">
                             <i class="fa-solid fa-plus mr-1"></i>Thêm Ngày (PT)
                         </button>
-                        <button type="button" onclick="progFinalizeWeek()" class="px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs rounded-xl shadow cursor-pointer">
+                        <button type="button" onclick="progFinalizeWeek()" class="hidden px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs rounded-xl shadow cursor-pointer">
                             <i class="fa-solid fa-check-double mr-1"></i><span id="progFinalizeText">Hoàn Thành Tuần & Qua Tuần Mới</span>
                         </button>
                         <button type="button" onclick="exportProgressionExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer">
@@ -5624,7 +5624,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Số tuần theo từng khách: mỗi khách có bộ đếm tuần riêng; số tuần 1 vòng = số buổi của gói ÷ số buổi/tuần ở Lịch Tập
            (VD 12 buổi, 3 buổi/tuần = 4 tuần; 30 buổi = 10 tuần). Hết vòng thì quay lại Tuần 1 (vòng 2, 3...). Plan gốc PT dùng bộ đếm chung như cũ. */
         function progWkOf(oid) {
-            const mp = appState.myProgression; if (!oid || oid === 'PT_SELF') return mp;
+            const mp = appState.myProgression; if (!oid || oid === 'PT_SELF') return progWkSync(mp);
             if (!appState.progWeeks) appState.progWeeks = {};
             if (!appState.progWeeks[oid]) {
                 /* Khách đã có số liệu tạ: giữ nguyên số tuần chung cũ để không lệch dữ liệu; khách mới: bắt đầu từ Tuần 1 */
@@ -5632,11 +5632,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const w0 = has ? mp.currentWeek : 1;
                 appState.progWeeks[oid] = { currentWeek: w0, viewingWeek: w0 };
             }
-            return appState.progWeeks[oid];
+            return progWkSync(appState.progWeeks[oid]);
         }
+        /* Tuần theo lịch thật (T2 → CN): mốc am (ngày T2) ứng với số tuần aw. Qua T2 mới thì tự sang tuần mới, không cần bấm chốt tuần. */
+        function progMonday(d) { d = new Date(d || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+        function progWkSync(wk) {
+            if (!wk) return wk; const mon = progMonday();
+            if (!wk.am) { wk.aw = wk.currentWeek || 1; wk.am = mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0'); }
+            const [y, m, d] = String(wk.am).split('-').map(Number), a = new Date(y, m - 1, d);
+            const cw = wk.aw + Math.max(0, Math.round((mon - a) / 604800000));
+            if (cw > (wk.currentWeek || 0)) { if (wk.viewingWeek === wk.currentWeek) wk.viewingWeek = cw; wk.currentWeek = cw; }
+            if (wk.viewingWeek > wk.currentWeek) wk.viewingWeek = wk.currentWeek;
+            return wk;
+        }
+        function progWkMon(w, oid) { const wk = progWkOf(oid === undefined ? selectedProgOwnerId : oid); const [y, m, d] = String(wk.am).split('-').map(Number); return new Date(y, m - 1, d + (w - wk.aw) * 7); }
+        const progDM = (t) => String(t.getDate()).padStart(2, '0') + '/' + String(t.getMonth() + 1).padStart(2, '0');
+        /* "07/12" = ngày T2 của tuần (nhãn ngắn trên biểu đồ / bảng) */
+        function progWkShort(w, oid) { return w < 1 ? '-' : progDM(progWkMon(w, oid)); }
         function progWk() { return progWkOf(selectedProgOwnerId); }
         /* Tuần xa nhất được xem: hết vòng hiện tại (khách theo gói Lịch), Plan gốc PT = tuần hiện tại */
-        function progMaxW(wk, oid) { oid = oid === undefined ? selectedProgOwnerId : oid; wk = wk || progWkOf(oid); const n = progCycle(oid); return n ? (progRound(wk.currentWeek, oid) - 1) * n + n : wk.currentWeek; }
+        function progMaxW(wk, oid) { oid = oid === undefined ? selectedProgOwnerId : oid; wk = wk || progWkOf(oid); return wk.currentWeek; }
         function progCycle(oid) {
             oid = oid === undefined ? selectedProgOwnerId : oid; if (!oid || oid === 'PT_SELF' || isSelfId(oid)) return 0;
             const sc = appState.schedules && appState.schedules[oid];
@@ -5645,7 +5660,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return Math.max(1, Math.ceil(target / Math.max(1, per || 3)));
         }
         function progWkNo(w, oid) { const n = progCycle(oid); return w < 1 ? 0 : n ? ((w - 1) % n) + 1 : w; }
-        function progWkName(w, oid) { const n = progCycle(oid); return n ? `Tuần ${progWkNo(w, oid)}/${n}` : `Tuần ${w}`; }
+        function progWkName(w, oid) { if (w < 1) return '-'; const a = progWkMon(w, oid), b = new Date(a); b.setDate(b.getDate() + 6); return `Tuần ${progDM(a)} – ${progDM(b)}`; }
         function progRound(w, oid) { const n = progCycle(oid); return n ? Math.floor((w - 1) / n) + 1 : 1; }
         function purgeOldWeeks() {
             const mp = appState.myProgression;
@@ -5728,13 +5743,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         /* ====== ĐIỀN THÔNG MINH (từ tuần 2): bánh xe 2 cột dựa theo mức tạ tuần trước ======
            Cột trái: số kg nguyên (tuần trước ±10kg), cột phải: số lẻ +0 / +0.25 / +0.5 / +0.75. Ô nhập tay vẫn dùng bình thường. */
+        /* Nút hiện ở mọi ô KG trừ ô đang ghi chữ (BW, Dây xanh). Mốc của bánh xe = số đang có trong ô; ô trống thì lấy số lần trước. */
         function progSmartBtn(exId, vw, sn, prev, cur) {
-            const p = /^\s*\d/.test(String(prev || '')) ? progKg(prev) : null; if (p == null) return '';
-            return `<button type="button" class="pk-smart" title="Điền thông minh (${cur ? 'đang điền' : 'lần trước'} ${esc(prev)})" onclick="progSmartOpen(this,'${exId}',${vw},${sn},${p},${cur ? 1 : 0})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>`;
+            const isNum = (v) => /^\s*\d/.test(String(v || ''));
+            if (String(cur || '').trim() && !isNum(cur)) return '';
+            const p = isNum(prev) ? progKg(prev) : null;
+            return `<button type="button" class="pk-smart" title="Điền thông minh" onclick="progSmartOpen(this,'${exId}',${vw},${sn},${p})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>`;
         }
-        function progSmartOpen(btn, exId, vw, sn, prev, isCur) {
+        function progSmartOpen(btn, exId, vw, sn, prev) {
             if (window.whlClose) window.whlClose(); document.querySelector('.pk-ov')?.remove();
             const inp = document.getElementById(`pkg_${exId}_${sn}`); if (!inp) return;
+            let isCur = 0;
+            if (/^\s*\d/.test(inp.value)) { prev = progKg(inp.value); isCur = 1; }
+            else if (prev == null) { showToast('Điền số kg vào ô trước, bánh xe sẽ dựa theo số đó', 'info', 2200, 'fa-wand-magic-sparkles ti-amber'); inp.focus(); return; }
             const IH = 40, FR = [0, 0.25, 0.5, 0.75], base = Math.floor(prev), lo = Math.max(0, base - 10), hi = base + 10;
             const ints = []; for (let k = lo; k <= hi; k++) ints.push(k);
             const cur = progKg(inp.value), start = cur != null && cur >= lo && cur < hi + 1 ? cur : prev;
@@ -5875,18 +5896,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     occ.forEach((o, oi) => {
                         const pts = o.vals.map((v, wi) => v == null ? null : [X(wi), Y(v), v, wi]).filter(Boolean);
                         if (pts.length > 1) bars += `<polyline points="${pts.map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ')}" fill="none" stroke="${COLORS[oi]}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
-                        pts.forEach(q => { bars += `<g><title>${esc(o.tag)} · Tuần ${progWkNo(weeks[q[3]])}: ${fmt(q[2])} kg</title><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="${COLORS[oi]}" stroke="var(--pc-ring,#fff)" stroke-width="1.5"/>${occ.length === 1 || oi === 0 ? `<text x="${q[0].toFixed(1)}" y="${(q[1] - 8).toFixed(1)}" text-anchor="middle" class="pc-val">${fmt(q[2])}</text>` : ''}</g>`; });
+                        pts.forEach(q => { bars += `<g><title>${esc(o.tag)} · ${progWkName(weeks[q[3]])}: ${fmt(q[2])} kg</title><circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="4" fill="${COLORS[oi]}" stroke="var(--pc-ring,#fff)" stroke-width="1.5"/>${occ.length === 1 || oi === 0 ? `<text x="${q[0].toFixed(1)}" y="${(q[1] - 8).toFixed(1)}" text-anchor="middle" class="pc-val">${fmt(q[2])}</text>` : ''}</g>`; });
                     });
-                    weeks.forEach((w, wi) => { bars += `<text x="${X(wi)}" y="${H - 6}" text-anchor="middle" class="pc-ax">${w === vw ? 'Tuần ' + progWkNo(w) : 'T' + progWkNo(w)}</text>`; });
+                    weeks.forEach((w, wi) => { bars += `<text x="${X(wi)}" y="${H - 6}" text-anchor="middle" class="pc-ax">${progWkShort(w)}</text>`; });
                 } else
                 weeks.forEach((w, wi) => {
                     const x0 = wi * gw + (gw - (bw + 3) * occ.length + 3) / 2;
                     occ.forEach((o, oi) => {
                         const v = o.vals[wi]; if (v == null) return;
                         const h = Math.max(2, (H - PB - PT) * v / max), x = x0 + oi * (bw + 3), y = H - PB - h, r = Math.min(4, h / 2, bw / 2);
-                        bars += `<g><title>${esc(o.tag)} · Tuần ${progWkNo(w)}: ${fmt(v)} kg</title><path d="M${x},${H - PB}V${y + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - PB}Z" fill="${COLORS[oi]}"/><text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" class="pc-val">${fmt(v)}</text></g>`;
+                        bars += `<g><title>${esc(o.tag)} · ${progWkName(w)}: ${fmt(v)} kg</title><path d="M${x},${H - PB}V${y + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${H - PB}Z" fill="${COLORS[oi]}"/><text x="${x + bw / 2}" y="${y - 4}" text-anchor="middle" class="pc-val">${fmt(v)}</text></g>`;
                     });
-                    bars += `<text x="${wi * gw + gw / 2}" y="${H - 6}" text-anchor="middle" class="pc-ax">${w === vw ? 'Tuần ' + progWkNo(w) : 'T' + progWkNo(w)}</text>`;
+                    bars += `<text x="${wi * gw + gw / 2}" y="${H - 6}" text-anchor="middle" class="pc-ax">${progWkShort(w)}</text>`;
                 });
                 const cmp = occ.map((o, oi) => {
                     const cur = o.vals[weeks.length - 1], prev = weeks.length > 1 ? o.vals[weeks.length - 2] : null;
@@ -5934,11 +5955,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
                 appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>${c.self ? '⭐ ' + esc(c.name) + ' (của tôi)' : '👤 Plan Khách: ' + esc(c.name)}</option>`).join('');
 
-            { const ws = document.getElementById('progWeekSel'); if (ws) { let h = ''; for (let w = minW, mx = progMaxW(wk); w <= mx; w++) h += `<option value="${w}" ${w === vw ? 'selected' : ''}>${progWkName(w).toUpperCase()}${cyc && progRound(w) > 1 ? ' • V' + progRound(w) : ''}${w === wk.currentWeek ? ' (Hiện tại)' : ''}</option>`; ws.innerHTML = h; } }
-            document.getElementById('progWeekLabel').textContent = `${progWkName(vw).toUpperCase()}${cyc && progRound(vw) > 1 ? ' • VÒNG ' + progRound(vw) : ''}${vw === wk.currentWeek ? ' (Hiện tại)' : ''}`;
-            document.getElementById('progRetentionLabel').textContent = cyc ? `Gói ${cyc} tuần (theo Lịch) • lưu 4 tuần gần nhất` : `Lưu 4 tuần: Tuần ${minW} → Tuần ${wk.currentWeek}`;
+            { const ws = document.getElementById('progWeekSel'); if (ws) { let h = ''; for (let w = minW, mx = progMaxW(wk); w <= mx; w++) h += `<option value="${w}" ${w === vw ? 'selected' : ''}>${progWkName(w)}${w === wk.currentWeek ? ' (tuần này)' : ''}</option>`; ws.innerHTML = h; } }
+            document.getElementById('progWeekLabel').textContent = `${progWkName(vw)}${vw === wk.currentWeek ? ' (tuần này)' : ''}`;
+            document.getElementById('progRetentionLabel').textContent = `Lưu 4 tuần gần nhất (T2 → CN) • tự sang tuần mới`;
             document.getElementById('progFinalizeText').textContent = cyc && progWkNo(wk.currentWeek + 1) === 1 ? `Hoàn Thành ${progWkName(wk.currentWeek)} & Quay Lại Tuần 1` : `Hoàn Thành Tuần ${progWkNo(wk.currentWeek)} & Qua Tuần ${progWkNo(wk.currentWeek + 1)}`;
-            document.getElementById('progPurgeNotice').textContent = !cyc && wk.currentWeek > 4 ? `Đã tự xóa dữ liệu Tuần 1 → Tuần ${wk.currentWeek - 4}` : '';
+            document.getElementById('progPurgeNotice').textContent = '';
             document.getElementById('progAddDayBtn').classList.toggle('hidden', selectedProgOwnerId !== 'PT_SELF');
 
             const dayTabs = document.getElementById('progDayTabs');
@@ -6004,7 +6025,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                     <th class="py-2.5 px-2 text-center border-r border-[#7ba4cc] w-16">RIR</th>
                                     <th class="py-2.5 px-3 text-center border-r border-[#7ba4cc] min-w-[250px] bg-[#8ab4dc]">
                                         <div>KG (Set 1 / Set 2)</div>
-                                        <div class="text-[10px]">T${w2 > 0 ? progWkNo(w2) : '-'} / T${w1 > 0 ? progWkNo(w1) : '-'} / <span class="underline">Tuần ${progWkNo(vw)}</span></div>
+                                        <div class="text-[10px]">${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / <span class="underline">${vw === wk.currentWeek ? 'Tuần này' : progWkShort(vw)}</span></div>
                                     </th>
                                     <th class="py-2.5 px-2 text-center w-16">Rest</th>
                                 </tr>
@@ -6038,14 +6059,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-extrabold text-[10px]">S1</span>
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="text-slate-500 font-semibold">${esc(getW(w2, 1) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 1) || '--')}</strong> /</span>
-                                                        ${prevW(1) ? progSmartBtn(ex.id, vw, 1, prevW(1)) : progSmartBtn(ex.id, vw, 1, getW(vw, 1), 1)}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        ${progSmartBtn(ex.id, vw, 1, prevW(1), getW(vw, 1))}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                                 <div class="flex items-center justify-between gap-1.5 pt-0.5 border-t border-amber-300/70">
                                                     <span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 font-extrabold text-[10px]">S2</span>
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="text-slate-500 font-semibold">${esc(getW(w2, 2) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 2) || '--')}</strong> /</span>
-                                                        ${prevW(2) ? progSmartBtn(ex.id, vw, 2, prevW(2)) : progSmartBtn(ex.id, vw, 2, getW(vw, 2), 1)}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        ${progSmartBtn(ex.id, vw, 2, prevW(2), getW(vw, 2))}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                             </td>
@@ -6070,7 +6091,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (client) {
                 rows.push([`TIẾN ĐỘ TĂNG TẠ — ${client.name.toUpperCase()} (${progWkName(vw).toUpperCase()}) | TDEE: ${client.tdee} kcal`], []);
             } else {
-                rows.push([`TIẾN ĐỘ TĂNG TẠ — PLAN GỐC PT (TUẦN ${vw})`], []);
+                rows.push([`TIẾN ĐỘ TĂNG TẠ — PLAN GỐC PT (${progWkName(vw).toUpperCase()})`], []);
             }
             const days = isSelf
                 ? mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle}`, exs: d.exercises }))
@@ -6082,7 +6103,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
 
             days.forEach(d => {
-                rows.push([d.label, 'Sets', 'Reps', 'RIR', `KG Set 1 (T${w2 > 0 ? w2 : '-'}/T${w1 > 0 ? w1 : '-'}/T${vw})`, `KG Set 2 (T${w2 > 0 ? w2 : '-'}/T${w1 > 0 ? w1 : '-'}/T${vw})`, 'Rest']);
+                rows.push([d.label, 'Sets', 'Reps', 'RIR', `KG Set 1 (${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / ${progWkShort(vw)})`, `KG Set 2 (${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / ${progWkShort(vw)})`, 'Rest']);
                 d.exs.forEach(ex => {
                     const g = (wn, sn) => wn < minW ? '--' : ((isSelf ? (sn === 2 ? ex.s2?.[String(wn)] : ex.s1?.[String(wn)]) : appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)]) || '--');
                     rows.push([`${ex.code ? ex.code + ' - ' : ''}${ex.name}`, ex.sets, ex.reps, ex.rir, `${g(w2, 1)} / ${g(w1, 1)} / ${g(vw, 1)}`, `${g(w2, 2)} / ${g(w1, 2)} / ${g(vw, 2)}`, ex.rest]);
