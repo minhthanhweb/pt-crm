@@ -5728,11 +5728,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         /* ====== ĐIỀN THÔNG MINH (từ tuần 2): bánh xe 2 cột dựa theo mức tạ tuần trước ======
            Cột trái: số kg nguyên (tuần trước ±10kg), cột phải: số lẻ +0 / +0.25 / +0.5 / +0.75. Ô nhập tay vẫn dùng bình thường. */
-        function progSmartBtn(exId, vw, sn, prev) {
+        function progSmartBtn(exId, vw, sn, prev, cur) {
             const p = /^\s*\d/.test(String(prev || '')) ? progKg(prev) : null; if (p == null) return '';
-            return `<button type="button" class="pk-smart" title="Điền thông minh (lần trước ${esc(prev)})" onclick="progSmartOpen(this,'${exId}',${vw},${sn},${p})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>`;
+            return `<button type="button" class="pk-smart" title="Điền thông minh (${cur ? 'đang điền' : 'lần trước'} ${esc(prev)})" onclick="progSmartOpen(this,'${exId}',${vw},${sn},${p},${cur ? 1 : 0})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>`;
         }
-        function progSmartOpen(btn, exId, vw, sn, prev) {
+        function progSmartOpen(btn, exId, vw, sn, prev, isCur) {
             if (window.whlClose) window.whlClose(); document.querySelector('.pk-ov')?.remove();
             const inp = document.getElementById(`pkg_${exId}_${sn}`); if (!inp) return;
             const IH = 40, FR = [0, 0.25, 0.5, 0.75], base = Math.floor(prev), lo = Math.max(0, base - 10), hi = base + 10;
@@ -5744,14 +5744,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const left = Math.max(8, Math.min(vwd - w - 8, r.left + r.width / 2 - w / 2)), top = Math.max(8, Math.min(vh - 268, r.top + r.height / 2 - 130));
             const ov = document.createElement('div'); ov.className = 'whl-ov pk-ov';
             ov.innerHTML = `<div class="whl pk-whl" style="left:${left}px;top:${top}px;width:${w}px">
-                <div class="pk-cap"><span>Lần trước <b>${fmt(prev)}</b></span><span class="pk-d"></span></div>
+                <div class="pk-cap"><span>${isCur ? 'Đang điền' : 'Lần trước'} <b>${fmt(prev)}</b></span><span class="pk-d"></span></div>
                 <div class="pk-body"><div class="whl-hl"></div>
                 <div class="whl-list pk-l1">${ints.map(k => `<div class="whl-it">${k}<small> kg</small></div>`).join('')}</div>
                 <div class="whl-list pk-l2">${FR.map(f => `<div class="whl-it">+${f}</div>`).join('')}</div></div></div>`;
             document.body.appendChild(ov);
             const hl = ov.querySelector('.whl-hl'), d = ov.querySelector('.pk-d'), cols = [ov.querySelector('.pk-l1'), ov.querySelector('.pk-l2')], idx = [iI, iF];
             const val = () => ints[idx[0]] + FR[idx[1]];
-            const cap = () => { const x = Math.round((val() - prev) * 100) / 100; d.textContent = x === 0 ? '= lần trước' : (x > 0 ? '+' : '') + fmt(x) + ' kg'; d.className = 'pk-d ' + (x > 0 ? 'up' : x < 0 ? 'dn' : ''); };
+            const cap = () => { const x = Math.round((val() - prev) * 100) / 100; d.textContent = x === 0 ? (isCur ? '' : '= lần trước') : (x > 0 ? '+' : '') + fmt(x) + ' kg'; d.className = 'pk-d ' + (x > 0 ? 'up' : x < 0 ? 'dn' : ''); };
             cols.forEach((list, ci) => {
                 const items = [...list.children];
                 const render = () => { const c = list.scrollTop / IH;
@@ -6038,14 +6038,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-extrabold text-[10px]">S1</span>
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="text-slate-500 font-semibold">${esc(getW(w2, 1) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 1) || '--')}</strong> /</span>
-                                                        ${progSmartBtn(ex.id, vw, 1, prevW(1))}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        ${prevW(1) ? progSmartBtn(ex.id, vw, 1, prevW(1)) : progSmartBtn(ex.id, vw, 1, getW(vw, 1), 1)}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                                 <div class="flex items-center justify-between gap-1.5 pt-0.5 border-t border-amber-300/70">
                                                     <span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 font-extrabold text-[10px]">S2</span>
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="text-slate-500 font-semibold">${esc(getW(w2, 2) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 2) || '--')}</strong> /</span>
-                                                        ${progSmartBtn(ex.id, vw, 2, prevW(2))}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        ${prevW(2) ? progSmartBtn(ex.id, vw, 2, prevW(2)) : progSmartBtn(ex.id, vw, 2, getW(vw, 2), 1)}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                             </td>
