@@ -271,7 +271,7 @@ const weighMust = () => S.date.getDay() === 0 && new Date().getHours() >= 16;
 /* Ngày hiện ô cân + số đo: Thứ 7 hoặc Chủ nhật; nếu Thứ 7 đã cân thì Chủ nhật không hiện nữa (trừ khi hôm nay đã nhập cân) */
 const weighDay = () => {
     const d = S.date.getDay(); if (d === 6) return true; if (d !== 0) return false;
-    if (S.body.weight != null) return true;
+    if (S.body.weight != null || EMB) return true; /* trang của chính HLV (nhúng): Chủ nhật luôn hiện ô cân */
     const sat = new Date(S.date); sat.setDate(sat.getDate() - 1); const x = S.hist && S.hist[ymd(sat)];
     return !(x && x.weight != null);
 };
