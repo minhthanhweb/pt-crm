@@ -1044,6 +1044,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .whl-hl.whl-pop { animation: lqSquish .45s cubic-bezier(.3,.7,.4,1); }
         html.dark .whl { color: #f1f5f9; text-shadow: 0 1px 6px rgba(0,0,0,0.6); background: linear-gradient(160deg, rgba(30,41,59,0.22), rgba(15,23,42,0.06)); border-color: rgba(255,255,255,0.14); box-shadow: 0 14px 36px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12); }
         html.dark .whl-hl { background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03)); background-color: rgba(52,211,153,0.16); border-color: rgba(255,255,255,0.14); }
+        /* Điền thông minh tạ (Tăng tạ): nút đũa phép + bánh xe 2 cột */
+        .pk-smart { width: 24px; height: 24px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: #047857;
+            background: linear-gradient(160deg, rgba(255,255,255,0.9), rgba(209,250,229,0.8)); border: 1px solid rgba(16,185,129,0.45); box-shadow: 0 2px 6px rgba(16,185,129,0.18); flex: none; }
+        .pk-smart:active { transform: scale(.9); }
+        .pk-whl { height: 260px; background: rgba(255,255,255,0.78); backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); }
+        html.dark .pk-whl { background: rgba(15,23,42,0.8); }
+        .pk-cap { position: absolute; left: 0; right: 0; top: 0; height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 12px; font-weight: 600; z-index: 2; }
+        .pk-d { font-weight: 900; } .pk-d.up { color: #059669; } .pk-d.dn { color: #e11d48; }
+        html.dark .pk-d.up { color: #34d399; } html.dark .pk-d.dn { color: #fb7185; }
+        .pk-body { position: absolute; left: 0; right: 0; top: 40px; height: 220px; }
+        .pk-body .pk-l1 { right: 46%; } .pk-body .pk-l2 { left: 54%; }
+        .pk-body .whl-it { font-size: 20px; font-variant-numeric: tabular-nums; }
+        .pk-body .whl-it small { font-size: 12px; font-weight: 700; }
         select.whl-src { cursor: pointer; }
         /* Hộp chọn phần xuất Excel (kính mờ) */
         .xl-modal { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -5713,6 +5726,56 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderProgression();
         }
 
+        /* ====== ĐIỀN THÔNG MINH (từ tuần 2): bánh xe 2 cột dựa theo mức tạ tuần trước ======
+           Cột trái: số kg nguyên (tuần trước ±10kg), cột phải: số lẻ +0 / +0.25 / +0.5 / +0.75. Ô nhập tay vẫn dùng bình thường. */
+        function progSmartBtn(exId, vw, sn, prev) {
+            const p = /^\s*\d/.test(String(prev || '')) ? progKg(prev) : null; if (p == null) return '';
+            return `<button type="button" class="pk-smart" title="Điền thông minh (tuần trước ${esc(prev)})" onclick="progSmartOpen(this,'${exId}',${vw},${sn},${p})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>`;
+        }
+        function progSmartOpen(btn, exId, vw, sn, prev) {
+            if (window.whlClose) window.whlClose(); document.querySelector('.pk-ov')?.remove();
+            const inp = document.getElementById(`pkg_${exId}_${sn}`); if (!inp) return;
+            const IH = 40, FR = [0, 0.25, 0.5, 0.75], base = Math.floor(prev), lo = Math.max(0, base - 10), hi = base + 10;
+            const ints = []; for (let k = lo; k <= hi; k++) ints.push(k);
+            const cur = progKg(inp.value), start = cur != null && cur >= lo && cur < hi + 1 ? cur : prev;
+            let iI = Math.max(0, ints.indexOf(Math.floor(start))), iF = Math.max(0, FR.indexOf(Math.round((start - Math.floor(start)) * 4) / 4));
+            const fmt = (n) => String(Math.round(n * 100) / 100);
+            const r = inp.getBoundingClientRect(), vwd = window.innerWidth, vh = window.innerHeight, w = Math.min(vwd - 16, 260);
+            const left = Math.max(8, Math.min(vwd - w - 8, r.left + r.width / 2 - w / 2)), top = Math.max(8, Math.min(vh - 268, r.top + r.height / 2 - 130));
+            const ov = document.createElement('div'); ov.className = 'whl-ov pk-ov';
+            ov.innerHTML = `<div class="whl pk-whl" style="left:${left}px;top:${top}px;width:${w}px">
+                <div class="pk-cap"><span>Tuần trước <b>${fmt(prev)}</b></span><span class="pk-d"></span></div>
+                <div class="pk-body"><div class="whl-hl"></div>
+                <div class="whl-list pk-l1">${ints.map(k => `<div class="whl-it">${k}<small> kg</small></div>`).join('')}</div>
+                <div class="whl-list pk-l2">${FR.map(f => `<div class="whl-it">+${f}</div>`).join('')}</div></div></div>`;
+            document.body.appendChild(ov);
+            const hl = ov.querySelector('.whl-hl'), d = ov.querySelector('.pk-d'), cols = [ov.querySelector('.pk-l1'), ov.querySelector('.pk-l2')], idx = [iI, iF];
+            const val = () => ints[idx[0]] + FR[idx[1]];
+            const cap = () => { const x = Math.round((val() - prev) * 100) / 100; d.textContent = x === 0 ? '= tuần trước' : (x > 0 ? '+' : '') + fmt(x) + ' kg'; d.className = 'pk-d ' + (x > 0 ? 'up' : x < 0 ? 'dn' : ''); };
+            cols.forEach((list, ci) => {
+                const items = [...list.children];
+                const render = () => { const c = list.scrollTop / IH;
+                    items.forEach((el, i) => { const dd = i - c, a = Math.min(1, Math.abs(dd) / 3);
+                        el.style.transform = `rotateX(${Math.max(-70, Math.min(70, -dd * 20))}deg) scale(${1 - a * 0.12})`; el.style.opacity = String(1 - a * 0.65); });
+                    const k = Math.max(0, Math.min(items.length - 1, Math.round(c)));
+                    if (k !== idx[ci]) { items[idx[ci]]?.classList.remove('on'); idx[ci] = k; hl.classList.remove('whl-pop'); void hl.offsetWidth; hl.classList.add('whl-pop'); if (navigator.vibrate) navigator.vibrate(4); cap(); }
+                    items[k].classList.add('on'); };
+                list.scrollTop = idx[ci] * IH; render();
+                list.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
+                list.addEventListener('click', (e) => { const it = e.target.closest('.whl-it'); if (it) list.scrollTo({ top: items.indexOf(it) * IH, behavior: 'smooth' }); });
+                /* chuột: nhấn giữ kéo */
+                list.addEventListener('mousedown', (e) => { const y = e.clientY, st = list.scrollTop; e.preventDefault();
+                    const mv = (ev) => { list.scrollTop = st - (ev.clientY - y); }, up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); list.scrollTo({ top: Math.round(list.scrollTop / IH) * IH, behavior: 'smooth' }); };
+                    document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); });
+            });
+            cap();
+            const close = (save) => { if (!ov.isConnected || ov.classList.contains('whl-out')) return;
+                if (save) { const v = fmt(val()); if (inp.value !== v) { inp.value = v; progUpdateWeight(exId, vw, sn, v); showToast(`Đã điền ${v} kg`, 'success', 1000, 'fa-wand-magic-sparkles ti-amber'); } }
+                ov.classList.add('whl-out'); setTimeout(() => ov.remove(), 220); document.removeEventListener('keydown', key); };
+            const key = (e) => { if (e.key === 'Escape') close(false); if (e.key === 'Enter') close(true); };
+            document.addEventListener('keydown', key);
+            ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(true); });
+        }
         function progUpdateWeight(exId, weekNum, setNum, val) {
             if (selectedProgOwnerId === 'PT_SELF') {
                 appState.myProgression.days.forEach(d => {
@@ -5960,14 +6023,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-extrabold text-[10px]">S1</span>
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="text-slate-500 font-semibold">${esc(getW(w2, 1) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 1) || '--')}</strong> /</span>
-                                                        <input value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        ${progSmartBtn(ex.id, vw, 1, getW(w1, 1))}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                                 <div class="flex items-center justify-between gap-1.5 pt-0.5 border-t border-amber-300/70">
                                                     <span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 font-extrabold text-[10px]">S2</span>
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="text-slate-500 font-semibold">${esc(getW(w2, 2) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 2) || '--')}</strong> /</span>
-                                                        <input value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        ${progSmartBtn(ex.id, vw, 2, getW(w1, 2))}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                             </td>
