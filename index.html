@@ -1863,6 +1863,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <button type="button" onclick="progFinalizeWeek()" class="hidden px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs rounded-xl shadow cursor-pointer">
                             <i class="fa-solid fa-check-double mr-1"></i><span id="progFinalizeText">Hoàn Thành Tuần & Qua Tuần Mới</span>
                         </button>
+                        <button type="button" onclick="progClearWeek()" class="px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs rounded-xl cursor-pointer">
+                            <i class="fa-solid fa-eraser mr-1"></i>Xóa số tuần này
+                        </button>
                         <button type="button" onclick="exportProgressionExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer">
                             <i class="fa-solid fa-file-excel mr-1"></i>Xuất Excel
                         </button>
@@ -5797,6 +5800,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('keydown', key);
             ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(true); });
         }
+        /* Xóa mọi số KG của tuần đang xem (khách đang chọn). Có 10s hoàn tác (withUndo). */
+        function progClearWeek() {
+            const oid = selectedProgOwnerId; if (!oid) return;
+            const w = String(progWk().viewingWeek); let n = 0;
+            if (oid === 'PT_SELF') appState.myProgression.days.forEach(d => (d.exercises || []).forEach(ex => ['s1', 's2'].forEach(k => { if (ex[k] && ex[k][w]) { delete ex[k][w]; n++; } })));
+            else Object.keys(appState.clientWeights || {}).forEach(k => { const m = appState.clientWeights[k]; if (k.startsWith(oid + '_') && m && String(m[w] || '').trim()) { delete m[w]; n++; } });
+            if (!n) { showToast('Tuần này chưa có số nào', 'info', 1500, 'fa-eraser ti-slate'); return; }
+            saveState(); renderProgression();
+        }
         function progUpdateWeight(exId, weekNum, setNum, val) {
             if (selectedProgOwnerId === 'PT_SELF') {
                 appState.myProgression.days.forEach(d => {
@@ -8000,6 +8012,7 @@ service cloud.firestore {
         wpDelLib = withUndo(wpDelLib, (old, id) => 'bài "' + ((old.exLibrary.find(x => x.id === id) || {}).name || '') + '" khỏi thư viện');
         wpConfirmReset = withUndo(wpConfirmReset, 'toàn bộ Plan Tập của khách');
         confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');
+        progClearWeek = withUndo(progClearWeek, () => 'số tạ ' + progWkName(progWk().viewingWeek).toLowerCase());
 
         function renderAll() {
             ensureSelf();
