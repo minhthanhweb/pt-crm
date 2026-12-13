@@ -17,6 +17,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 <script>
 /* Thêm vào màn hình chính: manifest riêng có mã của khách trong start_url, để icon luôn mở đúng thực đơn (iPhone tách bộ nhớ Safari và app) */
 (function () {
+    /* nhúng trong app HLV (Check-in của tôi): ?embed=1 */
+    if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
     var t = '';
     try {
         t = (location.hash || '').replace(/^#\/?/, '').trim() || new URLSearchParams(location.search).get('k') || localStorage.getItem('pt_client_token') || '';
@@ -58,6 +60,7 @@ button,input,textarea{font-family:inherit;color:inherit}
 button{cursor:pointer}
 input:focus,textarea:focus,button:focus-visible{outline:3px solid #7cc7a8;outline-offset:1px}
 .wrap{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+html.embed .wrap{min-height:0}html.embed .a2hs{display:none!important}
 .hdr{background:var(--navy);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 18px}
 .hdr .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.02em}
@@ -460,7 +463,7 @@ function weekCard() {
     const w = weekSummary();
     try { if (!forced && localStorage.getItem('pt_wk_hide_' + S.token) === w.key) return ''; } catch (e) {}
     const tier = w.score >= 85 ? 't1' : w.score >= 70 ? 't2' : w.score >= 50 ? 't3' : 't4';
-    const name = String(S.share.clientName || '').trim().split(/\s+/).pop() || 'bạn';
+    const name = myName();
     const title = { t1: 'Tuần tuyệt vời!', t2: 'Tuần làm rất tốt!', t3: 'Tuần khá ổn rồi', t4: 'Tuần mới, khởi đầu mới' }[tier];
     const tips = [];
     if (w.logged < 5) tips.push('ghi lại bữa ăn đều hơn, kể cả ngày ăn chưa đúng plan');
@@ -501,11 +504,11 @@ function render() {
         return;
     }
     const t = calc();
-    const first = String(S.share.clientName || '').trim().split(/\s+/).pop() || 'bạn';
+    const first = myName();
     const hasC = hasCardio();
     let h = '';
     h += '<div class="hdr"><div class="top"><div class="brand"><div class="logo">' + ICON_LOGO + '</div>Meal Plan &amp; Check-in</div><button id="stat" class="chip" style="border:0;color:#fff" data-act="retry">Thực đơn HLV</button></div>';
-    h += '<h1>Chào ' + esc(first) + ', hôm nay ăn gì?</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · Thực đơn HLV đã chốt</div></div>';
+    h += '<h1>Chào ' + esc(first) + ', hôm nay ăn gì?</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (document.documentElement.classList.contains('embed') ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
     h += '<div class="body">';
     h += weekCard();
     h += weighHtml();
@@ -719,8 +722,10 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('hashchange', () => location.reload());
 /* Gợi ý thêm vào màn hình chính (ẩn khi đã mở từ icon hoặc khách đã bấm tắt) */
+/* tên gọi: hồ sơ Cá nhân của HLV (nhúng trong app) thì gọi "bạn" */
+function myName() { const n = String(S.share && S.share.clientName || '').trim(); if (!n || n === 'Cá nhân' || document.documentElement.classList.contains('embed')) return 'bạn'; return n.split(/\s+/).pop(); }
 function a2hsShow() {
-    if (!S.share || $('a2hs')) return;
+    if (!S.share || $('a2hs') || document.documentElement.classList.contains('embed')) return;
     const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
     if (standalone) return;
     try { if (localStorage.getItem('pt_client_a2hs_off')) return; } catch (e) {}

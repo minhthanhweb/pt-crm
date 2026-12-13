@@ -443,6 +443,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         #tab7[data-cv="ckme"] > #ckChartCard { display: block !important; }
         #tab7[data-cv="ckme"] > #ckChartCard > div:first-child, #tab7[data-cv="ckme"] #ckClientSel { display: none !important; }
         html[data-ui="simple"] #tab7[data-cv="ckme"] > #ckHeadCard, html[data-ui="simple"] #tab7[data-cv="ckme"] > #ckListCard { display: block !important; }
+        /* Check-in của tôi: trang check-in (client.html) nhúng thẳng trong app, nút gạt với Tổng quan */
+        #ckMeSeg, #ckMeEmbed { display: none; }
+        #tab7[data-cv="ckme"] > #ckMeSeg { display: block; }
+        #ckMeSeg .lq-seg { max-width: 420px; margin: 0 auto; }
+        html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckMeEmbed { display: block; }
+        html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckMeCard, html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckChartCard,
+        html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckHeadCard, html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckListCard { display: none !important; }
+        #ckMeEmbed { border-radius: 22px; overflow: hidden; border: 1px solid #e2e8f0; background: #f4f7f6; box-shadow: 0 10px 30px -18px rgba(15,42,67,.35); }
+        html.dark #ckMeEmbed { border-color: rgba(255,255,255,.1); }
+        #ckMeEmbed iframe { display: block; width: 100%; height: 640px; border: 0; }
+        .ck-me-empty { padding: 28px 18px; text-align: center; font-size: 13px; color: #64748b; line-height: 1.6; }
         .ck-me-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 8px 20px -10px rgba(4,120,87,.6); cursor: pointer; }
         .ck-me-btn small { font-weight: 600; opacity: .85; margin-left: auto; font-size: 12px; }
         html[data-ui="simple"] .ck-me-btn { display: none; }
@@ -2099,6 +2110,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <span class="cl-back-title" id="ckBackTitle"></span>
             </div>
             <button type="button" id="ckMeBtn" onclick="ckView(document.getElementById('tab7').dataset.cv === 'ckme' ? '' : 'ckme')" class="ck-me-btn"></button>
+            <div id="ckMeSeg"></div>
+            <div id="ckMeEmbed"></div>
             <div id="ckMeCard"></div>
             <div id="ckChartCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
@@ -3480,6 +3493,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!isMe && wasMe) selectedCkClientId = ckPrevCid;
             if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
+            if (isMe) t.dataset.mev = ckMeView; else delete t.dataset.mev;
             const ti = document.getElementById('ckBackTitle'); if (ti) ti.textContent = v === 'ckchart' ? 'Biểu đồ tăng tiến' : v === 'cklog' ? 'Nhật ký check-in' : isMe ? 'Check-in của tôi' : '';
             renderCheckins();
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -7237,7 +7251,7 @@ service cloud.firestore {
             }
             sh.active = true; sh.publishedAt = now; sh.pubHash = strHash(JSON.stringify(snap));
             saveState();
-            if (!quiet) showToast('Đã đăng thực đơn cho khách.');
+            if (sharePublish.silent) {} else if (!quiet) showToast('Đã đăng thực đơn cho khách.');
             else showToast('Đã tạo link và đăng thực đơn.');
             renderShareModal(); updateShareDot(); ckSyncSoon();
             return true;
@@ -7343,6 +7357,31 @@ service cloud.firestore {
     t4: '<svg class="wk-face" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="24" fill="#93c5fd"/><path d="M22 31q3 2 6 0M36 31q3 2 6 0" stroke="#1e3a8a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M26 43q6-3 12 0" stroke="#1e3a8a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M47 4c0 6-6 9-6 9s5 1 8-2c0 0 1 5-3 9" stroke="#16a34a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M47 4c4 2 6 5 5 9" stroke="#22c55e" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
 };
         let ckMeWk = new Date().getDay() === 1 ? 1 : 0, ckMeChart = false;
+        /* "Check-in hôm nay": nhúng client.html của hồ sơ Cá nhân ngay trong app, không cần mở link */
+        let ckMeView = safeGet('pt_crm_me_view') === 'sum' ? 'sum' : 'ci';
+        function ckMeSetView(v) { ckMeView = v === 'sum' ? 'sum' : 'ci'; safeSet('pt_crm_me_view', ckMeView); const t = document.getElementById('tab7'); if (t && t.dataset.cv === 'ckme') t.dataset.mev = ckMeView; renderCheckins(); }
+        function ckMeEmbedPaint() {
+            const box = document.getElementById('ckMeEmbed'); if (!box) return;
+            const sh = ckShares()[SELF_ID];
+            if (!sh) { if (box.dataset.tok !== '') { box.dataset.tok = ''; box.innerHTML = '<div class="ck-me-empty">Bạn chưa có trang check-in cá nhân.<br>Lên Meal Plan cho hồ sơ <b>Cá nhân</b>, đăng nhập Cloud, rồi tạo trang một lần là dùng được ngay tại đây.<div style="margin-top:12px"><button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">Tạo trang check-in của tôi</button></div></div>'; } return; }
+            if (box.dataset.tok === sh.token && box.querySelector('iframe')) { ckMeAutoPub(); return; }
+            box.dataset.tok = sh.token;
+            box.innerHTML = '<iframe title="Check-in của tôi" loading="eager" scrolling="no"></iframe>';
+            const fr = box.firstChild;
+            fr.addEventListener('load', () => { try { const d = fr.contentDocument; const fit = () => { const h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0); if (h && Math.abs(fr.offsetHeight - h) > 2) fr.style.height = h + 'px'; };
+                fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(d.body); else setInterval(fit, 800); } catch (e) {} });
+            fr.src = 'client.html?k=' + encodeURIComponent(sh.token) + '&embed=1';
+            ckMeAutoPub();
+        }
+        /* thực đơn Cá nhân sửa trong app mà chưa đăng: tự đăng lại rồi tải lại trang nhúng */
+        let ckMePubBusy = false;
+        async function ckMeAutoPub() {
+            const sh = ckShares()[SELF_ID];
+            if (ckMePubBusy || !sh || !sh.pubHash || !(window.FB && window.FB.user && window.FB.user()) || sh.pubHash === sharePlanHash(SELF_ID)) return;
+            ckMePubBusy = true; const keep = selectedMealClientId; selectedMealClientId = SELF_ID; sharePublish.silent = true;
+            let ok = false; try { ok = await sharePublish(true); } catch (e) {} finally { sharePublish.silent = false; selectedMealClientId = keep; ckMePubBusy = false; }
+            if (ok) { const fr = document.querySelector('#ckMeEmbed iframe'); if (fr) try { fr.contentWindow.location.reload(); } catch (e) {} }
+        }
         function ckMeSetWk(n) { ckMeWk = n; renderCheckins(); }
         function ckMeToggleChart() { ckMeChart = !ckMeChart; renderCheckins(); }
         function ckMeWeek(docs, back) {
@@ -7402,6 +7441,8 @@ service cloud.firestore {
             { const l = document.getElementById('ckHeadLbl'); if (l) l.innerHTML = '<i class="fa-solid fa-heart-pulse mr-1"></i> ' + (inMe ? 'Check-in của tôi' : 'Check-in của khách'); }
             { const a = document.getElementById('ckShareTxt'); if (a) a.textContent = inMe ? 'Trang check-in của tôi' : 'Link khách'; const b = document.getElementById('ckApplyTxt'); if (b) b.textContent = inMe ? 'Cập nhật cân nặng vào hồ sơ của tôi' : 'Cập nhật cân nặng vào Thông Tin Khách'; }
             const meCard = document.getElementById('ckMeCard'); if (meCard && !inMe) meCard.innerHTML = '';
+            { const sg = document.getElementById('ckMeSeg'); if (sg) { if (inMe) { const b = (k, ico, t) => `<button type="button" class="${ckMeView === k ? 'on' : ''}" onclick="${ckMeView === k ? '' : `ckMeSetView('${k}')`}"><i class="fa-solid ${ico} mr-1"></i>${t}</button>`;
+                sg.innerHTML = lqSegHtml('ckmev', ckMeView === 'sum', b('ci', 'fa-clipboard-check', 'Check-in hôm nay'), b('sum', 'fa-chart-line', 'Tổng quan')); } else sg.innerHTML = ''; } }
             if (!pool.length) { sel.innerHTML = ''; const s2 = document.getElementById('ckChartSel'); if (s2) s2.innerHTML = ''; const e = '<div class="p-6 text-center text-xs text-slate-500">Chưa có khách hàng.</div>'; document.getElementById('ckList').innerHTML = e; const cb = document.getElementById('ckChartBox'); if (cb) cb.innerHTML = e; document.getElementById('ckTiles').innerHTML = ''; document.getElementById('ckStatus').textContent = ''; return; }
             if (!pool.find(c => c.id === selectedCkClientId)) selectedCkClientId = (pool.find(c => ckShares()[c.id]) || pool[0]).id;
             sel.innerHTML = pool.map(c => { const n = ckNewCount(c.id); return `<option value="${c.id}" ${c.id === selectedCkClientId ? 'selected' : ''}>${c.self ? '⭐ ' : ''}${esc(c.name)}${ckShares()[c.id] ? (n && !c.self ? ` (${n} mới)` : '') : (c.self ? ' (chưa tạo trang)' : ' (chưa có link)')}</option>`; }).join('');
@@ -7416,6 +7457,7 @@ service cloud.firestore {
                 list.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 space-y-3"><p>' + (isSelfId(cid) ? 'Bạn chưa tạo trang check-in cá nhân. Tạo xong, tự ghi meal, cân nặng, bước chân… số liệu hiện ở đây.' : 'Khách này chưa có link web khách.') + '</p><button type="button" onclick="ckOpenShare()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">' + (isSelfId(cid) ? 'Tạo trang check-in của tôi' : 'Tạo link cho khách') + '</button></div>';
                 if (cbox) cbox.innerHTML = list.innerHTML;
                 if (meCard && inMe) meCard.innerHTML = '';
+                if (inMe) ckMeEmbedPaint();
                 return;
             }
             if (!ckFull[cid]) { ckFull[cid] = true; ckSyncSoon(); }
@@ -7444,6 +7486,7 @@ service cloud.firestore {
             ckProgPaint();
             ckBoxPaint();
             if (meCard && inMe) meCard.innerHTML = ckMeWeekHtml(docs);
+            if (inMe) ckMeEmbedPaint();
             lqSegSync(tab7);
             // đánh dấu đã xem
             const maxU = docs.reduce((a, d) => Math.max(a, d.updatedAt || 0), 0);
