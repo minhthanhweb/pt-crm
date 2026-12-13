@@ -5627,7 +5627,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Số tuần theo từng khách: mỗi khách có bộ đếm tuần riêng; số tuần 1 vòng = số buổi của gói ÷ số buổi/tuần ở Lịch Tập
            (VD 12 buổi, 3 buổi/tuần = 4 tuần; 30 buổi = 10 tuần). Hết vòng thì quay lại Tuần 1 (vòng 2, 3...). Plan gốc PT dùng bộ đếm chung như cũ. */
         function progWkOf(oid) {
-            const mp = appState.myProgression; if (!oid || oid === 'PT_SELF') return progWkSync(mp);
+            const mp = appState.myProgression; if (!oid || oid === 'PT_SELF') return progWkSync(mp, 'PT_SELF');
             if (!appState.progWeeks) appState.progWeeks = {};
             if (!appState.progWeeks[oid]) {
                 /* Khách đã có số liệu tạ: giữ nguyên số tuần chung cũ để không lệch dữ liệu; khách mới: bắt đầu từ Tuần 1 */
@@ -5635,12 +5635,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const w0 = has ? mp.currentWeek : 1;
                 appState.progWeeks[oid] = { currentWeek: w0, viewingWeek: w0 };
             }
-            return progWkSync(appState.progWeeks[oid]);
+            return progWkSync(appState.progWeeks[oid], oid);
         }
         /* Tuần theo lịch thật (T2 → CN): mốc am (ngày T2) ứng với số tuần aw. Qua T2 mới thì tự sang tuần mới, không cần bấm chốt tuần. */
         function progMonday(d) { d = new Date(d || Date.now()); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
-        function progWkSync(wk) {
+        function progWkSync(wk, oid) {
             if (!wk) return wk; const mon = progMonday();
+            /* Chuyển 1 lần sang tuần theo ngày: mọi số đã điền là của các tuần ĐÃ QUA, tuần này bắt đầu trống */
+            if (wk.dv !== 2) {
+                let mx = 0; const upd = (m) => Object.keys(m || {}).forEach(k => { if (String(m[k] || '').trim()) mx = Math.max(mx, parseInt(k, 10) || 0); });
+                if (oid === 'PT_SELF') (wk.days || []).forEach(d => (d.exercises || []).forEach(ex => { upd(ex.s1); upd(ex.s2); }));
+                else if (oid) Object.keys(appState.clientWeights || {}).forEach(k => { if (k.startsWith(oid + '_')) upd(appState.clientWeights[k]); });
+                wk.currentWeek = Math.max(wk.currentWeek || 1, mx + 1); wk.viewingWeek = wk.currentWeek; delete wk.am; delete wk.aw; wk.dv = 2;
+            }
             if (!wk.am) { wk.aw = wk.currentWeek || 1; wk.am = mon.getFullYear() + '-' + String(mon.getMonth() + 1).padStart(2, '0') + '-' + String(mon.getDate()).padStart(2, '0'); }
             const [y, m, d] = String(wk.am).split('-').map(Number), a = new Date(y, m - 1, d);
             const cw = wk.aw + Math.max(0, Math.round((mon - a) / 604800000));
@@ -5746,11 +5753,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         /* ====== ĐIỀN THÔNG MINH (từ tuần 2): bánh xe 2 cột dựa theo mức tạ tuần trước ======
            Cột trái: số kg nguyên (tuần trước ±10kg), cột phải: số lẻ +0 / +0.25 / +0.5 / +0.75. Ô nhập tay vẫn dùng bình thường. */
-        /* Nút hiện ở mọi ô KG trừ ô đang ghi chữ (BW, Dây xanh). Mốc của bánh xe = số đang có trong ô; ô trống thì lấy số lần trước. */
+        /* Nút hiện khi đã có số tuần trước (hoặc ô đang có số); ô ghi chữ (BW, Dây xanh) thì không. Mốc = số trong ô; ô trống thì lấy số lần trước. */
         function progSmartBtn(exId, vw, sn, prev, cur) {
             const isNum = (v) => /^\s*\d/.test(String(v || ''));
             if (String(cur || '').trim() && !isNum(cur)) return '';
-            const p = isNum(prev) ? progKg(prev) : null;
+            const p = isNum(prev) ? progKg(prev) : null; if (p == null && !isNum(cur)) return '';
             return `<button type="button" class="pk-smart" title="Điền thông minh" onclick="progSmartOpen(this,'${exId}',${vw},${sn},${p})"><i class="fa-solid fa-wand-magic-sparkles"></i></button>`;
         }
         function progSmartOpen(btn, exId, vw, sn, prev) {
