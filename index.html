@@ -1872,7 +1872,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                 </div>
                 <div class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
-                    <span><strong>Cột KG (2 dòng S1 & S2):</strong> điền mức tạ tuần này, hoặc bấm <i class="fa-solid fa-wand-magic-sparkles"></i> để chọn quanh mức tạ tuần trước. Tự xóa dữ liệu quá 4 tuần.</span>
+                    <span><strong>Cột KG (2 dòng S1 & S2):</strong> Bên trái hiển thị mức tạ 2 tuần liền trước qua dấu <code>/</code>, bên phải điền mức tạ tuần này bằng <strong>mực đen đậm</strong>. Tự xóa dữ liệu quá 4 tuần.</span>
                     <span id="progPurgeNotice" class="font-bold text-rose-700"></span>
                 </div>
             </div>
@@ -6044,7 +6044,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                     <th class="py-2.5 px-2 text-center border-r border-[#7ba4cc] w-16">RIR</th>
                                     <th class="py-2.5 px-3 text-center border-r border-[#7ba4cc] min-w-[250px] bg-[#8ab4dc]">
                                         <div>KG (Set 1 / Set 2)</div>
-                                        <div class="text-[10px]">${vw === wk.currentWeek ? 'Tuần này' : progWkName(vw)}</div>
+                                        <div class="text-[10px]">${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / <span class="underline">${vw === wk.currentWeek ? 'Tuần này' : progWkShort(vw)}</span></div>
                                     </th>
                                     <th class="py-2.5 px-2 text-center w-16">Rest</th>
                                 </tr>
@@ -6077,14 +6077,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                                 <div class="flex items-center justify-between gap-1.5">
                                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-extrabold text-[10px]">S1</span>
                                                     <div class="flex items-center gap-1.5">
-                                                        
+                                                        <span class="text-slate-500 font-semibold">${esc(getW(w2, 1) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 1) || '--')}</strong> /</span>
                                                         ${progSmartBtn(ex.id, vw, 1, prevW(1), getW(vw, 1))}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
                                                 <div class="flex items-center justify-between gap-1.5 pt-0.5 border-t border-amber-300/70">
                                                     <span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 font-extrabold text-[10px]">S2</span>
                                                     <div class="flex items-center gap-1.5">
-                                                        
+                                                        <span class="text-slate-500 font-semibold">${esc(getW(w2, 2) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 2) || '--')}</strong> /</span>
                                                         ${progSmartBtn(ex.id, vw, 2, prevW(2), getW(vw, 2))}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
                                                 </div>
