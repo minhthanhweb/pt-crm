@@ -5960,6 +5960,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
 
             const allDays = daysToShow.slice();
+            /* các bài cùng tên ở buổi khác trong plan (cho điền thông minh) */
+            const twinMap = {};
+            allDays.forEach(d => (d.exercises || []).forEach(e => { const k = normVN(e.name || '').trim(); if (k) (twinMap[k] = twinMap[k] || []).push(e); }));
+            const progTwins = (ex) => (twinMap[normVN(ex.name || '').trim()] || []).filter(e => e.id !== ex.id);
+            const progRawW = (e, wn, sn) => selectedProgOwnerId === 'PT_SELF' ? ((sn === 2 ? e.s2?.[String(wn)] : e.s1?.[String(wn)]) || '') : (appState.clientWeights[`${selectedProgOwnerId}_${e.id}_s${sn}`]?.[String(wn)] || '');
             /* Thanh chọn: Cả tuần / Buổi 1 / Buổi 2 ... theo số buổi trong plan */
             const nDays = daysToShow.reduce((m, d) => Math.max(m, d.no), 0);
             if (nDays > 0) {
@@ -6012,7 +6017,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                         return appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)] || '';
                                     };
                                     /* mức tạ gần nhất trước tuần đang xem (bỏ qua tuần trống) để điền thông minh */
-                                    const prevW = (sn) => { for (let w = vw - 1; w >= minW; w--) { const v = getW(w, sn); if (/^\s*\d/.test(String(v || ''))) return v; } return ''; };
+                                    /* Bài trùng tên ở buổi khác (vd Upper #1 và Upper #2) cũng được tính: lấy số của tuần mới nhất (tuần này ở buổi khác vẫn tính). */
+                                    const prevW = (sn) => {
+                                        const num = (v) => /^\s*\d/.test(String(v || ''));
+                                        for (let w = vw; w >= minW; w--) {
+                                            if (w < vw) { const v = getW(w, sn); if (num(v)) return v; }
+                                            for (const o of progTwins(ex)) { const v = progRawW(o, w, sn); if (num(v)) return v; }
+                                        }
+                                        return '';
+                                    };
                                     return `
                                         <tr class="border-b border-[#c58b62] bg-[#f4b084] text-slate-900">
                                             <td class="p-2 text-center font-bold border-r border-[#c58b62]">${esc(ex.code)}</td>
