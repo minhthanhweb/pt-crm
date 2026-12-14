@@ -327,6 +327,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .td-chev { color: #94a3b8; transition: transform .3s; }
         .td-card.td-min .td-chev { transform: rotate(-90deg); }
         .td-card.td-min .td-body { display: none; }
+        /* Check-in mới dưới tiêu đề Hôm nay */
+        .td-ck { margin-top: 10px; padding: 8px 10px; border-radius: 14px; background: #fffbeb; border: 1px solid #fde68a; }
+        .td-ck-h { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #92400e; }
+        .td-ck-h > .fa-heart-pulse { color: #f59e0b; } .td-ck-h span { font-size: 12px; font-weight: 600; color: #b45309; }
+        .td-ck-tg { cursor: pointer; } .td-ck-chev { margin-left: auto; transition: transform .25s; color: #b45309; }
+        .td-ck-min .td-ck-chev { transform: rotate(-90deg); }
+        .td-ck-list { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s ease; } .td-ck-list > * { min-height: 0; }
+        .td-ck-min .td-ck-list { display: none; }
+        .td-ck .td-ckrow { cursor: pointer; padding-top: 6px; padding-bottom: 6px; }
+        html.dark .td-ck { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.25); } html.dark .td-ck-h { color: #fcd34d; } html.dark .td-ck-h span, html.dark .td-ck-chev { color: #fbbf24; }
+        /* chấm vàng trên ô Nhật ký check-in */
+        .cl-tile-dot { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #facc15; color: #713f12; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(255,255,255,.6), 0 4px 10px rgba(202,138,4,.45); animation: ckDotPop 1.6s ease-in-out infinite; }
+        .cl-tile-dot.hidden { display: none; }
+        @keyframes ckDotPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
         .td-body { display: grid; gap: 14px; margin-top: 12px; }
         @media (min-width: 900px) { .td-body { grid-template-columns: 1fr 1fr; } }
         .td-sec h3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-bottom: 6px; }
@@ -2112,6 +2126,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </button>
                 <button type="button" class="cl-tile cl-tile-n" data-kind="cklog" onclick="ckView('cklog')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-clipboard-list"></i></span>
+                    <span class="cl-tile-dot hidden" id="ckLogDot" title="Check-in mới chưa xem"></span>
                     <span class="cl-tile-name">Nhật ký check-in</span>
                     <span class="cl-tile-sub" id="ckTileLog">Tổng quan và lịch sử theo tuần</span>
                 </button>
@@ -2828,6 +2843,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
             if (row) { row.style.height = row.offsetHeight + 'px'; void row.offsetWidth; row.classList.add('td-out'); setTimeout(go, 280); } else go();
         }
+        function todayCk(cid) { pickClient(cid); switchTab('tab7'); if (uiMode === 'simple') ckView('cklog'); }
+        function todayCkToggle() {
+            const b = document.querySelector('#todayCard .td-ck'); if (!b) return; b.classList.toggle('td-ck-min');
+            try { localStorage.setItem('pt_crm_tdck_open', b.classList.contains('td-ck-min') ? '0' : '1'); } catch (e) {}
+        }
         function todayToggle() {
             const el = document.getElementById('todayCard'); if (!el) return;
             el.classList.toggle('td-min'); try { localStorage.setItem('pt_crm_today_min', el.classList.contains('td-min') ? '1' : '0'); } catch (e) {}
@@ -2860,8 +2880,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 steps.map((x, i) => '<div class="td-row' + (x[0] ? ' done' : '') + '" onclick="' + x[3].replace(/"/g, '&quot;') + '"><span class="td-ico ' + (x[0] ? 'g' : 'b') + '">' + (x[0] ? '<i class="fa-solid fa-check"></i>' : (i + 1)) + '</span><div class="td-main"><b>' + x[1] + '</b><span>' + x[2] + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('') + '</div>' : '';
             let min = false; try { min = localStorage.getItem('pt_crm_today_min') === '1'; } catch (e) {}
             el.classList.toggle('td-min', min);
+            /* Check-in mới: luôn hiện ngay dưới tiêu đề Hôm nay (kể cả khi thu gọn); 2 khách trở lên thì gom lại, bấm mũi tên để mở */
+            const ckList = al.filter(a => a.k === 'ck').map(a => { const d = ckDocsOf(a.c.id)[0], t = d && d.updatedAt ? new Date(d.updatedAt) : null;
+                return { c: a.c, n: ckNewCount(a.c.id), at: t ? (localYMD(t) === localYMD(now) ? String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') : ckDM(t)) : '', ts: d ? d.updatedAt || 0 : 0 }; }).sort((x, y) => y.ts - x.ts);
+            let ckOpen = false; try { ckOpen = localStorage.getItem('pt_crm_tdck_open') === '1'; } catch (e) {}
+            const ckRow = (x) => '<div class="td-row td-ckrow" onclick="event.stopPropagation(); todayCk(\'' + x.c.id + '\')"><span class="td-dot" style="background:' + clientColor(x.c.id) + '"></span><div class="td-main"><b>' + esc(x.c.name) + '</b><span>' + x.n + ' check-in mới' + (x.at ? ' · ' + x.at : '') + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>';
+            const ckHtml = !ckList.length ? '' : '<div class="td-ck' + (ckList.length > 1 && !ckOpen ? ' td-ck-min' : '') + '">' +
+                (ckList.length === 1 ? '<div class="td-ck-h"><i class="fa-solid fa-heart-pulse"></i><b>Check-in</b></div>' + ckRow(ckList[0])
+                    : '<div class="td-ck-h td-ck-tg" onclick="event.stopPropagation(); todayCkToggle()"><i class="fa-solid fa-heart-pulse"></i><b>Check-in</b><span>' + ckList.length + ' khách vừa check-in</span><i class="fa-solid fa-chevron-down td-ck-chev"></i></div><div class="td-ck-list">' + ckList.map(ckRow).join('') + '</div>') + '</div>';
             el.innerHTML = '<div class="td-head" onclick="todayToggle()"><i class="fa-solid fa-chevron-down td-chev"></i><div><h2>Hôm nay</h2><div class="td-date">' + DOWN[now.getDay()] + ', ' + ckDM(now) + (ses.length ? ' · còn ' + left + ' buổi chưa dạy' : '') + '</div></div><div class="td-chips">' + chips + '</div></div>' +
-                '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div><div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
+                ckHtml + '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div><div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
         }
         let selectedSchedClientId = appState.clients[0]?.id || '';
 
@@ -7460,6 +7488,7 @@ service cloud.firestore {
             const n = realClients().reduce((a, c) => a + ckNewCount(c.id), 0);
             b.textContent = n > 99 ? '99+' : String(n);
             b.classList.toggle('hidden', n === 0);
+            const ld = document.getElementById('ckLogDot'); if (ld) { ld.textContent = n > 99 ? '99+' : String(n); ld.classList.toggle('hidden', n === 0); }
             if (typeof renderToday === 'function') renderToday();
         }
 
