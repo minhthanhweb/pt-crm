@@ -2749,7 +2749,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     appState.workoutPlans[SELF_ID].days = mp.days.map((d, i) => ({
                         id: 'wpd_me' + i, dayTitle: d.dayTitle || '', shift1Title: 'Ca 1', hasShift2: false, shift2Title: 'Ca 2', exercisesShift2: [],
                         exercises: (d.exercises || []).map(ex => {
-                            ['s1', 's2'].forEach(k => { if (ex[k] && Object.keys(ex[k]).length) appState.clientWeights[`${SELF_ID}_${ex.id}_${k}`] = Object.assign({}, ex[k]); });
+                            Object.keys(ex).filter(k => /^s\d+$/.test(k)).forEach(k => { if (ex[k] && Object.keys(ex[k]).length) appState.clientWeights[`${SELF_ID}_${ex.id}_${k}`] = Object.assign({}, ex[k]); });
                             return { id: ex.id, code: ex.code || '', name: ex.name || '', sets: ex.sets || '', reps: ex.reps || '', rir: ex.rir || '', rest: ex.rest || '', note: '', vid: '' };
                         })
                     }));
@@ -5672,7 +5672,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             /* Chuyển 1 lần sang tuần theo ngày: mọi số đã điền là của các tuần ĐÃ QUA, tuần này bắt đầu trống */
             if (wk.dv !== 2) {
                 let mx = 0; const upd = (m) => Object.keys(m || {}).forEach(k => { if (String(m[k] || '').trim()) mx = Math.max(mx, parseInt(k, 10) || 0); });
-                if (oid === 'PT_SELF') (wk.days || []).forEach(d => (d.exercises || []).forEach(ex => { upd(ex.s1); upd(ex.s2); }));
+                if (oid === 'PT_SELF') (wk.days || []).forEach(d => (d.exercises || []).forEach(ex => Object.keys(ex).forEach(k => { if (/^s\d+$/.test(k)) upd(ex[k]); })));
                 else if (oid) Object.keys(appState.clientWeights || {}).forEach(k => { if (k.startsWith(oid + '_')) upd(appState.clientWeights[k]); });
                 wk.currentWeek = Math.max(wk.currentWeek || 1, mx + 1); wk.viewingWeek = wk.currentWeek; delete wk.am; delete wk.aw; wk.dv = 2;
             }
@@ -5705,8 +5705,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const minW = Math.max(1, mp.currentWeek - 3);
             mp.days.forEach(d => {
                 (d.exercises || []).forEach(ex => {
-                    ['s1', 's2'].forEach(k => {
-                        if (!ex[k]) ex[k] = {};
+                    Object.keys(ex).filter(k => /^s\d+$/.test(k)).forEach(k => {
+                        if (!ex[k] || typeof ex[k] !== 'object') return;
                         Object.keys(ex[k]).forEach(wk => { if (parseInt(wk, 10) < minW) delete ex[k][wk]; });
                     });
                 });
@@ -5839,7 +5839,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function progClearWeek() {
             const oid = selectedProgOwnerId; if (!oid) return;
             const w = String(progWk().viewingWeek); let n = 0;
-            if (oid === 'PT_SELF') appState.myProgression.days.forEach(d => (d.exercises || []).forEach(ex => ['s1', 's2'].forEach(k => { if (ex[k] && ex[k][w]) { delete ex[k][w]; n++; } })));
+            if (oid === 'PT_SELF') appState.myProgression.days.forEach(d => (d.exercises || []).forEach(ex => Object.keys(ex).filter(k => /^s\d+$/.test(k)).forEach(k => { if (ex[k] && ex[k][w]) { delete ex[k][w]; n++; } })));
             else Object.keys(appState.clientWeights || {}).forEach(k => { const m = appState.clientWeights[k]; if (k.startsWith(oid + '_') && m && String(m[w] || '').trim()) { delete m[w]; n++; } });
             if (!n) { showToast('Tuần này chưa có số nào', 'info', 1500, 'fa-eraser ti-slate'); return; }
             saveState(); renderProgression();
@@ -5849,7 +5849,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 appState.myProgression.days.forEach(d => {
                     const ex = d.exercises.find(x => x.id === exId);
                     if (ex) {
-                        const k = setNum === 2 ? 's2' : 's1';
+                        const k = 's' + setNum;
                         if (!ex[k]) ex[k] = {};
                         ex[k][String(weekNum)] = val.trim();
                     }
@@ -5864,8 +5864,23 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         /* ====== BIỂU ĐỒ TĂNG TẠ (phần Cả tuần): gộp bài trùng tên, mỗi buổi 1 cột, so tuần này với tuần trước ====== */
         function progKg(v) { const m = String(v == null ? '' : v).replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
+        /* Số ô điền tạ = số Sets của bài trong plan (vd "3" -> 3 ô, "2-3" -> 3 ô). Trống/không có số -> 2 ô như cũ. Tối đa 10. */
+        function progSetCount(ex) {
+            const nums = String(ex && ex.sets != null ? ex.sets : '').match(/\d+/g);
+            if (!nums) return 2;
+            return Math.min(10, Math.max(1, ...nums.map(Number)));
+        }
+        /* Màu nhãn S1, S2... (S1, S2 giữ như cũ; S3 trở đi dùng màu cố định không đổi theo theme) */
+        const PROG_SET_BADGE = [
+            'class="bg-slate-800 text-amber-300"', 'class="bg-indigo-950 text-indigo-200"',
+            'style="background:#be123c;color:#fff"', 'style="background:#0369a1;color:#fff"', 'style="background:#7e22ce;color:#fff"', 'style="background:#c2410c;color:#fff"'
+        ];
+        function progSetBadge(sn) {
+            const c = PROG_SET_BADGE[(sn - 1) % PROG_SET_BADGE.length], base = 'px-1.5 py-0.5 rounded font-extrabold text-[10px]';
+            return c.startsWith('class=') ? `<span class="${base} ${c.slice(7, -1)}">S${sn}</span>` : `<span class="${base}" ${c}>S${sn}</span>`;
+        }
         function progGetW(ex, wn, sn) {
-            if (selectedProgOwnerId === 'PT_SELF') return (sn === 2 ? ex.s2?.[String(wn)] : ex.s1?.[String(wn)]) || '';
+            if (selectedProgOwnerId === 'PT_SELF') return ex['s' + sn]?.[String(wn)] || '';
             return appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)] || '';
         }
         /* Nút gạt kính "Cột / Đường" cho biểu đồ: mỗi khu (tăng tạ, check-in) nhớ lựa chọn riêng */
@@ -5924,7 +5939,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 (d.exercises || []).forEach(ex => {
                     if (!ex || !String(ex.name || '').trim()) return;
                     const key = normVN(ex.name);
-                    const vals = weeks.map(w => { const a = progKg(progGetW(ex, w, 1)), b = progKg(progGetW(ex, w, 2)); return a == null && b == null ? null : Math.max(a ?? -Infinity, b ?? -Infinity); });
+                    const vals = weeks.map(w => { const ks = []; for (let sn = 1; sn <= progSetCount(ex); sn++) { const v = progKg(progGetW(ex, w, sn)); if (v != null) ks.push(v); } return ks.length ? Math.max(...ks) : null; });
                     if (!groups.has(key)) groups.set(key, { name: ex.name, mg: exMuscleGroup(ex.name), occ: [] });
                     groups.get(key).occ.push({ tag: `Buổi ${d.no}${ca2 ? ' · Ca 2' : ''}`, title: d.title || '', vals });
                 });
@@ -6032,7 +6047,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const twinMap = {};
             allDays.forEach(d => (d.exercises || []).forEach(e => { const k = normVN(e.name || '').trim(); if (k) (twinMap[k] = twinMap[k] || []).push(e); }));
             const progTwins = (ex) => (twinMap[normVN(ex.name || '').trim()] || []).filter(e => e.id !== ex.id);
-            const progRawW = (e, wn, sn) => selectedProgOwnerId === 'PT_SELF' ? ((sn === 2 ? e.s2?.[String(wn)] : e.s1?.[String(wn)]) || '') : (appState.clientWeights[`${selectedProgOwnerId}_${e.id}_s${sn}`]?.[String(wn)] || '');
+            const progRawW = (e, wn, sn) => selectedProgOwnerId === 'PT_SELF' ? (e['s' + sn]?.[String(wn)] || '') : (appState.clientWeights[`${selectedProgOwnerId}_${e.id}_s${sn}`]?.[String(wn)] || '');
             /* Thanh chọn: Cả tuần / Buổi 1 / Buổi 2 ... theo số buổi trong plan */
             const nDays = daysToShow.reduce((m, d) => Math.max(m, d.no), 0);
             if (nDays > 0) {
@@ -6071,7 +6086,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                     <th class="py-2.5 px-2 text-center border-r border-[#7ba4cc] w-14">Reps</th>
                                     <th class="py-2.5 px-2 text-center border-r border-[#7ba4cc] w-16">RIR</th>
                                     <th class="py-2.5 px-3 text-center border-r border-[#7ba4cc] min-w-[250px] bg-[#8ab4dc]">
-                                        <div>KG (Set 1 / Set 2)</div>
+                                        <div>KG (theo số Sets)</div>
                                         <div class="text-[10px]">${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / <span class="underline">${vw === wk.currentWeek ? 'Tuần này' : progWkShort(vw)}</span></div>
                                     </th>
                                     <th class="py-2.5 px-2 text-center w-16">Rest</th>
@@ -6081,7 +6096,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                 ${d.exercises.map(ex => {
                                     const getW = (wn, sn) => {
                                         if (wn < minW) return '';
-                                        if (selectedProgOwnerId === 'PT_SELF') return (sn === 2 ? ex.s2?.[String(wn)] : ex.s1?.[String(wn)]) || '';
+                                        if (selectedProgOwnerId === 'PT_SELF') return ex['s' + sn]?.[String(wn)] || '';
                                         return appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)] || '';
                                     };
                                     /* mức tạ gần nhất trước tuần đang xem (bỏ qua tuần trống) để điền thông minh */
@@ -6102,20 +6117,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                             <td class="p-2 text-center font-semibold border-r border-[#c58b62]">${esc(ex.reps)}</td>
                                             <td class="p-2 text-center font-semibold border-r border-[#c58b62]">${esc(ex.rir)}</td>
                                             <td class="p-1.5 px-2.5 border-r border-[#c58b62] bg-[#fbe5d6] space-y-1">
-                                                <div class="flex items-center justify-between gap-1.5">
-                                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-extrabold text-[10px]">S1</span>
+                                                ${Array.from({ length: progSetCount(ex) }, (_, k) => k + 1).map(sn => `
+                                                <div class="flex items-center justify-between gap-1.5${sn > 1 ? ' pt-0.5 border-t border-amber-300/70' : ''}">
+                                                    ${progSetBadge(sn)}
                                                     <div class="flex items-center gap-1.5">
-                                                        <span class="text-slate-500 font-semibold">${esc(getW(w2, 1) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 1) || '--')}</strong> /</span>
-                                                        ${progSmartBtn(ex.id, vw, 1, prevW(1), getW(vw, 1))}<input id="pkg_${ex.id}_1" value="${esc(getW(vw, 1))}" onchange="progUpdateWeight('${ex.id}',${vw},1,this.value)" placeholder="Set 1" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
+                                                        <span class="text-slate-500 font-semibold">${esc(getW(w2, sn) || '--')} / <strong class="text-slate-700">${esc(getW(w1, sn) || '--')}</strong> /</span>
+                                                        ${progSmartBtn(ex.id, vw, sn, prevW(sn), getW(vw, sn))}<input id="pkg_${ex.id}_${sn}" value="${esc(getW(vw, sn))}" onchange="progUpdateWeight('${ex.id}',${vw},${sn},this.value)" placeholder="Set ${sn}" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
                                                     </div>
-                                                </div>
-                                                <div class="flex items-center justify-between gap-1.5 pt-0.5 border-t border-amber-300/70">
-                                                    <span class="px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-200 font-extrabold text-[10px]">S2</span>
-                                                    <div class="flex items-center gap-1.5">
-                                                        <span class="text-slate-500 font-semibold">${esc(getW(w2, 2) || '--')} / <strong class="text-slate-700">${esc(getW(w1, 2) || '--')}</strong> /</span>
-                                                        ${progSmartBtn(ex.id, vw, 2, prevW(2), getW(vw, 2))}<input id="pkg_${ex.id}_2" value="${esc(getW(vw, 2))}" onchange="progUpdateWeight('${ex.id}',${vw},2,this.value)" placeholder="Set 2" class="w-20 text-center font-black text-black bg-white border-2 border-slate-900 rounded px-1 py-0.5 text-xs" style="color:#000!important">
-                                                    </div>
-                                                </div>
+                                                </div>`).join('')}
                                             </td>
                                             <td class="p-2 text-center font-semibold">${esc(ex.rest)}</td>
                                         </tr>
@@ -6149,16 +6158,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     return arr;
                 });
 
+            const maxSets = Math.max(1, ...days.flatMap(d => d.exs.map(progSetCount)));
+            const wkTag = `(${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / ${progWkShort(vw)})`;
             days.forEach(d => {
-                rows.push([d.label, 'Sets', 'Reps', 'RIR', `KG Set 1 (${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / ${progWkShort(vw)})`, `KG Set 2 (${w2 >= minW ? progWkShort(w2) : '-'} / ${w1 >= minW ? progWkShort(w1) : '-'} / ${progWkShort(vw)})`, 'Rest']);
+                rows.push([d.label, 'Sets', 'Reps', 'RIR', 'Rest', ...Array.from({ length: maxSets }, (_, k) => `KG Set ${k + 1} ${wkTag}`)]);
                 d.exs.forEach(ex => {
-                    const g = (wn, sn) => wn < minW ? '--' : ((isSelf ? (sn === 2 ? ex.s2?.[String(wn)] : ex.s1?.[String(wn)]) : appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)]) || '--');
-                    rows.push([`${ex.code ? ex.code + ' - ' : ''}${ex.name}`, ex.sets, ex.reps, ex.rir, `${g(w2, 1)} / ${g(w1, 1)} / ${g(vw, 1)}`, `${g(w2, 2)} / ${g(w1, 2)} / ${g(vw, 2)}`, ex.rest]);
+                    const g = (wn, sn) => wn < minW ? '--' : ((isSelf ? ex['s' + sn]?.[String(wn)] : appState.clientWeights[`${selectedProgOwnerId}_${ex.id}_s${sn}`]?.[String(wn)]) || '--');
+                    rows.push([`${ex.code ? ex.code + ' - ' : ''}${ex.name}`, ex.sets, ex.reps, ex.rir, ex.rest, ...Array.from({ length: progSetCount(ex) }, (_, k) => `${g(w2, k + 1)} / ${g(w1, k + 1)} / ${g(vw, k + 1)}`)]);
                 });
                 rows.push([]);
             });
             const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws['!cols'] = [{ wch: 40 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 26 }, { wch: 26 }, { wch: 10 }];
+            ws['!cols'] = [{ wch: 40 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, ...Array.from({ length: maxSets }, () => ({ wch: 26 }))];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, `Tuan_${vw}`);
             XLSX.writeFile(wb, `Tien_Do_Tang_Ta_Tuan_${vw}.xlsx`);
