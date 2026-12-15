@@ -346,7 +346,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wpt-vid { background: var(--wpt-accent-soft); color: var(--wpt-accent); padding: 2px 10px; }
         .wpt-vid:hover { background: var(--wpt-accent); color: #fff; }
         .wpt-add { background: var(--wpt-th); border-top: 1px solid var(--wpt-line); }
-        .wpt-btn { background: var(--wpt-btn, var(--wpt-accent)); color: #fff; }
+        .wpt-btn { background: var(--wpt-btn, var(--wpt-accent)); color: var(--acc-ink, #fff); }
         .wpt-btn:hover { filter: brightness(1.08); }
         .wpt-btn2 { background: var(--wpt-in); color: var(--wpt-text); border: 1px solid var(--wpt-in-line); }
         .wpt-btn2:hover { border-color: var(--wpt-accent); color: var(--wpt-accent); }
@@ -1653,6 +1653,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 /* Thanh menu: mục đang chọn chữ rõ (tối: chữ trắng trên ô xám; sáng: chữ đen) */
         html[data-pal="gs"][data-pal] #appHeader nav#appNav > .tab-btn.tab-active, html[data-pal="gs"][data-pal] #appHeader nav#appNav > .tab-btn.tab-active *, html[data-pal="gs"][data-pal] #appHeader nav#appNav > .tab-btn.tab-active .tab-ico { color: var(--flat-ink) !important; }
         html.dark[data-pal="gs"][data-pal] #appHeader nav#appNav > .nav-thumb { background: #262626 !important; border-color: #333 !important; }
+        /* Chữ trên nút màu nhấn: tối của Đen trắng / Xanh chanh nút trắng → chữ đen */
+        html.dark:is([data-pal="gs"], [data-pal="volt"]) { --acc-ink: #111111; }
                 /* ====== HẾT GIAO DIỆN PHẲNG ====== */
         /* ====== ĐẦU TRANG KHÔNG KHUNG (15/12): bỏ thẻ nền bo tròn + bóng, các nút nằm thẳng trên nền trang.
            Áp cho mọi bảng màu tone trắng/đen (html[data-pal]). Cuộn xuống thì hiện 1 đường kẻ mảnh (class html.hdr-sc). ====== */
@@ -6944,7 +6946,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const title = x.st === 'absent' ? `Mốc #${x.idx} — nghỉ, tự lùi buổi` : `Buổi ${x.num}/${sc.target}`;
                     const bg = st === 'done' ? 'bg-emerald-50' : st === 'absent' ? 'bg-rose-50' : 'bg-slate-50';
                     const okOn = x.st === 'done', abOn = x.st === 'absent';
-                    const btn = (on, rgb, hex, icon, label, fn) => `<button type="button" onclick="${fn}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap" style="${on ? `background:${hex === '#e11d48' ? hex : 'var(--acc-btn, ' + hex + ')'};color:#fff;border:1px solid transparent` : `background:rgba(${rgb},0.12);color:var(${hex === '#e11d48' ? '--st-r' : '--st-g'}, ${hex});border:1px solid rgba(${rgb},0.4)`}"><i class="fa-solid ${icon} mr-1"></i>${label}</button>`;
+                    const btn = (on, rgb, hex, icon, label, fn) => `<button type="button" onclick="${fn}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer whitespace-nowrap" style="${on ? `background:${hex === '#e11d48' ? hex : 'var(--acc-btn, ' + hex + ')'};color:${hex === '#e11d48' ? '#fff' : 'var(--acc-ink, #fff)'};border:1px solid transparent` : `background:rgba(${rgb},0.12);color:var(${hex === '#e11d48' ? '--st-r' : '--st-g'}, ${hex});border:1px solid rgba(${rgb},0.4)`}"><i class="fa-solid ${icon} mr-1"></i>${label}</button>`;
                     return `
                         <div data-ds="${x.ds}" class="sd-row flex items-center gap-3 p-2.5 sm:p-3 rounded-xl border border-slate-200 ${bg}" style="border-left:4px solid ${BAR[st]}">
                             <div class="w-12 shrink-0 text-center rounded-lg py-1" style="background:rgba(128,128,128,0.14)">
@@ -6965,7 +6967,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 }).join('');
                 return `<div>
                     <div class="flex items-center justify-between mb-2">
-                        <div class="text-xs font-extrabold text-slate-700"><span class="px-2 py-0.5 rounded-md text-white text-[10px] mr-1.5" style="background:var(--acc-btn, var(--acc))">TUẦN ${gi + 1}</span>${fmtDM(g.k)} – ${fmtDM(addDaysStr(g.k, 6))}</div>
+                        <div class="text-xs font-extrabold text-slate-700"><span class="px-2 py-0.5 rounded-md text-[10px] mr-1.5" style="background:var(--acc-btn, var(--acc));color:var(--acc-ink, #fff)">TUẦN ${gi + 1}</span>${fmtDM(g.k)} – ${fmtDM(addDaysStr(g.k, 6))}</div>
                         <div class="text-[10px] font-bold text-slate-500">${gDone}/${g.items.length} buổi đã tập</div>
                     </div>
                     <div class="space-y-2">${rows}</div>
