@@ -1477,6 +1477,73 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-side-btn { color: #777777; border-color: #DDDDDD; }
         /* Điện thoại xoay ngang/dọc: tab dạng lưới cũ (màn rộng dọc không có thanh kính) */
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn.bg-slate-800 { background-color: #F4F4F4; }
+        /* ====== CHẾ ĐỘ TỐI CỦA BẢNG MÀU GYM: ngả ĐEN thay cho xanh than (15/12). Đổi tông: sửa các mã #0A0A0A / #141414 / #1C1C1C ====== */
+        html.dark[data-pal="do"]   { --acc: #E11D2E; --acc2: #F0323F; --acc-d: #B5121F; --acc-dd: #7F0D16; --acc-btn: #C8102E; --acc-text: #FF6B76; --acc-l: #FCA5AE; --acc-tint: rgba(225,29,46,.16); --acc-rgb: 240, 50, 63; --pal-hi: #F0323F; }
+        html.dark[data-pal="cam"]  { --acc: #EA5A0C; --acc2: #FF7A1A; --acc-d: #C2410C; --acc-dd: #8A2E06; --acc-btn: #C2410C; --acc-text: #FF9A4D; --acc-l: #FDBA74; --acc-tint: rgba(255,122,26,.16); --acc-rgb: 255, 122, 26; --pal-hi: #FF7A1A; }
+        html.dark[data-pal="volt"] { --acc: #CCFF00; --acc2: #D8FF3D; --acc-d: #A8D400; --acc-dd: #3D4D00; --acc-btn: #CCFF00; --acc-text: #D8FF3D; --acc-l: #E6FF80; --acc-tint: rgba(204,255,0,.12); --acc-rgb: 204, 255, 0; --pal-hi: #CCFF00; }
+        html.dark[data-pal] {
+            --head: #000000; --chip: #1C1C1C; --chip-line: rgba(255,255,255,.10);
+            --card-grad: linear-gradient(135deg, #141414, #1F1F1F);
+            --acc-grad: linear-gradient(135deg, var(--acc2), var(--acc-d));
+            --st-n: #a3a3a3;
+        }
+        html.dark[data-pal] body { background-color: #0A0A0A !important; color: #EDEDED !important; }
+        html.dark[data-pal] body::before { background: rgba(10,10,10,.85); }
+        html.dark[data-pal] ::-webkit-scrollbar-track { background: #111111; }
+        html.dark[data-pal] ::-webkit-scrollbar-thumb { background: #3A3A3A; }
+        html.dark[data-pal] .bg-white { background-color: #141414 !important; border-color: rgba(255,255,255,.08); }
+        html.dark[data-pal] .bg-slate-50, html.dark[data-pal] .bg-slate-100, html.dark[data-pal] .bg-slate-200 { background-color: #101010 !important; }
+        html.dark[data-pal] .bg-slate-800 { background-color: #1C1C1C !important; }
+        html.dark[data-pal] .bg-slate-700 { background-color: #262626 !important; }
+        html.dark[data-pal] .hover\:bg-slate-700:hover, html.dark[data-pal] .hover\:bg-slate-50:hover, html.dark[data-pal] .hover\:bg-sky-50:hover { background-color: #1F1F1F !important; }
+        html.dark[data-pal] .bg-slate-800\/90, html.dark[data-pal] .bg-slate-900\/80 { background-color: rgba(20,20,20,.92) !important; }
+        html.dark[data-pal] .text-slate-500, html.dark[data-pal] .text-slate-400 { color: #A3A3A3 !important; }
+        html.dark[data-pal] .text-slate-600, html.dark[data-pal] .text-slate-300 { color: #D4D4D4 !important; }
+        html.dark[data-pal] input:not([type="checkbox"]):not([type="radio"]), html.dark[data-pal] select, html.dark[data-pal] textarea { background-color: #0F0F0F !important; border-color: #2E2E2E !important; }
+        html.dark[data-pal] .tab-active { background: var(--pal-hi) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+        html.dark[data-pal="volt"] .tab-active, html.dark[data-pal="volt"] .tab-active * { color: #111 !important; }
+        html.dark[data-pal="volt"] :is(.bg-indigo-500, .bg-indigo-600, .bg-blue-600, .bg-emerald-500, .bg-emerald-600):not([class*="text-slate"]) { color: #111 !important; }
+        html.dark[data-pal="volt"] :is(.bg-indigo-500, .bg-indigo-600, .bg-blue-600, .bg-emerald-500, .bg-emerald-600):not([class*="text-slate"]) * { color: inherit !important; }
+        html.dark[data-pal] .bg-emerald-600, html.dark[data-pal] .bg-emerald-500 { background-color: var(--acc-btn) !important; }
+        /* Đầu trang + thanh menu: kính đen */
+        html.dark[data-pal] #appHeader::before { background: linear-gradient(160deg, rgba(28,28,28,.86), rgba(10,10,10,.92)); border-color: rgba(255,255,255,.08); }
+        html.dark[data-pal] #appHeader::after { background: none; }
+        html.dark[data-pal] #appHeader .hdr-ico, html.dark[data-pal] #appHeader .hdr-stats { background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.10) !important; }
+        html.dark[data-pal] #appHeader .hdr-acc { background: var(--acc-btn) !important; background-image: none !important; box-shadow: 0 4px 14px rgba(var(--acc-rgb), .25); }
+        html.dark[data-pal="volt"] #appHeader .hdr-acc { color: #111 !important; }
+        html.dark[data-pal] .hdr-stats strong.text-emerald-300 { color: var(--acc-text) !important; }
+        html.dark[data-pal] #appHeader .lq-seg.hdr-mode .lq-thumb { background: var(--acc-btn) !important; border-color: transparent; }
+        html.dark[data-pal="volt"] #appHeader .lq-seg.hdr-mode > button.on { color: #111; text-shadow: none; }
+        html.dark[data-pal] #appLogo { background-image: none !important; background-color: var(--acc-btn) !important; }
+        html.dark[data-pal="volt"] #appLogo { background-color: #CCFF00 !important; color: #111; }
+        html.dark[data-pal] #appHeader nav#appNav { background: linear-gradient(160deg, rgba(28,28,28,.80), rgba(8,8,8,.90)) !important; border: 1px solid rgba(255,255,255,.09) !important; }
+        html.dark[data-pal] #appHeader nav#appNav > .tab-btn.tab-active { background: transparent !important; color: #fff !important; }
+        html.dark[data-pal] #appHeader nav#appNav > .tab-btn.tab-active .tab-ico, html.dark[data-pal] #appHeader nav#appNav > .tab-btn.nav-hov .tab-ico { color: var(--pal-hi) !important; }
+        html.dark[data-pal] #appHeader nav#appNav > .nav-thumb { background: rgba(var(--acc-rgb), .18) !important; border: 1px solid rgba(var(--acc-rgb), .30) !important; box-shadow: none !important; }
+        html.dark[data-pal] #appHeader nav#appNav > .nav-thumb::after { display: none; }
+        html.dark[data-pal] .lq-seg { background: rgba(0,0,0,.55); }
+        html.dark[data-pal] .lq-seg.lq-light { background: #1A1A1A; border-color: #2E2E2E; }
+        html.dark[data-pal] .lq-seg:not(.lq-light) .lq-thumb { background-color: rgba(var(--acc-rgb), .40); }
+        html.dark[data-pal="volt"] .lq-seg.lq-light > button.on, html.dark[data-pal="volt"] .lq-chips > button.on { color: #111 !important; text-shadow: none; }
+        /* Thẻ, khung riêng */
+        html.dark[data-pal] .wpt { --wpt-accent: var(--acc-text); --wpt-accent-soft: var(--acc-tint); --wpt-btn: var(--acc-btn); --wpt-day: #000000; --wpt-card: #141414; --wpt-th: #101010; --wpt-th-text: #A3A3A3;
+            --wpt-zebra: #181818; --wpt-hover: #1F1F1F; --wpt-line: #2A2A2A; --wpt-text: #EDEDED; --wpt-muted: #737373; --wpt-in: #0F0F0F; --wpt-in-line: #2E2E2E; --wpt-sub: #181818; }
+        html.dark[data-pal="volt"] .wpt-daytag, html.dark[data-pal="volt"] .wpt-shift-tag { color: #111; }
+        html.dark[data-pal] .lib-box, html.dark[data-pal] .lp-card { background: #141414; }
+        html.dark[data-pal] .lib-row:active { background: #1F1F1F; }
+        html.dark[data-pal] .lp-menu { background: rgba(24,24,24,.9); }
+        html.dark[data-pal] .sk-box { background: #101010; }
+        html.dark[data-pal] .ckp-grid { stroke: #2A2A2A; }
+        html.dark[data-pal] .ckp-dot { stroke: #141414; }
+        html.dark[data-pal] .lq-chips { background: #1A1A1A; border-color: #2E2E2E; }
+        html.dark[data-pal] .lq-chips > .lq-chip { color: #A3A3A3; }
+        html.dark[data-pal] .lq-chips > .lq-chip.on { color: #fff; }
+        html.dark[data-pal="volt"] [style*="var(--acc-grad)"], html.dark[data-pal="volt"] [style*="var(--acc-grad)"] * { color: #111 !important; }
+        html.dark[data-pal="volt"] :is(.bg-gradient-to-br.from-indigo-500, .bg-gradient-to-r.from-indigo-600, .pc-mg.on, .lib-head-ico), html.dark[data-pal="volt"] :is(.bg-gradient-to-br.from-indigo-500, .bg-gradient-to-r.from-indigo-600) * { color: #111 !important; }
+        html.dark[data-pal="volt"] .lq-chips > .lq-chip.on, html.dark[data-pal="volt"] .lq-chips > .lq-chip.on * { color: #111 !important; }
+        html.dark[data-pal] .wk-pill { background: #1A1A1A; border-color: #2E2E2E; }
+        html.dark[data-pal] .wk-mid { background: rgba(var(--acc-rgb), .18); }
+        html.dark[data-pal] .wk-mid select { color: #EDEDED; } html.dark[data-pal] .wk-arr { color: var(--acc-text); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
