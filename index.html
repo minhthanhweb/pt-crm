@@ -1700,6 +1700,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             html[data-pal][data-pal] #appLogo::after { width: 10px; height: 10px; right: -2px; bottom: -2px; box-shadow: 0 0 0 2px var(--page-bg); }
         }
         /* ====== HẾT ĐẦU TRANG KHÔNG KHUNG ====== */
+        /* ====== HIỆU ỨNG VÀO APP (thử 15/12) ====== */
+        #accessGate.gate-out { pointer-events: none; animation: gateOut .5s cubic-bezier(.4,0,.2,1) forwards; }
+        #accessGate.gate-out .gate-card { animation: gateCardOut .5s cubic-bezier(.4,0,.2,1) forwards; }
+        @keyframes gateOut { to { opacity: 0; } }
+        @keyframes gateCardOut { to { transform: scale(.96) translateY(-8px); opacity: 0; } }
+        html.app-enter #appHeader { animation: appFade .5s ease .1s both; }   /* đầu trang chỉ mờ dần, không dịch (menu dưới đáy nằm trong đầu trang, dịch sẽ làm menu nhảy) */
+        html.app-enter #appNav { animation: appFade .5s ease .2s both; }
+        html.app-enter main { animation: appIn .6s cubic-bezier(.2,.8,.2,1) .28s both; }
+        @keyframes appFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes appIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { #accessGate.gate-out, #accessGate.gate-out .gate-card, html.app-enter #appHeader, html.app-enter #appNav, html.app-enter main { animation: none !important; } }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -7335,9 +7346,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function promoStop() { if (!PV.timer) return; clearInterval(PV.timer); PV.timer = null; pvSet(false); }
         setTimeout(() => { const g = document.getElementById('accessGate'); if (g && !g.classList.contains('hidden')) promoStart(); }, 0);
+        /* Hiệu ứng vào app (thử 15/12): màn đăng nhập mờ dần + phóng nhẹ, app hiện lên từ dưới (đầu trang → menu → nội dung).
+           Chỉ chạy khi màn đăng nhập đang hiện; máy bật "giảm chuyển động" thì vào thẳng. */
+        function gateLeave(g) {
+            const shown = !g.classList.contains('hidden');
+            const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!shown || reduce) { g.classList.add('hidden'); promoStop(); return; }
+            g.classList.add('gate-out');
+            const root = document.documentElement; root.classList.remove('app-enter'); void root.offsetWidth; root.classList.add('app-enter');
+            setTimeout(() => { g.classList.add('hidden'); g.classList.remove('gate-out'); promoStop(); }, 520);
+            setTimeout(() => root.classList.remove('app-enter'), 1200);
+        }
         function renderGate(state, info) {
             const g = gateEl(), body = document.getElementById('gateBody'); if (!g || !body) return;
-            if (state === 'open') { g.classList.add('hidden'); promoStop(); return; }
+            if (state === 'open') { gateLeave(g); return; }
+            g.classList.remove('gate-out');
             g.classList.remove('hidden'); promoStart();
             const email = info && info.email ? esc(info.email) : '';
             const logoutBtn = '<button type="button" onclick="gateLogout()" class="w-full py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-right-from-bracket mr-1"></i>Đăng xuất</button>';
