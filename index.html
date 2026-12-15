@@ -5938,6 +5938,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!n) { showToast('Tuần này chưa có số nào', 'info', 1500, 'fa-eraser ti-slate'); return; }
             saveState(); renderProgression();
         }
+        /* Bấm Enter (hoặc "Tiếp" trên bàn phím điện thoại) trong ô KG: lưu rồi nhảy xuống ô KG kế tiếp. Ô cuối thì đóng bàn phím. */
+        function progKgEnter(e, inp) {
+            if (e.key !== 'Enter' || e.isComposing) return;
+            e.preventDefault();
+            const all = Array.from(document.querySelectorAll('input.wpt-kg')).filter(x => x.offsetParent !== null);
+            const next = all[all.indexOf(inp) + 1];
+            if (next) { next.focus(); next.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+            else inp.blur();
+        }
+
         function progUpdateWeight(exId, weekNum, setNum, val) {
             if (selectedProgOwnerId === 'PT_SELF') {
                 appState.myProgression.days.forEach(d => {
@@ -6216,7 +6226,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                                     ${progSetBadge(sn)}
                                                     <div class="flex items-center gap-1.5">
                                                         <span class="wpt-muted font-semibold">${esc(getW(w2, sn) || '--')} / <strong class="wpt-prev">${esc(getW(w1, sn) || '--')}</strong> /</span>
-                                                        ${progSmartBtn(ex.id, vw, sn, prevW(sn), getW(vw, sn))}<input id="pkg_${ex.id}_${sn}" value="${esc(getW(vw, sn))}" onchange="progUpdateWeight('${ex.id}',${vw},${sn},this.value)" placeholder="Set ${sn}" class="wpt-kg w-20 text-center font-black rounded px-1 py-0.5 text-xs">
+                                                        ${progSmartBtn(ex.id, vw, sn, prevW(sn), getW(vw, sn))}<input id="pkg_${ex.id}_${sn}" value="${esc(getW(vw, sn))}" onchange="progUpdateWeight('${ex.id}',${vw},${sn},this.value)" onkeydown="progKgEnter(event,this)" enterkeyhint="next" placeholder="Set ${sn}" class="wpt-kg w-20 text-center font-black rounded px-1 py-0.5 text-xs">
                                                     </div>
                                                 </div>`).join('')}
                                             </td>
