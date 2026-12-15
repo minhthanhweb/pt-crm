@@ -1979,10 +1979,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </button>
                     </div>
                 </div>
-                <div class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
-                    <span><strong>Cột KG (2 dòng S1 & S2):</strong> Bên trái hiển thị mức tạ 2 tuần liền trước qua dấu <code>/</code>, bên phải điền mức tạ tuần này bằng <strong>mực đen đậm</strong>. Tự xóa dữ liệu quá 4 tuần.</span>
-                    <span id="progPurgeNotice" class="font-bold text-rose-700"></span>
-                </div>
             </div>
             <div id="progDayTabs" class="hidden flex gap-2 overflow-x-auto pb-1 -mb-2" style="scrollbar-width:none"></div>
             <div id="progDaysContainer" class="space-y-6"></div>
@@ -6125,7 +6121,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('progWeekLabel').textContent = `${progWkName(vw)}${vw === wk.currentWeek ? ' (tuần này)' : ''}`;
             document.getElementById('progRetentionLabel').textContent = `Lưu 4 tuần gần nhất (T2 → CN) • tự sang tuần mới`;
             document.getElementById('progFinalizeText').textContent = cyc && progWkNo(wk.currentWeek + 1) === 1 ? `Hoàn Thành ${progWkName(wk.currentWeek)} & Quay Lại Tuần 1` : `Hoàn Thành Tuần ${progWkNo(wk.currentWeek)} & Qua Tuần ${progWkNo(wk.currentWeek + 1)}`;
-            document.getElementById('progPurgeNotice').textContent = '';
             document.getElementById('progAddDayBtn').classList.toggle('hidden', selectedProgOwnerId !== 'PT_SELF');
 
             const dayTabs = document.getElementById('progDayTabs');
