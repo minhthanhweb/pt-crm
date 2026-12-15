@@ -1650,7 +1650,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] { border-radius: 10px !important; }
         html[data-pal="gs"][data-pal] .cl-tile .cl-tile-ico { background: #F2F2F2 !important; color: #111 !important; border: 0 !important; box-shadow: none !important; border-radius: 8px !important; }
         html.dark[data-pal="gs"][data-pal] .cl-tile .cl-tile-ico { background: #1F1F1F !important; color: #EDEDED !important; }
-        /* ====== HẾT GIAO DIỆN PHẲNG ====== */
+/* Thanh menu: mục đang chọn chữ rõ (tối: chữ trắng trên ô xám; sáng: chữ đen) */
+        html[data-pal="gs"][data-pal] #appHeader nav#appNav > .tab-btn.tab-active, html[data-pal="gs"][data-pal] #appHeader nav#appNav > .tab-btn.tab-active *, html[data-pal="gs"][data-pal] #appHeader nav#appNav > .tab-btn.tab-active .tab-ico { color: var(--flat-ink) !important; }
+        html.dark[data-pal="gs"][data-pal] #appHeader nav#appNav > .nav-thumb { background: #262626 !important; border-color: #333 !important; }
+                /* ====== HẾT GIAO DIỆN PHẲNG ====== */
         /* ====== ĐẦU TRANG KHÔNG KHUNG (15/12): bỏ thẻ nền bo tròn + bóng, các nút nằm thẳng trên nền trang.
            Áp cho mọi bảng màu tone trắng/đen (html[data-pal]). Cuộn xuống thì hiện 1 đường kẻ mảnh (class html.hdr-sc). ====== */
         html[data-pal] { --page-bg: #F5F5F5; --hdr-line: #E5E5E5; --hdr-ink: #111111; --hdr-mute: #737373; --hdr-hov: rgba(0,0,0,.05); }
