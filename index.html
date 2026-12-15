@@ -1677,10 +1677,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal][data-pal] #appHeader .lq-seg.hdr-mode { background: var(--hdr-hov) !important; border: 0 !important; box-shadow: none !important; }
         html[data-pal][data-pal] #appHeader .lq-seg.hdr-mode .lq-thumb { box-shadow: none !important; }
         html[data-pal][data-pal] #appLogo { box-shadow: none !important; }
-        @media (max-width: 767px) {   /* điện thoại: nút biểu tượng hẹp lại, logo nhỏ hơn chút để chữ "Đăng nhập" không bị cắt */
-            html[data-pal][data-pal] #appHeader .hdr-ico { width: 30px !important; min-width: 30px !important; padding: 0 !important; }
-            html[data-pal][data-pal] #appLogo { width: 64px !important; height: 64px !important; border-radius: 14px !important; }
-            html[data-pal="gs"][data-pal] #appLogo { border-radius: 8px !important; }
+        /* Nhóm 4 nút nhỏ: chung 1 ô nền riêng cho dễ nhìn */
+        .hdr-tools { display: inline-flex; align-items: center; gap: 2px; }
+        html[data-pal] #appHeader .hdr-tools { padding: 2px; border-radius: 10px; background: var(--hdr-hov); }
+        html[data-pal][data-pal] #appHeader .hdr-tools .hdr-ico { width: 32px !important; min-width: 32px !important; height: 30px !important; padding: 0 !important; border-radius: 8px !important; }
+        html[data-pal][data-pal] #appHeader .hdr-tools .hdr-ico:hover { background: var(--page-bg) !important; }
+        /* Điện thoại: hàng 1 = logo (cao bằng nút gạt) + Đăng nhập | nút gạt Đơn giản/Đầy đủ; hàng 2 = ô 4 nút nhỏ (bên phải) */
+        @media (max-width: 767px) {
+            html[data-pal][data-pal] #appHeader > div > div:first-child { display: grid !important; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 8px; }
+            html[data-pal][data-pal] #appHeader > div > div:first-child > div:first-child { grid-column: 1; grid-row: 1; align-self: center; }
+            html[data-pal][data-pal] #appHeader .hdr-actions { display: contents; }
+            html[data-pal][data-pal] #appHeader .hdr-acc { grid-column: 2; grid-row: 1; height: 34px; min-height: 34px; padding: 0 12px; }
+            html[data-pal][data-pal] #appHeader .lq-seg.hdr-mode { grid-column: 4; grid-row: 1; justify-self: end; margin: 0; }
+            html[data-pal][data-pal] #appHeader .hdr-tools { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+            html[data-pal][data-pal] #appLogo { width: 34px !important; height: 34px !important; border-radius: 9px !important; }
+            html[data-pal][data-pal] #appLogo > i { font-size: 16px !important; }
+            html[data-pal][data-pal] #appLogo::after { width: 10px; height: 10px; right: -2px; bottom: -2px; box-shadow: 0 0 0 2px var(--page-bg); }
         }
         /* ====== HẾT ĐẦU TRANG KHÔNG KHUNG ====== */
     </style>
@@ -1729,6 +1741,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <span id="hdrAccountLabel" class="truncate max-w-[160px]">Đăng nhập</span>
                     </button>
 
+                    <!-- Nhóm 4 nút nhỏ (quản lý, sáng/tối, bảng màu, khôi phục) chung 1 ô nền -->
+                    <div class="hdr-tools">
                     <!-- Nút quản lý quyền (chỉ chủ web thấy) -->
                     <button type="button" id="btnAdmin" onclick="openAdminModal()" title="Quản lý người dùng" class="hidden hdr-btn hdr-ico relative inline-flex items-center justify-center bg-amber-500 hover:bg-amber-400 text-slate-900 font-extrabold cursor-pointer">
                         <i class="fa-solid fa-users-gear"></i><span id="adminBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] leading-[18px] text-center"></span>
@@ -1752,6 +1766,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         class="hdr-btn hdr-ico inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
                         <i class="fa-solid fa-rotate-left"></i>
                     </button>
+                    </div>
                 </div>
             </div>
 
