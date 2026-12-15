@@ -9212,6 +9212,15 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
   .tmr-ring { grid-row: 1 / span 4; width: min(62vh, 260px); height: min(62vh, 260px); } .tmr-num b { font-size: 40px; } .tmr-num small { font-size: 14px; }
   .tmr-chips { justify-content: flex-start; gap: 6px; } .tmr-chips button { height: 30px; padding: 0 10px; } .tmr-btns button { height: 44px; } .tmr-laps { max-height: 90px; } .tmr-dots { margin-top: 4px; } }
 @media (prefers-reduced-motion: reduce) { .tmr-track, .tmr-thumb { transition: none; } .tmr-card, .tmr-logo.tap2 { animation: none; } }
+/* Đồng hồ theo bảng màu đang chọn (Đỏ / Cam / Xanh chanh): vòng, nút Bắt đầu, mục đang chọn lấy màu nhấn thay cho xanh ngọc */
+html[data-pal]:not([data-pal="gs"]) .tmr-ring .fg, html[data-pal]:not([data-pal="gs"]) .tmr-ring .tick { stroke: var(--acc-btn, var(--acc)); }
+html[data-pal]:not([data-pal="gs"]) .tmr-ring.warn .fg { stroke: #f59e0b; }
+html[data-pal]:not([data-pal="gs"]) .tmr-btns button.go { background: var(--acc-btn, var(--acc)); color: var(--acc-ink, #fff); box-shadow: 0 8px 20px rgba(var(--acc-rgb), .3); }
+html[data-pal]:not([data-pal="gs"]) .tmr-tabs button.on { color: var(--acc-text, var(--acc)); }
+html[data-pal]:not([data-pal="gs"]) .tmr-chips button.on { background: var(--acc-btn, var(--acc)); border-color: var(--acc-btn, var(--acc)); color: var(--acc-ink, #fff); }
+html[data-pal]:not([data-pal="gs"]) .tmr-dots i.on { background: var(--acc-btn, var(--acc)); }
+html[data-pal]:not(.dark) .tmr-card { background: #F7F7F7; }
+html.dark[data-pal] .tmr-card { background: #0A0A0A; }
 /* Đồng hồ theo bảng màu Đen trắng tối giản (gs): nền trơn, vòng + nút chính màu chữ (đen/trắng), không bóng */
 html[data-pal="gs"][data-pal] .tmr-card { background: var(--flat-bg); color: var(--flat-ink); }
 html[data-pal="gs"][data-pal] .tmr-ov { background: var(--flat-bg); }
