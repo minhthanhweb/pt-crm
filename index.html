@@ -5261,6 +5261,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         document.addEventListener('pointercancel', wpDndCancel);
         window.addEventListener('blur', wpDndCancel);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') wpDndCancel(); });
+        /* Plan tập: Enter (hoặc nút "Xong" trên bàn phím điện thoại) = xong ô đang gõ → lưu và đóng bàn phím */
+        const WP_ENTER_SEL = 'input.wpt-in, input.wpt-dayin';
+        document.addEventListener('focusin', e => { const t = e.target; if (t.matches && t.matches(WP_ENTER_SEL)) t.setAttribute('enterkeyhint', 'done'); });
+        document.addEventListener('keydown', e => {
+            const t = e.target;
+            if (e.key !== 'Enter' || e.isComposing || !t.matches || !t.matches(WP_ENTER_SEL)) return;
+            e.preventDefault();
+            t.blur();
+        });
         document.addEventListener('click', e => {
             if (wpDndSuppressClick) { e.preventDefault(); e.stopPropagation(); wpDndSuppressClick = false; }
         }, true);
