@@ -4972,7 +4972,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             do { t = String.fromCharCode(65 + (i % 26)) + t; i = Math.floor(i / 26) - 1; } while (i >= 0);
             return t;
         }
-        function wpRelabel(list) { list.forEach((ex, i) => { ex.code = wpLetter(i); }); }
+        /* Ô Thứ tự để trống = bài không ký hiệu (khởi động...): bỏ qua, chữ A/B/C dồn xuống các bài sau.
+           noCode === true: người dùng xóa ký hiệu; dữ liệu cũ chưa có cờ mà code rỗng cũng coi là trống. */
+        function wpNoCode(ex) { return ex.noCode === true || (ex.noCode === undefined && !String(ex.code || '').trim()); }
+        function wpRelabel(list) {
+            let n = 0;
+            list.forEach(ex => { if (wpNoCode(ex)) ex.code = ''; else ex.code = wpLetter(n++); });
+        }
 
         function wpAddExercise(dayId, sNum, libId = null, index = null) {
             if (wpBlocked()) return;
@@ -4986,7 +4992,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             const item = {
                 id: 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 999),
-                code: '',
+                code: '', noCode: false,
                 name, sets, reps, rir: '2RIR', rest, note, vid
             };
             if (index == null || index >= list.length) list.push(item);
@@ -5028,6 +5034,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!day) return;
             const ex = wpGetExList(day, sNum).find(e => e.id === exId);
             if (!ex) return;
+            if (field === 'code') {
+                const blank = !String(val || '').trim();
+                const wasBlank = wpNoCode(ex);
+                ex.code = blank ? '' : String(val).trim();
+                ex.noCode = blank;
+                // Xóa ký hiệu (hoặc điền lại vào ô trống) → đánh lại A, B, C cho cả ca
+                if (blank || wasBlank) { wpRelabel(wpGetExList(day, sNum)); saveState(); renderWp(); return; }
+                saveState();
+                return;
+            }
             ex[field] = val;
             saveState();
             if (field === 'vid') renderWp();
