@@ -1587,9 +1587,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="gs"][data-pal] :is(.lib-sec, .sk-opts, .cl-tile, .td-card, .ck-card) { animation: none !important; }
         html[data-pal="gs"][data-pal] .cl-tile::after, html[data-pal="gs"][data-pal] #appHeader::after { display: none !important; }
         /* Thẻ (ô lớn) ở Thư viện / Check-in: phẳng, viền mảnh */
-        html[data-pal="gs"][data-pal] [class*="cl-tile-"] { background: var(--flat-card) !important; color: var(--flat-ink) !important; border: 1px solid var(--flat-line) !important; box-shadow: none !important; }
-        html[data-pal="gs"][data-pal] [class*="cl-tile-"] * { color: inherit !important; }
-        html[data-pal="gs"][data-pal] [class*="cl-tile-"] .cl-tile-sub, html[data-pal="gs"][data-pal] [class*="cl-tile-"] small { color: var(--flat-mute) !important; }
+        html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] { background: var(--flat-card) !important; color: var(--flat-ink) !important; border: 1px solid var(--flat-line) !important; box-shadow: none !important; }
+        html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] * { color: inherit !important; }
+        html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] .cl-tile-sub, html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] small { color: var(--flat-mute) !important; }
         html[data-pal="gs"][data-pal] .ck-me-btn { background: var(--flat-ink) !important; color: var(--flat-bg) !important; box-shadow: none !important; border-radius: 6px !important; }
         html[data-pal="gs"][data-pal] .ck-me-btn * { color: inherit !important; }
         html[data-pal="gs"][data-pal] .lib-head-ico, html[data-pal="gs"][data-pal] .lib-ic { background: var(--flat-ink) !important; color: var(--flat-bg) !important; box-shadow: none !important; border-radius: 6px !important; }
@@ -1647,6 +1647,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="gs"][data-pal] .pv-chip { background: transparent !important; border-color: rgba(255,255,255,.3) !important; color: #FFFFFF !important; box-shadow: none !important; }
         html[data-pal="gs"][data-pal] .pv-box { background: #1A1A1A !important; box-shadow: none !important; border-color: #2A2A2A !important; }
         html[data-pal="gs"][data-pal] .pv-stage, html[data-pal="gs"][data-pal] #accessGate .pv-stage { -webkit-mask-image: none !important; mask-image: none !important; filter: none !important; }
+        html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] { border-radius: 10px !important; }
+        html[data-pal="gs"][data-pal] .cl-tile .cl-tile-ico { background: #F2F2F2 !important; color: #111 !important; border: 0 !important; box-shadow: none !important; border-radius: 8px !important; }
+        html.dark[data-pal="gs"][data-pal] .cl-tile .cl-tile-ico { background: #1F1F1F !important; color: #EDEDED !important; }
         /* ====== HẾT GIAO DIỆN PHẲNG ====== */
         /* ====== ĐẦU TRANG KHÔNG KHUNG (15/12): bỏ thẻ nền bo tròn + bóng, các nút nằm thẳng trên nền trang.
            Áp cho mọi bảng màu tone trắng/đen (html[data-pal]). Cuộn xuống thì hiện 1 đường kẻ mảnh (class html.hdr-sc). ====== */
@@ -1803,7 +1806,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         <section id="tab1" class="tab-panel grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Hôm nay: buổi dạy hôm nay + việc cần chú ý (màn mở đầu của app) -->
             <div id="todayCard" class="td-card bg-white rounded-2xl border border-slate-200 shadow-sm lg:col-span-12"></div>
-            <!-- Chế độ Đơn Giản: 2 ô lớn kiểu phím tắt (Hồ sơ khách / Khách đang tập) -->
+            <!-- Chế độ đơn giản: 2 ô lớn kiểu phím tắt (Hồ sơ khách / Khách đang tập) -->
             <div id="clientTiles" class="cl-tiles lg:col-span-12">
                 <button type="button" class="cl-tile cl-tile-a" data-kind="form" onclick="resetClientForm(); clientView('form')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-user-pen"></i></span>
@@ -1933,7 +1936,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 2: QUY ĐỔI & MEAL PLAN (CHẾ ĐỘ 1 & 2 • TÌM NHANH • % MACRO THỰC TẾ)
              ========================================================================= -->
         <section id="tab2" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- Chế độ Đơn Giản: 2 ô lớn (Thư viện món ăn / Thực đơn khách) -->
+            <!-- Chế độ đơn giản: 2 ô lớn (Thư viện món ăn / Thực đơn khách) -->
             <div class="cl-tiles lg:col-span-12">
                 <button type="button" class="cl-tile cl-tile-c" data-kind="food" onclick="mealView('food')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-bowl-food"></i></span>
@@ -2102,7 +2105,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 3: PLAN TẬP (CẤU HÌNH 1 CA / 2 CA • XÓA CA 2 • KÉO THẢ • LINK VID)
              ========================================================================= -->
         <section id="tab3" class="tab-panel hidden space-y-5">
-            <!-- Chế độ Đơn Giản: 2 ô lớn (Thư viện bài tập / Plan tập khách) -->
+            <!-- Chế độ đơn giản: 2 ô lớn (Thư viện bài tập / Plan tập khách) -->
             <div class="cl-tiles">
                 <button type="button" class="cl-tile cl-tile-e" data-kind="lib" onclick="wpView('lib')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-dumbbell"></i></span>
@@ -2214,7 +2217,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 4: TIẾN ĐỘ TĂNG TẠ (PLAN GỐC 6 NGÀY PT + PLAN KHÁCH HÀNG • 2 SET)
              ========================================================================= -->
         <section id="tab4" class="tab-panel hidden space-y-5">
-            <!-- Chế độ Đơn Giản: 2 ô lớn (Biểu đồ tăng tạ / Bảng ghi tạ) -->
+            <!-- Chế độ đơn giản: 2 ô lớn (Biểu đồ tăng tạ / Bảng ghi tạ) -->
             <div class="cl-tiles">
                 <button type="button" class="cl-tile cl-tile-g" data-kind="chart" onclick="progView('chart')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-chart-column"></i></span>
@@ -2273,7 +2276,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 5: LỊCH TẬP & LÙI BUỔI TỰ ĐỘNG
              ========================================================================= -->
         <section id="tab5" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <!-- Chế độ Đơn Giản: 2 ô lớn (Lịch làm việc / Cấu hình lịch khách) -->
+            <!-- Chế độ đơn giản: 2 ô lớn (Lịch làm việc / Cấu hình lịch khách) -->
             <div class="cl-tiles lg:col-span-12">
                 <button type="button" class="cl-tile cl-tile-j" data-kind="cfg" onclick="schedView('cfg')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-sliders"></i></span>
@@ -2375,7 +2378,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 6: TỔNG KẾT THU NHẬP (CÓ CỘT DẤU TÍCH CHỌN TÍNH TỔNG TRƯỚC STT)
              ========================================================================= -->
         <section id="tab6" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <!-- Chế độ Đơn Giản: 2 ô lớn (Thu nhập tháng / Tổng kết theo gói) -->
+            <!-- Chế độ đơn giản: 2 ô lớn (Thu nhập tháng / Tổng kết theo gói) -->
             <div class="cl-tiles">
                 <button type="button" class="cl-tile cl-tile-l" data-kind="pkg" onclick="revView('pkg')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-box-open"></i></span>
@@ -2491,7 +2494,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
              MỤC 7: CHECK-IN KHÁCH (khách tự ghi gram đã ăn + thể trạng qua web khách)
              ========================================================================= -->
         <section id="tab7" class="tab-panel hidden space-y-5">
-            <!-- Chế độ Đơn Giản: 2 ô lớn (Biểu đồ tăng tiến / Nhật ký check-in) -->
+            <!-- Chế độ đơn giản: 2 ô lớn (Biểu đồ tăng tiến / Nhật ký check-in) -->
             <div class="cl-tiles">
                 <button type="button" class="cl-tile cl-tile-m" data-kind="ckchart" onclick="ckView('ckchart')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-chart-line"></i></span>
@@ -3533,7 +3536,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info', 0, themePref === 'auto' ? 'fa-circle-half-stroke' : themePref === 'dark' ? 'fa-moon ti-sky' : 'fa-sun ti-amber');
         }
         /* Bảng màu: 'goc' = Emerald gốc; 'do' / 'cam' / 'volt' = tone trắng kiểu web gym (chỉ đổi chế độ sáng, CSS ở khối "BẢNG MÀU TONE TRẮNG") */
-        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản (kiểu Gymshark)'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh']];
+        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh']];
         function applyPalette(id) {
             if (!PALETTES.some(p => p[0] === id)) id = 'goc';
             if (id === 'goc') document.documentElement.removeAttribute('data-pal'); else document.documentElement.setAttribute('data-pal', id);
@@ -3867,7 +3870,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('selectstart', (e) => { const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target; if (t && t.closest && t.closest('input, textarea, [contenteditable="true"]')) return; e.preventDefault(); }, true);
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
         })();
-        /* Chế độ Đơn Giản: tab Khách chỉ hiện 2 ô; bấm ô nào mở phần đó, nút "‹ Khách" để quay lại */
+        /* Chế độ đơn giản: tab Khách chỉ hiện 2 ô; bấm ô nào mở phần đó, nút "‹ Khách" để quay lại */
         /* mỗi lần mở trang con / đổi tab: thêm 1 mốc lịch sử ngay lúc đó, để ảnh xem trước khi vuốt quay lại của Android/Chrome
            chính là màn vừa rời (trước đây mốc tạo sẵn lúc chạm nên ảnh xem trước là màn cũ hơn, vd Hồ sơ khách) */
         function navPush() { if (window.__navPush) window.__navPush(); }
@@ -4557,7 +4560,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (m !== 'simple' && document.getElementById('tab8') && !document.getElementById('tab8').classList.contains('hidden')) switchTab('tab1');
             uiModeRender(); if (ch) { try { renderProgression(); } catch (e) {} }
             /* số mục menu đổi (Đơn Giản có Thư viện): tính lại vị trí vòng sáng của tab đang chọn */
-            requestAnimationFrame(() => navThumbUpdate(true)); setTimeout(() => navThumbUpdate(false), 350); if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ Đơn Giản' : 'Chế độ Đầy Đủ', m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
+            requestAnimationFrame(() => navThumbUpdate(true)); setTimeout(() => navThumbUpdate(false), 350); if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ đơn giản' : 'Chế độ đầy đủ', m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
         }
         document.addEventListener('DOMContentLoaded', uiModeRender);
         function setMealMode(mode) {
@@ -6482,7 +6485,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (progDayPick > 0) daysToShow = daysToShow.filter(d => d.no === progDayPick);
             }
 
-            /* Chế độ Đơn Giản: ô "Biểu đồ tăng tạ" vẽ biểu đồ cả tuần riêng, có ô chọn khách */
+            /* Chế độ đơn giản: ô "Biểu đồ tăng tạ" vẽ biểu đồ cả tuần riêng, có ô chọn khách */
             const simpleProg = uiMode === 'simple';
             { const cb = document.getElementById('progChartBox'), ow = appState.clients.find(c => c.id === selectedProgOwnerId);
               const st = document.getElementById('progTileSub'); if (st) st.innerHTML = `<b>${selectedProgOwnerId === 'PT_SELF' ? 'Plan gốc' : esc(ow ? ow.name : '')}</b> • ${progWkName(vw).toLowerCase()} • điền KG từng buổi`;
@@ -9361,14 +9364,14 @@ window.appNotify = function (title, body, tag) {
         const logo = document.getElementById('appLogo'); if (!logo || logo.dataset.tmr) return; logo.dataset.tmr = '1';
         if (!logo.title) logo.title = 'Chạm 2 lần để mở đồng hồ';
         bindTap2(logo, open);
-        /* Chế độ Đơn Giản: chạm 2 lần vào chỗ trống bất kỳ (ngoài các ô, thẻ, nút) cũng mở đồng hồ */
+        /* Chế độ đơn giản: chạm 2 lần vào chỗ trống bất kỳ (ngoài các ô, thẻ, nút) cũng mở đồng hồ */
         tap2Blank(document, (t) => document.documentElement.dataset.ui === 'simple' && !TMR.ov
             && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal')
             && !(document.getElementById('accessGate') && !document.getElementById('accessGate').classList.contains('hidden'))
             && simpleBlank(t), open);
         simpleSwipeInit();
     }
-    /* Chế độ Đơn Giản, màn chính của tab (lưới ô): vuốt trái/phải để sang tab bên cạnh. Dùng touch* vì trình duyệt có thể huỷ pointer khi kéo ngang. */
+    /* Chế độ đơn giản, màn chính của tab (lưới ô): vuốt trái/phải để sang tab bên cạnh. Dùng touch* vì trình duyệt có thể huỷ pointer khi kéo ngang. */
     function simpleSwipeInit() {
         let S = null;
         const panel = () => document.querySelector('.tab-panel:not(.hidden)');
