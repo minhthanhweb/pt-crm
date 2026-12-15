@@ -4567,7 +4567,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             seg.classList.toggle('m2', !!isM2);
         }
         /* Chế độ giao diện Đơn Giản / Đầy Đủ: mới làm nút, chưa gán tính năng (html[data-ui]) */
-        var uiMode = (function () { try { return localStorage.getItem('pt_crm_ui_mode') === 'simple' ? 'simple' : 'full'; } catch (e) { return 'full'; } })();
+        /* Lần đầu vào (chưa từng chọn): máy tính + tablet từ ~10 inch (cạnh ngắn màn hình >= 768px, vd iPad 10.2") = Đầy đủ;
+           điện thoại + tablet nhỏ (iPad mini 744px, tablet 7-8 inch) = Đơn giản. Đã bấm chọn thì nhớ theo lựa chọn đó. */
+        function uiModeDefault() { try { const sw = Math.min(screen.width || 0, screen.height || 0) || Math.min(innerWidth, innerHeight); return sw >= 768 ? 'full' : 'simple'; } catch (e) { return 'full'; } }
+        var uiMode = (function () { try { const v = localStorage.getItem('pt_crm_ui_mode'); return v === 'simple' || v === 'full' ? v : uiModeDefault(); } catch (e) { return uiModeDefault(); } })();
         function uiModeRender() {
             document.documentElement.dataset.ui = uiMode;
             const s = document.getElementById('btnUiSimple'), f = document.getElementById('btnUiFull');
