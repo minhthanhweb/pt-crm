@@ -9212,6 +9212,25 @@ html.dark .tmr-adj button { background: rgba(255,255,255,.08); }
   .tmr-ring { grid-row: 1 / span 4; width: min(62vh, 260px); height: min(62vh, 260px); } .tmr-num b { font-size: 40px; } .tmr-num small { font-size: 14px; }
   .tmr-chips { justify-content: flex-start; gap: 6px; } .tmr-chips button { height: 30px; padding: 0 10px; } .tmr-btns button { height: 44px; } .tmr-laps { max-height: 90px; } .tmr-dots { margin-top: 4px; } }
 @media (prefers-reduced-motion: reduce) { .tmr-track, .tmr-thumb { transition: none; } .tmr-card, .tmr-logo.tap2 { animation: none; } }
+/* Đồng hồ theo bảng màu Đen trắng tối giản (gs): nền trơn, vòng + nút chính màu chữ (đen/trắng), không bóng */
+html[data-pal="gs"][data-pal] .tmr-card { background: var(--flat-bg); color: var(--flat-ink); }
+html[data-pal="gs"][data-pal] .tmr-ov { background: var(--flat-bg); }
+html[data-pal="gs"][data-pal] .tmr-tabs { background: var(--acc-tint); border-radius: 10px; }
+html[data-pal="gs"][data-pal] .tmr-thumb { background: var(--flat-ink); box-shadow: none; border-radius: 8px; }
+html[data-pal="gs"][data-pal] .tmr-tabs button { color: var(--flat-mute); }
+html[data-pal="gs"][data-pal] .tmr-tabs button.on { color: var(--flat-bg); }
+html[data-pal="gs"][data-pal] .tmr-ring .fg, html[data-pal="gs"][data-pal] .tmr-ring .tick { stroke: var(--flat-ink); }
+html[data-pal="gs"][data-pal] .tmr-ring.warn .fg { stroke: #f59e0b; }
+html[data-pal="gs"][data-pal] .tmr-ring .bg { stroke: var(--flat-line); }
+html[data-pal="gs"][data-pal] .tmr-btns button { border-radius: 10px; background: var(--acc-tint); box-shadow: none; }
+html[data-pal="gs"][data-pal] .tmr-btns button.go { background: var(--flat-ink); color: var(--flat-bg); box-shadow: none; }
+html[data-pal="gs"][data-pal] .tmr-btns button.stop { background: #e11d48; color: #fff; box-shadow: none; }
+html[data-pal="gs"][data-pal] .tmr-chips button { border-color: var(--flat-line); }
+html[data-pal="gs"][data-pal] .tmr-chips button.on { background: var(--flat-ink); border-color: var(--flat-ink); color: var(--flat-bg); }
+html[data-pal="gs"][data-pal] .tmr-adj button { background: var(--acc-tint); }
+html[data-pal="gs"][data-pal] .tmr-dots i.on { background: var(--flat-ink); }
+html[data-pal="gs"][data-pal] .tmr-laps div { border-top-color: var(--flat-line); }
+html[data-pal="gs"][data-pal] :is(.tmr-hint, .tmr-num small, .tmr-laps div span:first-child) { color: var(--flat-mute); }
 </style>
 <script>
 /* ===== Đồng hồ bấm giờ / hẹn giờ (chạm 2 lần vào logo) =====
