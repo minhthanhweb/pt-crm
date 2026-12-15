@@ -5553,10 +5553,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <div class="flex items-center justify-center gap-1">
                                 <button type="button" tabindex="-1" aria-label="Kéo để đổi chỗ" class="dnd-handle wpt-muted" title="Kéo để đổi chỗ / chuyển ca"><i class="fa-solid fa-grip-vertical text-[13px]"></i></button>
                                 <input value="${esc(ex.code)}" onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','code',this.value)" class="w-8 text-center wpt-in wpt-code rounded px-0.5 py-0.5 text-xs">
-                                <div class="flex flex-col leading-none">
-                                    <button type="button" onclick="wpMoveEx('${day.id}',${sNum},'${ex.id}',-1)" ${i === 0 ? 'disabled' : ''} class="text-[9px] disabled:opacity-25 cursor-pointer"><i class="fa-solid fa-caret-up"></i></button>
-                                    <button type="button" onclick="wpMoveEx('${day.id}',${sNum},'${ex.id}',1)" ${i === list.length - 1 ? 'disabled' : ''} class="text-[9px] disabled:opacity-25 cursor-pointer"><i class="fa-solid fa-caret-down"></i></button>
-                                </div>
                             </div>
                         </td>
                         <td class="py-1.5 px-2 min-w-[175px]">
