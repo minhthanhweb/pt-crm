@@ -1721,36 +1721,44 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @keyframes appFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes appIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { #accessGate.gate-out, #accessGate.gate-out .gate-card, html.app-enter #appHeader, html.app-enter #appNav, html.app-enter main { animation: none !important; } }
-        /* ====== GIAO DIỆN NOEL (thử 16/12): tự bật 01/12 → hết 30/12 giờ VN, mỗi năm. Bật = <html class="xmas">.
-           Tắt tay bằng nút bông tuyết ở đầu trang (lưu localStorage pt_crm_xmas = 'off'). Đổi ngày: sửa XMAS_FROM / XMAS_TO trong JS.
-           Gồm: dây đèn trên cùng, tuyết rơi nhẹ (canvas #xmasSnow, không chặn bấm), mũ Noel trên logo. Màu: đỏ #C8102E, xanh thông #12703C, vàng #E2A83B. ====== */
-        #xmasBtn { display: none; }
-        html.xmas-season #xmasBtn { display: inline-flex; }
-        html.xmas-season:not(.xmas) #xmasBtn { opacity: .55; }
-        html.xmas #xmasBtn { color: #C8102E !important; }
-        html.dark.xmas #xmasBtn { color: #F2A0A8 !important; }
-        #xmasLights { display: none; }
-        html.xmas #xmasLights { display: block; position: fixed; left: 0; right: 0; top: var(--sat); height: 16px; z-index: 31; pointer-events: none; overflow: hidden; }
-        #xmasLights { color: rgba(0,0,0,.35); }
-        html.dark #xmasLights { color: rgba(255,255,255,.35); }
-        #xmasLights svg { display: block; width: 100%; height: 16px; }
-        #xmasLights .xl-b { animation: xmasTw 2.4s ease-in-out infinite; }
-        #xmasLights .xl-b:nth-child(3n) { animation-delay: -.8s; }
-        #xmasLights .xl-b:nth-child(3n+1) { animation-delay: -1.6s; }
-        @keyframes xmasTw { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-        #xmasSnow { display: none; }
-        html.xmas #xmasSnow { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 29; pointer-events: none; }
-        /* Mũ Noel trên logo (góc trên trái, nghiêng) */
-        html.xmas #appLogo { overflow: visible; }
-        html.xmas #appLogo::before { content: ""; position: absolute; left: -9px; top: -13px; width: 30px; height: 26px; transform: rotate(-22deg); pointer-events: none; z-index: 2;
-            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M5 25C8 13 16 4 28 5c4 .4 7 4 7 10l-4 1c-1-4-3-6-6-5-5 2-8 8-9 14z' fill='%23C8102E'/%3E%3Crect x='2' y='22' width='26' height='8' rx='4' fill='%23fff' stroke='%23e5e5e5'/%3E%3Ccircle cx='34' cy='17' r='4.5' fill='%23fff' stroke='%23e5e5e5'/%3E%3C/svg%3E") center / contain no-repeat; }
-        @media (prefers-reduced-motion: reduce) { #xmasLights .xl-b { animation: none; } }
+        /* ====== GIAO DIỆN LỄ (Noel 16/12, Tết thử 16/12): tự bật theo ngày giờ VN, bảng FESTS trong JS (tìm "const FESTS").
+           <html class="fest" data-fest="xmas|tet">; html.fest-season = đang trong mùa (hiện nút #festBtn để tắt / bật lại).
+           Tắt tay lưu localStorage pt_crm_xmas / pt_crm_tet = 'off'. Xem thử ngoài mùa: localStorage pt_crm_fest_try = 'tet' (giả lập dùng).
+           Gồm: dải trang trí trên cùng #festTop (Noel: dây đèn, Tết: đèn lồng), canvas #festFall (Noel: tuyết, Tết: hoa mai/đào rơi), hình nhỏ trên logo. ====== */
+        #festBtn { display: none; }
+        html.fest-season #festBtn { display: inline-flex; }
+        html.fest-season:not(.fest) #festBtn { opacity: .55; }
+        html.fest[data-fest="xmas"][data-fest] #appHeader #festBtn { color: #C8102E !important; }
+        html.dark.fest[data-fest="xmas"][data-fest] #appHeader #festBtn { color: #F2A0A8 !important; }
+        html.fest[data-fest="tet"][data-fest] #appHeader #festBtn { color: #D4A017 !important; }
+        #festBtn svg { width: 15px; height: 15px; }
+        #festTop, #festFall { display: none; }
+        html.fest #festTop { display: block; position: fixed; left: 0; right: 0; top: var(--sat); height: 16px; z-index: 31; pointer-events: none; overflow: hidden; color: rgba(0,0,0,.35); }
+        html.dark.fest #festTop { color: rgba(255,255,255,.35); }
+        html.fest[data-fest="tet"] #festTop { height: 26px; color: rgba(160,110,20,.7); }
+        html.dark.fest[data-fest="tet"] #festTop { color: rgba(226,168,59,.6); }
+        #festTop svg { display: block; width: 100%; height: 100%; }
+        #festTop .xl-b { animation: festTw 2.4s ease-in-out infinite; }
+        #festTop .xl-b:nth-child(3n), #festTop .ft-l:nth-child(3n) { animation-delay: -.8s; }
+        #festTop .xl-b:nth-child(3n+1), #festTop .ft-l:nth-child(3n+1) { animation-delay: -1.6s; }
+        @keyframes festTw { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+        #festTop .ft-l { transform-box: fill-box; transform-origin: 50% 0; animation: festSway 3.2s ease-in-out infinite; }
+        @keyframes festSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+        html.fest #festFall { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 29; pointer-events: none; }
+        /* Hình nhỏ trên logo: Noel = mũ đỏ, Tết = bông mai vàng */
+        html.fest #appLogo { overflow: visible; }
+        html.fest #appLogo::before { content: ""; position: absolute; pointer-events: none; z-index: 2; background: center / contain no-repeat; }
+        html.fest[data-fest="xmas"] #appLogo::before { left: -9px; top: -13px; width: 30px; height: 26px; transform: rotate(-22deg);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'%3E%3Cpath d='M5 25C8 13 16 4 28 5c4 .4 7 4 7 10l-4 1c-1-4-3-6-6-5-5 2-8 8-9 14z' fill='%23C8102E'/%3E%3Crect x='2' y='22' width='26' height='8' rx='4' fill='%23fff' stroke='%23e5e5e5'/%3E%3Ccircle cx='34' cy='17' r='4.5' fill='%23fff' stroke='%23e5e5e5'/%3E%3C/svg%3E"); }
+        html.fest[data-fest="tet"] #appLogo::before { left: -8px; top: -8px; width: 22px; height: 22px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg fill='%23F5B400' stroke='%23C98A00' stroke-width='.6'%3E%3Cellipse rx='3.6' ry='5.6' cy='-5.4'/%3E%3Cellipse rx='3.6' ry='5.6' cy='-5.4' transform='rotate(72)'/%3E%3Cellipse rx='3.6' ry='5.6' cy='-5.4' transform='rotate(144)'/%3E%3Cellipse rx='3.6' ry='5.6' cy='-5.4' transform='rotate(216)'/%3E%3Cellipse rx='3.6' ry='5.6' cy='-5.4' transform='rotate(288)'/%3E%3C/g%3E%3Ccircle r='2.6' fill='%23D9480F'/%3E%3C/svg%3E"); }
+        @media (prefers-reduced-motion: reduce) { #festTop .xl-b, #festTop .ft-l { animation: none; } }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
-    <!-- Noel: dây đèn + tuyết (chỉ hiện khi html.xmas) -->
-    <div id="xmasLights" aria-hidden="true"></div>
-    <canvas id="xmasSnow" aria-hidden="true"></canvas>
+    <!-- Giao diện lễ (Noel / Tết): dải trang trí trên cùng + hiệu ứng rơi, chỉ hiện khi html.fest -->
+    <div id="festTop" aria-hidden="true"></div>
+    <canvas id="festFall" aria-hidden="true"></canvas>
     <button id="toTopBtn" type="button" aria-label="Lên đầu trang" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })"><i class="fa-solid fa-chevron-up"></i></button>
 
     <!-- =========================================================================
@@ -1808,8 +1816,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <span id="themeToggleLabel" class="hidden">Dark</span>
                     </button>
 
-                    <!-- Nút Noel (chỉ hiện 01/12 → 30/12): bật / tắt giao diện Noel -->
-                    <button type="button" id="xmasBtn" onclick="toggleXmas()" title="Giao diện Noel"
+                    <!-- Nút giao diện lễ (chỉ hiện trong mùa Noel / Tết): bật / tắt; biểu tượng đổi theo lễ -->
+                    <button type="button" id="festBtn" onclick="toggleFest()" title="Giao diện lễ"
                         class="hdr-btn hdr-ico items-center justify-center bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 cursor-pointer">
                         <i class="fa-solid fa-snowflake"></i>
                     </button>
@@ -3257,16 +3265,36 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         window.addEventListener('pageshow', dayCheck);
         setInterval(dayCheck, 60000);
 
-        /* ===== GIAO DIỆN NOEL: tự bật từ 01/12 đến hết 30/12 (giờ Việt Nam), mỗi năm; người dùng tắt được bằng nút bông tuyết ===== */
-        const XMAS_FROM = [12, 1], XMAS_TO = [12, 30];   /* [tháng, ngày], tính theo giờ VN (UTC+7) */
-        function xmasSeason() {
-            const vn = new Date(Date.now() + 7 * 3600e3), md = (vn.getUTCMonth() + 1) * 100 + vn.getUTCDate();
-            return md >= XMAS_FROM[0] * 100 + XMAS_FROM[1] && md <= XMAS_TO[0] * 100 + XMAS_TO[1];
+        /* ===== GIAO DIỆN LỄ: tự bật theo ngày (giờ Việt Nam). Noel: 01/12 → hết 30/12 mỗi năm. Tết: quanh Tết Âm lịch, ghi tay từng năm.
+           Người dùng tắt / bật lại bằng nút #festBtn ở đầu trang. Thêm năm Tết mới: thêm 1 dòng vào tet.years. ===== */
+        const FESTS = [
+            { id: 'xmas', name: 'Noel', every: ['12-01', '12-30'] },
+            { id: 'tet', name: 'Tết', years: [['2027-01-25', '2027-02-15'], ['2028-01-15', '2028-02-05'], ['2029-02-02', '2029-02-23']] }   /* mùng 1: 06/02/2027, 26/01/2028, 13/02/2029 */
+        ];
+        const FEST_ICON = {
+            xmas: '<i class="fa-solid fa-snowflake"></i>',
+            tet: '<svg viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><ellipse rx="3.6" ry="5.6" cy="-5.4"/><ellipse rx="3.6" ry="5.6" cy="-5.4" transform="rotate(72)"/><ellipse rx="3.6" ry="5.6" cy="-5.4" transform="rotate(144)"/><ellipse rx="3.6" ry="5.6" cy="-5.4" transform="rotate(216)"/><ellipse rx="3.6" ry="5.6" cy="-5.4" transform="rotate(288)"/></g><circle r="2.6" fill="#C8102E"/></svg>'
+        };
+        function festNow() {
+            const t = safeGet('pt_crm_fest_try'); if (t) { const f = FESTS.find(x => x.id === t); if (f) return f; }   /* xem thử ngoài mùa (giả lập) */
+            const ymd = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), md = ymd.slice(5);
+            return FESTS.find(f => f.every ? (md >= f.every[0] && md <= f.every[1]) : f.years.some(r => ymd >= r[0] && ymd <= r[1])) || null;
         }
-        let xmasSnowRun = null;
-        function xmasLightsDraw() {
-            const box = document.getElementById('xmasLights'); if (!box) return;
-            const w = Math.max(320, window.innerWidth), gap = 34, n = Math.ceil(w / gap) + 1, cols = ['#C8102E', '#E2A83B', '#12703C', '#2F6FBF'];
+        let festRun = null, festShown = '';
+        function festTopDraw(id) {
+            const box = document.getElementById('festTop'); if (!box) return;
+            const w = Math.max(320, window.innerWidth);
+            if (id === 'tet') {   /* dây đèn lồng đỏ, chóp + tua vàng */
+                const gap = 58, n = Math.ceil(w / gap) + 1; let wire = 'M0 2', b = '';
+                for (let i = 0; i < n; i++) {
+                    const x = i * gap; wire += ' Q' + (x + gap / 2) + ' 7 ' + (x + gap) + ' 2';
+                    const cx = x + gap / 2;
+                    b += '<g class="ft-l"><line x1="' + cx + '" y1="4.5" x2="' + cx + '" y2="7" stroke="currentColor"/><rect x="' + (cx - 3) + '" y="7" width="6" height="2" rx=".6" fill="#D4A017"/><ellipse cx="' + cx + '" cy="13.5" rx="6.2" ry="5.4" fill="#C8102E"/><path d="M' + cx + ' 8.2v10.6M' + (cx - 3.2) + ' 8.9q-1.6 4.6 0 9.2M' + (cx + 3.2) + ' 8.9q1.6 4.6 0 9.2" stroke="#8E0B20" stroke-width=".6" fill="none"/><rect x="' + (cx - 3) + '" y="18.3" width="6" height="2" rx=".6" fill="#D4A017"/><line x1="' + cx + '" y1="20.3" x2="' + cx + '" y2="25" stroke="#D4A017" stroke-width="1.2"/></g>';
+                }
+                box.innerHTML = '<svg viewBox="0 0 ' + w + ' 26" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+                return;
+            }
+            const gap = 34, n = Math.ceil(w / gap) + 1, cols = ['#C8102E', '#E2A83B', '#12703C', '#2F6FBF'];   /* Noel: dây đèn 4 màu */
             let wire = 'M0 3', b = '';
             for (let i = 0; i < n; i++) {
                 const x = i * gap; wire += ' Q' + (x + gap / 2) + ' 9 ' + (x + gap) + ' 3';
@@ -3275,53 +3303,67 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             box.innerHTML = '<svg viewBox="0 0 ' + w + ' 16" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
         }
-        function xmasSnowStart() {
-            const cv = document.getElementById('xmasSnow'); if (!cv || xmasSnowRun) return;
+        function festFallStart(id) {
+            const cv = document.getElementById('festFall'); if (!cv || festRun) return;
             if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            const ctx = cv.getContext('2d'); let W = 0, H = 0, dpr = 1, flakes = [], last = 0;
+            const ctx = cv.getContext('2d'), tet = id === 'tet'; let W = 0, H = 0, flakes = [], last = 0;
+            const mk = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : -10, r: tet ? 3 + Math.random() * 2.5 : 1 + Math.random() * 2.2, v: tet ? 16 + Math.random() * 18 : 14 + Math.random() * 22,
+                s: Math.random() * 6.28, a: .45 + Math.random() * .45, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 1.6, pink: Math.random() < .35 });
             const size = () => {
-                dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+                const dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
                 cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                const want = Math.round(Math.min(55, Math.max(18, W * H / 26000)));   /* thưa: điện thoại ~20 bông, máy tính ~50 */
+                const want = Math.round(tet ? Math.min(22, Math.max(9, W * H / 48000)) : Math.min(55, Math.max(18, W * H / 26000)));   /* thưa: điện thoại ~20 bông tuyết / ~10 hoa */
                 while (flakes.length < want) flakes.push(mk(true)); flakes.length = want;
             };
-            const mk = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : -6, r: 1 + Math.random() * 2.2, v: 14 + Math.random() * 22, s: Math.random() * 6.28, a: .45 + Math.random() * .45 });
+            const flower = (f) => {   /* hoa 5 cánh: mai vàng (65%), đào hồng (35%) */
+                ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+                ctx.fillStyle = f.pink ? '#F4A3B5' : '#F5B400';
+                for (let k = 0; k < 5; k++) { ctx.rotate(1.2566); ctx.beginPath(); ctx.ellipse(0, -f.r * .9, f.r * .55, f.r * .9, 0, 0, 6.2832); ctx.fill(); }
+                ctx.fillStyle = f.pink ? '#C2185B' : '#D9480F'; ctx.beginPath(); ctx.arc(0, 0, f.r * .32, 0, 6.2832); ctx.fill();
+                ctx.restore();
+            };
             const tick = (t) => {
-                if (!xmasSnowRun) return;
+                if (!festRun) return;
                 const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
                 ctx.clearRect(0, 0, W, H);
                 const dark = document.documentElement.classList.contains('dark');
-                ctx.fillStyle = dark ? '#ffffff' : '#9fb3c8';   /* nền sáng: tuyết xám xanh để còn thấy */
+                if (!tet) ctx.fillStyle = dark ? '#ffffff' : '#9fb3c8';   /* nền sáng: tuyết xám xanh để còn thấy */
                 for (const f of flakes) {
-                    f.y += f.v * dt; f.s += dt * .8; f.x += Math.sin(f.s) * 10 * dt;
-                    if (f.y > H + 6) Object.assign(f, mk(false));
-                    ctx.globalAlpha = f.a; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+                    f.y += f.v * dt; f.s += dt * .8; f.x += Math.sin(f.s) * (tet ? 16 : 10) * dt; f.rot += f.vr * dt;
+                    if (f.y > H + 10) Object.assign(f, mk(false));
+                    ctx.globalAlpha = f.a;
+                    if (tet) flower(f); else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill(); }
                 }
                 ctx.globalAlpha = 1;
-                xmasSnowRun = requestAnimationFrame(tick);
+                festRun = requestAnimationFrame(tick);
             };
             size(); cv._size = size; window.addEventListener('resize', size);
-            xmasSnowRun = requestAnimationFrame(tick);
+            festRun = requestAnimationFrame(tick);
         }
-        function xmasSnowStop() {
-            if (xmasSnowRun) cancelAnimationFrame(xmasSnowRun); xmasSnowRun = null;
-            const cv = document.getElementById('xmasSnow'); if (cv) { if (cv._size) window.removeEventListener('resize', cv._size); cv._size = null; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
+        function festFallStop() {
+            if (festRun) cancelAnimationFrame(festRun); festRun = null;
+            const cv = document.getElementById('festFall'); if (cv) { if (cv._size) window.removeEventListener('resize', cv._size); cv._size = null; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
         }
-        function applyXmas() {
-            const season = xmasSeason(), on = season && safeGet('pt_crm_xmas') !== 'off', h = document.documentElement;
-            h.classList.toggle('xmas-season', season); h.classList.toggle('xmas', on);
-            const b = document.getElementById('xmasBtn'); if (b) b.title = on ? 'Tắt giao diện Noel' : 'Bật giao diện Noel';
-            if (on) { xmasLightsDraw(); if (document.visibilityState !== 'hidden') xmasSnowStart(); } else xmasSnowStop();
+        function festState() { const f = festNow(); return { f, on: !!f && safeGet('pt_crm_' + f.id) !== 'off' }; }
+        function applyFest() {
+            const { f, on } = festState(), h = document.documentElement, id = f ? f.id : '';
+            h.classList.toggle('fest-season', !!f); h.classList.toggle('fest', on);
+            if (id) h.setAttribute('data-fest', id); else h.removeAttribute('data-fest');
+            const b = document.getElementById('festBtn');
+            if (b && f) { b.title = (on ? 'Tắt' : 'Bật') + ' giao diện ' + f.name; if (b.dataset.f !== id) { b.innerHTML = FEST_ICON[id] || ''; b.dataset.f = id; } }
+            if (festShown !== (on ? id : '')) festFallStop();
+            festShown = on ? id : '';
+            if (on) { festTopDraw(id); if (document.visibilityState !== 'hidden') festFallStart(id); } else festFallStop();
         }
-        function toggleXmas() {
-            const on = !document.documentElement.classList.contains('xmas');
-            safeSet('pt_crm_xmas', on ? 'on' : 'off'); applyXmas();
-            showToast(on ? 'Đã bật giao diện Noel' : 'Đã tắt giao diện Noel', 'info', 0, 'fa-snowflake');
+        function toggleFest() {
+            const { f, on } = festState(); if (!f) return;
+            safeSet('pt_crm_' + f.id, on ? 'off' : 'on'); applyFest();
+            showToast((on ? 'Đã tắt' : 'Đã bật') + ' giao diện ' + f.name, 'info', 0, f.id === 'xmas' ? 'fa-snowflake' : 'fa-star');
         }
-        window.addEventListener('resize', () => { if (document.documentElement.classList.contains('xmas')) xmasLightsDraw(); });
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') xmasSnowStop(); else applyXmas(); });   /* ẩn app thì dừng tuyết cho đỡ pin */
-        setInterval(() => { if (document.documentElement.classList.contains('xmas') !== (xmasSeason() && safeGet('pt_crm_xmas') !== 'off')) applyXmas(); }, 60000);   /* qua 30/12 tự tắt */
-        applyXmas();
+        window.addEventListener('resize', () => { if (festShown) festTopDraw(festShown); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') festFallStop(); else applyFest(); });   /* ẩn app thì dừng hiệu ứng rơi cho đỡ pin */
+        setInterval(() => { const s = festState(); if ((s.on ? s.f.id : '') !== festShown) applyFest(); }, 60000);   /* hết mùa tự tắt, vào mùa tự bật */
+        applyFest();
 
         /* ===== HÔM NAY: buổi dạy hôm nay + việc cần chú ý (check-in mới, lâu không ghi meal, gói sắp hết) ===== */
         function todaySessions() {
