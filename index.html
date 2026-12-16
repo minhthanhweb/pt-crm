@@ -1904,13 +1904,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <input id="cBf" oninput="renderSuggest()" type="number" step="0.1" required placeholder="23.5" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
                     </div>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Giới tính</label>
-                    <select id="cGender" oninput="renderSuggest()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
-                        <option value="">-- Chọn --</option>
-                        <option value="F">Nữ</option>
-                        <option value="M">Nam</option>
-                    </select>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Giới tính</label>
+                        <select id="cGender" oninput="renderSuggest()" onchange="onBodyInfoChange()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
+                            <option value="">-- Chọn --</option>
+                            <option value="F">Nữ</option>
+                            <option value="M">Nam</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Chiều cao (cm)</label>
+                        <input id="cHeight" type="number" step="0.5" min="100" max="230" placeholder="165" oninput="renderSuggest()" onchange="onBodyInfoChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Mục tiêu tập luyện</label>
@@ -1930,7 +1936,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <option value="1.725">Nặng (tập 6–7 buổi/tuần)</option>
                         <option value="1.9">Rất nặng (2 buổi/ngày hoặc lao động nặng)</option>
                     </select>
-                    <div class="text-[10px] text-slate-500 mt-1">TDEE = (370 + 21,6 × khối lượng nạc) × hệ số vận động.</div>
+                    <div class="text-[10px] text-slate-500 mt-1">Có chiều cao: TDEE = trung bình 2 công thức (Katch-McArdle theo khối nạc + Mifflin-St Jeor theo chiều cao, tuổi, giới tính) × hệ số vận động. Chưa nhập chiều cao: chỉ dùng Katch-McArdle như cũ.</div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Chỉ số TDEE (kcal/ngày) *</label>
@@ -4130,9 +4136,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
            4. MỤC 1: QUẢN LÝ KHÁCH HÀNG & TDEE
            ========================================================================= */
         const ACTIVITY_NAMES = { 1.2: 'Ít', 1.375: 'Nhẹ (1–3 buổi/tuần)', 1.55: 'Vừa (3–5 buổi/tuần)', 1.725: 'Nặng (6–7 buổi/tuần)', 1.9: 'Rất nặng' };
-        function calcBMR(client) {
-            const lbm = Number(client.weight || 65) * (1 - Number(client.bodyfat || 20) / 100);
-            return Math.round(370 + 21.6 * lbm);
+        /* BMR:
+           - Katch-McArdle = 370 + 21,6 × khối nạc (cần cân + bodyfat).
+           - Mifflin-St Jeor = 10×cân + 6,25×cao − 5×tuổi + 5 (nam) / −161 (nữ) / −78 (chưa chọn).
+           Có chiều cao + tuổi thì lấy trung bình 2 công thức (bodyfat đo bằng cân điện tử hay lệch vài %,
+           trung bình giúp sai số nhỏ hơn). Khách cũ chưa có chiều cao: giữ Katch-McArdle như cũ. */
+        function bmrParts(client) {
+            const w = Number(client.weight) || 65, bf = Number(client.bodyfat) || 20;
+            const h = Number(client.height) || 0, a = Number(client.age) || 0;
+            const katch = 370 + 21.6 * w * (1 - bf / 100);
+            const gAdj = client.gender === 'M' ? 5 : client.gender === 'F' ? -161 : -78;
+            const mifflin = h >= 100 && a > 0 ? 10 * w + 6.25 * h - 5 * a + gAdj : 0;
+            const bmr = mifflin ? (katch + mifflin) / 2 : katch;
+            return { bmr: Math.round(bmr), katch: Math.round(katch), mifflin: Math.round(mifflin) };
+        }
+        function calcBMR(client) { return bmrParts(client).bmr; }
+        function formBodyInfo() {
+            const v = (id) => document.getElementById(id).value;
+            return { weight: v('cWeight'), bodyfat: v('cBf'), height: v('cHeight'), age: v('cAge'), gender: v('cGender') };
         }
 
         function estimateTdee() {
@@ -4140,15 +4161,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const bf = parseFloat(document.getElementById('cBf').value) || 20;
             if (!w) { showToast('Hãy nhập cân nặng trước!', 'error'); return; }
             const mult = parseFloat(document.getElementById('cActivity').value) || 1.55;
-            const tdee = Math.round((370 + 21.6 * w * (1 - bf / 100)) * mult);
+            const b = bmrParts(Object.assign(formBodyInfo(), { bodyfat: bf }));
+            const tdee = Math.round(b.bmr * mult);
             document.getElementById('cTdee').value = tdee;
             renderSuggest();
-            showToast(`Ước tính TDEE: ${tdee} kcal/ngày (hệ số ${mult})`, 'info', 0, 'fa-fire-flame-curved ti-amber');
+            const how = b.mifflin ? `trung bình Katch ${b.katch} & Mifflin ${b.mifflin} → BMR ${b.bmr}` : `BMR ${b.bmr}, nhập chiều cao để chính xác hơn`;
+            showToast(`Ước tính TDEE: ${tdee} kcal/ngày (${how}, hệ số ${mult})`, 'info', 0, 'fa-fire-flame-curved ti-amber');
         }
         // Đổi cường độ: nếu đã có cân nặng + bodyfat thì tính lại TDEE ngay
         function onActivityChange() {
             const w = parseFloat(document.getElementById('cWeight').value), bf = parseFloat(document.getElementById('cBf').value);
             if (w > 0 && bf > 0) estimateTdee(); else renderSuggest();
+        }
+        // Đổi chiều cao / giới tính: đã có TDEE thì tính lại theo số mới
+        function onBodyInfoChange() {
+            if (document.getElementById('cTdee').value) onActivityChange();
         }
 
 
@@ -4171,7 +4198,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const band = bf < th[0] ? 0 : bf < th[1] ? 1 : bf < th[2] ? 2 : 3;
             const rule = GOAL_RULES[goalKeyOf(c.goal)];
             const adj = rule.adj[band];
-            const lbm = w * (1 - bf / 100), bmr = Math.round(370 + 21.6 * lbm);
+            const lbm = w * (1 - bf / 100), bmr = calcBMR(c);
             let kcal = Math.round(tdee * (1 + adj / 100) / 10) * 10;
             const notes = [];
             if (adj < 0) {
@@ -4197,7 +4224,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         let cSuggestCache = null;
         function renderSuggest() {
             const el = document.getElementById('cSuggest'); if (!el) return;
-            const c = { weight: document.getElementById('cWeight').value, bodyfat: document.getElementById('cBf').value, tdee: document.getElementById('cTdee').value, goal: document.getElementById('cGoal').value, gender: document.getElementById('cGender').value };
+            const c = { weight: document.getElementById('cWeight').value, bodyfat: document.getElementById('cBf').value, height: document.getElementById('cHeight').value, age: document.getElementById('cAge').value, tdee: document.getElementById('cTdee').value, goal: document.getElementById('cGoal').value, gender: document.getElementById('cGender').value };
             const r = cSuggestCache = suggestTarget(c);
             if (!r) { el.innerHTML = '<div class="font-bold text-emerald-900"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Gợi ý kcal mục tiêu</div><div class="text-slate-500">Nhập cân nặng, bodyfat và TDEE (bấm "Tính TDEE") để hiện số tham khảo.</div>'; return; }
             const sign = r.effPct > 0 ? '+' : r.effPct < 0 ? '−' : '';
@@ -4223,6 +4250,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('cAge').value = '';
             document.getElementById('cWeight').value = '';
             document.getElementById('cBf').value = '';
+            document.getElementById('cHeight').value = '';
             document.getElementById('cTdee').value = '';
             document.getElementById('cTarget').value = '';
             document.getElementById('cActivity').value = '1.55';
@@ -4239,6 +4267,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 age: parseInt(document.getElementById('cAge').value, 10) || 25,
                 weight: parseFloat(document.getElementById('cWeight').value) || 65,
                 bodyfat: parseFloat(document.getElementById('cBf').value) || 20,
+                height: parseFloat(document.getElementById('cHeight').value) || 0,
                 goal: document.getElementById('cGoal').value,
                 tdee: parseInt(document.getElementById('cTdee').value, 10) || 2000,
                 targetKcal: parseInt(document.getElementById('cTarget').value, 10) || 0,
@@ -4317,7 +4346,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             function preview(kind) {
                 const cl = appState.clients, cur = cl.find(c => c.id === selectedMealClientId) || cl[0];
                 if (kind === 'form') {
-                    const rows = cur ? [['Khách đang chọn', esc(cur.name)], ['Tuổi', cur.age || '–'], ['Cân nặng', (cur.weight || '–') + ' kg'], ['Bodyfat', (cur.bodyfat || '–') + '%'], ['Mục tiêu', esc(cur.goal || '–')], ['TDEE', (cur.tdee || '–') + ' kcal'], ...(cur.targetKcal > 0 ? [['Ăn mục tiêu', cur.targetKcal + ' kcal']] : [])]
+                    const rows = cur ? [['Khách đang chọn', esc(cur.name)], ['Tuổi', cur.age || '–'], ['Cân nặng', (cur.weight || '–') + ' kg'], ...(cur.height > 0 ? [['Chiều cao', cur.height + ' cm']] : []), ['Bodyfat', (cur.bodyfat || '–') + '%'], ['Mục tiêu', esc(cur.goal || '–')], ['TDEE', (cur.tdee || '–') + ' kcal'], ...(cur.targetKcal > 0 ? [['Ăn mục tiêu', cur.targetKcal + ' kcal']] : [])]
                         .map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('') : '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
                     return { head: '<i class="fa-solid fa-user-pen"></i>Hồ sơ khách', cls: 'cl-tile-a', body: rows,
                         menu: [['Thêm khách mới', 'fa-user-plus', () => { resetClientForm(); clientView('form'); }], ...(cur ? [['Sửa hồ sơ ' + esc(cur.name), 'fa-pen', () => editClient(cur.id)]] : [])] };
@@ -4526,6 +4555,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('cAge').value = c.age;
             document.getElementById('cWeight').value = c.weight;
             document.getElementById('cBf').value = c.bodyfat;
+            document.getElementById('cHeight').value = c.height > 0 ? c.height : '';
             document.getElementById('cGoal').value = c.goal;
             document.getElementById('cTdee').value = c.tdee;
             document.getElementById('cTarget').value = c.targetKcal || '';
@@ -4553,7 +4583,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <tr class="hover:bg-slate-50">
                     <td class="p-3 font-extrabold text-slate-900">${esc(c.name)}${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
                     <td class="p-3 text-center">${c.age}</td>
-                    <td class="p-3 text-center font-bold">${c.weight} kg</td>
+                    <td class="p-3 text-center font-bold">${c.weight} kg${c.height > 0 ? `<div class="text-[11px] font-semibold text-slate-500">${c.height} cm</div>` : ''}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
                     <td class="p-3 text-slate-600">${esc(c.goal)}${c.activity ? `<div class="text-[11px] text-slate-500">Vận động: ${ACTIVITY_NAMES[c.activity] || 'x' + c.activity}</div>` : ''}</td>
                     <td class="p-3 text-right font-extrabold text-indigo-700">${c.tdee} kcal${c.targetKcal > 0 && c.targetKcal !== c.tdee ? `<div class="text-[11px] text-emerald-700">ăn ${c.targetKcal} kcal</div>` : ''}</td>
@@ -4581,12 +4611,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         (window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => setTimeout(() => loadXLSX().catch(() => {}), 1500));
         function exportClientsExcel() {
             const rows = [
-                ['Họ và tên', 'Tuổi', 'Cân nặng (kg)', 'Bodyfat (%)', 'Mục tiêu tập luyện', 'TDEE (kcal)', 'BMR (kcal)'],
-                ...realClients().map(c => [c.name, c.age, c.weight, c.bodyfat, c.goal, c.tdee, calcBMR(c)])
+                ['Họ và tên', 'Tuổi', 'Chiều cao (cm)', 'Cân nặng (kg)', 'Bodyfat (%)', 'Mục tiêu tập luyện', 'TDEE (kcal)', 'BMR (kcal)'],
+                ...realClients().map(c => [c.name, c.age, c.height > 0 ? c.height : '', c.weight, c.bodyfat, c.goal, c.tdee, calcBMR(c)])
             ];
             const wb = XLSX.utils.book_new();
             const ws = XLSX.utils.aoa_to_sheet(rows);
-            ws['!cols'] = [{ wch: 24 }, { wch: 8 }, { wch: 14 }, { wch: 12 }, { wch: 30 }, { wch: 14 }, { wch: 14 }];
+            ws['!cols'] = [{ wch: 24 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 30 }, { wch: 14 }, { wch: 14 }];
             XLSX.utils.book_append_sheet(wb, ws, 'Khach Hang');
             XLSX.writeFile(wb, 'Danh_Sach_Khach_Hang_PT.xlsx');
             showToast('Đã xuất Danh sách Khách hàng (.xlsx)!');
@@ -5560,7 +5590,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             merges.push({ s: { r: startRow, c: 0 }, e: { r: startRow, c: colSpan - 1 } });
 
             rows.push([
-                xlCell('HỌ VÀ TÊN', hdrSt), xlCell('TUỔI', hdrSt), xlCell('CÂN NẶNG', hdrSt),
+                xlCell('HỌ VÀ TÊN', hdrSt), xlCell('TUỔI', hdrSt), xlCell('CÂN NẶNG · CAO', hdrSt),
                 xlCell('BODYFAT %', xlStyle({ bg: 'FEF3C7', fg: '92400E', bold: true })),
                 xlCell('MỤC TIÊU', xlStyle({ bg: 'E0E7FF', fg: '3730A3', bold: true })),
                 xlCell('TDEE (KCAL)', xlStyle({ bg: 'D1FAE5', fg: '065F46', bold: true }))
@@ -5568,7 +5598,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             rows.push([
                 xlCell(client.name, xlStyle({ bg: 'EFF6FF', fg: '1D4ED8', bold: true })),
                 xlCell(client.age, valSt),
-                xlCell(`${client.weight} kg`, valSt),
+                xlCell(`${client.weight} kg${client.height > 0 ? ' · ' + client.height + ' cm' : ''}`, valSt),
                 xlCell(`${client.bodyfat}%`, xlStyle({ bg: 'FFFBEB', fg: 'B45309', bold: true })),
                 xlCell(client.goal || '', xlStyle({ bg: 'EEF2FF', fg: '312E81', bold: true })),
                 xlCell(`${client.tdee} kcal`, xlStyle({ bg: 'ECFDF5', fg: '047857', bold: true }))
