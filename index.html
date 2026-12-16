@@ -4240,9 +4240,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
             if (id) {
                 const idx = appState.clients.findIndex(c => c.id === id);
-                if (idx !== -1) appState.clients[idx] = Object.assign({}, appState.clients[idx], obj);
+                if (idx !== -1) {
+                    const old = appState.clients[idx];
+                    clientStartWeight(old);
+                    /* Chưa có lần cân check-in nào thì sửa cân trong hồ sơ = sửa luôn cân ban đầu */
+                    if (!(ckShares()[id] && ckDocsOf(id).some(d => d.weight != null))) obj.startWeight = obj.weight;
+                    appState.clients[idx] = Object.assign({}, old, obj);
+                }
                 showToast('Đã cập nhật thông tin khách hàng!');
             } else {
+                obj.startWeight = obj.weight;
                 appState.clients.push(obj);
                 appState.mealConfigs[obj.id] = { mode: 1, isLocked: false, mainRatio: { p: 40, c: 30, f: 30 }, cardioRatio: { p: 45, c: 20, f: 35 }, main: [], cardio: [] };
                 appState.workoutPlans[obj.id] = { shiftMode: 1, isShiftModeLocked: false, days: [] };
@@ -8776,7 +8783,7 @@ service cloud.firestore {
         function ckChartSvg(pts, m) {
             const pw = CK_W - CK_PL - CK_PR, ph = CK_H - CK_PT - CK_PB, n = pts.length;
             const vals = pts.map(p => p.v).filter(v => v != null);
-            if (!vals.length) return `<div class="py-10 text-center text-xs text-slate-500">${m.kind === 'week' ? 'Chưa có số liệu trong 4 tuần này. Khách điền vào Thứ 7 hoặc Chủ nhật.' : 'Chưa có số liệu trong tuần này.'}</div>`;
+            if (!vals.length) return `<div class="py-10 text-center text-xs text-slate-500">${m.kind === 'week' ? 'Chưa có số liệu trong các tuần này. Khách điền vào Thứ 7 hoặc Chủ nhật.' : 'Chưa có số liệu trong tuần này.'}</div>`;
             const isBar = chartKind.ck === 'bar', isScore = m.unit === '/5', isPct = m.key === 'kcal';
             let lo, hi, step;
             if (isScore) { lo = 1; hi = 5; step = 1; }
@@ -8830,14 +8837,22 @@ service cloud.firestore {
             let pts = [], sub = '', table = '', legend = '';
             if (m.kind === 'week') {
                 m.bridge = true;
-                for (let i = 3; i >= 0; i--) {
-                    const a = ckAddDays(ws, -7 * i); let v = null, vd = null;
+                /* Tuần 1 = tuần đầu tiên khách có check-in; hiện tối đa 4 tuần gần nhất tới tuần đang xem.
+                   Cân nặng thêm cột Tuần 0 = cân lúc thêm khách (client.startWeight). */
+                const firstDay = docs.length ? docs[docs.length - 1].day : null;
+                const w1 = firstDay ? ckWeekStart(firstDay) : null;
+                const nWk = w1 ? Math.round((ws - w1) / 6048e5) + 1 : 0; /* số thứ tự của tuần đang xem */
+                const client = appState.clients.find(c => c.id === cid), w0 = m.key === 'weight' ? clientStartWeight(client) : null;
+                if (w0 != null) pts.push({ x: 'Tuần 0', sub: 'Ban đầu', v: w0, tip: 'Tuần 0: ' + ckFmt(w0, m.unit) + ' ' + m.unit + ' (cân lúc thêm khách)' });
+                for (let n = Math.max(1, nWk - 3); n <= nWk; n++) {
+                    const a = ckAddDays(w1, 7 * (n - 1)); let v = null, vd = null;
                     for (let k = 6; k >= 0; k--) { const dd = byDay[localYMD(ckAddDays(a, k))]; const x = ckVal(dd, m.key); if (x != null) { v = x; vd = ckAddDays(a, k); break; } }
-                    pts.push({ x: 'Tuần ' + (4 - i), sub: ckDM(a), v, tip: 'Tuần ' + ckDM(a) + '–' + ckDM(ckAddDays(a, 6)) + ': ' + (v != null ? ckFmt(v, m.unit) + ' ' + m.unit + ' (đo ' + ckDM(vd) + ')' : 'chưa đo') });
+                    pts.push({ x: 'Tuần ' + n, sub: ckDM(a), v, tip: 'Tuần ' + n + ' (' + ckDM(a) + '–' + ckDM(ckAddDays(a, 6)) + '): ' + (v != null ? ckFmt(v, m.unit) + ' ' + m.unit + ' (đo ' + ckDM(vd) + ')' : 'chưa đo') });
                 }
                 const got = pts.filter(p => p.v != null);
                 const tot = got.length > 1 ? got[got.length - 1].v - got[0].v : null;
-                sub = '4 tuần: ' + ckDM(ckAddDays(ws, -21)) + ' – ' + ckDM(ckAddDays(ws, 6)) + (tot != null ? ' · thay đổi ' + (tot > 0 ? '+' : tot < 0 ? '−' : '') + dmComma(Math.abs(tot)) + ' ' + m.unit : '');
+                const wkPts = pts.filter(p => p.x !== 'Tuần 0');
+                sub = (wkPts.length ? wkPts[0].x + (wkPts.length > 1 ? ' – ' + wkPts[wkPts.length - 1].x : '') + ': ' + wkPts[0].sub + ' – ' + ckDM(ckAddDays(ws, 6)) : (w0 != null ? 'Chưa có check-in, mới có cân ban đầu' : 'Chưa có check-in')) + (tot != null ? ' · thay đổi ' + (tot > 0 ? '+' : tot < 0 ? '−' : '') + dmComma(Math.abs(tot)) + ' ' + m.unit + (w0 != null ? ' so với ban đầu' : '') : '');
                 let prev = null;
                 table = '<tr class="text-slate-500"><th class="py-1 text-left font-bold"></th>' + pts.map(p => `<th class="py-1 font-bold">${p.x}</th>`).join('') + '</tr><tr><td class="py-1 text-left font-bold">' + esc(m.label) + '</td>' + pts.map(p => `<td class="py-1 font-extrabold">${p.v != null ? ckFmt(p.v, m.unit) : '—'}</td>`).join('') + '</tr><tr class="text-slate-500"><td class="py-1 text-left font-bold">So tuần trước</td>' + pts.map(p => { let c = '—'; if (p.v != null && prev != null) { const df = p.v - prev; c = (df > 0 ? '+' : df < 0 ? '−' : '') + dmComma(Math.abs(df)); } if (p.v != null) prev = p.v; return `<td class="py-1">${c}</td>`; }).join('') + '</tr>';
             } else {
@@ -8867,16 +8882,23 @@ service cloud.firestore {
                 <div class="ch-bar mt-2">${chartSegHtml('ck')}</div>
                 <div class="mt-2">${ckChartSvg(pts, m)}</div>${legend}
                 <div class="overflow-x-auto mt-1"><table class="w-full text-[11px] text-center"><tbody>${table}</tbody></table></div>
-                <div class="text-[10px] text-slate-500 mt-2">${m.kind === 'week' ? 'Chỉ hiển thị 4 tuần liền nhau, các tuần cũ hơn tự ẩn. Mỗi tuần lấy số đo mới nhất khách nhập (Thứ 7 hoặc Chủ nhật).' : 'Biểu đồ theo ngày, bắt đầu lại vào mỗi Thứ Hai.'}</div>
+                <div class="text-[10px] text-slate-500 mt-2">${m.kind === 'week' ? (m.key === 'weight' ? 'Tuần 0 là cân nặng lúc thêm khách. ' : '') + 'Tuần 1 là tuần đầu tiên khách check-in. Hiện tối đa 4 tuần gần nhất, các tuần cũ hơn tự ẩn. Mỗi tuần lấy số đo mới nhất khách nhập (Thứ 7 hoặc Chủ nhật).' : 'Biểu đồ theo ngày, bắt đầu lại vào mỗi Thứ Hai.'}</div>
             </div>`;
             if (box) lqChipsSync(el.querySelector('.lq-chips'), 'ckm');
             lqSegSync(el);
         }
 
+        /* Cân ban đầu (Tuần 0 biểu đồ): lưu riêng startWeight lúc thêm khách. Khách cũ chưa có thì lấy cân trong hồ sơ. */
+        function clientStartWeight(c) {
+            if (!c) return null;
+            if (c.startWeight == null && Number(c.weight) > 0) c.startWeight = Number(c.weight);
+            return c.startWeight != null ? Number(c.startWeight) : null;
+        }
         function ckApplyWeight() {
             const cid = selectedCkClientId, client = appState.clients.find(c => c.id === cid);
             const lw = ckLatestWeight(ckDocsOf(cid));
             if (!client || !lw.cur) return;
+            clientStartWeight(client); /* giữ cân ban đầu trước khi ghi đè */
             client.weight = lw.cur.weight;
             saveState(); renderClients();
             showToast('Đã cập nhật cân nặng ' + dmComma(lw.cur.weight) + ' kg vào Thông Tin Khách.');
