@@ -2995,6 +2995,177 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             { id: 'f_24', name: 'Americano', baseGram: 100, pro: 0, carb: 0, fat: 0, cal: 5, note: '' }
         ];
 
+        /* Món ăn phổ biến ở Việt Nam (gram/100g). Nguồn: Bảng thành phần thực phẩm Việt Nam (Viện Dinh dưỡng) và USDA;
+           món nấu sẵn (phở, bún, cơm tấm...) là ước tính trung bình. Tự thêm vào MỌI tài khoản (cũ lẫn mới) qua ensureFoodPack(). */
+        const FOOD_PACK_VER = 1;
+        const VN_FOODS = [
+            /* Tinh bột */
+            { id: 'fv_xoi', name: 'Xôi trắng (nếp)', baseGram: 100, pro: 3.6, carb: 36.5, fat: 0.5, cal: 165, note: '' },
+            { id: 'fv_pho_tuoi', name: 'Bánh phở tươi', baseGram: 100, pro: 3.2, carb: 32.1, fat: 0, cal: 141, note: '' },
+            { id: 'fv_mien', name: 'Miến dong (khô)', baseGram: 100, pro: 0.6, carb: 82.2, fat: 0.1, cal: 332, note: '' },
+            { id: 'fv_mi_goi', name: 'Mì gói (khô)', baseGram: 100, pro: 9, carb: 60, fat: 18, cal: 438, note: '1 gói ~75g' },
+            { id: 'fv_mi_trung', name: 'Mì trứng (khô)', baseGram: 100, pro: 14.2, carb: 71.3, fat: 4.4, cal: 384, note: '' },
+            { id: 'fv_nui', name: 'Nui / mì Ý (khô)', baseGram: 100, pro: 13, carb: 75, fat: 1.5, cal: 371, note: '' },
+            { id: 'fv_banh_trang', name: 'Bánh tráng (khô)', baseGram: 100, pro: 4, carb: 78.9, fat: 0.2, cal: 333, note: '1 lá ~10g' },
+            { id: 'fv_ngo', name: 'Ngô (bắp) luộc', baseGram: 100, pro: 3.4, carb: 21, fat: 1.5, cal: 96, note: '1 bắp ~150g ăn được' },
+            { id: 'fv_khoai_mon', name: 'Khoai môn (chín)', baseGram: 100, pro: 0.5, carb: 34.6, fat: 0.1, cal: 142, note: '' },
+            { id: 'fv_khoai_mi', name: 'Khoai mì / sắn luộc', baseGram: 100, pro: 1.4, carb: 38, fat: 0.3, cal: 160, note: '' },
+            { id: 'fv_chao', name: 'Cháo trắng', baseGram: 100, pro: 1.1, carb: 9.8, fat: 0.1, cal: 45, note: '1 bát ~250g' },
+            { id: 'fv_banh_chung', name: 'Bánh chưng', baseGram: 100, pro: 5.5, carb: 35, fat: 3.5, cal: 194, note: '1 cái vuông ~1kg' },
+            { id: 'fv_banh_bao', name: 'Bánh bao nhân thịt', baseGram: 100, pro: 8, carb: 39, fat: 6, cal: 242, note: '1 cái ~120g' },
+            /* Bánh mì */
+            { id: 'fv_bm_o', name: 'Bánh mì ổ (không nhân)', baseGram: 100, pro: 7.9, carb: 52.6, fat: 0.8, cal: 249, note: '1 ổ ~80–100g' },
+            { id: 'fv_bm_thit', name: 'Bánh mì thịt (ổ đủ nhân)', baseGram: 100, pro: 11, carb: 30, fat: 10, cal: 254, note: '1 ổ ~200–250g, ước tính' },
+            { id: 'fv_bm_trung', name: 'Bánh mì trứng ốp la', baseGram: 100, pro: 9, carb: 28, fat: 10, cal: 238, note: '1 ổ ~180g, ước tính' },
+            { id: 'fv_bm_goi_trang', name: 'Bánh mì gối trắng', baseGram: 100, pro: 9, carb: 49, fat: 3.3, cal: 266, note: '1 lát ~30g' },
+            { id: 'fv_bm_nguyen_cam', name: 'Bánh mì nguyên cám', baseGram: 100, pro: 12.5, carb: 42.7, fat: 3.5, cal: 252, note: '1 lát ~30g' },
+            /* Thịt */
+            { id: 'fv_bo_than', name: 'Thịt bò thăn (nạc)', baseGram: 100, pro: 21, carb: 0, fat: 3.8, cal: 118, note: '' },
+            { id: 'fv_bo_bap', name: 'Thịt bò bắp', baseGram: 100, pro: 20.5, carb: 0, fat: 4.5, cal: 122, note: '' },
+            { id: 'fv_ba_chi', name: 'Thịt ba chỉ (lợn)', baseGram: 100, pro: 16.5, carb: 0, fat: 21.5, cal: 260, note: '' },
+            { id: 'fv_lon_vai', name: 'Thịt lợn vai', baseGram: 100, pro: 18, carb: 0, fat: 10, cal: 162, note: '' },
+            { id: 'fv_suon', name: 'Sườn lợn (phần ăn được)', baseGram: 100, pro: 17.9, carb: 0, fat: 12.8, cal: 187, note: '' },
+            { id: 'fv_chan_gio', name: 'Chân giò lợn', baseGram: 100, pro: 15.7, carb: 0, fat: 18.6, cal: 230, note: '' },
+            { id: 'fv_gan_lon', name: 'Gan lợn', baseGram: 100, pro: 18.8, carb: 2, fat: 3.6, cal: 116, note: '' },
+            { id: 'fv_ga_ta', name: 'Thịt gà ta (cả da)', baseGram: 100, pro: 20.3, carb: 0, fat: 13.1, cal: 199, note: '' },
+            { id: 'fv_canh_ga', name: 'Cánh gà (cả da)', baseGram: 100, pro: 18.3, carb: 0, fat: 15, cal: 208, note: '' },
+            { id: 'fv_vit', name: 'Thịt vịt', baseGram: 100, pro: 17.8, carb: 0, fat: 20.8, cal: 267, note: '' },
+            { id: 'fv_de', name: 'Thịt dê', baseGram: 100, pro: 20.7, carb: 0, fat: 2.3, cal: 103, note: '' },
+            { id: 'fv_gio_lua', name: 'Giò lụa (chả lụa)', baseGram: 100, pro: 21.5, carb: 0, fat: 5.5, cal: 136, note: '' },
+            { id: 'fv_nem_chua', name: 'Nem chua', baseGram: 100, pro: 21.7, carb: 4.3, fat: 3.7, cal: 137, note: '' },
+            { id: 'fv_xuc_xich', name: 'Xúc xích', baseGram: 100, pro: 12, carb: 4, fat: 25, cal: 290, note: '' },
+            /* Trứng */
+            { id: 'fv_trung_vit', name: 'Trứng vịt', baseGram: 100, pro: 13, carb: 1, fat: 14.2, cal: 184, note: '1 quả ~70g' },
+            { id: 'fv_trung_cut', name: 'Trứng cút', baseGram: 100, pro: 13, carb: 1.2, fat: 11, cal: 158, note: '1 quả ~10g' },
+            { id: 'fv_long_trang', name: 'Lòng trắng trứng gà', baseGram: 100, pro: 10.9, carb: 0.7, fat: 0.2, cal: 52, note: '1 quả ~33g lòng trắng' },
+            { id: 'fv_trung_op', name: 'Trứng ốp la (chiên)', baseGram: 100, pro: 13.6, carb: 0.8, fat: 14.8, cal: 196, note: '1 quả ~46g' },
+            /* Cá, hải sản */
+            { id: 'fv_ca_thu', name: 'Cá thu', baseGram: 100, pro: 18.2, carb: 0, fat: 10.3, cal: 166, note: '' },
+            { id: 'fv_ca_basa', name: 'Cá basa (phi lê)', baseGram: 100, pro: 15.8, carb: 0, fat: 2.5, cal: 86, note: '' },
+            { id: 'fv_ca_ngu', name: 'Cá ngừ tươi', baseGram: 100, pro: 23.3, carb: 0, fat: 1, cal: 102, note: '' },
+            { id: 'fv_ca_ngu_hop', name: 'Cá ngừ hộp (ngâm nước)', baseGram: 100, pro: 25.5, carb: 0, fat: 0.8, cal: 116, note: '' },
+            { id: 'fv_ca_nuc', name: 'Cá nục', baseGram: 100, pro: 20.2, carb: 0, fat: 3.3, cal: 111, note: '' },
+            { id: 'fv_ca_loc', name: 'Cá lóc (cá quả)', baseGram: 100, pro: 18.2, carb: 0, fat: 2.7, cal: 97, note: '' },
+            { id: 'fv_ca_tram', name: 'Cá trắm cỏ', baseGram: 100, pro: 17, carb: 0, fat: 4.3, cal: 107, note: '' },
+            { id: 'fv_ca_chep', name: 'Cá chép', baseGram: 100, pro: 16, carb: 0, fat: 3.6, cal: 96, note: '' },
+            { id: 'fv_muc', name: 'Mực tươi', baseGram: 100, pro: 16.3, carb: 0, fat: 0.9, cal: 73, note: '' },
+            { id: 'fv_cua', name: 'Cua biển', baseGram: 100, pro: 18.1, carb: 0, fat: 1.1, cal: 87, note: '' },
+            { id: 'fv_ngheu', name: 'Nghêu / ngao', baseGram: 100, pro: 12.8, carb: 3.6, fat: 1, cal: 86, note: '' },
+            { id: 'fv_hau', name: 'Hàu', baseGram: 100, pro: 9, carb: 4.9, fat: 2.3, cal: 81, note: '' },
+            /* Đậu, hạt */
+            { id: 'fv_dau_phu_chien', name: 'Đậu phụ chiên', baseGram: 100, pro: 17, carb: 4, fat: 18, cal: 245, note: '' },
+            { id: 'fv_dau_xanh', name: 'Đậu xanh (hạt khô)', baseGram: 100, pro: 23.4, carb: 53.1, fat: 2.4, cal: 328, note: '' },
+            { id: 'fv_dau_den', name: 'Đậu đen (hạt khô)', baseGram: 100, pro: 24.2, carb: 53.3, fat: 1.7, cal: 325, note: '' },
+            { id: 'fv_dau_nanh', name: 'Đậu nành (hạt khô)', baseGram: 100, pro: 34, carb: 24.6, fat: 18.4, cal: 400, note: '' },
+            { id: 'fv_lac', name: 'Lạc (đậu phộng) rang', baseGram: 100, pro: 27.5, carb: 15.5, fat: 44.5, cal: 573, note: '' },
+            { id: 'fv_hat_dieu', name: 'Hạt điều', baseGram: 100, pro: 18.2, carb: 30.2, fat: 43.8, cal: 553, note: '' },
+            { id: 'fv_hanh_nhan', name: 'Hạnh nhân', baseGram: 100, pro: 21, carb: 22, fat: 50, cal: 579, note: '' },
+            { id: 'fv_oc_cho', name: 'Óc chó', baseGram: 100, pro: 15, carb: 14, fat: 65, cal: 654, note: '' },
+            { id: 'fv_chia', name: 'Hạt chia', baseGram: 100, pro: 17, carb: 42, fat: 31, cal: 486, note: '' },
+            { id: 'fv_me', name: 'Vừng (mè)', baseGram: 100, pro: 17.7, carb: 23.4, fat: 49.7, cal: 573, note: '' },
+            /* Rau, nấm */
+            { id: 'fv_cai_xanh', name: 'Cải xanh', baseGram: 100, pro: 1.7, carb: 1.9, fat: 0, cal: 15, note: '' },
+            { id: 'fv_cai_thia', name: 'Cải thìa (cải chíp)', baseGram: 100, pro: 1.5, carb: 2.2, fat: 0.2, cal: 13, note: '' },
+            { id: 'fv_bap_cai', name: 'Bắp cải', baseGram: 100, pro: 1.8, carb: 5.4, fat: 0.1, cal: 29, note: '' },
+            { id: 'fv_xa_lach', name: 'Xà lách', baseGram: 100, pro: 1.5, carb: 2.2, fat: 0.2, cal: 15, note: '' },
+            { id: 'fv_ca_chua', name: 'Cà chua', baseGram: 100, pro: 0.9, carb: 3.9, fat: 0.2, cal: 18, note: '' },
+            { id: 'fv_dua_leo', name: 'Dưa leo (dưa chuột)', baseGram: 100, pro: 0.7, carb: 3.6, fat: 0.1, cal: 15, note: '' },
+            { id: 'fv_ca_rot', name: 'Cà rốt', baseGram: 100, pro: 1.5, carb: 8, fat: 0.2, cal: 39, note: '' },
+            { id: 'fv_bi_do', name: 'Bí đỏ', baseGram: 100, pro: 1, carb: 6.5, fat: 0.1, cal: 26, note: '' },
+            { id: 'fv_bi_xanh', name: 'Bí xanh (bí đao)', baseGram: 100, pro: 0.6, carb: 2.4, fat: 0, cal: 12, note: '' },
+            { id: 'fv_muop', name: 'Mướp', baseGram: 100, pro: 0.9, carb: 3, fat: 0.2, cal: 16, note: '' },
+            { id: 'fv_rau_ngot', name: 'Rau ngót', baseGram: 100, pro: 5.3, carb: 3.4, fat: 0, cal: 35, note: '' },
+            { id: 'fv_rau_den', name: 'Rau dền', baseGram: 100, pro: 2.3, carb: 2.5, fat: 0.3, cal: 23, note: '' },
+            { id: 'fv_mong_toi', name: 'Mồng tơi', baseGram: 100, pro: 2, carb: 1.4, fat: 0, cal: 14, note: '' },
+            { id: 'fv_gia_do', name: 'Giá đỗ', baseGram: 100, pro: 5.5, carb: 5.3, fat: 0, cal: 44, note: '' },
+            { id: 'fv_cove', name: 'Đậu cô ve', baseGram: 100, pro: 2.5, carb: 4.4, fat: 0, cal: 28, note: '' },
+            { id: 'fv_nam_rom', name: 'Nấm rơm', baseGram: 100, pro: 3.6, carb: 3.4, fat: 0.5, cal: 31, note: '' },
+            { id: 'fv_kim_cham', name: 'Nấm kim châm', baseGram: 100, pro: 2.7, carb: 7.8, fat: 0.3, cal: 37, note: '' },
+            { id: 'fv_sup_lo', name: 'Súp lơ trắng', baseGram: 100, pro: 1.9, carb: 5, fat: 0.3, cal: 25, note: '' },
+            { id: 'fv_mang_tay', name: 'Măng tây', baseGram: 100, pro: 2.2, carb: 3.9, fat: 0.1, cal: 20, note: '' },
+            { id: 'fv_dau_bap', name: 'Đậu bắp', baseGram: 100, pro: 1.9, carb: 7.5, fat: 0.2, cal: 33, note: '' },
+            { id: 'fv_ca_tim', name: 'Cà tím', baseGram: 100, pro: 1, carb: 5.9, fat: 0.2, cal: 25, note: '' },
+            { id: 'fv_hanh_tay', name: 'Hành tây', baseGram: 100, pro: 1.1, carb: 9.3, fat: 0.1, cal: 40, note: '' },
+            /* Trái cây */
+            { id: 'fv_chuoi', name: 'Chuối', baseGram: 100, pro: 1.5, carb: 22.2, fat: 0.2, cal: 97, note: '1 quả ~100g ăn được' },
+            { id: 'fv_cam', name: 'Cam', baseGram: 100, pro: 0.9, carb: 8.3, fat: 0.1, cal: 38, note: '' },
+            { id: 'fv_quyt', name: 'Quýt', baseGram: 100, pro: 0.8, carb: 13.3, fat: 0.3, cal: 53, note: '' },
+            { id: 'fv_buoi', name: 'Bưởi', baseGram: 100, pro: 0.2, carb: 7.3, fat: 0, cal: 30, note: '' },
+            { id: 'fv_oi', name: 'Ổi', baseGram: 100, pro: 2.6, carb: 14.3, fat: 1, cal: 68, note: '' },
+            { id: 'fv_xoai', name: 'Xoài chín', baseGram: 100, pro: 0.8, carb: 15, fat: 0.4, cal: 60, note: '' },
+            { id: 'fv_du_du', name: 'Đu đủ', baseGram: 100, pro: 0.5, carb: 10.8, fat: 0.3, cal: 43, note: '' },
+            { id: 'fv_thanh_long', name: 'Thanh long', baseGram: 100, pro: 1.2, carb: 13, fat: 0.4, cal: 60, note: '' },
+            { id: 'fv_dua_hau', name: 'Dưa hấu', baseGram: 100, pro: 0.6, carb: 7.6, fat: 0.2, cal: 30, note: '' },
+            { id: 'fv_nho', name: 'Nho', baseGram: 100, pro: 0.7, carb: 18, fat: 0.2, cal: 69, note: '' },
+            { id: 'fv_le', name: 'Lê', baseGram: 100, pro: 0.4, carb: 15, fat: 0.1, cal: 57, note: '' },
+            { id: 'fv_mit', name: 'Mít', baseGram: 100, pro: 1.7, carb: 23.3, fat: 0.6, cal: 95, note: '' },
+            { id: 'fv_sau_rieng', name: 'Sầu riêng', baseGram: 100, pro: 1.5, carb: 27, fat: 5.3, cal: 147, note: '' },
+            { id: 'fv_vai', name: 'Vải', baseGram: 100, pro: 0.8, carb: 16.5, fat: 0.4, cal: 66, note: '' },
+            { id: 'fv_nhan', name: 'Nhãn', baseGram: 100, pro: 1.3, carb: 15, fat: 0.1, cal: 60, note: '' },
+            { id: 'fv_chom_chom', name: 'Chôm chôm', baseGram: 100, pro: 0.7, carb: 20.9, fat: 0.2, cal: 82, note: '' },
+            { id: 'fv_mang_cut', name: 'Măng cụt', baseGram: 100, pro: 0.4, carb: 18, fat: 0.6, cal: 73, note: '' },
+            { id: 'fv_man', name: 'Mận', baseGram: 100, pro: 0.7, carb: 11.4, fat: 0.3, cal: 46, note: '' },
+            { id: 'fv_kiwi', name: 'Kiwi', baseGram: 100, pro: 1.1, carb: 14.7, fat: 0.5, cal: 61, note: '' },
+            { id: 'fv_dau_tay', name: 'Dâu tây', baseGram: 100, pro: 0.7, carb: 7.7, fat: 0.3, cal: 32, note: '' },
+            { id: 'fv_qua_bo', name: 'Quả bơ', baseGram: 100, pro: 2, carb: 8.5, fat: 14.7, cal: 160, note: '' },
+            { id: 'fv_na', name: 'Na (mãng cầu)', baseGram: 100, pro: 2.1, carb: 23.6, fat: 0.3, cal: 94, note: '' },
+            { id: 'fv_hong_xiem', name: 'Hồng xiêm (sapoche)', baseGram: 100, pro: 0.4, carb: 20, fat: 1.1, cal: 83, note: '' },
+            { id: 'fv_chanh_day', name: 'Chanh dây', baseGram: 100, pro: 2.2, carb: 23.4, fat: 0.7, cal: 97, note: '' },
+            /* Sữa */
+            { id: 'fv_sua_kd', name: 'Sữa tươi không đường', baseGram: 100, pro: 3.2, carb: 4.8, fat: 3.3, cal: 61, note: '1 hộp 180ml' },
+            { id: 'fv_sua_cd', name: 'Sữa tươi có đường', baseGram: 100, pro: 3, carb: 7.5, fat: 3.3, cal: 75, note: '1 hộp 180ml' },
+            { id: 'fv_sua_tb', name: 'Sữa tươi tách béo', baseGram: 100, pro: 3.4, carb: 5, fat: 0.1, cal: 34, note: '' },
+            { id: 'fv_sc_kd', name: 'Sữa chua không đường', baseGram: 100, pro: 3.5, carb: 4.7, fat: 3.3, cal: 61, note: '1 hũ 100g' },
+            { id: 'fv_sc_cd', name: 'Sữa chua có đường', baseGram: 100, pro: 3.1, carb: 14, fat: 2.8, cal: 94, note: '1 hũ 100g' },
+            { id: 'fv_sc_hylap', name: 'Sữa chua Hy Lạp (không béo)', baseGram: 100, pro: 10, carb: 3.6, fat: 0.4, cal: 59, note: '' },
+            { id: 'fv_sdn_kd', name: 'Sữa đậu nành không đường', baseGram: 100, pro: 3.3, carb: 1.8, fat: 1.8, cal: 37, note: '' },
+            { id: 'fv_sdn_cd', name: 'Sữa đậu nành có đường', baseGram: 100, pro: 3, carb: 5, fat: 1.7, cal: 47, note: '' },
+            { id: 'fv_sua_dac', name: 'Sữa đặc có đường', baseGram: 100, pro: 7.9, carb: 54.4, fat: 8.7, cal: 321, note: '' },
+            { id: 'fv_pho_mai', name: 'Phô mai lát', baseGram: 100, pro: 18, carb: 5, fat: 23, cal: 300, note: '1 lát ~20g' },
+            /* Dầu, mỡ, đường */
+            { id: 'fv_dau_an', name: 'Dầu ăn (đậu nành)', baseGram: 100, pro: 0, carb: 0, fat: 100, cal: 900, note: '1 thìa canh ~13g' },
+            { id: 'fv_mo_lon', name: 'Mỡ lợn', baseGram: 100, pro: 0, carb: 0, fat: 99.5, cal: 896, note: '' },
+            { id: 'fv_bo_lat', name: 'Bơ lạt (butter)', baseGram: 100, pro: 0.9, carb: 0.1, fat: 81, cal: 717, note: '' },
+            { id: 'fv_duong', name: 'Đường trắng', baseGram: 100, pro: 0, carb: 100, fat: 0, cal: 400, note: '' },
+            { id: 'fv_mat_ong', name: 'Mật ong', baseGram: 100, pro: 0.3, carb: 82, fat: 0, cal: 304, note: '1 thìa ~21g' },
+            /* Đồ uống */
+            { id: 'fv_cf_sua', name: 'Cà phê sữa đá', baseGram: 100, pro: 1.2, carb: 11, fat: 1.2, cal: 60, note: '1 ly ~200ml, ước tính' },
+            { id: 'fv_cf_den_duong', name: 'Cà phê đen đá (có đường)', baseGram: 100, pro: 0.1, carb: 5, fat: 0, cal: 20, note: '1 ly ~200ml' },
+            { id: 'fv_tra_sua', name: 'Trà sữa trân châu', baseGram: 100, pro: 1, carb: 14, fat: 2.5, cal: 80, note: '1 ly ~500ml, ước tính' },
+            { id: 'fv_nuoc_mia', name: 'Nước mía', baseGram: 100, pro: 0.2, carb: 18, fat: 0, cal: 73, note: '' },
+            { id: 'fv_nuoc_dua', name: 'Nước dừa', baseGram: 100, pro: 0.7, carb: 3.7, fat: 0.2, cal: 19, note: '' },
+            { id: 'fv_bia', name: 'Bia', baseGram: 100, pro: 0.5, carb: 3.6, fat: 0, cal: 43, note: '1 lon 330ml (cồn ~7 kcal/g)' },
+            /* Món Việt (ước tính / 100g) */
+            { id: 'fv_pho_bo', name: 'Phở bò', baseGram: 100, pro: 5.5, carb: 10, fat: 1.5, cal: 75, note: '1 tô ~500–600g, ước tính' },
+            { id: 'fv_pho_ga', name: 'Phở gà', baseGram: 100, pro: 5.5, carb: 10, fat: 1.2, cal: 73, note: '1 tô ~500–600g, ước tính' },
+            { id: 'fv_bun_bo', name: 'Bún bò Huế', baseGram: 100, pro: 5.8, carb: 9.5, fat: 3, cal: 88, note: '1 tô ~600g, ước tính' },
+            { id: 'fv_bun_cha', name: 'Bún chả', baseGram: 100, pro: 7, carb: 15, fat: 5.5, cal: 138, note: '1 suất ~450g, ước tính' },
+            { id: 'fv_bun_rieu', name: 'Bún riêu', baseGram: 100, pro: 4.3, carb: 9.5, fat: 2.2, cal: 75, note: '1 tô ~550g, ước tính' },
+            { id: 'fv_hu_tieu', name: 'Hủ tiếu', baseGram: 100, pro: 5, carb: 12, fat: 2, cal: 86, note: '1 tô ~500g, ước tính' },
+            { id: 'fv_mi_quang', name: 'Mì Quảng', baseGram: 100, pro: 6, carb: 14, fat: 3.5, cal: 112, note: '1 tô ~450g, ước tính' },
+            { id: 'fv_com_tam', name: 'Cơm tấm sườn bì chả', baseGram: 100, pro: 8, carb: 22, fat: 7, cal: 183, note: '1 đĩa ~400g, ước tính' },
+            { id: 'fv_com_rang', name: 'Cơm rang (chiên) trứng', baseGram: 100, pro: 5, carb: 25, fat: 6, cal: 174, note: '1 đĩa ~300g, ước tính' },
+            { id: 'fv_banh_cuon', name: 'Bánh cuốn', baseGram: 100, pro: 4.5, carb: 21, fat: 3.5, cal: 134, note: '1 đĩa ~300g, ước tính' },
+            { id: 'fv_xoi_xeo', name: 'Xôi xéo', baseGram: 100, pro: 5, carb: 33, fat: 6, cal: 206, note: '1 gói ~250g, ước tính' },
+            { id: 'fv_chao_ga', name: 'Cháo gà', baseGram: 100, pro: 4, carb: 9, fat: 1.5, cal: 66, note: '1 bát ~400g, ước tính' },
+            { id: 'fv_goi_cuon', name: 'Gỏi cuốn tôm thịt', baseGram: 100, pro: 7, carb: 18, fat: 2, cal: 118, note: '1 cuốn ~70g, ước tính' },
+            { id: 'fv_banh_xeo', name: 'Bánh xèo', baseGram: 100, pro: 6, carb: 24, fat: 12, cal: 228, note: '1 cái ~150g, ước tính' },
+            { id: 'fv_cha_gio', name: 'Chả giò (nem rán)', baseGram: 100, pro: 9, carb: 20, fat: 15, cal: 251, note: '1 cái ~40g, ước tính' },
+            { id: 'fv_thit_kho', name: 'Thịt kho trứng', baseGram: 100, pro: 15, carb: 3, fat: 18, cal: 234, note: 'ước tính' },
+            { id: 'fv_ca_kho', name: 'Cá kho tộ', baseGram: 100, pro: 18, carb: 4, fat: 8, cal: 160, note: 'ước tính' },
+            { id: 'fv_rau_muong_xao', name: 'Rau muống xào tỏi', baseGram: 100, pro: 2.7, carb: 3.6, fat: 5, cal: 70, note: 'ước tính' },
+            { id: 'fv_dau_sot_ca', name: 'Đậu phụ sốt cà chua', baseGram: 100, pro: 7, carb: 4, fat: 6, cal: 98, note: 'ước tính' }
+        ];
+        /* Bổ sung món còn thiếu, mỗi phiên bản gói chỉ chạy 1 lần: không đè món người dùng đã sửa,
+           bỏ qua món trùng tên, món người dùng xóa sau đó không bị thêm lại. */
+        function ensureFoodPack() {
+            if (!Array.isArray(appState.foods)) appState.foods = JSON.parse(JSON.stringify(DEFAULT_FOODS));
+            if ((appState.foodPackVer || 0) >= FOOD_PACK_VER) return;
+            const ids = new Set(appState.foods.map(f => f.id)), names = new Set(appState.foods.map(f => normVN(f.name)));
+            VN_FOODS.forEach(f => { if (!ids.has(f.id) && !names.has(normVN(f.name))) appState.foods.push(Object.assign({}, f)); });
+            appState.foodPackVer = FOOD_PACK_VER;
+        }
+
         const EQUIVALENCE_ROWS = [
             ["100g Ức gà (sống)", "100g Đùi gà bỏ da", "100g Cơm trắng", "140g Khoai lang chín", "Dứa", "150g", "Bắp cải", "Dầu olive", "10ml"],
             ["100g Ức gà (sống)", "100g Cá rô phi", "100g Cơm trắng", "130g Khoai tây chín", "Táo", "1 quả (~150g)", "Xà lách", "Bơ đậu phộng", "18g"],
@@ -3263,6 +3434,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function realClients() { return appState.clients.filter(c => !c.self); }
         function ensureSelf() {
             if (!Array.isArray(appState.clients)) appState.clients = [];
+            ensureFoodPack();
             let me = appState.clients.find(c => c.id === SELF_ID);
             if (!me) {
                 me = { id: SELF_ID, self: true, name: 'Cá nhân', age: 25, weight: 65, bodyfat: 15, goal: 'Giữ dáng', tdee: 2200, targetKcal: 0, activity: 1.55 };
@@ -4427,11 +4599,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const n = normVN(fd.name), b = fd.baseGram || 100, cpg = fd.cal / b, cal = fd.cal || 1;
             if (b <= 1 || /\b(whey|casein|mass)\b/.test(n)) return 'whey';
             if (/\btrung\b/.test(n)) return /long trang/.test(n) ? 'protein' : 'egg';
-            if (/\b(dua|tao|le|nho|chuoi|cam|buoi|oi|xoai|kiwi|trai cay|thanh long|dau tay|dua hau|dua luoi|man|vai|nhan|chom chom|du du|mit|sau rieng)\b/.test(n) && cpg < 1.2) return 'fruit';
+            if (/\b(dua|tao|le|nho|chuoi|cam|quyt|buoi|oi|xoai|kiwi|trai cay|thanh long|dau tay|dua hau|dua luoi|man|vai|nhan|chom chom|du du|mit|sau rieng|mang cut|na|mang cau|hong xiem|chanh day|qua bo)\b/.test(n)
+                && !/\bdua (leo|chuot|cai|muoi|gop)\b/.test(n) && cpg < 1.7) return 'fruit';
             if (cpg > 3 && fd.fat * 9 >= 0.6 * cal) return 'fat';
             if (/\b(sua|yaourt|sua chua|yogurt)\b/.test(n) && cpg < 1.5) return 'dairy';
             if (fd.pro * 4 >= 0.35 * cal && fd.pro / b >= 0.07) return 'protein';
-            if (fd.carb * 4 >= 0.6 * cal) return cpg > 2.5 ? 'carbDry' : 'carb';
+            if (fd.carb * 4 >= 0.6 * cal) return cpg > 2.2 ? 'carbDry' : 'carb';   // bánh mì, bánh bao, yến mạch, miến khô... = carbDry
             return 'other';
         }
         // Khẩu phần theo vai trò (gram/ngày). bw = cân nặng khách. pref = mức quen ăn, app chỉ lệch khỏi đó khi cần cho đủ macro.
