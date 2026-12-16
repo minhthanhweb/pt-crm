@@ -1008,7 +1008,11 @@ html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-eve
         const mk = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : -10, s: Math.random() * 6.28, a: .45 + Math.random() * .45, rot: Math.random() * 6.28, vr: (Math.random() - .5) * (T === 'confetti' ? 5 : 1.6), c: pick(),
             r: T === 'snow' ? 1 + Math.random() * 2.2 : T === 'confetti' ? 2 + Math.random() * 2 : 3 + Math.random() * 2.5, v: T === 'snow' ? 14 + Math.random() * 22 : 18 + Math.random() * 20 });
         const size = () => {
-            const dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+            W = window.innerWidth; H = window.innerHeight;
+            /* Độ nét canvas: tối đa ~1,2 triệu điểm ảnh. Máy tính bảng màn to (vd 2000×1335, dpr 1,5) mà để nét gốc thì Chrome Android
+               vẽ lỗi (vệt trắng dồn thành dải ngang, 16/12). Tuyết / hoa nhỏ nên giảm nét không thấy khác. */
+            const dpr = Math.max(.5, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(1.2e6 / Math.max(1, W * H))));
+            elFall.style.width = W + 'px'; elFall.style.height = H + 'px';
             elFall.width = W * dpr; elFall.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             const want = Math.round(T === 'snow' ? Math.min(55, Math.max(18, W * H / 26000)) : Math.min(22, Math.max(9, W * H / 48000)));   /* thưa cho đỡ rối */
             while (items.length < want) items.push(mk(true)); items.length = want;
