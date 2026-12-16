@@ -3382,87 +3382,87 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
            nên bài HLV xóa sau đó sẽ không tự quay lại. Muốn thêm gói mới: tạo mảng mới + cờ mới (exPack3...). ===== */
         const EX_PACK_2 = [
             // Ngực trên
-            ['Incline Barbell Bench Press', 'Ngực trên', 'chest', 3, '6-10', '120s', 'Ghế dốc 30 độ, hạ thanh về ngực trên'],
-            ['Incline Smith Machine Press', 'Ngực trên', 'chest', 3, '8-12', '120s', 'Ghế dốc 30 độ, hạ chậm 2-3 giây'],
-            ['Low-to-High Cable Fly', 'Ngực trên', 'chest', 3, '12-15', '60s', 'Kéo cáp từ thấp lên ngang cằm'],
+            ['Incline Barbell Bench Press', 'Ngực trên', 'chest', 3, '10', '120s', 'Ghế dốc 30 độ, hạ thanh về ngực trên'],
+            ['Incline Smith Machine Press', 'Ngực trên', 'chest', 3, '10', '120s', 'Ghế dốc 30 độ, hạ chậm 2-3 giây'],
+            ['Low-to-High Cable Fly', 'Ngực trên', 'chest', 3, '10', '60s', 'Kéo cáp từ thấp lên ngang cằm'],
             // Ngực giữa / dưới
-            ['Flat Dumbbell Bench Press', 'Ngực', 'chest', 3, '8-12', '120s', 'Ép bả vai, hạ sâu vừa phải'],
-            ['Pec Deck (Machine Fly)', 'Ngực', 'chest', 3, '12-15', '60s', 'Siết 1 giây khi khép tay'],
-            ['Cable Crossover', 'Ngực', 'chest', 3, '12-15', '60s', 'Kéo chéo xuống dưới, khép tay trước bụng'],
-            ['Chest Dips', 'Ngực dưới', 'chest', 3, '8-12', '90s', 'Nghiêng người về trước để vào ngực'],
-            ['Decline Machine Press', 'Ngực dưới', 'chest', 3, '8-12', '90s', 'Đẩy hướng xuống, không khóa khuỷu'],
+            ['Flat Dumbbell Bench Press', 'Ngực', 'chest', 3, '10', '120s', 'Ép bả vai, hạ sâu vừa phải'],
+            ['Pec Deck (Machine Fly)', 'Ngực', 'chest', 3, '10', '60s', 'Siết 1 giây khi khép tay'],
+            ['Cable Crossover', 'Ngực', 'chest', 3, '10', '60s', 'Kéo chéo xuống dưới, khép tay trước bụng'],
+            ['Chest Dips', 'Ngực dưới', 'chest', 3, '10', '90s', 'Nghiêng người về trước để vào ngực'],
+            ['Decline Machine Press', 'Ngực dưới', 'chest', 3, '10', '90s', 'Đẩy hướng xuống, không khóa khuỷu'],
             // Lưng xô
-            ['Single-arm Cable Lat Pulldown', 'Lưng xô', 'back', 3, '10-12', '60s', 'Kéo khuỷu về hông, từng tay'],
-            ['Straight-arm Cable Pulldown', 'Lưng xô', 'back', 3, '12-15', '60s', 'Tay gần thẳng, kéo cáp về đùi'],
-            ['Pull-up / Assisted Pull-up', 'Lưng xô', 'back', 3, '6-10', '120s', 'Kéo ngực lên gần thanh'],
-            ['Single-arm Dumbbell Row', 'Lưng xô', 'back', 3, '8-12', '90s', 'Kéo tạ về hông, lưng phẳng'],
+            ['Single-arm Cable Lat Pulldown', 'Lưng xô', 'back', 3, '10', '60s', 'Kéo khuỷu về hông, từng tay'],
+            ['Straight-arm Cable Pulldown', 'Lưng xô', 'back', 3, '10', '60s', 'Tay gần thẳng, kéo cáp về đùi'],
+            ['Pull-up / Assisted Pull-up', 'Lưng xô', 'back', 3, '10', '120s', 'Kéo ngực lên gần thanh'],
+            ['Single-arm Dumbbell Row', 'Lưng xô', 'back', 3, '10', '90s', 'Kéo tạ về hông, lưng phẳng'],
             // Lưng giữa / cầu vai
-            ['Chest-supported T-Bar Row', 'Lưng giữa', 'back', 3, '8-12', '90s', 'Ngực tì ghế, ép bả vai'],
-            ['Seated Cable Row', 'Lưng giữa', 'back', 3, '10-12', '90s', 'Ngồi thẳng, kéo về bụng'],
-            ['Barbell Row', 'Lưng giữa', 'back', 3, '6-10', '120s', 'Gập người ~45 độ, lưng thẳng'],
-            ['Dumbbell Shrug', 'Cầu vai', 'back', 3, '12-15', '60s', 'Nhún vai thẳng lên, giữ 1 giây'],
+            ['Chest-supported T-Bar Row', 'Lưng giữa', 'back', 3, '10', '90s', 'Ngực tì ghế, ép bả vai'],
+            ['Seated Cable Row', 'Lưng giữa', 'back', 3, '10', '90s', 'Ngồi thẳng, kéo về bụng'],
+            ['Barbell Row', 'Lưng giữa', 'back', 3, '10', '120s', 'Gập người ~45 độ, lưng thẳng'],
+            ['Dumbbell Shrug', 'Cầu vai', 'back', 3, '10', '60s', 'Nhún vai thẳng lên, giữ 1 giây'],
             // Lưng dưới
-            ['45° Back Extension', 'Lưng dưới', 'back', 3, '12-15', '60s', 'Không ưỡn quá đà ở đỉnh'],
+            ['45° Back Extension', 'Lưng dưới', 'back', 3, '10', '60s', 'Không ưỡn quá đà ở đỉnh'],
             // Vai trước
-            ['Seated Dumbbell Shoulder Press', 'Vai trước', 'shoulder', 3, '8-12', '90s', 'Lưng tựa ghế, hạ tạ ngang tai'],
-            ['Cable Front Raise', 'Vai trước', 'shoulder', 3, '12-15', '60s', 'Nâng tới ngang vai'],
+            ['Seated Dumbbell Shoulder Press', 'Vai trước', 'shoulder', 3, '10', '90s', 'Lưng tựa ghế, hạ tạ ngang tai'],
+            ['Cable Front Raise', 'Vai trước', 'shoulder', 3, '10', '60s', 'Nâng tới ngang vai'],
             // Vai giữa
-            ['Cable Lateral Raise', 'Vai giữa', 'shoulder', 3, '12-15', '60s', 'Cáp sau lưng, nâng sang ngang'],
-            ['Machine Lateral Raise', 'Vai giữa', 'shoulder', 3, '12-15', '60s', 'Đẩy bằng khuỷu, không nhún vai'],
-            ['Lean-away Dumbbell Lateral Raise', 'Vai giữa', 'shoulder', 3, '12-15', '60s', 'Bám cột nghiêng người, từng tay'],
+            ['Cable Lateral Raise', 'Vai giữa', 'shoulder', 3, '10', '60s', 'Cáp sau lưng, nâng sang ngang'],
+            ['Machine Lateral Raise', 'Vai giữa', 'shoulder', 3, '10', '60s', 'Đẩy bằng khuỷu, không nhún vai'],
+            ['Lean-away Dumbbell Lateral Raise', 'Vai giữa', 'shoulder', 3, '10', '60s', 'Bám cột nghiêng người, từng tay'],
             // Vai sau
-            ['Reverse Pec Deck', 'Vai sau', 'shoulder', 3, '12-15', '60s', 'Mở tay ra sau, không ép bả vai'],
-            ['Cable Rear Delt Fly', 'Vai sau', 'shoulder', 3, '12-15', '60s', 'Kéo chéo dây cáp ngang vai'],
-            ['Chest-supported Rear Delt Raise', 'Vai sau', 'shoulder', 3, '12-15', '60s', 'Ngực tì ghế dốc, nâng tạ sang ngang'],
+            ['Reverse Pec Deck', 'Vai sau', 'shoulder', 3, '10', '60s', 'Mở tay ra sau, không ép bả vai'],
+            ['Cable Rear Delt Fly', 'Vai sau', 'shoulder', 3, '10', '60s', 'Kéo chéo dây cáp ngang vai'],
+            ['Chest-supported Rear Delt Raise', 'Vai sau', 'shoulder', 3, '10', '60s', 'Ngực tì ghế dốc, nâng tạ sang ngang'],
             // Tay trước
-            ['Incline Dumbbell Curl', 'Tay trước', 'arm', 3, '10-12', '60s', 'Ngồi ghế dốc, tay buông sau thân'],
-            ['Hammer Curl', 'Tay trước', 'arm', 3, '10-12', '60s', 'Cầm tạ dọc, không đung đưa'],
-            ['Bayesian Cable Curl', 'Tay trước', 'arm', 3, '10-12', '60s', 'Quay lưng về cáp, cuộn từng tay'],
-            ['EZ Bar Curl', 'Tay trước', 'arm', 3, '8-12', '60s', 'Khuỷu sát thân'],
+            ['Incline Dumbbell Curl', 'Tay trước', 'arm', 3, '10', '60s', 'Ngồi ghế dốc, tay buông sau thân'],
+            ['Hammer Curl', 'Tay trước', 'arm', 3, '10', '60s', 'Cầm tạ dọc, không đung đưa'],
+            ['Bayesian Cable Curl', 'Tay trước', 'arm', 3, '10', '60s', 'Quay lưng về cáp, cuộn từng tay'],
+            ['EZ Bar Curl', 'Tay trước', 'arm', 3, '10', '60s', 'Khuỷu sát thân'],
             // Tay sau
-            ['Overhead Cable Triceps Extension', 'Tay sau', 'arm', 3, '10-12', '60s', 'Duỗi tay qua đầu, căng sâu'],
-            ['EZ Bar Skull Crusher', 'Tay sau', 'arm', 3, '8-12', '90s', 'Hạ thanh ra sau đầu'],
-            ['Close-grip Bench Press', 'Tay sau', 'arm', 3, '6-10', '120s', 'Tay rộng bằng vai, khuỷu sát thân'],
-            ['Single-arm Cable Pushdown', 'Tay sau', 'arm', 3, '12-15', '60s', 'Đẩy từng tay, siết ở đáy'],
+            ['Overhead Cable Triceps Extension', 'Tay sau', 'arm', 3, '10', '60s', 'Duỗi tay qua đầu, căng sâu'],
+            ['EZ Bar Skull Crusher', 'Tay sau', 'arm', 3, '10', '90s', 'Hạ thanh ra sau đầu'],
+            ['Close-grip Bench Press', 'Tay sau', 'arm', 3, '10', '120s', 'Tay rộng bằng vai, khuỷu sát thân'],
+            ['Single-arm Cable Pushdown', 'Tay sau', 'arm', 3, '10', '60s', 'Đẩy từng tay, siết ở đáy'],
             // Cẳng tay
-            ['Dumbbell Wrist Curl', 'Cẳng tay', 'arm', 3, '15-20', '45s', 'Tì cẳng tay lên đùi'],
-            ['Reverse Grip Curl', 'Cẳng tay', 'arm', 3, '10-15', '60s', 'Cầm úp tay'],
+            ['Dumbbell Wrist Curl', 'Cẳng tay', 'arm', 3, '10', '45s', 'Tì cẳng tay lên đùi'],
+            ['Reverse Grip Curl', 'Cẳng tay', 'arm', 3, '10', '60s', 'Cầm úp tay'],
             // Đùi trước
-            ['Hack Squat', 'Đùi trước', 'leg', 3, '8-12', '150s', 'Xuống sâu, gối theo mũi chân'],
-            ['Leg Press', 'Đùi trước', 'leg', 3, '10-12', '120s', 'Không khóa gối ở đỉnh'],
-            ['Bulgarian Split Squat', 'Đùi trước', 'leg', 3, '8-12', '90s', 'Chân sau gác ghế, từng chân'],
-            ['Walking Lunge', 'Đùi trước', 'leg', 3, '10-12', '90s', 'Số lần mỗi chân'],
-            ['Goblet Squat', 'Đùi trước', 'leg', 3, '10-12', '90s', 'Ôm tạ trước ngực, lưng thẳng'],
+            ['Hack Squat', 'Đùi trước', 'leg', 3, '10', '150s', 'Xuống sâu, gối theo mũi chân'],
+            ['Leg Press', 'Đùi trước', 'leg', 3, '10', '120s', 'Không khóa gối ở đỉnh'],
+            ['Bulgarian Split Squat', 'Đùi trước', 'leg', 3, '10', '90s', 'Chân sau gác ghế, từng chân'],
+            ['Walking Lunge', 'Đùi trước', 'leg', 3, '10', '90s', 'Số lần mỗi chân'],
+            ['Goblet Squat', 'Đùi trước', 'leg', 3, '10', '90s', 'Ôm tạ trước ngực, lưng thẳng'],
             // Đùi sau
-            ['Seated Leg Curl', 'Đùi sau', 'leg', 3, '10-12', '60s', 'Ngả người về trước cho căng sâu'],
-            ['Lying Leg Curl', 'Đùi sau', 'leg', 3, '10-12', '60s', 'Hông áp sát ghế'],
-            ['Dumbbell Romanian Deadlift', 'Đùi sau', 'leg', 3, '8-12', '120s', 'Đẩy hông ra sau, tạ sát chân'],
-            ['Nordic Hamstring Curl', 'Đùi sau', 'leg', 3, '5-8', '90s', 'Hạ người thật chậm'],
+            ['Seated Leg Curl', 'Đùi sau', 'leg', 3, '10', '60s', 'Ngả người về trước cho căng sâu'],
+            ['Lying Leg Curl', 'Đùi sau', 'leg', 3, '10', '60s', 'Hông áp sát ghế'],
+            ['Dumbbell Romanian Deadlift', 'Đùi sau', 'leg', 3, '10', '120s', 'Đẩy hông ra sau, tạ sát chân'],
+            ['Nordic Hamstring Curl', 'Đùi sau', 'leg', 3, '10', '90s', 'Hạ người thật chậm'],
             // Mông
-            ['Barbell Hip Thrust', 'Mông', 'leg', 3, '8-12', '120s', 'Cằm hướng xuống, siết mông ở đỉnh'],
-            ['Cable Glute Kickback', 'Mông', 'leg', 3, '12-15', '60s', 'Đá chân ra sau, không ưỡn lưng'],
-            ['Hip Abduction Machine', 'Mông', 'leg', 3, '15-20', '60s', 'Nghiêng người về trước để vào mông'],
-            ['Glute Bridge', 'Mông', 'leg', 3, '12-15', '60s', 'Siết mông 1 giây ở đỉnh'],
-            ['Dumbbell Step-up', 'Mông', 'leg', 3, '10-12', '90s', 'Bục cao ngang gối, đạp bằng gót'],
+            ['Barbell Hip Thrust', 'Mông', 'leg', 3, '10', '120s', 'Cằm hướng xuống, siết mông ở đỉnh'],
+            ['Cable Glute Kickback', 'Mông', 'leg', 3, '10', '60s', 'Đá chân ra sau, không ưỡn lưng'],
+            ['Hip Abduction Machine', 'Mông', 'leg', 3, '10', '60s', 'Nghiêng người về trước để vào mông'],
+            ['Glute Bridge', 'Mông', 'leg', 3, '10', '60s', 'Siết mông 1 giây ở đỉnh'],
+            ['Dumbbell Step-up', 'Mông', 'leg', 3, '10', '90s', 'Bục cao ngang gối, đạp bằng gót'],
             // Đùi trong
-            ['Hip Adduction Machine', 'Đùi trong', 'leg', 3, '12-15', '60s', 'Khép chậm, có kiểm soát'],
+            ['Hip Adduction Machine', 'Đùi trong', 'leg', 3, '10', '60s', 'Khép chậm, có kiểm soát'],
             // Bắp chân
-            ['Standing Calf Raise', 'Bắp chân', 'leg', 4, '10-15', '60s', 'Dừng 1 giây ở đáy'],
-            ['Seated Calf Raise', 'Bắp chân', 'leg', 3, '12-15', '60s', 'Biên độ tối đa'],
-            ['Leg Press Calf Raise', 'Bắp chân', 'leg', 3, '12-15', '60s', 'Chỉ dùng mũi chân trên bàn đạp'],
+            ['Standing Calf Raise', 'Bắp chân', 'leg', 4, '10', '60s', 'Dừng 1 giây ở đáy'],
+            ['Seated Calf Raise', 'Bắp chân', 'leg', 3, '10', '60s', 'Biên độ tối đa'],
+            ['Leg Press Calf Raise', 'Bắp chân', 'leg', 3, '10', '60s', 'Chỉ dùng mũi chân trên bàn đạp'],
             // Bụng
-            ['Cable Crunch', 'Bụng', 'core', 3, '12-15', '60s', 'Cuộn cột sống, không kéo bằng tay'],
-            ['Ab Wheel Rollout', 'Bụng', 'core', 3, '8-12', '60s', 'Giữ lưng không võng'],
+            ['Cable Crunch', 'Bụng', 'core', 3, '10', '60s', 'Cuộn cột sống, không kéo bằng tay'],
+            ['Ab Wheel Rollout', 'Bụng', 'core', 3, '10', '60s', 'Giữ lưng không võng'],
             ['Plank', 'Bụng', 'core', 3, '30-60s', '45s', 'Số lần = số giây giữ'],
-            ['Pallof Press', 'Bụng chéo', 'core', 3, '10-12', '45s', 'Chống xoay, từng bên'],
-            ['Decline Crunch', 'Bụng', 'core', 3, '12-15', '60s', 'Cuộn lên chậm'],
-            ['Dead Bug', 'Bụng', 'core', 3, '10-12', '45s', 'Lưng dưới áp sàn, số lần mỗi bên'],
+            ['Pallof Press', 'Bụng chéo', 'core', 3, '10', '45s', 'Chống xoay, từng bên'],
+            ['Decline Crunch', 'Bụng', 'core', 3, '10', '60s', 'Cuộn lên chậm'],
+            ['Dead Bug', 'Bụng', 'core', 3, '10', '45s', 'Lưng dưới áp sàn, số lần mỗi bên'],
             // Khởi động
-            ['Band Pull-apart', 'Khởi động vai', 'shoulder', 2, '15-20', '30s', 'Kéo dây ngang ngực'],
-            ['Hip 90/90 Stretch', 'Khởi động hông', 'leg', 2, '8-10', '30s', 'Xoay hông chậm mỗi bên'],
+            ['Band Pull-apart', 'Khởi động vai', 'shoulder', 2, '10', '30s', 'Kéo dây ngang ngực'],
+            ['Hip 90/90 Stretch', 'Khởi động hông', 'leg', 2, '10', '30s', 'Xoay hông chậm mỗi bên'],
             ['Cat-Cow', 'Khởi động lưng', 'back', 2, '10', '30s', 'Cong và võng lưng theo nhịp thở'],
-            ['Bodyweight Squat', 'Khởi động chân', 'leg', 2, '15', '30s', 'Không tạ, xuống sâu'],
-            ['Banded Glute Bridge', 'Khởi động mông', 'leg', 2, '15', '30s', 'Dây kháng lực trên gối']
+            ['Bodyweight Squat', 'Khởi động chân', 'leg', 2, '10', '30s', 'Không tạ, xuống sâu'],
+            ['Banded Glute Bridge', 'Khởi động mông', 'leg', 2, '10', '30s', 'Dây kháng lực trên gối']
         ];
         /* ===== GÓI 3 (20/12): bài an toàn khi chấn thương + tập ở nhà, mỗi nhóm cơ đều có bài thay khi khách đau
            vai / gối / lưng dưới / cổ tay / khuỷu / hông / cổ / cổ chân. Tự thêm 1 lần (cờ exPack3), trùng tên thì bỏ qua.
@@ -3585,6 +3585,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (appState.exVid1 || !Array.isArray(appState.exLibrary)) return;
             appState.exLibrary.forEach(x => { if (x && x.name && !String(x.vid || '').trim()) x.vid = exYtSearchUrl(x.name); });
             appState.exVid1 = true;
+        }
+
+        /* 1 lần (cờ reps10, người dùng chốt 16/12): Reps (8-12, 10-15, 15...) → 10, trong Thư viện và các bài do Tự động xếp tạo. Bài HLV tự gõ trong plan giữ nguyên. */
+        function ensureReps10() {
+            if (appState.reps10) return;
+            const isRange = v => /^\s*\d+(\s*-\s*\d+)?\s*$/.test(String(v || '')) && String(v).trim() !== '10'; // số rep (khoảng hoặc 1 số khác 10); bài tính giây như Plank giữ nguyên
+            (appState.exLibrary || []).forEach(x => { if (x && isRange(x.reps)) x.reps = '10'; });
+            Object.values(appState.workoutPlans || {}).forEach(pl => ((pl && pl.days) || []).forEach(d => [d.exercises, d.exercisesShift2].forEach(l => (l || []).forEach(ex => { if (ex && ex.mk && isRange(ex.reps)) ex.reps = '10'; }))));
+            appState.reps10 = true;
         }
 
         function buildDefaultMyProgression() {
@@ -7118,14 +7127,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             return best;
         }
-        // Sets / reps / RIR / nghỉ theo mục tiêu + trình độ
+        // Sets / RIR / nghỉ theo mục tiêu + trình độ (reps luôn 10)
         function wpaDose(cfg, kind, prio) {
-            const R = { str: ['4-6', '180s', '8-12', '90s'], hyp: ['6-10', '120s', '10-15', '75s'], cut: ['8-12', '90s', '12-15', '60s'], fit: ['8-12', '90s', '12-15', '60s'] }[cfg.goal] || ['6-10', '120s', '10-15', '75s'];
+            // nghỉ giữa set: [bài nhiều khớp, bài 1 khớp]; reps luôn 10 (người dùng chốt 16/12)
+            const R = { str: ['180s', '90s'], hyp: ['120s', '75s'], cut: ['90s', '60s'], fit: ['90s', '60s'] }[cfg.goal] || ['120s', '75s'];
             const c = kind === 'C';
             let sets = cfg.lvl === 'new' ? (c ? 3 : 2) : cfg.lvl === 'adv' ? (c ? 4 : 3) : 3;
             if (prio) sets = Math.min(5, sets + 1);
             const rir = cfg.lvl === 'new' ? '3RIR' : cfg.lvl === 'adv' && !c ? '1RIR' : '2RIR';
-            return { sets: String(sets), reps: c ? R[0] : R[2], rest: c ? R[1] : R[3], rir };
+            return { sets: String(sets), reps: '10', rest: c ? R[0] : R[1], rir };
         }
 
         // ----- Nhận diện bài trong Thư viện (theo nhóm cơ + tên) -----
@@ -7302,7 +7312,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     list.push({ o, mk: s.mk, kind: s.kind, p: s.p });
                 });
                 let exs = list.map((it, i) => {
-                    const x = it.o.x, k = normVN(x.name), dz = it.kind === 'W' ? { sets: '2', reps: '10-15', rest: '30s', rir: '' } : wpaDose(cfg, it.kind, it.p > 0 && !plan.some(q => q.wk)); // đã có ca nhóm yếu riêng thì không cộng thêm set (tránh quá tải)
+                    const x = it.o.x, k = normVN(x.name), dz = it.kind === 'W' ? { sets: '2', reps: '10', rest: '30s', rir: '' } : wpaDose(cfg, it.kind, it.p > 0 && !plan.some(q => q.wk)); // đã có ca nhóm yếu riêng thì không cộng thêm set (tránh quá tải)
                     const id = (oldIds[k] && oldIds[k].length) ? oldIds[k].shift() : 'ex_' + t0 + '_' + di + '_' + i;
                     return { id, code: '', noCode: it.kind === 'W', name: x.name, sets: dz.sets, reps: dz.reps, rir: dz.rir, rest: dz.rest, note: x.note || '', vid: x.vid || '', mk: it.mk };
                 });
@@ -10100,6 +10110,7 @@ service cloud.firestore {
             ensureSelf();
             ensureExPack();
             ensureExVid();
+            ensureReps10();
             updateHeaderStats();
             renderToday();
             renderClients();
