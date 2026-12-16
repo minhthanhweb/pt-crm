@@ -3594,15 +3594,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         window.addEventListener('resize', () => navThumbUpdate(false));
         window.addEventListener('load', () => setTimeout(() => navThumbUpdate(false), 50));
-        /* Cột menu bên (máy tính/máy tính bảng ngang): chuột rê vào thì xổ; ngón tay chạm/kéo thì xổ, buông ra tự co lại */
+        /* Cột menu bên (máy tính/máy tính bảng ngang): chuột rê vào thì xổ; ngón tay chạm thì vào thẳng mục, giữ + kéo mới xổ, buông ra tự co lại */
         (function navOpenInit() {
             const nav = document.getElementById('appNav'); if (!nav) return;
             const side = window.matchMedia('(orientation: landscape) and (min-height: 501px)');
             let t = null; const open = () => { clearTimeout(t); nav.classList.add('nav-open'); }, close = (ms) => { clearTimeout(t); t = setTimeout(() => nav.classList.remove('nav-open'), ms); };
             nav.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && side.matches) open(); });
             nav.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') close(0); });
-            nav.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && side.matches) open(); });
-            const up = (e) => { if (e.pointerType !== 'mouse') close(450); };
+            /* Cảm ứng: chạm thẳng vào icon thì chuyển mục luôn, KHÔNG xổ; chỉ khi giữ và kéo (>8px) mới xổ ra tên mục */
+            let ts = null;
+            nav.addEventListener('pointerdown', (e) => { ts = (e.pointerType !== 'mouse' && side.matches) ? { y: e.clientY, x: e.clientX, id: e.pointerId } : null; });
+            nav.addEventListener('pointermove', (e) => { if (ts && e.pointerId === ts.id && Math.hypot(e.clientX - ts.x, e.clientY - ts.y) >= 8) { ts = null; open(); } });
+            const up = (e) => { if (e.pointerType !== 'mouse') { ts = null; close(450); } };
             nav.addEventListener('pointerup', up); nav.addEventListener('pointercancel', up);
             side.addEventListener && side.addEventListener('change', () => nav.classList.remove('nav-open'));
         })();
