@@ -4600,7 +4600,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function mealTargets(client, cfg, planType) {
             const auto = !!(cfg.auto && cfg.auto[planType]);
             const sug = auto ? suggestTarget(client) : null;
-            if (auto && sug) return { auto: true, kcal: client.targetKcal > 0 ? client.targetKcal : sug.kcal, ratio: { p: sug.p, c: sug.c, f: sug.f }, sug };
+            // % do HLV tự chỉnh (cfg.autoRatio) được ưu tiên; chưa chỉnh thì dùng % app gợi ý theo công thức
+            const own = cfg.autoRatio && cfg.autoRatio[planType];
+            if (auto && sug) return { auto: true, kcal: client.targetKcal > 0 ? client.targetKcal : sug.kcal, ratio: own ? { p: own.p, c: own.c, f: own.f } : { p: sug.p, c: sug.c, f: sug.f }, custom: !!own, sug };
             return { auto: false, noSug: auto, kcal: client.targetKcal > 0 ? client.targetKcal : client.tdee, ratio: planType === 'cardio' ? cfg.cardioRatio : cfg.mainRatio, sug: null };
         }
         // Bước gram để dễ ăn/track: thường 10g, dầu/bơ hạt 5g, trứng 1 quả, muỗng whey 1
@@ -5196,12 +5198,30 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
 
+        // Sửa 1 ô % thì 2 ô còn lại tự chia phần còn lại theo tỉ lệ cũ của chúng, tổng luôn = 100.
+        // % này cũng là mục tiêu khi bật Tự động (app cân gram theo đúng %).
         function updateMealRatio(planType, key, val) {
             const cfg = getMealCfg(selectedMealClientId);
-            const obj = planType === 'cardio' ? cfg.cardioRatio : cfg.mainRatio;
-            obj[key] = Math.max(0, Math.min(100, parseFloat(val) || 0));
+            const client = appState.clients.find(c => c.id === selectedMealClientId);
+            const T = client ? mealTargets(client, cfg, planType) : null;
+            const cur = T ? T.ratio : (planType === 'cardio' ? cfg.cardioRatio : cfg.mainRatio);
+            const v = Math.max(0, Math.min(100, Math.round(parseFloat(val) || 0)));
+            const others = ['p', 'c', 'f'].filter(k => k !== key), rest = 100 - v;
+            const a = Math.max(0, Number(cur[others[0]]) || 0), b = Math.max(0, Number(cur[others[1]]) || 0);
+            const na = a + b > 0 ? Math.round(rest * a / (a + b)) : Math.round(rest / 2);
+            const r = { [key]: v, [others[0]]: na, [others[1]]: rest - na };
+            if (planType === 'cardio') cfg.cardioRatio = r; else cfg.mainRatio = r;
+            cfg.autoRatio = cfg.autoRatio || {}; cfg.autoRatio[planType] = { p: r.p, c: r.c, f: r.f };
+            mealRebalance(planType, selectedMealClientId);
             saveState();
             renderMealPlan();
+        }
+        function mealRatioReset(planType) {
+            const cfg = getMealCfg(selectedMealClientId);
+            if (cfg.autoRatio) delete cfg.autoRatio[planType];
+            mealRebalance(planType, selectedMealClientId);
+            saveState(); renderMealPlan();
+            showToast('Đã về % macro app gợi ý.');
         }
 
         function filterMealFoodDropdown(planType) {
@@ -5376,10 +5396,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                     <td class="p-2 font-semibold">${tCal < bmr ? '⚠️ Thấp hơn BMR!' : 'Tổng Calo thực đơn'}</td>
                                 </tr>
                                 <tr>
-                                    <td class="p-2 font-bold">% Macro mục tiêu${T.auto ? ' <span class="text-[10px] text-emerald-700">(tự động)</span>' : ''}</td>
-                                    <td class="p-1.5 text-center"><input type="number" value="${ratio.p}" ${T.auto ? 'readonly tabindex="-1" title="Tự động theo công thức"' : `onchange="updateMealRatio('${planType}','p',this.value)"`} class="w-14 text-center font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded py-0.5 text-xs ${T.auto ? 'opacity-80 cursor-not-allowed' : ''}">%</td>
-                                    <td class="p-1.5 text-center"><input type="number" value="${ratio.c}" ${T.auto ? 'readonly tabindex="-1" title="Tự động theo công thức"' : `onchange="updateMealRatio('${planType}','c',this.value)"`} class="w-14 text-center font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded py-0.5 text-xs ${T.auto ? 'opacity-80 cursor-not-allowed' : ''}">%</td>
-                                    <td class="p-1.5 text-center"><input type="number" value="${ratio.f}" ${T.auto ? 'readonly tabindex="-1" title="Tự động theo công thức"' : `onchange="updateMealRatio('${planType}','f',this.value)"`} class="w-14 text-center font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded py-0.5 text-xs ${T.auto ? 'opacity-80 cursor-not-allowed' : ''}">%</td>
+                                    <td class="p-2 font-bold">% Macro mục tiêu${T.auto ? (T.custom ? ` <span class="text-[10px] text-indigo-700">(bạn chỉnh)</span> <button type="button" onclick="mealRatioReset('${planType}')" class="text-[10px] font-bold underline text-emerald-700 cursor-pointer">Về % gợi ý</button>` : ' <span class="text-[10px] text-emerald-700">(app gợi ý)</span>') : ''}</td>
+                                    <td class="p-1.5 text-center"><input type="number" value="${ratio.p}" onchange="updateMealRatio('${planType}','p',this.value)" title="Sửa 1 ô, 2 ô còn lại tự chỉnh để tổng = 100%"  class="w-14 text-center font-bold text-blue-700 bg-blue-50 border border-blue-200 rounded py-0.5 text-xs">%</td>
+                                    <td class="p-1.5 text-center"><input type="number" value="${ratio.c}" onchange="updateMealRatio('${planType}','c',this.value)" title="Sửa 1 ô, 2 ô còn lại tự chỉnh để tổng = 100%"  class="w-14 text-center font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded py-0.5 text-xs">%</td>
+                                    <td class="p-1.5 text-center"><input type="number" value="${ratio.f}" onchange="updateMealRatio('${planType}','f',this.value)" title="Sửa 1 ô, 2 ô còn lại tự chỉnh để tổng = 100%"  class="w-14 text-center font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded py-0.5 text-xs">%</td>
                                     <td class="p-2 text-center font-bold">${ratio.p + ratio.c + ratio.f}%</td>
                                     <td class="p-2 text-slate-500">Tỷ lệ % mục tiêu</td>
                                 </tr>
