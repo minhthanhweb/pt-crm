@@ -3293,11 +3293,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const k = normVN(r[0]);
                 if (have.has(k)) return;
                 have.add(k);
-                appState.exLibrary.push({ id: 'lp2_' + (i + 1), name: r[0], group: r[1], cat: r[2], sets: String(r[3]), reps: r[4], rest: r[5], note: r[6], vid: '' });
+                appState.exLibrary.push({ id: 'lp2_' + (i + 1), name: r[0], group: r[1], cat: r[2], sets: String(r[3]), reps: r[4], rest: r[5], note: r[6], vid: exYtSearchUrl(r[0]) });
                 n++;
             });
             appState.exPack2 = true;
             return n;
+        }
+        /* Link video hướng dẫn: mở YouTube tìm video ngắn (Shorts) theo tên bài. Không gắn sẵn 1 video cụ thể
+           vì video có thể bị xóa; HLV dán link riêng trong Thư viện thì link đó được giữ. */
+        function exYtSearchUrl(name) {
+            return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(String(name || '').trim() + ' form shorts');
+        }
+        /* 1 lần cho mọi tài khoản: bài nào trong Thư viện chưa có link video thì gắn link tìm Shorts (cờ exVid1). */
+        function ensureExVid() {
+            if (appState.exVid1 || !Array.isArray(appState.exLibrary)) return;
+            appState.exLibrary.forEach(x => { if (x && x.name && !String(x.vid || '').trim()) x.vid = exYtSearchUrl(x.name); });
+            appState.exVid1 = true;
         }
 
         function buildDefaultMyProgression() {
@@ -9098,6 +9109,7 @@ service cloud.firestore {
         function renderAll() {
             ensureSelf();
             ensureExPack();
+            ensureExVid();
             updateHeaderStats();
             renderToday();
             renderClients();
