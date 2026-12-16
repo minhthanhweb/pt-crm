@@ -366,6 +366,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .hdr-stats > span + span { border-left: 1px solid rgba(71,85,105,.6); }
         .hdr-stats i { font-size: 11px; color: #64748b; }
         .hdr-stats strong { color: #fff; font-weight: 800; }
+        .hdr-stats > span[role="button"] { cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+        .hdr-stats > span:not(.hs-on) strong { letter-spacing: .08em; }
         .nav-side-btn { display: none; }
         /* Meal Plan: bảng Client Macro thu gọn (1 dòng tóm tắt), bấm mở; điện thoại/máy tính bảng dọc ẩn Bảng quy đổi (Excel vẫn chọn xuất được) */
         .mc-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding: 8px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; cursor: pointer; text-align: left; font: inherit; }
@@ -1748,9 +1750,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                     <!-- Thống kê nhanh -->
                     <div class="hdr-stats hidden lg:flex items-center">
-                        <span title="Số khách"><i class="fa-solid fa-user-group"></i><strong id="hdrClients">0</strong></span>
-                        <span title="Tổng buổi"><i class="fa-solid fa-calendar-check"></i><strong id="hdrSessions">0</strong></span>
-                        <span title="Doanh thu dự kiến"><i class="fa-solid fa-wallet"></i><strong id="hdrRevenue" class="text-emerald-300">0 đ</strong></span>
+                        <!-- Số liệu mặc định ẩn (****), bấm vào từng mục để hiện/ẩn -->
+                        <span role="button" tabindex="0" title="Số khách (bấm để hiện/ẩn)" onclick="hdrStatToggle(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();hdrStatToggle(this)}"><i class="fa-solid fa-user-group"></i><strong id="hdrClients">****</strong></span>
+                        <span role="button" tabindex="0" title="Tổng buổi (bấm để hiện/ẩn)" onclick="hdrStatToggle(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();hdrStatToggle(this)}"><i class="fa-solid fa-calendar-check"></i><strong id="hdrSessions">****</strong></span>
+                        <span role="button" tabindex="0" title="Doanh thu dự kiến (bấm để hiện/ẩn)" onclick="hdrStatToggle(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();hdrStatToggle(this)}"><i class="fa-solid fa-wallet"></i><strong id="hdrRevenue" class="text-emerald-300">****</strong></span>
                     </div>
                 </div>
 
@@ -3758,6 +3761,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             vv.addEventListener('resize', q); vv.addEventListener('scroll', q); window.addEventListener('scroll', q, { passive: true }); upd();
         })();
 
+        // Số liệu đầu trang: mặc định hiện ****, bấm vào mục nào thì mục đó hiện số thật (bấm lại để ẩn).
+        // Mỗi lần mở app đều ẩn lại. Số thật giữ trong data-v.
+        function hdrStatSet(id, val) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.dataset.v = String(val);
+            el.textContent = el.parentElement.classList.contains('hs-on') ? el.dataset.v : '****';
+        }
+        function hdrStatToggle(span) {
+            span.classList.toggle('hs-on');
+            const el = span.querySelector('strong');
+            if (el) el.textContent = span.classList.contains('hs-on') ? (el.dataset.v || '') : '****';
+        }
+
         function updateHeaderStats() {
             let totalSess = 0, totalRev = 0;
             appState.clients.forEach(c => {
@@ -3767,9 +3784,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     totalRev += Number(s.target || 0) * Number(s.price || 0);
                 }
             });
-            document.getElementById('hdrClients').textContent = realClients().length;
-            document.getElementById('hdrSessions').textContent = totalSess;
-            document.getElementById('hdrRevenue').textContent = fmtVND(totalRev);
+            hdrStatSet('hdrClients', realClients().length);
+            hdrStatSet('hdrSessions', totalSess);
+            hdrStatSet('hdrRevenue', fmtVND(totalRev));
             document.getElementById('hdrAccountLabel').textContent = appState.account ? String(appState.account).split('@')[0] : 'Đăng nhập';
         }
 
