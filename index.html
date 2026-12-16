@@ -6837,17 +6837,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             // 2) Nhóm ưu tiên: lên đầu buổi, +1 set, thêm 1 bài phụ, đảm bảo ≥ 2 buổi/tuần
             const fits = (d, mk) => d.r === 'F' || WPA_MUS[mk].r === 'C' || d.r === WPA_MUS[mk].r;
             prio.forEach((p, pi) => {
-                const pr = 10 - pi, big = /^(chest|chest_up|lats|midback|quad|ham|glute)$/.test(p); // nhóm lớn: thêm bài nhiều khớp
+                const pr = 30 - pi, big = /^(chest|chest_up|lats|midback|quad|ham|glute)$/.test(p); // nhóm lớn: thêm bài nhiều khớp
                 plan.forEach(d => d.s.forEach(s => { if (s.mk === p) s.p = pr; }));
                 let have = plan.filter(d => d.s.some(s => s.mk === p)).length;
                 plan.forEach(d => { if (have < 2 && !d.s.some(s => s.mk === p) && fits(d, p)) { d.s.push({ mk: p, kind: big ? 'C' : 'I', w: 8, p: pr }); have++; } });
                 // thêm 1 bài phụ mỗi tuần, đặt vào buổi có nhóm này mà đang ít bài nhất
                 const ds = plan.filter(d => d.s.some(s => s.mk === p) && d.s.filter(s => s.mk === p).length < 2).sort((a, b) => a.s.length - b.s.length)[0];
-                if (ds) ds.s.push({ mk: p, kind: 'I', w: 8, p: pr });
+                if (ds) ds.s.push({ mk: p, kind: 'I', w: 8, p: pr, x: 1 });
             });
-            // 3) Bớt bài cho vừa thời lượng (bỏ bài ít quan trọng nhất, không bỏ nhóm ưu tiên)
+            // 3) Bớt bài cho vừa thời lượng: bỏ bài ít quan trọng nhất trước; chọn nhiều nhóm ưu tiên mà vẫn quá giờ
+            //    thì bỏ bài phụ thêm của nhóm ưu tiên xếp sau, rồi tới bài ưu tiên đã có ở buổi khác
             //    bài là chỗ duy nhất trong tuần của 1 nhóm cơ chính thì được giữ hơn (+4), bài trùng nhóm cơ trong buổi dễ bỏ hơn (-1)
             const ESS = /^(chest|chest_up|lats|midback|delt_s|delt_r|bi|tri|quad|ham|glute|calf|abs)$/; // nhóm cần có ít nhất 1 bài/tuần
+            let trimmed = false;
             const wkCount = mk => plan.reduce((t, d) => t + d.s.filter(s => WPA_MUS[s.mk].g === WPA_MUS[mk].g).length, 0);
             plan.forEach(d => {
                 while (d.s.length > cap) {
@@ -6857,6 +6859,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         const sc = s.w + (ESS.test(s.mk) && wkCount(s.mk) === 1 ? 4 : 0) - (d.s.filter(x => x.mk === s.mk).length > 1 ? 1 : 0);
                         if (j < 0 || sc <= js) { j = i; js = sc; }
                     });
+                    if (j < 0) { // chỉ còn bài ưu tiên
+                        let lo = -1;
+                        // điểm càng thấp càng dễ bỏ: bài phụ thêm < trùng nhóm trong buổi < đã có ở buổi khác < nhóm xếp sau
+                        const key = s => [s.x ? 0 : 1, d.s.filter(x => x.mk === s.mk).length > 1 ? 0 : 1, plan.reduce((t, dd) => t + dd.s.filter(x => x.mk === s.mk).length, 0) > 1 ? 0 : 1, s.p];
+                        const less = (A, B) => { for (let q = 0; q < A.length; q++) if (A[q] !== B[q]) return A[q] < B[q]; return true; };
+                        d.s.forEach((s, i) => { if (lo < 0 || less(key(s), key(d.s[lo]))) lo = i; });
+                        j = lo; trimmed = true;
+                    }
                     if (j < 0) break; d.s.splice(j, 1);
                 }
             });
@@ -6901,7 +6911,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
                 return { id: 'wpd_' + t0 + '_' + di, dayTitle: d.t, shift1Title: 'Ca 1', exercises: exs, hasShift2: false, shift2Title: 'Ca 2', exercisesShift2: [] };
             });
-            return { days, split: sp.t, miss: [...miss] };
+            return { days, split: sp.t, miss: [...miss], trimmed };
         }
         // Tổng set/tuần theo nhóm gộp (không tính khởi động)
         function wpaVolume(days, cfg) {
@@ -6933,7 +6943,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaToggle(k, v) {
             const a = wpaCfg[k] || (wpaCfg[k] = []), i = a.indexOf(v);
             if (i >= 0) a.splice(i, 1);
-            else { if (k === 'prio' && a.length >= 3) { showToast('Chọn tối đa 3 nhóm ưu tiên để plan không bị quá tải', 'error'); return; } a.push(v); }
+            else a.push(v);
             wpaRender();
         }
         function wpaChip(on, click, label) { return `<button type="button" class="wpa-chip ${on ? 'on' : ''}" onclick="${click}">${label}</button>`; }
@@ -6949,7 +6959,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ${row('Trình độ', WPA_LVLS.map(g => wpaChip(cfg.lvl === g[0], `wpaSet('lvl','${g[0]}')`, g[1])).join(''))}
                     ${row('Số buổi tập tạ / tuần', [2, 3, 4, 5, 6].map(n => wpaChip(cfg.n === n, `wpaSet('n',${n})`, n + ' buổi')).join(''), wpaSplit(cfg.n, cfg.lvl).t)}
                     ${row('Thời lượng mỗi buổi', WPA_DURS.map(d => wpaChip(cfg.dur === d[0], `wpaSet('dur',${d[0]})`, d[1])).join(''))}
-                    ${row('Nhóm cơ ưu tiên / còn yếu', WPA_PRIO.map(p => wpaChip(cfg.prio.includes(p), `wpaToggle('prio','${p}')`, (cfg.prio.includes(p) ? '<i class="fa-solid fa-star mr-1"></i>' : '') + WPA_MUS[p].n)).join(''), 'tối đa 3')}
+                    ${row('Nhóm cơ ưu tiên / còn yếu', WPA_PRIO.map(p => wpaChip(cfg.prio.includes(p), `wpaToggle('prio','${p}')`, (cfg.prio.includes(p) ? '<i class="fa-solid fa-star mr-1"></i>' : '') + WPA_MUS[p].n)).join(''), 'chọn bao nhiêu cũng được, chọn trước = ưu tiên hơn')}
                     ${row('Chấn thương cần tránh', WPA_INJ.map(j => wpaChip(cfg.inj.includes(j[0]), `wpaToggle('inj','${j[0]}')`, (cfg.inj.includes(j[0]) ? '<i class="fa-solid fa-ban mr-1"></i>' : '') + j[1])).join(''), 'bỏ bài đè nặng lên chỗ đó')}
                     <div class="space-y-1.5"><div class="wpa-lbl">Dụng cụ</div>${lqSegHtml('wpaEq', cfg.eq === 'home',
                         `<button type="button" onclick="wpaSet('eq','gym')" class="${cfg.eq !== 'home' ? 'on' : ''}"><i class="fa-solid fa-dumbbell mr-1"></i>Gym đầy đủ</button>`,
@@ -6977,6 +6987,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="wpa-sum"><b>${esc(r.split)}</b> • ${r.days.length} buổi • ${WPA_DURS.find(d => d[0] === cfg.dur)[1]}/buổi${cfg.prio.length ? ' • ưu tiên ' + cfg.prio.map(p => WPA_MUS[p].n).join(', ') : ''}</div>
                 ${r.miss.length ? `<div class="wpa-warn"><i class="fa-solid fa-circle-info mr-1"></i>Thư viện chưa có bài phù hợp cho: <b>${esc(r.miss.join(', '))}</b>${cfg.inj.length || cfg.eq === 'home' ? ' (do chấn thương / dụng cụ đã chọn)' : ''}. Có thể thêm bài vào Thư viện rồi xếp lại.</div>` : ''}
                 <div><div class="wpa-lbl mb-1.5">Tổng set / tuần theo nhóm cơ<span>vạch = mức tối thiểu nên có</span></div><div class="wpa-vol">${volHtml}</div>
+                ${r.trimmed ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Ưu tiên ${cfg.prio.length} nhóm nhưng mỗi buổi chỉ ${WPA_DURS.find(d => d[0] === cfg.dur)[1]} nên app bớt bài phụ của nhóm chọn sau. Muốn đủ hết thì tăng thời lượng hoặc số buổi.</div>` : ''}
                 ${cfg.n <= 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
