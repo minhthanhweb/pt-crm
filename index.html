@@ -3244,7 +3244,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* ===== GIAO DIỆN LỄ (Noel, Năm mới, Tết, Valentine, 8/3, 30/4–1/5, Trung thu, 20/10, 20/11) =====
            Khối này DÙNG CHUNG cho index.html (app coach) và client.html (trang khách): sửa ở 1 file thì chép y nguyên sang file kia.
            - Tự bật theo ngày giờ Việt Nam (bảng FESTS). Thêm năm cho dịp âm lịch (Tết, Trung thu): thêm 1 dòng vào years.
-           - Tự tạo CSS + 3 lớp trang trí: #festTop (dây trên cùng), canvas #festFall (vật rơi), #festBottom (cụm góc dưới, chỉ Tết).
+           - Tự tạo CSS + 3 lớp trang trí: #festTop (dây trên cùng), #festFall (vật rơi, phần tử HTML + CSS animation), #festBottom (cụm góc dưới, chỉ Tết).
              Hình nhỏ trên logo: CSS ::before của phần tử FEST_CFG.badgeSel.
            - Tắt tay: localStorage pt_crm_<id> = 'off' (nút ở app). Xem thử 1 dịp bất kỳ: localStorage pt_crm_fest_try = '<id>' (khung giả lập dùng).
            - Trước khối này, trang đặt window.FEST_CFG = { badgeSel, navSel } (navSel: thanh menu cố định cần né, có thể bỏ trống). */
@@ -3295,7 +3295,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @keyframes festTw { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
         #festTop .ft-l, #festTop .ft-f { transform-box: fill-box; transform-origin: 50% 0; animation: festSway 3.2s ease-in-out infinite; }
         @keyframes festSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-        html.fest #festFall { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 29; pointer-events: none; }
+        html.fest #festFall { display: block; position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; contain: strict; }
+        #festFall .ff-i { position: absolute; top: -24px; display: block; animation: ffFall linear infinite; will-change: transform; }
+        #festFall .ff-s { display: block; animation: ffSway ease-in-out infinite alternate; }
+        #festFall .ff-snow { background: #9fb3c8; }
+        html.dark #festFall .ff-snow { background: #fff; }
+        @keyframes ffFall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 48px), 0); } }
+        @keyframes ffSway { from { transform: translateX(-10px) rotate(0deg); } to { transform: translateX(10px) rotate(var(--ff-spin, 0deg)); } }
         html.fest #festBottom { display: block; }
         #festBottom > div { position: fixed; bottom: var(--fb-b, 0px); width: clamp(84px, 13vw, 180px); z-index: 28; pointer-events: none; }
         #festBottom > .fb-l { left: var(--fb-l, 0px); }
@@ -3305,10 +3311,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         ${CFG.badgeSel ? `html.fest ${CFG.badgeSel} { position: relative; overflow: visible; }
         html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-events: none; z-index: 2; background: var(--fest-badge) center / contain no-repeat;
             left: var(--fest-bx); top: var(--fest-by); width: var(--fest-bw); height: var(--fest-bh); transform: rotate(var(--fest-br)); }` : ''}
-        @media (prefers-reduced-motion: reduce) { #festTop .xl-b, #festTop .ft-l, #festTop .ft-f { animation: none; } }`;
+        @media (prefers-reduced-motion: reduce) { #festTop .xl-b, #festTop .ft-l, #festTop .ft-f { animation: none; } #festFall { display: none !important; } }`;
             const st = document.createElement('style'); st.id = 'festCss'; st.textContent = css; document.head.appendChild(st);
             const mkEl = (tag, id) => { const e = document.createElement(tag); e.id = id; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return e; };
-            const elTop = mkEl('div', 'festTop'), elFall = mkEl('canvas', 'festFall'), elBot = mkEl('div', 'festBottom');
+            const elTop = mkEl('div', 'festTop'), elFall = mkEl('div', 'festFall'), elBot = mkEl('div', 'festBottom');
 
             function festNow() {
                 const t = LS.get('pt_crm_fest_try'); if (t) { const f = FESTS.find(x => x.id === t); if (f) return f; }
@@ -3364,55 +3370,34 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
 
             let run = null, shown = '';
+            /* Vật rơi bằng phần tử HTML + CSS animation (transform), KHÔNG dùng canvas: canvas toàn màn hình trên máy tính bảng Android
+               bị vẽ lỗi thành dải vệt trắng (16/12, giảm độ nét cũng không hết). Mỗi hạt = 1 span rơi (ff-i) chứa 1 span đung đưa / xoay (ff-s). */
             function fallStart(f) {
                 const F = f.fall; if (!F || run) return;
                 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-                const ctx = elFall.getContext('2d'), T = F.type; let W = 0, H = 0, items = [], last = 0;
-                const pick = () => { if (T !== 'flower') return F.colors ? F.colors[Math.floor(Math.random() * F.colors.length)] : null; let r = Math.random(); for (const c of F.colors) { r -= c[2]; if (r <= 0) return c; } return F.colors[0]; };
-                const mk = (any) => ({ x: Math.random() * W, y: any ? Math.random() * H : -10, s: Math.random() * 6.28, a: .45 + Math.random() * .45, rot: Math.random() * 6.28, vr: (Math.random() - .5) * (T === 'confetti' ? 5 : 1.6), c: pick(),
-                    r: T === 'snow' ? 1 + Math.random() * 2.2 : T === 'confetti' ? 2 + Math.random() * 2 : 3 + Math.random() * 2.5, v: T === 'snow' ? 14 + Math.random() * 22 : 18 + Math.random() * 20 });
-                const size = () => {
-                    W = window.innerWidth; H = window.innerHeight;
-                    /* Độ nét canvas: tối đa ~1,2 triệu điểm ảnh. Máy tính bảng màn to (vd 2000×1335, dpr 1,5) mà để nét gốc thì Chrome Android
-                       vẽ lỗi (vệt trắng dồn thành dải ngang, 16/12). Tuyết / hoa nhỏ nên giảm nét không thấy khác. */
-                    const dpr = Math.max(.5, Math.min(2, window.devicePixelRatio || 1, Math.sqrt(1.2e6 / Math.max(1, W * H))));
-                    elFall.style.width = W + 'px'; elFall.style.height = H + 'px';
-                    elFall.width = W * dpr; elFall.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                    const want = Math.round(T === 'snow' ? Math.min(55, Math.max(18, W * H / 26000)) : Math.min(22, Math.max(9, W * H / 48000)));   /* thưa cho đỡ rối */
-                    while (items.length < want) items.push(mk(true)); items.length = want;
+                const T = F.type, W = window.innerWidth, H = window.innerHeight;
+                const n = Math.round(T === 'snow' ? Math.min(40, Math.max(16, W * H / 32000)) : Math.min(20, Math.max(8, W * H / 52000)));   /* thưa cho đỡ rối */
+                const pick = () => { if (T !== 'flower') return F.colors ? F.colors[Math.floor(Math.random() * F.colors.length)] : ''; let r = Math.random(); for (const c of F.colors) { r -= c[2]; if (r <= 0) return c; } return F.colors[0]; };
+                const svgUrl = (s) => "url('data:image/svg+xml," + encodeURIComponent(s) + "')";   /* nháy đơn: chuỗi này nằm trong style="..." */
+                const look = (c, r) => {
+                    if (T === 'snow') return 'width:' + r * 2 + 'px;height:' + r * 2 + 'px;border-radius:50%';
+                    if (T === 'confetti') return 'width:' + r * 2 + 'px;height:' + r + 'px;background:' + c;
+                    const sz = r * 2.4, svg = T === 'heart'
+                        ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24"><path d="M0 9C-6 4.5-10 1-10-3.5-10-7-7.4-9-4.8-9-2.6-9-1-7.6 0-6 1-7.6 2.6-9 4.8-9 7.4-9 10-7 10-3.5 10 1 6 4.5 0 9Z" fill="' + c + '"/></svg>'
+                        : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24"><g fill="' + c[0] + '">' + [0, 72, 144, 216, 288].map(a => '<ellipse rx="4.4" ry="6.6" cy="-5.8" transform="rotate(' + a + ')"/>').join('') + '</g><circle r="3.2" fill="' + c[1] + '"/></svg>';
+                    return 'width:' + sz + 'px;height:' + sz + 'px;background:' + svgUrl(svg) + ' center/contain no-repeat';
                 };
-                const draw = (o) => {
-                    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot);
-                    if (T === 'flower') {   /* hoa 5 cánh */
-                        ctx.fillStyle = o.c[0]; for (let k = 0; k < 5; k++) { ctx.rotate(1.2566); ctx.beginPath(); ctx.ellipse(0, -o.r * .9, o.r * .55, o.r * .9, 0, 0, 6.2832); ctx.fill(); }
-                        ctx.fillStyle = o.c[1]; ctx.beginPath(); ctx.arc(0, 0, o.r * .32, 0, 6.2832); ctx.fill();
-                    } else if (T === 'heart') {
-                        const r = o.r * 1.1; ctx.fillStyle = o.c; ctx.beginPath(); ctx.moveTo(0, r * .9);
-                        ctx.bezierCurveTo(-r * 1.6, -r * .2, -r * .6, -r * 1.3, 0, -r * .45); ctx.bezierCurveTo(r * .6, -r * 1.3, r * 1.6, -r * .2, 0, r * .9); ctx.fill();
-                    } else { ctx.fillStyle = o.c; ctx.fillRect(-o.r, -o.r * .45, o.r * 2, o.r * .9); }   /* giấy kim tuyến */
-                    ctx.restore();
-                };
-                const tick = (t) => {
-                    if (!run) return;
-                    const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
-                    ctx.clearRect(0, 0, W, H);
-                    if (T === 'snow') ctx.fillStyle = document.documentElement.classList.contains('dark') ? '#ffffff' : '#9fb3c8';   /* nền sáng: tuyết xám xanh để còn thấy */
-                    for (const o of items) {
-                        o.y += o.v * dt; o.s += dt * .8; o.x += Math.sin(o.s) * (T === 'snow' ? 10 : 16) * dt; o.rot += o.vr * dt;
-                        if (o.y > H + 10) Object.assign(o, mk(false));
-                        ctx.globalAlpha = o.a;
-                        if (T === 'snow') { ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 6.2832); ctx.fill(); } else draw(o);
-                    }
-                    ctx.globalAlpha = 1; run = requestAnimationFrame(tick);
-                };
-                size(); elFall._size = size; window.addEventListener('resize', size);
-                run = requestAnimationFrame(tick);
+                let h = '';
+                for (let i = 0; i < n; i++) {
+                    const r = T === 'snow' ? 1 + Math.random() * 2.2 : T === 'confetti' ? 2.5 + Math.random() * 2 : 3.5 + Math.random() * 2.5;
+                    const dur = (H + 40) / (T === 'snow' ? 14 + Math.random() * 22 : 18 + Math.random() * 20);   /* giây, cùng tốc độ bản cũ */
+                    const sway = 2.5 + Math.random() * 2.5, spin = T === 'snow' ? 0 : (Math.random() < .5 ? -1 : 1) * (T === 'confetti' ? 540 : 180);
+                    h += '<span class="ff-i" style="left:' + (Math.random() * 100).toFixed(1) + '%;opacity:' + (.45 + Math.random() * .45).toFixed(2) + ';animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + (Math.random() * dur).toFixed(1) + 's">' +
+                        '<span class="ff-s' + (T === 'snow' ? ' ff-snow' : '') + '" style="' + look(pick(), r) + ';--ff-spin:' + spin + 'deg;animation-duration:' + sway.toFixed(1) + 's;animation-delay:-' + (Math.random() * sway).toFixed(1) + 's"></span></span>';
+                }
+                elFall.innerHTML = h; run = true;
             }
-            function fallStop() {
-                if (run) cancelAnimationFrame(run); run = null;
-                if (elFall._size) window.removeEventListener('resize', elFall._size); elFall._size = null;
-                elFall.getContext('2d').clearRect(0, 0, elFall.width, elFall.height);
-            }
+            function fallStop() { run = null; elFall.innerHTML = ''; }
             function state() { const f = festNow(); return { f, on: !!f && LS.get('pt_crm_' + f.id) !== 'off' }; }
             function apply() {
                 const { f, on } = state(), h = document.documentElement, id = f ? f.id : '';
