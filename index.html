@@ -1285,10 +1285,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #accessGate .gate-inner{width:352px;transform:scale(var(--gk));transform-origin:left center;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
             #accessGate .gate-inner>*+*{margin-top:1rem}
             /* Hết 1 lượt video: form phóng to, video nhỏ đi 1/3 và dịch sang phải, vẫn chạy tiếp */
-            #accessGate.gate-focus{--gk:calc(var(--gs) * 1.06)}
-            #accessGate.gate-focus .pv{align-items:flex-end;padding-right:clamp(24px,4vw,96px)!important}
-            #accessGate.gate-focus .pv-stage{width:calc(min(calc(100vh - 60px),calc(100vw - 440px * var(--gs) - var(--fz) * .55 - 40px),900px) * .67)}
-            #accessGate.gate-focus .pv::after{opacity:.35;transition:opacity .9s}
         }
         @media (min-width:1024px) and (min-height:560px) and (min-width:1600px){#accessGate:not(.hidden){--gs:1.15}}
         @media (min-width:1024px) and (min-height:560px) and (min-width:1920px){#accessGate:not(.hidden){--gs:1.3}}
@@ -7555,22 +7551,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 else if (s.classList.contains('on')) { s.classList.remove('on'); setTimeout(() => { if (!s.classList.contains('on')) s.classList.remove('play'); }, 500); }
             });
         }
-        /* Máy tính: hết lượt đầu thì form phóng to, video nhỏ đi 1/3 và dịch sang phải (FLIP) */
-        function pvFocus() {
-            const g = document.getElementById('accessGate'), st = document.getElementById('pvStage');
-            if (!g || !st || g.classList.contains('gate-focus') || g.classList.contains('hidden')) return;
-            if (!window.matchMedia('(min-width:1024px) and (min-height:560px)').matches) return;
-            const a = st.getBoundingClientRect();
-            g.classList.add('gate-focus');
-            const b = st.getBoundingClientRect();
-            if (!b.width || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            st.style.transition = 'none'; st.style.transformOrigin = '0 0';
-            st.style.transform = `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`;
-            void st.offsetWidth;
-            st.style.transition = 'transform .9s cubic-bezier(.2,.8,.2,1)'; st.style.transform = '';
-        }
         function pvTick() {
-            if (!PV.done && pvNow() >= PV.DUR) { PV.done = true; pvFocus(); }
             const t = pvNow() % PV.DUR; let i = 0, e = PV.SEG[0]; while (t >= e && i < PV.SEG.length - 1) e += PV.SEG[++i];
             if (i !== PV.cur) { PV.cur = i; pvShow(i); }
             const bar = document.getElementById('pvBar'), tm = document.getElementById('pvTime');
