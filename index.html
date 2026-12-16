@@ -4298,6 +4298,34 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return (f.cal / b) > 4.5 ? 5 : 10;
         }
         const KCAL_TOL = 20;
+        /* Vai trò của món trong thực đơn: quyết định khẩu phần hợp lý (ít nhất / nhiều nhất / quen ăn)
+           để app không dồn gram vô lý (vd 13 quả trứng, 800g dứa) chỉ vì món đó "khớp macro". */
+        function mealRole(fd) {
+            const n = normVN(fd.name), b = fd.baseGram || 100, cpg = fd.cal / b, cal = fd.cal || 1;
+            if (b <= 1 || /\b(whey|casein|mass)\b/.test(n)) return 'whey';
+            if (/\btrung\b/.test(n)) return /long trang/.test(n) ? 'protein' : 'egg';
+            if (/\b(dua|tao|le|nho|chuoi|cam|buoi|oi|xoai|kiwi|trai cay|thanh long|dau tay|dua hau|dua luoi|man|vai|nhan|chom chom|du du|mit|sau rieng)\b/.test(n) && cpg < 1.2) return 'fruit';
+            if (cpg > 3 && fd.fat * 9 >= 0.6 * cal) return 'fat';
+            if (/\b(sua|yaourt|sua chua|yogurt)\b/.test(n) && cpg < 1.5) return 'dairy';
+            if (fd.pro * 4 >= 0.35 * cal && fd.pro / b >= 0.07) return 'protein';
+            if (fd.carb * 4 >= 0.6 * cal) return cpg > 2.5 ? 'carbDry' : 'carb';
+            return 'other';
+        }
+        // Khẩu phần theo vai trò (gram/ngày). bw = cân nặng khách. pref = mức quen ăn, app chỉ lệch khỏi đó khi cần cho đủ macro.
+        function mealRoleLimits(role, fd, bw) {
+            const b = fd.baseGram || 100, sc = Math.min(1.4, Math.max(0.75, bw / 65));
+            switch (role) {
+                case 'egg': return { lo: b, hi: (bw >= 80 ? 5 : 4) * 50, pref: 100 };                  // tối đa 4 quả (5 nếu ≥80kg), quen 2 quả
+                case 'whey': return b <= 1 ? { lo: 1, hi: 2, pref: 1 } : { lo: 20, hi: 60, pref: 30 }; // tối đa 2 muỗng
+                case 'fruit': { const hi = Math.round(Math.min(400, Math.max(250, bw * 5)) / 10) * 10; return { lo: 100, hi, pref: 200 }; }
+                case 'fat': return { lo: 5, hi: fd.carb + fd.pro < 5 ? 40 : 50, pref: 15 };            // dầu ≤40g, bơ hạt/hạt ≤50g
+                case 'dairy': return { lo: 100, hi: 500, pref: 250 };
+                case 'protein': return { lo: 100, hi: Math.round(650 * sc / 10) * 10, pref: null };    // món đạm chính: gánh phần lớn đạm
+                case 'carbDry': return { lo: 30, hi: Math.round(150 * sc / 10) * 10, pref: null };      // yến mạch khô, bánh mì...
+                case 'carb': return { lo: 50, hi: Math.round(1100 * sc / 10) * 10, pref: null };        // cơm, khoai, bún (chín)
+                default: return null;
+            }
+        }
         function solveMeal(items, foods, T) {
             const P = T.kcal * T.ratio.p / 100 / 4, C = T.kcal * T.ratio.c / 100 / 4, F = T.kcal * T.ratio.f / 100 / 9;
             const fx = { e: 0, p: 0, c: 0, f: 0 }, fr = [];
@@ -4308,29 +4336,40 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 // món gần như không calo (rau, cà phê) giữ nguyên gram bạn nhập, chỉ làm tròn
                 if (!it.pin && a.e < 0.4) it.grams = Math.max(step, Math.round(it.grams / step) * step);
                 if (it.pin || a.e < 0.4) { fx.e += a.e * it.grams; fx.p += a.p * it.grams; fx.c += a.c * it.grams; fx.f += a.f * it.grams; }
-                else fr.push({ it, a, step });
+                else fr.push({ it, a, step, fd, role: mealRole(fd) });
             });
+            const bw = Number(T.bw) > 0 ? Number(T.bw) : 65, nProt = fr.filter(o => o.role === 'protein').length;
             if (!fr.length) return { changed: false, free: 0 };
             const R = { e: T.kcal - fx.e, p: P - fx.p, c: C - fx.c, f: F - fx.f };
             const n = fr.length, frac = n === 1 ? 1 : n === 2 ? 0.75 : 0.55, Rpos = Math.max(R.e, 0);
             fr.forEach(o => {
                 o.lo = (o.a.e > 5 || o.step === 1 || o.step === 50) ? o.step : Math.max(o.step, 50);
                 let hi = o.a.e > 0.0001 ? frac * Rpos / o.a.e : 300;
-                if (o.a.e > 5) hi = Math.min(hi, 40); else hi = Math.min(hi, 800);
+                const lim = mealRoleLimits(o.role, o.fd, bw);
+                if (!lim) { if (o.a.e > 5) hi = Math.min(hi, 40); else hi = Math.min(hi, 800); }
+                if (o.role === 'protein' && o.a.p > 0) hi = Math.min(hi, 1.05 * Math.max(R.p, 0) / o.a.p);   // 1 món không được vượt cả mục tiêu đạm
+                if (lim) { hi = Math.min(hi, lim.hi); o.lo = Math.max(o.lo, Math.min(lim.lo, Math.floor(hi / o.step) * o.step)); o.pref = lim.pref; }
+                // nhiều món đạm chính cùng lúc: mỗi món được ít hơn
+                if (o.role === 'protein' && nProt > 1) hi = Math.min(hi, Math.max(o.lo, hi * 0.7));
                 o.hi = Math.max(o.lo, Math.floor(hi / o.step) * o.step);
-                o.g = Math.min(o.hi, Math.max(o.lo, o.it.grams));
+                o.g = Math.min(o.hi, Math.max(o.lo, o.pref != null ? o.pref : o.it.grams));
             });
             const W = { e: 1, p: 32, c: 16, f: 81 };
             const resid = (g) => { const r = { e: -R.e, p: -R.p, c: -R.c, f: -R.f }; fr.forEach((o, i) => { r.e += o.a.e * g[i]; r.p += o.a.p * g[i]; r.c += o.a.c * g[i]; r.f += o.a.f * g[i]; }); return r; };
-            const costC = (g) => { const r = resid(g); return W.e * r.e * r.e + W.p * r.p * r.p + W.c * r.c * r.c + W.f * r.f * r.f; };
-            const costD = (g) => { const r = resid(g), ex = Math.max(0, Math.abs(r.e) - KCAL_TOL); const soft = Math.max(0, Math.abs(r.e) - 10); return costC(g) + 20000 * ex * ex + 300 * soft * soft; };
+            // kéo nhẹ trứng/trái cây/whey/sữa/dầu về mức quen ăn (tính theo kcal lệch), món đạm chính & tinh bột tự gánh phần còn lại
+            const PREF_W = 0.06;
+            const costC = (g) => { const r = resid(g); let c = W.e * r.e * r.e + W.p * r.p * r.p + W.c * r.c * r.c + W.f * r.f * r.f;
+                fr.forEach((o, i) => { if (o.pref != null) { const d = o.a.e * (g[i] - o.pref); c += PREF_W * d * d; } }); return c; };
+            // đạm vượt quá 10% mục tiêu bị phạt nặng hơn cả thiếu kcal: thà báo "thiếu món" còn hơn nhồi thịt cho đủ calo
+            const costD = (g) => { const r = resid(g), ex = Math.max(0, Math.abs(r.e) - KCAL_TOL); const soft = Math.max(0, Math.abs(r.e) - 10); const pOver = Math.max(0, r.p - 0.1 * Math.max(P, 0)) * 4; return costC(g) + 20000 * ex * ex + 300 * soft * soft + 400000 * pOver * pOver; };
             // 1) nghiệm liên tục (giảm dần theo từng biến)
             let g = fr.map(o => o.g);
             for (let sweep = 0; sweep < 300; sweep++) {
                 fr.forEach((o, i) => {
                     const r = resid(g);
-                    const grad = 2 * (W.e * r.e * o.a.e + W.p * r.p * o.a.p + W.c * r.c * o.a.c + W.f * r.f * o.a.f);
-                    const hess = 2 * (W.e * o.a.e * o.a.e + W.p * o.a.p * o.a.p + W.c * o.a.c * o.a.c + W.f * o.a.f * o.a.f);
+                    let grad = 2 * (W.e * r.e * o.a.e + W.p * r.p * o.a.p + W.c * r.c * o.a.c + W.f * r.f * o.a.f);
+                    let hess = 2 * (W.e * o.a.e * o.a.e + W.p * o.a.p * o.a.p + W.c * o.a.c * o.a.c + W.f * o.a.f * o.a.f);
+                    if (o.pref != null) { grad += 2 * PREF_W * o.a.e * o.a.e * (g[i] - o.pref); hess += 2 * PREF_W * o.a.e * o.a.e; }
                     if (hess > 1e-9) g[i] = Math.min(o.hi, Math.max(o.lo, g[i] - grad / hess));
                 });
             }
@@ -4358,6 +4397,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const cfg = getMealCfg(cid), T = mealTargets(client, cfg, planType);
             if (!T.auto) return null;
             if (planType === 'cardio') cfg.cardioRatio = { p: T.ratio.p, c: T.ratio.c, f: T.ratio.f }; else cfg.mainRatio = { p: T.ratio.p, c: T.ratio.c, f: T.ratio.f };
+            T.bw = Number(client.weight) || 0;
             return solveMeal(planType === 'cardio' ? cfg.cardio : cfg.main, appState.foods, T);
         }
         function setMealAuto(planType, on) {
@@ -4951,11 +4991,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
             const tk = T.kcal, tkLabel = (T.auto || client.targetKcal > 0) ? 'mục tiêu' : 'TDEE';
             const nPinned = items.filter(x => x.pin).length, dK = Math.round(tCal - tk);
+            // Thiếu nhóm chất nào (vì thực đơn chưa có món phù hợp) thì gợi ý món nên thêm, thay vì nhồi món sẵn có quá mức
+            const gP = tk * ratio.p / 400, gC = tk * ratio.c / 400, gF = tk * ratio.f / 900, lack = [];
+            if (T.auto && items.length) {
+                if (tP < gP - 8) lack.push(`đạm ~${Math.round(gP - tP)}g (thêm ức gà, cá, thịt nạc hoặc whey)`);
+                if (tC < gC - 15) lack.push(`bột ~${Math.round(gC - tC)}g (thêm cơm, khoai, bún, yến mạch)`);
+                if (tF < gF - 6) lack.push(`chất béo ~${Math.round(gF - tF)}g (thêm dầu ô liu, bơ đậu phộng hoặc hạt)`);
+            }
+            const lackHtml = lack.length ? `<span class="w-full text-amber-800"><i class="fa-solid fa-lightbulb mr-1"></i>Món hiện có đã ở mức ăn hợp lý (trứng ≤4 quả, trái cây ≤${Math.round(Math.min(400, Math.max(250, (Number(client.weight) || 65) * 5)) / 10) * 10}g...). Còn thiếu ${lack.join('; ')}.</span>` : '';
             const autoStrip = T.auto ? `<div class="flex flex-wrap items-center gap-2 text-[11px] font-bold rounded-xl px-3 py-2 ${Math.abs(dK) <= 20 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
                 <span><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Tự động: mục tiêu ${fmtNum(tk)} kcal · ${ratio.p}/${ratio.c}/${ratio.f}</span>
                 <span>${items.length ? (Math.abs(dK) <= 20 ? 'Đã cân, lệch ' + (dK > 0 ? '+' : '') + dK + ' kcal (cho phép ±20)' : 'Chưa cân được trong ±20 kcal (lệch ' + (dK > 0 ? '+' : '') + dK + '). Thêm/bớt món để cân.') : 'Thêm món, app sẽ tự chia gram'}</span>
                 ${nPinned ? `<span class="text-slate-600"><i class="fa-solid fa-lock mr-1"></i>${nPinned} món giữ gram bạn nhập</span>` : ''}
                 <button type="button" onclick="mealRebalanceNow('${planType}')" class="ml-auto px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 cursor-pointer">Cân lại</button>
+                ${lackHtml}
             </div>` : (T.noSug ? '<div class="text-[11px] font-bold rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200">Chưa tự tính được: hãy nhập đủ Cân nặng, Bodyfat và TDEE của khách. Đang dùng tỉ lệ thủ công.</div>' : '');
             const targetP = (tk * (ratio.p / 100)) / 4;
             const targetC = (tk * (ratio.c / 100)) / 4;
