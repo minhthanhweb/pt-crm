@@ -1914,10 +1914,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày sinh <span class="font-medium text-slate-400">(không bắt buộc, để nhắc sinh nhật)</span></label>
-                    <input id="cDob" type="date" oninput="dobToAge()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
-                </div>
-                <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Mục tiêu tập luyện</label>
                     <select id="cGoal" oninput="renderSuggest()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
                         <option>Tăng cơ giảm mỡ (Body Recomp)</option>
@@ -3454,12 +3450,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function todayAlerts() {
             const today = localYMD(new Date()), out = [];
-            const tmr = new Date(); tmr.setDate(tmr.getDate() + 1); const tomorrow = localYMD(tmr);
             appState.clients.forEach(c => {
-                if (c.dob && !c.self) {   /* sinh nhật hôm nay / ngày mai (so tháng-ngày) */
-                    const md = c.dob.slice(5), isT = md === today.slice(5), isM = md === tomorrow.slice(5);
-                    if (isT || isM) { const a = dobAge(c.dob, isT ? new Date() : tmr); out.unshift({ k: 'bday', ico: 'fa-solid fa-cake-candles', cls: 'a', c, t: c.name, sub: (isT ? 'Sinh nhật hôm nay' : 'Sinh nhật ngày mai') + (a > 0 && a < 120 ? ' · tròn ' + a + ' tuổi' : ''), go: () => editClient(c.id) }); }
-                }
                 const n = (typeof ckNewCount === 'function' && !c.self) ? ckNewCount(c.id) : 0;
                 if (n) out.push({ k: 'ck', ico: 'fa-solid fa-heart-pulse', cls: 'g', c, t: c.name, sub: n + ' check-in mới chưa xem', go: () => { pickClient(c.id); switchTab('tab7'); } });
                 const sh = (typeof ckShares === 'function') ? ckShares()[c.id] : null;
@@ -3508,8 +3499,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const el = document.getElementById('todayCard'); if (!el) return;
             const ses = todaySessions(), al = todayAlerts(); TD_GO = al.map(a => a.go);
             const now = new Date(), DOWN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-            const nCk = al.filter(a => a.k === 'ck').length, nPkg = al.filter(a => a.k === 'pkg').length, nBd = al.filter(a => a.k === 'bday' && a.sub.indexOf('hôm nay') > 0).length, left = ses.filter(x => x.st === 'scheduled').length;
-            const chips = '<span class="td-chip g">' + ses.length + ' buổi dạy</span>' + (nCk ? '<span class="td-chip a">' + nCk + ' check-in mới</span>' : '') + (nPkg ? '<span class="td-chip r">' + nPkg + ' gói sắp hết</span>' : '') + (nBd ? '<span class="td-chip a"><i class="fa-solid fa-cake-candles"></i> ' + nBd + ' sinh nhật</span>' : '');
+            const nCk = al.filter(a => a.k === 'ck').length, nPkg = al.filter(a => a.k === 'pkg').length, left = ses.filter(x => x.st === 'scheduled').length;
+            const chips = '<span class="td-chip g">' + ses.length + ' buổi dạy</span>' + (nCk ? '<span class="td-chip a">' + nCk + ' check-in mới</span>' : '') + (nPkg ? '<span class="td-chip r">' + nPkg + ' gói sắp hết</span>' : '');
             const pend = ses.filter(x => x.st === 'scheduled'), nDone = ses.filter(x => x.st === 'done').length, nAbs = ses.filter(x => x.st === 'absent').length;
             const sesHtml = !ses.length ? '<div class="td-empty">Hôm nay không có buổi dạy.</div>'
                 : !pend.length ? '<div class="td-row td-alldone"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Đã xong tất cả buổi hôm nay</b><span>' + nDone + ' buổi đã dạy' + (nAbs ? ' · ' + nAbs + ' vắng' : '') + '</span></div></div>'
@@ -3930,20 +3921,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('cTarget').value = '';
             document.getElementById('cActivity').value = '1.55';
             document.getElementById('cGender').value = '';
-            document.getElementById('cDob').value = '';
             document.getElementById('cApplyRatio').checked = false;
             renderSuggest();
         }
-        /* Ngày sinh (không bắt buộc): nhập thì tự điền tuổi; dùng để nhắc sinh nhật ở thẻ Hôm nay */
-        function dobAge(dob, at) {
-            const d = ymdToDate(dob), t = at || new Date(); if (!d || isNaN(d)) return null;
-            return t.getFullYear() - d.getFullYear() - ((t.getMonth() < d.getMonth() || (t.getMonth() === d.getMonth() && t.getDate() < d.getDate())) ? 1 : 0);
-        }
-        function dobToAge() {
-            const v = document.getElementById('cDob').value, a = v ? dobAge(v) : null;
-            if (a != null && a > 0 && a < 120) { document.getElementById('cAge').value = a; renderSuggest(); }
-        }
-
         function saveClient(e) {
             e.preventDefault();
             const id = document.getElementById('cId').value;
@@ -3960,7 +3940,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
             const gSel = document.getElementById('cGender').value;
             if (gSel) obj.gender = gSel;
-            obj.dob = document.getElementById('cDob').value || '';   /* '' = không có ngày sinh */
             if (!obj.name) return;
             const sug = suggestTarget(obj), applyRatio = document.getElementById('cApplyRatio').checked;
 
@@ -4239,7 +4218,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('cTarget').value = c.targetKcal || '';
             document.getElementById('cActivity').value = String(c.activity || 1.55);
             document.getElementById('cGender').value = c.gender === 'M' || c.gender === 'F' ? c.gender : '';
-            document.getElementById('cDob').value = c.dob || '';
             document.getElementById('cApplyRatio').checked = false;
             renderSuggest();
         }

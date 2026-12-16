@@ -69,6 +69,15 @@ html.embed .wrap{min-height:0}html.embed .a2hs{display:none!important}
 .chip.err{background:#be123c}
 h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .sub{margin-top:4px;font-size:13px;color:#b8c7d6}
+/* Đầu trang gọn (16/12): logo + lời chào + ngày trên cùng 1 khối, chip trạng thái lưu chỉ hiện khi đang lưu / lỗi / vừa lưu */
+.hdr-c{padding:calc(12px + env(safe-area-inset-top)) 16px 14px}
+.hdr-c .top{justify-content:flex-start;gap:12px}
+.hdr-c .logo{width:40px;height:40px;border-radius:12px;flex:none}
+.hdr-c .hc-t{flex:1;min-width:0}
+.hdr-c h1{margin:0;font-size:18px;line-height:1.25}
+.hdr-c .sub{margin-top:2px;font-size:12px}
+.hdr-c .chip{flex:none;align-self:flex-start;margin-top:2px}
+.hdr-c .chip[hidden]{display:none}
 .body{padding:16px;display:flex;flex-direction:column;gap:14px;flex:1}
 .seg{display:flex;background:#e3ebe8;border-radius:14px;padding:4px;gap:4px}
 .seg button{flex:1;height:42px;border:0;border-radius:11px;font-size:14px;font-weight:700;background:transparent;color:var(--mute)}
@@ -339,7 +348,9 @@ async function flush() {
 function paintStatus() {
     const el = $('stat'); if (!el) return;
     el.className = 'chip' + (S.save === 'err' ? ' err' : '');
-    el.textContent = S.save === 'busy' ? 'Đang lưu…' : S.save === 'err' ? 'Chưa lưu được, bấm để thử lại' : S.save === 'ok' ? 'Đã lưu' : 'Thực đơn HLV';
+    el.textContent = S.save === 'busy' ? 'Đang lưu…' : S.save === 'err' ? 'Chưa lưu được, bấm để thử lại' : S.save === 'ok' ? 'Đã lưu' : '';
+    el.hidden = !el.textContent;   /* lúc bình thường ẩn, dòng dưới lời chào đã ghi "Thực đơn HLV đã chốt" */
+    clearTimeout(paintStatus.t); if (S.save === 'ok') paintStatus.t = setTimeout(() => { const e = $('stat'); if (e && S.save === 'ok') e.hidden = true; }, 2500);   /* "Đã lưu" hiện 2,5 giây rồi ẩn */
 }
 
 async function load() {
@@ -508,8 +519,9 @@ function render() {
     const first = myName();
     const hasC = hasCardio();
     let h = '';
-    h += '<div class="hdr"><div class="top"><div class="brand"><div class="logo">' + ICON_LOGO + '</div>Meal Plan &amp; Check-in</div><button id="stat" class="chip" style="border:0;color:#fff" data-act="retry">Thực đơn HLV</button></div>';
+    h += '<div class="hdr hdr-c"><div class="top"><div class="logo" aria-hidden="true">' + ICON_LOGO + '</div><div class="hc-t">';
     h += '<h1>Chào ' + esc(first) + ', hôm nay ăn gì?</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (document.documentElement.classList.contains('embed') ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
+    h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div></div>';
     h += '<div class="body">';
     h += weekCard();
     h += weighHtml();
