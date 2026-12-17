@@ -10217,6 +10217,12 @@ html.dark .tmr-card { color: #e2e8f0; background: linear-gradient(160deg, rgba(1
 .tmr-top { display: flex; align-items: center; gap: 12px; padding: 0 16px 10px; }
 .tmr-top .tmr-tabs { max-width: 340px; margin: 0 auto; }
 .tmr-top .tmr-sp { width: 40px; flex: none; }
+/* nút Âm báo hết giờ (góc phải): loa = kêu + rung, loa gạch = chỉ rung */
+.tmr-snd { width: 40px; height: 40px; flex: none; border: 0; border-radius: 99px; background: rgba(15,23,42,.07); color: inherit; font-size: 16px; display: grid; place-items: center; transition: transform .15s; }
+html.dark .tmr-snd { background: rgba(255,255,255,.08); }
+.tmr-snd:active { transform: scale(.9); }
+.tmr-snd.mute { color: #e11d48; }
+html[data-pal="gs"][data-pal] .tmr-snd { background: var(--acc-tint); }
 .tmr-back { width: 40px; height: 40px; flex: none; }
 .tmr-hint { text-align: center; font-size: 12px; font-weight: 600; color: #64748b; margin-top: 8px; }
 .tmr-tabs { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px; background: rgba(15,23,42,.07); }
@@ -10302,7 +10308,7 @@ html[data-pal="gs"][data-pal] :is(.tmr-hint, .tmr-num small, .tmr-laps div span:
 <script>
 /* ===== Đồng hồ bấm giờ / hẹn giờ (chạm 2 lần vào logo) =====
    TMR.sw: bấm giờ {run, t0, acc, laps[]}; TMR.cd: hẹn giờ {total, left, end, run}
-   Đồng hồ vẫn chạy khi quay lại app; logo có chấm xanh nhấp nháy. Hết giờ: kêu bíp + rung + thông báo. */
+   Đồng hồ vẫn chạy khi quay lại app; logo có chấm xanh nhấp nháy. Hết giờ: kêu bíp + rung + thông báo (nút loa góc phải: chọn chỉ rung). */
 /* ===== Thông báo kiểu điện thoại (hết giờ, khách cập nhật meal) =====
    Chỉ chạy khi app còn mở hoặc vừa thoát ra nền (web không tự chạy khi đã tắt hẳn).
    App đang hiện trên màn thì chỉ hiện thông báo nhỏ trong app; đang ở nền thì hiện thông báo của máy. */
@@ -10332,13 +10338,25 @@ window.appNotify = function (title, body, tag) {
     const ring = (id) => '<div class="tmr-ring" id="' + id + 'Ring"><svg viewBox="0 0 220 220"><circle class="bg" cx="110" cy="110" r="' + R + '"/><circle class="fg" id="' + id + 'Fg" cx="110" cy="110" r="' + R + '" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg><div class="tmr-num"><b id="' + id + 'Big">00:00</b><small id="' + id + 'Small"></small></div></div>';
     const PRE = [30, 60, 90, 120, 180, 300];
     function html() {
-        return '<div class="tmr-card" role="dialog" aria-label="Đồng hồ"><div class="tmr-top"><span class="tmr-backslot"></span><div class="tmr-tabs"><span class="tmr-thumb"></span><button data-tp="0">Bấm giờ</button><button data-tp="1">Hẹn giờ</button></div><span class="tmr-sp"></span></div>' +
+        return '<div class="tmr-card" role="dialog" aria-label="Đồng hồ"><div class="tmr-top"><span class="tmr-backslot"></span><div class="tmr-tabs"><span class="tmr-thumb"></span><button data-tp="0">Bấm giờ</button><button data-tp="1">Hẹn giờ</button></div>' + sndBtn() + '</div>' +
             '<div class="tmr-vp"><div class="tmr-track">' +
             '<div class="tmr-pg">' + ring('sw') + '<div class="tmr-btns"><button data-ta="swlap">Vòng</button><button data-ta="swgo">Bắt đầu</button></div><div class="tmr-laps" id="swLaps"></div></div>' +
             '<div class="tmr-pg">' + ring('cd') + '<div class="tmr-chips">' + PRE.map((s) => '<button data-tset="' + s + '">' + (s < 60 ? s + 's' : (s % 60 ? Math.floor(s / 60) + 'p' + (s % 60) : s / 60 + ' phút')) + '</button>').join('') + '</div>' +
             '<div class="tmr-adj"><button data-tadd="-15">−15s</button><button data-tadd="15">+15s</button><button data-tadd="60">+1 phút</button></div><div class="tmr-btns"><button data-ta="cdreset">Đặt lại</button><button data-ta="cdgo">Bắt đầu</button></div></div>' +
             '</div></div><div class="tmr-dots"><i></i><i></i></div><div class="tmr-hint">Chạm 2 lần vào logo để quay lại app</div></div>';
     }
+    /* Âm báo khi hết giờ: 'on' = kêu bíp + rung, 'vib' = chỉ rung (máy đang để rung/im lặng).
+       Web không đọc được máy đang để chuông hay rung, nên coach tự chọn 1 lần, app nhớ (localStorage tmrSnd).
+       iPhone: âm báo tự theo nút gạt im lặng của máy (audioSession 'ambient'); iPhone không cho web rung. */
+    const sndMode = () => { try { return localStorage.getItem('tmrSnd') === 'vib' ? 'vib' : 'on'; } catch (e) { return 'on'; } };
+    function sndBtn() { const v = sndMode() === 'vib'; return '<button class="tmr-snd' + (v ? ' mute' : '') + '" data-ta="snd" aria-label="' + (v ? 'Hết giờ chỉ rung' : 'Hết giờ kêu và rung') + '" title="' + (v ? 'Hết giờ: chỉ rung' : 'Hết giờ: kêu + rung') + '"><i class="fa-solid ' + (v ? 'fa-volume-xmark' : 'fa-volume-high') + '"></i></button>'; }
+    function sndToggle() {
+        const v = sndMode() === 'vib' ? 'on' : 'vib'; try { localStorage.setItem('tmrSnd', v); } catch (e) {}
+        const b = TMR.ov && TMR.ov.querySelector('.tmr-snd'); if (b) b.outerHTML = sndBtn();
+        if (v === 'vib') { if (navigator.vibrate) navigator.vibrate(200); if (typeof modeToast === 'function') modeToast('Hết giờ: chỉ rung, không kêu', 'fa-solid fa-volume-xmark ti-amber'); }
+        else if (typeof modeToast === 'function') modeToast('Hết giờ: kêu + rung', 'fa-solid fa-volume-high ti-green');
+    }
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {} /* iPhone: gạt im lặng thì không kêu */
     const PAGE_TOAST = [['Chế độ bấm giờ', 'fa-solid fa-stopwatch ti-green'], ['Chế độ hẹn giờ', 'fa-solid fa-hourglass-half ti-amber']];
     function pageToast(p) { if (typeof modeToast === 'function') modeToast(PAGE_TOAST[p][0], PAGE_TOAST[p][1]); }
     function setPage(p, anim) {
@@ -10379,12 +10397,13 @@ window.appNotify = function (title, body, tag) {
     function cdDone() {
         if (!TMR.cd.run) return;
         appNotify('Hết giờ nghỉ', 'Vào hiệp tiếp theo.', 'ptcrm-timer');
-        TMR.cd.run = false; TMR.cd.left = 0; beep(); if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 350, 400, 150, 400, 150, 700]); /* rung ~3,5 giây */
+        TMR.cd.run = false; TMR.cd.left = 0; if (sndMode() !== 'vib') beep(); if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400, 350, 400, 150, 400, 150, 700]); /* rung ~3,5 giây */
         if (typeof showToast === 'function') showToast('Hết giờ nghỉ, vào hiệp tiếp!', 'success', 3500, 'fa-solid fa-bell ti-amber');
         const r = TMR.ov && TMR.ov.querySelector('#cdRing'); if (r) { r.classList.remove('done'); void r.offsetWidth; r.classList.add('done'); }
     }
     function act(a) {
         const sw = TMR.sw, cd = TMR.cd, now = performance.now();
+        if (a === 'snd') return sndToggle();
         if (a === 'swgo') { if (sw.run) { sw.acc += now - sw.t0; sw.run = false; } else { sw.t0 = now; sw.run = true; } }
         if (a === 'swlap') { if (sw.run) { sw.laps.unshift(swNow()); } else { sw.acc = 0; sw.laps = []; } paintLaps(); }
         if (a === 'cdgo') { if (cd.run) { cd.left = Math.max(0, cd.end - now); cd.run = false; } else { if (cd.left <= 0) cd.left = cd.total; if (cd.left > 0) { cd.end = now + cd.left; cd.run = true; beepUnlock(); notifyAsk(); cdWatch(); } } }
