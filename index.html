@@ -4499,6 +4499,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         .map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
                     const go = (tab, view) => () => { pickClient(c.id); switchTab(tab); if (document.documentElement.dataset.ui === 'simple') view(); renderAll(); window.scrollTo({ top: 0 }); };
                     const menu = [['Meal plan', 'fa-utensils', go('tab2', () => mealView('menu'))], ['Plan tập', 'fa-dumbbell', go('tab3', () => wpView('plan'))]];
+                    menu.push(['Check tạ', 'fa-chart-line', go('tab4', () => progView('log'))]);
                     if (!c.self) menu.push(['Điểm danh', 'fa-calendar-check', go('tab5', () => schedView('cfg'))]);
                     return { head: `<i class="fa-solid fa-user"></i>${esc(c.name)}`, cls: 'cl-tile-b', body, menu, client: true };
                 }
@@ -4738,7 +4739,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             { const n = document.getElementById('clTileCount'); if (n) n.textContent = realClients().length; }
             document.getElementById('clientsTbody').innerHTML = appState.clients.map(c => `
                 <tr class="hover:bg-slate-50">
-                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Giữ để mở nhanh Meal plan, Plan tập${c.self ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
+                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Giữ để mở nhanh Meal plan, Plan tập, Check tạ${c.self ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg${c.height > 0 ? `<div class="text-[11px] font-semibold text-slate-500">${c.height} cm</div>` : ''}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
