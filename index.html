@@ -1072,9 +1072,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .sd-stat .sd-val { font-size: 16px !important; margin-top: 2px !important; }
         }
         /* Nút đảo thứ tự tuần ở Lộ trình chi tiết */
-        .sd-rev-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+        .sd-rev-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; margin-left: auto; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
             background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.25); color: inherit; white-space: nowrap; }
         .sd-rev-btn:active { transform: scale(.96); }
+        @media (max-width: 640px) { .sd-rev-row { flex-basis: 100%; } }
         /* 2 ô vuông Khách | Tiến độ: chỉ hiện trên điện thoại (dọc hoặc xoay ngang) */
         .sd-duo { display: none; }
         @media (max-width: 640px), (max-height: 500px) {
@@ -2553,8 +2554,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
                 <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-route text-indigo-600 mr-1.5"></i>Lộ trình chi tiết theo tuần</h3>
-                        <button type="button" id="schedRevBtn" onclick="toggleSchedRev()" class="sd-rev-btn"></button>
+                        <div class="sd-rev-row flex items-center gap-2 flex-1 min-w-0"><h3 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-route text-indigo-600 mr-1.5"></i>Lộ trình chi tiết theo tuần</h3>
+                        <button type="button" id="schedRevBtn" onclick="toggleSchedRev()" class="sd-rev-btn"></button></div>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-500">
                             <span><i class="fa-solid fa-circle text-emerald-500 mr-1"></i>Đã tập</span>
                             <span><i class="fa-solid fa-circle text-rose-500 mr-1"></i>Vắng (tự lùi)</span>
@@ -8111,7 +8112,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const BAR = { done: '#10b981', absent: '#f43f5e', overdue: '#f59e0b', today: 'var(--acc)', upcoming: '#94a3b8' };
             const BADGE = { done: ['Đã tập', 'var(--st-g, #10b981)'], absent: ['Vắng • đã lùi', 'var(--st-r, #f43f5e)'], overdue: ['Chưa điểm danh', 'var(--st-a, #d97706)'], today: ['Hôm nay', 'var(--acc)'], upcoming: ['Sắp tới', 'var(--st-n, #64748b)'] };
             const rev = safeGet('pt_crm_sched_rev') === '1';
-            { const rb = document.getElementById('schedRevBtn'); if (rb) rb.innerHTML = `<i class="fa-solid fa-arrow-down-wide-short"></i>${rev ? 'Tuần mới ở trên' : 'Tuần cũ ở trên'}`; }
+            { const rb = document.getElementById('schedRevBtn'); if (rb) { rb.innerHTML = `<i class="fa-solid ${rev ? 'fa-arrow-up-wide-short' : 'fa-arrow-down-wide-short'}"></i>`; rb.title = rb.ariaLabel = (rev ? 'Đang: tuần mới ở trên' : 'Đang: tuần cũ ở trên') + ' (chạm để đảo)'; } }
             const phone = matchMedia('(max-width: 640px), (max-height: 500px)').matches;
             groups.forEach((g, i) => { g.n = i + 1; });
             if (rev) groups.reverse();
