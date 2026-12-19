@@ -690,6 +690,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         input, textarea, [contenteditable="true"], input *, textarea * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
         .cl-tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
         .cl-tile.lp-press { transform: scale(.94); transition: transform .45s ease; }
+        /* Bảng khách: giữ tên khách để xổ nhanh Meal plan / Plan tập / Điểm danh */
+        [data-lpc] { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        [data-lpc] > span.lpc-nm { display: inline-block; transition: transform .45s ease, opacity .45s ease; }
+        [data-lpc].lp-press > span.lpc-nm { transform: scale(.94); opacity: .6; }
         .lp-ov { position: fixed; inset: 0; z-index: 9990; background: rgba(15,23,42,.18); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0);
             animation: lpOv .3s ease forwards; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
         @keyframes lpOv { to { -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); } }
@@ -4488,6 +4492,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             window.lpClose = close;
             function preview(kind) {
                 const cl = appState.clients, cur = cl.find(c => c.id === selectedMealClientId) || cl[0];
+                if (kind.startsWith('c:')) { /* giữ tên khách trong bảng: 3 lối tắt */
+                    const c = cl.find(x => x.id === kind.slice(2)); if (!c) return { head: '', cls: '', body: '', menu: [] };
+                    const sc = c.self ? null : getSched(c.id), done = sc ? generateTimeline(sc).filter(x => x.st === 'done').length : 0;
+                    const body = [['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')], ...(sc ? [['Đã tập', done + ' / ' + sc.target + ' buổi']] : [])]
+                        .map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+                    const go = (tab, view) => () => { pickClient(c.id); switchTab(tab); if (document.documentElement.dataset.ui === 'simple') view(); renderAll(); window.scrollTo({ top: 0 }); };
+                    const menu = [['Meal plan', 'fa-utensils', go('tab2', () => mealView('menu'))], ['Plan tập', 'fa-dumbbell', go('tab3', () => wpView('plan'))]];
+                    if (!c.self) menu.push(['Điểm danh', 'fa-calendar-check', go('tab5', () => schedView('cfg'))]);
+                    return { head: `<i class="fa-solid fa-user"></i>${esc(c.name)}`, cls: 'cl-tile-b', body, menu, client: true };
+                }
                 if (kind === 'form') {
                     const rows = cur ? [['Khách đang chọn', esc(cur.name)], ['Tuổi', cur.age || '–'], ['Cân nặng', (cur.weight || '–') + ' kg'], ...(cur.height > 0 ? [['Chiều cao', cur.height + ' cm']] : []), ['Bodyfat', (cur.bodyfat || '–') + '%'], ['Mục tiêu', esc(cur.goal || '–')], ['TDEE', (cur.tdee || '–') + ' kcal'], ...(cur.targetKcal > 0 ? [['Ăn mục tiêu', cur.targetKcal + ' kcal']] : [])]
                         .map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('') : '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
@@ -4589,13 +4603,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <div class="lp-menu">${p.menu.map((m, i) => `<button type="button" data-i="${i}"><span>${m[0]}</span><i class="fa-solid ${m[1]}"></i></button>`).join('')}</div>`;
                 let armed = false; ov.addEventListener('pointerdown', () => { armed = true; }); /* bỏ qua cú click sinh ra khi buông tay sau lúc giữ */
                 ov.addEventListener('click', (e) => { if (!armed && e.isTrusted) return; const b = e.target.closest('.lp-menu button'); if (b) { close(); p.menu[+b.dataset.i][2](); return; }
-                    if (e.target.closest('.lp-card')) { close(); tileOpen(kind); return; } if (e.target === ov) close(); });
+                    if (e.target.closest('.lp-card')) { close(); if (!p.client) tileOpen(kind); return; } if (e.target === ov) close(); });
                 ov.addEventListener('contextmenu', (e) => e.preventDefault());
                 document.body.appendChild(ov); if (navigator.vibrate) navigator.vibrate(12);
             }
             document.addEventListener('pointerdown', (e) => {
-                const t = e.target.closest && e.target.closest('.cl-tile'); if (!t || (e.pointerType === 'mouse' && e.button !== 0)) return;
-                const kind = t.dataset.kind || 'list';
+                const t = e.target.closest && e.target.closest('.cl-tile, [data-lpc]'); if (!t || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                const kind = t.dataset.lpc ? 'c:' + t.dataset.lpc : (t.dataset.kind || 'list');
                 st = { t, x: e.clientX, y: e.clientY, timer: setTimeout(() => { if (!st) return; t.classList.remove('lp-press'); eat = true; setTimeout(() => { eat = false; }, 600); open(t, kind); hold = { id: e.pointerId, kind, hov: null, x: st.x, y: st.y, moved: false }; st = null; }, 450) };
                 t.classList.add('lp-press');
             });
@@ -4611,11 +4625,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const release = (e) => {
                 cancel(); if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null;
                 const b = e.type === 'pointerup' && h.moved ? under(e) : null; /* chưa rê ngón thì thả = chỉ đóng, không bấm nhầm mục nằm dưới tay */
-                if (b) b.click(); else lpClose();
+                if (b) b.click(); else if (!(h.kind.startsWith('c:') && !h.moved)) lpClose(); /* giữ tên khách rồi thả tại chỗ: menu ở lại để chạm chọn */
             };
             document.addEventListener('pointerup', release); document.addEventListener('pointercancel', release);
             document.addEventListener('touchmove', (e) => { if (hold) e.preventDefault(); }, { passive: false });
-            document.addEventListener('click', (e) => { if (eat && e.target.closest && e.target.closest('.cl-tile')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
+            document.addEventListener('click', (e) => { if (eat && e.target.closest && e.target.closest('.cl-tile, [data-lpc]')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
             document.addEventListener('contextmenu', (e) => { const t = e.target; if (t && t.closest && t.closest('input, textarea, [contenteditable="true"]')) return; e.preventDefault(); }, true);
             document.addEventListener('selectstart', (e) => { const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target; if (t && t.closest && t.closest('input, textarea, [contenteditable="true"]')) return; e.preventDefault(); }, true);
             document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
@@ -4724,7 +4738,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             { const n = document.getElementById('clTileCount'); if (n) n.textContent = realClients().length; }
             document.getElementById('clientsTbody').innerHTML = appState.clients.map(c => `
                 <tr class="hover:bg-slate-50">
-                    <td class="p-3 font-extrabold text-slate-900">${esc(c.name)}${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
+                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Giữ để mở nhanh Meal plan, Plan tập${c.self ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg${c.height > 0 ? `<div class="text-[11px] font-semibold text-slate-500">${c.height} cm</div>` : ''}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
