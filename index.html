@@ -691,7 +691,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .cl-tile { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
         .cl-tile.lp-press { transform: scale(.94); transition: transform .45s ease; }
         /* Bảng khách: giữ tên khách để xổ nhanh Meal plan / Plan tập / Điểm danh */
-        [data-lpc] { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+        [data-lpc] { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
         [data-lpc] > span.lpc-nm { display: inline-block; transition: transform .45s ease, opacity .45s ease; }
         [data-lpc].lp-press > span.lpc-nm { transform: scale(.94); opacity: .6; }
         .lp-ov { position: fixed; inset: 0; z-index: 9990; background: rgba(15,23,42,.18); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0);
@@ -4622,6 +4622,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 t.classList.add('lp-press');
             });
             const cancel = () => { if (!st) return; clearTimeout(st.timer); st.t.classList.remove('lp-press'); st = null; };
+            /* Tên khách trong bảng: chạm 2 lần (double click / double tap) cũng xổ menu như giữ */
+            let tap2 = null;
+            document.addEventListener('pointerup', (e) => {
+                const t = e.target.closest && e.target.closest('[data-lpc]'); if (!t || hold || document.querySelector('.lp-ov')) { tap2 = null; return; }
+                const now = Date.now();
+                if (tap2 && tap2.t === t && now - tap2.at < 380 && Math.hypot(e.clientX - tap2.x, e.clientY - tap2.y) < 30) { tap2 = null; cancel(); open(t, 'c:' + t.dataset.lpc); }
+                else tap2 = { t, at: now, x: e.clientX, y: e.clientY };
+            });
             /* Đang giữ sau khi khung đã xổ ra: rê ngón tới mục menu rồi thả = chọn mục đó; thả ở chỗ khác = khung thu lại */
             let hold = null;
             const under = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.lp-menu button') : null; };
@@ -4746,7 +4754,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             { const n = document.getElementById('clTileCount'); if (n) n.textContent = realClients().length; }
             document.getElementById('clientsTbody').innerHTML = appState.clients.map(c => `
                 <tr class="hover:bg-slate-50">
-                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Giữ để mở nhanh Meal plan, Plan tập, Check tạ${c.self ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
+                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Chạm 2 lần hoặc giữ để mở nhanh Meal plan, Plan tập, Check tạ${c.self ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg${c.height > 0 ? `<div class="text-[11px] font-semibold text-slate-500">${c.height} cm</div>` : ''}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
