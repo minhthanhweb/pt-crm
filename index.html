@@ -1071,6 +1071,41 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .sd-stat .sd-sl { display: inline; }
             .sd-stat .sd-val { font-size: 16px !important; margin-top: 2px !important; }
         }
+        /* Nút đảo thứ tự tuần ở Lộ trình chi tiết */
+        .sd-rev-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; font-size: 11px; font-weight: 800; cursor: pointer;
+            background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.25); color: inherit; white-space: nowrap; }
+        .sd-rev-btn:active { transform: scale(.96); }
+        /* 2 ô vuông Khách | Tiến độ: chỉ hiện trên điện thoại (dọc hoặc xoay ngang) */
+        .sd-duo { display: none; }
+        @media (max-width: 640px), (max-height: 500px) {
+            .sd-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            #schedSumCard { display: none !important; }
+            #schedCfgCard:not(.fl-open) { display: none !important; }
+            .sd-box { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 12px; border-radius: 18px; }
+            .sd-box-h { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; opacity: .65; }
+            .sd-box-who { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 8px 5px 5px; border-radius: 13px; border: 1px solid rgba(128,128,128,.3); }
+            .sd-box-who .sd-box-nm { flex: 1; min-width: 0; }
+            .sd-box-chev { font-size: 10px; opacity: .55; flex: none; }
+            .sd-box-who select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+            .sd-box-av { width: 32px; height: 32px; border-radius: 11px; flex: none; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 16px; }
+            .sd-box-nm { font-weight: 900; font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+            .sd-box-ln { font-size: 11px; font-weight: 600; line-height: 1.35; opacity: .8; }
+            .sd-box-ln b { font-weight: 800; opacity: 1; }
+            .sd-box-btns { display: flex; gap: 6px; margin-top: auto; }
+            .sd-box-btns button { flex: 1; min-width: 0; height: 32px; border-radius: 10px; font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer; background: rgba(128,128,128,.14); color: inherit; border: 0; }
+            .sd-box-btns button.xl { flex: 0 0 38px; background: var(--acc-btn, #059669); color: var(--acc-ink, #fff); }
+            .sd-box-pct { display: flex; align-items: baseline; gap: 6px; }
+            .sd-box-pct b { font-size: 26px; font-weight: 900; line-height: 1; }
+            .sd-box-pct span { font-size: 11px; font-weight: 700; opacity: .7; }
+            .sd-box-bar { height: 7px; border-radius: 99px; background: rgba(128,128,128,.25); overflow: hidden; }
+            .sd-box-bar i { display: block; height: 100%; border-radius: 99px; background: var(--acc); }
+            .sd-box-st { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+            .sd-box-st div { display: flex; align-items: baseline; gap: 6px; font-size: 11px; font-weight: 600; line-height: 1.3; min-width: 0; }
+            .sd-box-st div i { width: 12px; flex: none; text-align: center; font-size: 10px; }
+            .sd-box-st div b { font-weight: 900; }
+            .sd-box-st div small { font-size: 10px; opacity: .65; font-weight: 600; }
+        }
+        @media (max-width: 640px) { .sd-box { aspect-ratio: 1 / 1; } }
         /* ====== NÚT CHỌN 2 CHẾ ĐỘ KIỂU KÍNH LỎNG (iOS liquid glass) ====== */
         .lq-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px;
             background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 1px 2px rgba(0,0,0,0.35); isolation: isolate; }
@@ -2494,7 +2529,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
             <!-- Tiến độ & lộ trình -->
             <div id="schedMainCol" class="lg:col-span-8 space-y-5">
-                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <!-- Điện thoại: 2 ô vuông cạnh nhau (Khách | Tiến độ) thay cho khung chọn khách + thẻ tiến độ -->
+                <div id="sdDuo" class="sd-duo"></div>
+                <div id="schedSumCard" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
                             <div id="schedAvatar" class="w-12 h-12 rounded-2xl text-white font-black text-xl flex items-center justify-center shrink-0 shadow"></div>
@@ -2517,6 +2554,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-extrabold text-sm text-slate-800"><i class="fa-solid fa-route text-indigo-600 mr-1.5"></i>Lộ trình chi tiết theo tuần</h3>
+                        <button type="button" id="schedRevBtn" onclick="toggleSchedRev()" class="sd-rev-btn"></button>
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-500">
                             <span><i class="fa-solid fa-circle text-emerald-500 mr-1"></i>Đã tập</span>
                             <span><i class="fa-solid fa-circle text-rose-500 mr-1"></i>Vắng (tự lùi)</span>
@@ -7850,6 +7888,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderSchedule();
         }
 
+        /* đảo thứ tự tuần ở Lộ trình chi tiết (nhớ lựa chọn) */
+        function toggleSchedRev() {
+            const r = safeGet('pt_crm_sched_rev') === '1' ? '0' : '1'; safeSet('pt_crm_sched_rev', r); renderSchedule();
+            modeToast(r === '1' ? 'Lộ trình: tuần mới ở trên' : 'Lộ trình: tuần cũ ở trên', 'fa-solid fa-arrow-down-wide-short');
+        }
         const schedWkOpen = {}; /* tuần nào đang mở/thu gọn ở Lộ trình chi tiết (khóa: khách|ngày đầu tuần) */
         function setSessionStatus(ds, st) {
             const sc = getSched(selectedSchedClientId);
@@ -8037,6 +8080,28 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 tile('fa-hourglass-half', 'Còn lại', remain, 'buổi cần tập', '#f59e0b') +
                 tile('fa-flag-checkered', 'Dự kiến kết thúc', endDs ? fmtDM(endDs) : '--', endDs ? `${WD_LONG[ymdToDate(endDs).getDay()]} • ${endSub}` : '', 'var(--acc)', 'Kết thúc');
 
+            /* --- Điện thoại: 2 ô vuông Khách | Tiến độ (đủ thông tin như thẻ lớn) --- */
+            { const duo = document.getElementById('sdDuo');
+              if (duo) duo.innerHTML = `
+                <div class="sd-box bg-white border border-slate-200 shadow-sm">
+                    <div class="sd-box-h"><i class="fa-solid fa-sliders"></i>Lộ trình của khách</div>
+                    <div class="sd-box-who" title="Chạm để đổi khách"><span class="sd-box-av" style="background:${clientColor(client.id)}">${esc((client.name || '?').trim().charAt(0).toUpperCase())}</span><span class="sd-box-nm">${esc(client.name)}</span><i class="fa-solid fa-chevron-down sd-box-chev"></i>
+                        <select aria-label="Chọn khách" onchange="pickClient(this.value); renderSchedule();">${realClients().map(c => `<option value="${c.id}" ${c.id === client.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+                    <div class="sd-box-ln"><b>${sc.target} buổi</b> • ${perWeek} buổi/tuần<br>Bắt đầu ${sc.start ? fmtDMY(sc.start) : '--'}</div>
+                    <div class="sd-box-btns"><button type="button" onclick="toggleSchedCfg(); document.getElementById('schedCfgCard').scrollIntoView({ behavior: 'smooth', block: 'start' })"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button><button type="button" class="xl" onclick="exportScheduleExcel()" aria-label="Xuất Excel" title="Xuất Excel"><i class="fa-solid fa-file-excel"></i></button></div>
+                </div>
+                <div class="sd-box bg-white border border-slate-200 shadow-sm">
+                    <div class="sd-box-h"><i class="fa-solid fa-chart-simple"></i>Tiến độ</div>
+                    <div class="sd-box-pct"><b>${pct}%</b><span>${done}/${sc.target} buổi</span></div>
+                    <div class="sd-box-bar"><i style="width:${pct}%"></i></div>
+                    <div class="sd-box-st">
+                        <div><i class="fa-solid fa-circle-check" style="color:#10b981"></i><span>Đã tập <b>${done}</b> <small>/ ${sc.target}</small></span></div>
+                        <div><i class="fa-solid fa-user-clock" style="color:#f43f5e"></i><span>Vắng <b>${abs}</b> <small>${abs ? 'đã lùi lịch' : ''}</small></span></div>
+                        <div><i class="fa-solid fa-hourglass-half" style="color:#f59e0b"></i><span>Còn lại <b>${remain}</b> <small>buổi</small></span></div>
+                        <div><i class="fa-solid fa-flag-checkered" style="color:var(--acc)"></i><span>Kết thúc <b>${endDs ? fmtDM(endDs) : '--'}</b> <small>${endDs ? endSub : ''}</small></span></div>
+                    </div>
+                </div>`; }
+
             /* --- Lộ trình theo tuần --- */
             const weekStart = (ds) => { const d = ymdToDate(ds); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return localYMD(d); };
             const groups = [], gmap = {};
@@ -8045,8 +8110,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const stOf = (x) => x.st === 'done' ? 'done' : x.st === 'absent' ? 'absent' : (x.ds < todayStr ? 'overdue' : (x.ds === todayStr ? 'today' : 'upcoming'));
             const BAR = { done: '#10b981', absent: '#f43f5e', overdue: '#f59e0b', today: 'var(--acc)', upcoming: '#94a3b8' };
             const BADGE = { done: ['Đã tập', 'var(--st-g, #10b981)'], absent: ['Vắng • đã lùi', 'var(--st-r, #f43f5e)'], overdue: ['Chưa điểm danh', 'var(--st-a, #d97706)'], today: ['Hôm nay', 'var(--acc)'], upcoming: ['Sắp tới', 'var(--st-n, #64748b)'] };
+            const rev = safeGet('pt_crm_sched_rev') === '1';
+            { const rb = document.getElementById('schedRevBtn'); if (rb) rb.innerHTML = `<i class="fa-solid fa-arrow-down-wide-short"></i>${rev ? 'Tuần mới ở trên' : 'Tuần cũ ở trên'}`; }
             const phone = matchMedia('(max-width: 640px), (max-height: 500px)').matches;
-            document.getElementById('schedTimelineList').innerHTML = groups.length ? groups.map((g, gi) => {
+            groups.forEach((g, i) => { g.n = i + 1; });
+            if (rev) groups.reverse();
+            document.getElementById('schedTimelineList').innerHTML = groups.length ? groups.map((g) => {
                 const gDone = g.items.filter(x => x.st === 'done').length;
                 const rows = g.items.map(x => {
                     const st = stOf(x), p = parseSlot(x.slot), dd = x.ds.split('-');
@@ -8077,7 +8146,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const wkOpen = wkKey in schedWkOpen ? schedWkOpen[wkKey] : !(phone && wkPast && !wkPending);
                 return `<details class="sd-wk" ${wkOpen ? 'open' : ''} ontoggle="schedWkOpen['${wkKey}'] = this.open">
                     <summary class="flex items-center justify-between mb-2">
-                        <div class="text-xs font-extrabold text-slate-700"><span class="px-2 py-0.5 rounded-md text-[10px] mr-1.5" style="background:var(--acc-btn, var(--acc));color:var(--acc-ink, #fff)">TUẦN ${gi + 1}</span>${fmtDM(g.k)} – ${fmtDM(addDaysStr(g.k, 6))}</div>
+                        <div class="text-xs font-extrabold text-slate-700"><span class="px-2 py-0.5 rounded-md text-[10px] mr-1.5" style="background:var(--acc-btn, var(--acc));color:var(--acc-ink, #fff)">TUẦN ${g.n}</span>${fmtDM(g.k)} – ${fmtDM(addDaysStr(g.k, 6))}</div>
                         <div class="text-[10px] font-bold text-slate-500">${gDone}/${g.items.length} buổi đã tập<i class="fa-solid fa-chevron-down sd-wk-chev"></i></div>
                     </summary>
                     <div class="space-y-2">${rows}</div>
