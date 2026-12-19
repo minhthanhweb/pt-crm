@@ -7793,10 +7793,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     items[k].classList.add('on'); };
                 list.scrollTop = idx[ci] * IH; render();
                 list.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
-                list.addEventListener('click', (e) => { const it = e.target.closest('.whl-it'); if (it) list.scrollTo({ top: items.indexOf(it) * IH, behavior: 'smooth' }); });
+                /* Bấm vào số đang nằm giữa (đang chọn) = chốt luôn và đóng bảng; bấm số khác thì cuộn tới số đó */
+                let dragged = false;
+                list.addEventListener('click', (e) => { const it = e.target.closest('.whl-it'); if (!it || dragged) return; const i = items.indexOf(it);
+                    if (i === idx[ci] && Math.abs(list.scrollTop - i * IH) < IH / 2) close(true);
+                    else list.scrollTo({ top: i * IH, behavior: 'smooth' }); });
                 /* chuột: nhấn giữ kéo */
-                list.addEventListener('mousedown', (e) => { const y = e.clientY, st = list.scrollTop; e.preventDefault();
-                    const mv = (ev) => { list.scrollTop = st - (ev.clientY - y); }, up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); list.scrollTo({ top: Math.round(list.scrollTop / IH) * IH, behavior: 'smooth' }); };
+                list.addEventListener('mousedown', (e) => { const y = e.clientY, st = list.scrollTop; e.preventDefault(); dragged = false;
+                    const mv = (ev) => { if (Math.abs(ev.clientY - y) > 4) dragged = true; list.scrollTop = st - (ev.clientY - y); }, up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); list.scrollTo({ top: Math.round(list.scrollTop / IH) * IH, behavior: 'smooth' }); };
                     document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); });
             });
             cap();
