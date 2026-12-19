@@ -4504,7 +4504,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const sc = c.self ? null : getSched(c.id), done = sc ? generateTimeline(sc).filter(x => x.st === 'done').length : 0;
                     const body = [['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')], ...(sc ? [['Đã tập', done + ' / ' + sc.target + ' buổi']] : [])]
                         .map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
-                    const go = (tab, view) => () => { pickClient(c.id); switchTab(tab); if (document.documentElement.dataset.ui === 'simple') view(); renderAll(); window.scrollTo({ top: 0 }); };
+                    const go = (tab, view) => () => { pickClient(c.id); switchTab(tab); renderAll();
+                        /* mở từ danh sách khách: nút ‹ / vuốt back quay về đúng danh sách khách (như Thư viện) */
+                        if (document.documentElement.dataset.ui === 'simple') { view(); backTo(document.getElementById(tab), 'tab1:list'); } window.scrollTo({ top: 0 }); };
                     const menu = [['Meal plan', 'fa-utensils', go('tab2', () => mealView('menu'))], ['Plan tập', 'fa-dumbbell', go('tab3', () => wpView('plan'))]];
                     menu.push(['Check tạ', 'fa-chart-line', go('tab4', () => progView('log'))]);
                     if (!c.self) menu.push(['Điểm danh', 'fa-calendar-check', go('tab5', () => schedView('cfg'))]);
@@ -9857,7 +9859,7 @@ service cloud.firestore {
         function backTo(panel, ret) {
             if (!panel) return; panel.dataset.fromLib = ret;
             const sp = panel.querySelector(':scope > .cl-back > button span');
-            if (sp) { sp.dataset.orig = sp.dataset.orig || sp.textContent; sp.textContent = ret === 'tab8' ? 'Thư viện' : ret === 'tab1' ? 'Hôm nay' : (document.getElementById('btn-' + ret)?.dataset.short || 'Quay lại'); }
+            if (sp) { sp.dataset.orig = sp.dataset.orig || sp.textContent; sp.textContent = ret === 'tab8' ? 'Thư viện' : ret === 'tab1' ? 'Hôm nay' : ret === 'tab1:list' ? 'Khách' : (document.getElementById('btn-' + ret)?.dataset.short || 'Quay lại'); }
         }
         /* Hôm nay: chạm tên khách → sang Lịch tập của khách đó, cuộn tới buổi hôm nay và nháy sáng */
         function todayOpen(id) {
@@ -9882,9 +9884,10 @@ service cloud.firestore {
             const b = e.target.closest && e.target.closest('.tab-panel > .cl-back > button'); if (!b) return;
             const panel = b.closest('.tab-panel'); if (!panel || !panel.dataset.fromLib) return;
             e.stopPropagation(); e.preventDefault();
-            const ret = panel.dataset.fromLib === '1' ? 'tab8' : panel.dataset.fromLib;
+            const ret0 = panel.dataset.fromLib === '1' ? 'tab8' : panel.dataset.fromLib, sub = ret0.split(':')[1], ret = ret0.split(':')[0];
             libClearFrom(); switchTab.back = true;
             try { switchTab(ret); } finally { switchTab.back = false; }
+            if (ret === 'tab1' && sub) { const t1 = document.getElementById('tab1'); if (t1 && t1.dataset.cv !== sub) { t1.dataset.cv = sub; const ti = document.getElementById('clientBackTitle'); if (ti && sub === 'list') ti.textContent = 'Khách đang tập'; } } /* về lại danh sách khách */
             if (navHist[navHist.length - 1] === ret) navHist.pop();
             tabScrollBack(ret);
             const reset = () => { if (panel.classList.contains('hidden') && b.onclick) b.onclick.call(b); };
