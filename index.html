@@ -1262,6 +1262,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wp-locked .dnd-handle, .wp-locked .wp-add-bar,
         .wp-locked [onclick^="wpMoveEx"], .wp-locked [onclick^="wpRemoveEx"], .wp-locked [onclick^="wpRemoveDay"],
         .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"] { display: none !important; }
+        /* chỉ bật khi kéo bằng chuột (xem dndBodyOn): cảm ứng không cần, đỡ tính lại kiểu cả trang */
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
         /* Bảng lớn ở xa màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn tới (mượt hơn khi đổi tab/cuộn) */
         #foodSwapCard { content-visibility: auto; contain-intrinsic-size: auto 900px; }
@@ -1347,7 +1348,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .fav-item { background: #131c2e; border-color: rgba(255,255,255,0.08); }
         html.dark .fav-item .fav-name { color: #e2e8f0; }
         .food-dnd-h { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: #94a3b8; padding: 6px 4px; background: none; border: 0; }
-        [data-meal-zone] { transition: scale .38s cubic-bezier(.34,1.56,.5,1), box-shadow .3s ease; }
+        [data-meal-zone] { transition: scale .38s cubic-bezier(.34,1.56,.5,1); }
         [data-meal-zone].wp-card-on { scale: 1.015; position: relative; z-index: 3;
             box-shadow: 0 14px 38px rgba(16,185,129,0.35), 0 0 0 2px rgba(255,255,255,0.75), 0 0 0 5px rgba(52,211,153,0.35); }
         [data-meal-zone].wp-card-bounce { animation: wpBounce .55s cubic-bezier(.3,.7,.4,1); }
@@ -1374,7 +1375,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #tab2 #mealMainCol { min-width: 0; }
         }
         /* Kéo bài vào ngày tập: thẻ ngày phồng lên kiểu kính lỏng; thả ra thì nảy bật */
-        #wpDaysContainer > * { transition: scale .38s cubic-bezier(.34,1.56,.5,1), box-shadow .3s ease; }
+        #wpDaysContainer > * { transition: scale .38s cubic-bezier(.34,1.56,.5,1); }
         #wpDaysContainer > .wp-card-on { scale: 1.025; position: relative; z-index: 3;
             box-shadow: 0 14px 38px rgba(16,185,129,0.35), 0 0 0 2px rgba(255,255,255,0.75), 0 0 0 5px rgba(52,211,153,0.35); }
         .wp-zone-on { position: relative; }
@@ -1388,8 +1389,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @keyframes wpRowNew { 0% { box-shadow: inset 0 0 0 999px rgba(52,211,153,0.55); } 100% { box-shadow: inset 0 0 0 999px rgba(52,211,153,0); } }
         #wpDragGhost.wp-ghost-in { scale: 1.08; background: #059669; }
         #wpDragGhost.wp-ghost-del { background: #e11d48; }
+        /* Kéo thả mượt: ô kéo và vạch thả chạy bằng transform (card đồ họa lo), không làm mờ nền phía sau mỗi khung hình */
         #wpDragGhost { transition: scale .25s cubic-bezier(.34,1.56,.5,1), background .2s ease; border: 1px solid rgba(255,255,255,0.5);
-            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-radius: 999px !important; }
+            border-radius: 999px !important; left: 0; top: 0; will-change: transform; contain: layout paint; }
+        #wpDropLine { left: 0; top: 0; will-change: transform; }
         #wpDropLine { position: fixed; height: 4px; background: var(--acc); border-radius: 2px; z-index: 9998; pointer-events: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.7); display: none; }
         #wpDragGhost { position: fixed; z-index: 9999; pointer-events: none; padding: 6px 12px; border-radius: 10px; background: var(--acc-dd); color: #fff; font-weight: 700; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         /* ===== Video quảng cáo 23s cạnh màn đăng nhập (v07.12-L) ===== */
@@ -4203,9 +4206,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
            Đo phần bị che bằng visualViewport rồi đẩy thanh lên đúng bằng chừng đó (--vvb). */
         (function () {
             const vv = window.visualViewport; if (!vv) return;
-            const root = document.documentElement; let raf = 0;
+            const root = document.documentElement; let raf = 0, last = '';
+            /* chỉ ghi --vvb khi số đổi: ghi biến CSS lên <html> mỗi khung hình cuộn bắt cả trang tính lại kiểu */
             const upd = () => { raf = 0; const hidden = vv.scale > 1.01 ? 0 : Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-                root.style.setProperty('--vvb', (hidden > 160 ? 0 : hidden) + 'px'); };
+                const v = (hidden > 160 ? 0 : hidden) + 'px'; if (v !== last) { last = v; root.style.setProperty('--vvb', v); } };
             const q = () => { if (!raf) raf = requestAnimationFrame(upd); };
             vv.addEventListener('resize', q); vv.addEventListener('scroll', q); window.addEventListener('scroll', q, { passive: true }); upd();
         })();
@@ -4283,7 +4287,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             showToast('Bảng màu: ' + PALETTES.find(p => p[0] === id)[1] + (isDarkMode ? ' (đang ở chế độ Tối, chuyển Sáng để thấy)' : ''), 'info', 0, 'fa-palette');
         }
         /* Đầu trang không khung: cuộn xuống thì hiện đường kẻ mảnh dưới đầu trang */
-        { const hs = () => document.documentElement.classList.toggle('hdr-sc', (window.scrollY || 0) > 4); window.addEventListener('scroll', hs, { passive: true }); hs(); }
+        /* chỉ đổi lớp khi thật sự đổi (đổi lớp trên <html> mỗi lần cuộn làm cả trang tính lại kiểu → cuộn khựng) */
+        { let on = null; const hs = () => { const v = (window.scrollY || 0) > 4; if (v !== on) { on = v; document.documentElement.classList.toggle('hdr-sc', v); } }; window.addEventListener('scroll', hs, { passive: true }); hs(); }
         if (sysDarkMq) { const f = () => { if (themePref === 'auto') applyThemePref(); }; sysDarkMq.addEventListener ? sysDarkMq.addEventListener('change', f) : sysDarkMq.addListener(f); }
 
         /* =========================================================================
@@ -4965,32 +4970,40 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const h = e.target.closest && e.target.closest('.meal-handle'); if (!h) return;
             const tr = h.closest('tr[data-mrow]'); if (!tr) return;
             e.preventDefault(); const [pt, id] = tr.dataset.mrow.split('|');
-            mDrag = { pt, id, tr, target: null, before: true }; tr.classList.add('opacity-50');
+            mDrag = { pt, id, tr, target: null, before: true, x: e.clientX, y: e.clientY, raf: 0, mark: null, markCss: '', topEdge: dndTopEdge(30) }; tr.classList.add('opacity-50');
             try { h.setPointerCapture(e.pointerId); } catch (err) {}
         });
+        /* Ngón tay di chuyển chỉ ghi lại toạ độ; việc tìm chỗ thả + vẽ làm 1 lần mỗi khung hình (mDragTick), tự cuộn đều cả khi ngón tay đứng yên sát mép */
         document.addEventListener('pointermove', (e) => {
             if (!mDrag) return;
-            if (e.clientY < 90) window.scrollBy(0, -14); else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14);
-            const el = document.elementFromPoint(e.clientX, e.clientY), row = el && el.closest ? el.closest('tr[data-mrow]') : null;
-            document.querySelectorAll('tr[data-mrow]').forEach(r => { r.style.boxShadow = ''; });
-            mDrag.target = null;
-            /* kéo ra ngoài bảng thực đơn = xóa món */
-            const out = !(el && el.closest && el.closest('[data-meal-zone]'));
-            if (out !== !!mDrag.out) {
-                mDrag.out = out;
-                if (out && !mDrag.g) { const it = mealList(mDrag.pt).find(x => x.id === mDrag.id), fd = it && appState.foods.find(f => f.id === it.foodId);
-                    mDrag.g = document.createElement('div'); mDrag.g.id = 'wpDragGhost'; mDrag.g.className = 'wp-ghost-del'; mDrag.g.textContent = 'Thả để xóa: ' + (fd ? fd.name : 'món'); document.body.appendChild(mDrag.g); }
-                if (mDrag.g) mDrag.g.style.display = out ? '' : 'none';
+            mDrag.x = e.clientX; mDrag.y = e.clientY;
+            if (!mDrag.raf) mDrag.raf = requestAnimationFrame(mDragTick);
+        });
+        function mDragTick() {
+            const d = mDrag; if (!d) return; d.raf = 0;
+            const edge = d.y < d.topEdge || d.y > window.innerHeight - 70;
+            dndAutoScroll(d.y, d.topEdge);
+            /* ĐỌC */
+            const el = document.elementFromPoint(d.x, d.y), row = el && el.closest ? el.closest('tr[data-mrow]') : null;
+            const out = !(el && el.closest && el.closest('[data-meal-zone]')); /* kéo ra ngoài bảng thực đơn = xóa món */
+            let target = null, before = true;
+            if (row && row !== d.tr) { const [pt, id] = row.dataset.mrow.split('|'); if (pt === d.pt) { const r = row.getBoundingClientRect(); before = d.y < r.top + r.height / 2; target = id; } }
+            /* GHI: chỉ đổi dòng có vạch khi thật sự đổi */
+            const mark = target ? row : null, css = target ? (before ? 'inset 0 3px 0 #4f46e5' : 'inset 0 -3px 0 #4f46e5') : '';
+            if (mark !== d.mark || css !== d.markCss) { if (d.mark && d.mark !== mark) d.mark.style.boxShadow = ''; if (mark) mark.style.boxShadow = css; d.mark = mark; d.markCss = css; }
+            d.target = target; d.before = before;
+            if (out !== !!d.out) {
+                d.out = out;
+                if (out && !d.g) { const it = mealList(d.pt).find(x => x.id === d.id), fd = it && appState.foods.find(f => f.id === it.foodId);
+                    d.g = document.createElement('div'); d.g.id = 'wpDragGhost'; d.g.className = 'wp-ghost-del'; d.g.textContent = 'Thả để xóa: ' + (fd ? fd.name : 'món'); document.body.appendChild(d.g); }
+                if (d.g) d.g.style.display = out ? '' : 'none';
                 if (out && navigator.vibrate) navigator.vibrate(8);
             }
-            if (mDrag.g) { mDrag.g.style.left = (e.clientX + 12) + 'px'; mDrag.g.style.top = (e.clientY - 42) + 'px'; }
-            if (row && row !== mDrag.tr) {
-                const [pt, id] = row.dataset.mrow.split('|');
-                if (pt === mDrag.pt) { const r = row.getBoundingClientRect(); mDrag.before = e.clientY < r.top + r.height / 2; mDrag.target = id; row.style.boxShadow = mDrag.before ? 'inset 0 3px 0 #4f46e5' : 'inset 0 -3px 0 #4f46e5'; }
-            }
-        });
+            if (d.g) dndPlace(d.g, d.x + 12, d.y - 42);
+            if (edge) d.raf = requestAnimationFrame(mDragTick);
+        }
         const mDragEnd = (e) => {
-            if (!mDrag) return; const d = mDrag; mDrag = null; mDragClear(); if (d.g) d.g.remove();
+            if (!mDrag) return; const d = mDrag; mDrag = null; cancelAnimationFrame(d.raf); mDragClear(); if (d.g) d.g.remove();
             if (e.type === 'pointerup' && d.out) { undoIcon = 'fa-circle-xmark'; deleteMealItem(d.pt, d.id); undoIcon = ''; return; }
             if (e.type === 'pointerup' && d.target) mealMoveTo(d.pt, d.id, d.target, d.before);
         };
@@ -5234,27 +5247,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const row = e.target.closest && e.target.closest('.food-dnd'); if (!row) return;
                 const onH = !!e.target.closest('.food-dnd-h');
                 if (!onH && (e.pointerType !== 'mouse' || e.target.closest('input,select,textarea,a,.fav-x,[onclick^="favToggle"],[onclick^="deleteFoodItem"]'))) return;
-                d = { row, id: row.dataset.food, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, on: false, zone: null, raf: 0 };
+                d = { row, id: row.dataset.food, pid: e.pointerId, mouse: e.pointerType === 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, on: false, zone: null, raf: 0 };
             });
             const tick = () => {
                 if (!d || !d.on) return;
-                const hdr = document.querySelector('header'), top = (hdr ? hdr.getBoundingClientRect().bottom : 0) + 30, bot = window.innerHeight - 70;
-                if (d.y < top) window.scrollBy(0, -Math.max(2, Math.ceil((top - d.y) / 5))); else if (d.y > bot) window.scrollBy(0, Math.max(2, Math.ceil((d.y - bot) / 5)));
-                d.g.style.left = (d.x + 12) + 'px'; d.g.style.top = (d.y - 42) + 'px';
-                const el = document.elementFromPoint(d.x, d.y), z = el && el.closest ? el.closest('[data-meal-zone]') : null;
+                dndAutoScroll(d.y, d.topEdge);
+                const el = document.elementFromPoint(d.x, d.y), z = el && el.closest ? el.closest('[data-meal-zone]') : null; /* đọc trước, ghi sau */
+                dndPlace(d.g, d.x + 12, d.y - 42);
                 if (z !== d.zone) { if (d.zone) d.zone.classList.remove('wp-card-on'); if (z) { z.classList.add('wp-card-on'); if (navigator.vibrate) navigator.vibrate(8); } d.zone = z; d.g.classList.toggle('wp-ghost-in', !!z); }
                 d.raf = requestAnimationFrame(tick);
             };
             document.addEventListener('pointermove', (e) => {
                 if (!d || e.pointerId !== d.pid) return; d.x = e.clientX; d.y = e.clientY;
                 if (!d.on) { if (Math.hypot(d.x - d.sx, d.y - d.sy) < 6) return; d.on = true;
-                    const f = appState.foods.find(x => x.id === d.id); d.f = f; d.g = ghostOf(f ? f.name : 'Món ăn'); d.row.classList.add('wp-dnd-lifted'); document.body.classList.add('wp-dragging');
+                    const f = appState.foods.find(x => x.id === d.id); d.f = f; d.g = ghostOf(f ? f.name : 'Món ăn'); dndPlace(d.g, d.x + 12, d.y - 42); d.topEdge = dndTopEdge(30); d.row.classList.add('wp-dnd-lifted'); dndBodyOn(d.mouse);
                     try { window.getSelection().removeAllRanges(); } catch (x) {} d.raf = requestAnimationFrame(tick); }
                 e.preventDefault();
             }, { passive: false });
             const end = (e, cancel) => {
                 if (!d || e.pointerId !== d.pid) return; const D = d; d = null;
-                if (!D.on) return; cancelAnimationFrame(D.raf); D.g.remove(); D.row.classList.remove('wp-dnd-lifted'); document.body.classList.remove('wp-dragging');
+                if (!D.on) return; cancelAnimationFrame(D.raf); D.g.remove(); D.row.classList.remove('wp-dnd-lifted'); dndBodyOff();
                 eat = true; setTimeout(() => { eat = false; }, 120);
                 const z = D.zone; if (z) z.classList.remove('wp-card-on');
                 if (cancel || !z || !D.f) return;
@@ -5269,7 +5281,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('click', (e) => { if (eat && e.target.closest && e.target.closest('.food-dnd')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
         })();
         function quickPickFoodToMeal(foodId) {
-            const selMain = document.getElementById('mealSel_main');
+            const selMain = lazySelFill(document.getElementById('mealSel_main'));
             if (selMain) {
                 selMain.value = foodId;
                 showToast('Đã đưa món vào Ô Xanh (Bảng 1)!', 'info', 0, 'fa-arrow-right-to-bracket ti-sky');
@@ -5433,9 +5445,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const kw = normVN(document.getElementById(`mealSearch_${planType}`)?.value || '');
             const sel = document.getElementById(`mealSel_${planType}`);
             if (!sel) return;
+            delete sel.dataset.lazy;
             const list = appState.foods.filter(f => !kw || normVN(f.name).includes(kw) || normVN(f.note).includes(kw));
             sel.innerHTML = list.length
-                ? list.map(f => `<option value="${f.id}">${esc(f.name)} (Gốc: ${f.baseGram}g → ${f.cal} Calo | Đ:${f.pro} B:${f.carb} M:${f.fat})</option>`).join('')
+                ? list.map(foodFullOptHtml).join('')
                 : '<option value="">-- Không tìm thấy món --</option>';
         }
 
@@ -5499,8 +5512,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                     <button type="button" onclick="mealMove('${planType}','${it.id}',-1)" ${idx === 0 ? 'disabled' : ''} aria-label="Lên" class="text-[11px] px-1 disabled:opacity-25 cursor-pointer"><i class="fa-solid fa-caret-up"></i></button>
                                     <button type="button" onclick="mealMove('${planType}','${it.id}',1)" ${idx === items.length - 1 ? 'disabled' : ''} aria-label="Xuống" class="text-[11px] px-1 disabled:opacity-25 cursor-pointer"><i class="fa-solid fa-caret-down"></i></button>
                                 </div>
-                                <select onchange="updateMealItem('${planType}','${it.id}','foodId',this.value)" class="flex-1 min-w-0 font-bold text-sky-950 bg-sky-100/80 border border-sky-300 rounded-lg py-1 px-2 text-xs">
-                                    ${appState.foods.map(fd => `<option value="${fd.id}" ${fd.id === it.foodId ? 'selected' : ''}>${esc(fd.name)}</option>`).join('')}
+                                <select data-lazy="food" onchange="updateMealItem('${planType}','${it.id}','foodId',this.value)" class="flex-1 min-w-0 font-bold text-sky-950 bg-sky-100/80 border border-sky-300 rounded-lg py-1 px-2 text-xs">
+                                    ${(f => f ? foodOptHtml(f) : '')(appState.foods.find(fd => fd.id === it.foodId) || appState.foods[0])}
                                 </select>
                             </div>
                         </td>
@@ -5642,8 +5655,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <div class="sm:col-span-7 space-y-1.5">
                             <label class="block text-[11px] font-bold text-sky-800">Tìm món</label>
                             <input id="mealSearch_${planType}" oninput="filterMealFoodDropdown('${planType}')" placeholder="Gõ tìm nhanh món (VD: cơm, ức gà, trứng...)" class="w-full px-3 py-1.5 text-xs font-semibold rounded-lg border border-sky-300 bg-white">
-                            <select id="mealSel_${planType}" class="w-full px-3 py-2 text-xs font-bold rounded-lg border-2 border-sky-300 bg-sky-50">
-                                ${appState.foods.map(f => `<option value="${f.id}">${esc(f.name)} (Gốc: ${f.baseGram}g → ${f.cal} Calo | Đ:${f.pro} B:${f.carb} M:${f.fat})</option>`).join('')}
+                            <select id="mealSel_${planType}" data-lazy="foodfull" class="w-full px-3 py-2 text-xs font-bold rounded-lg border-2 border-sky-300 bg-sky-50">
+                                ${appState.foods.length ? foodFullOptHtml(appState.foods[0]) : ''}
                             </select>
                         </div>
                         <div class="sm:col-span-5 space-y-2">
@@ -5715,7 +5728,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 : buildMealBoardHtml(client, 'main', 'Thực đơn ngày tập', 'Ngày tập', 'bg-indigo-600 text-white') +
                   buildMealBoardHtml(client, 'cardio', 'Thực đơn ngày cardio', 'Ngày cardio', 'bg-rose-600 text-white');
 
-            document.getElementById('eqPreviewBody').innerHTML = EQUIVALENCE_ROWS.map(r => `
+            const eqBody = document.getElementById('eqPreviewBody');
+            /* Bảng quy đổi cố định: chỉ dựng 1 lần, những lần vẽ lại Meal sau (kéo đổi món, đổi gram) bỏ qua */
+            if (!eqBody.firstElementChild) eqBody.innerHTML = EQUIVALENCE_ROWS.map(r => `
                 <tr>
                     <td class="p-1.5 bg-[#F4CCCC] border-r border-slate-700">${esc(r[0])}</td>
                     <td class="p-1.5 bg-[#F4CCCC] border-r border-slate-800">${esc(r[1])}</td>
@@ -6171,11 +6186,31 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const kw = normVN(document.getElementById(`wpSearch_${dayId}_s${sNum}`)?.value || '');
             const sel = document.getElementById(`wpSel_${dayId}_s${sNum}`);
             if (!sel) return;
+            delete sel.dataset.lazy;
             const matched = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
             sel.innerHTML = matched.length
-                ? matched.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}]</option>`).join('')
+                ? matched.map(wpLibOptHtml).join('')
                 : '<option value="">-- Không tìm thấy bài --</option>';
         }
+        function wpLibOptHtml(x) { return `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}]</option>`; }
+        /* Ô chọn "lười": lúc vẽ bảng chỉ dựng 1 dòng (món/bài đang chọn), cả danh sách (vài trăm dòng) mới đổ vào khi người dùng chạm/mở ô.
+           Trước đây mỗi bảng Meal/Plan dựng sẵn hàng nghìn <option> ẩn → kéo thả, thả tay, đổi tab đều khựng.
+           data-lazy = "wplib" (thư viện bài tập) | "food" (tên món) | "foodfull" (món + calo, macro) */
+        function foodOptHtml(f) { return `<option value="${f.id}">${esc(f.name)}</option>`; }
+        function foodFullOptHtml(f) { return `<option value="${f.id}">${esc(f.name)} (Gốc: ${f.baseGram}g → ${f.cal} Calo | Đ:${f.pro} B:${f.carb} M:${f.fat})</option>`; }
+        function lazySelFill(sel) {
+            if (!sel || !sel.dataset.lazy) return sel;
+            const kind = sel.dataset.lazy; delete sel.dataset.lazy;
+            const v = sel.value;
+            sel.innerHTML = kind === 'wplib' ? appState.exLibrary.map(wpLibOptHtml).join('')
+                : appState.foods.map(kind === 'foodfull' ? foodFullOptHtml : foodOptHtml).join('');
+            if (v) sel.value = v;
+            return sel;
+        }
+        ['pointerdown', 'mousedown', 'touchstart', 'focusin'].forEach(t => window.addEventListener(t, e => {
+            const sel = e.target && e.target.closest ? e.target.closest('select[data-lazy]') : null;
+            if (sel) lazySelFill(sel);
+        }, { capture: true, passive: true }));
 
         function wpRemoveEx(dayId, sNum, exId) {
             if (wpBlocked()) return;
@@ -6225,6 +6260,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         /* ---------- KÉO THẢ: chuột + cảm ứng (điện thoại) ---------- */
         let wpDnd = null, wpDndSuppressClick = false;
+        /* Dời ô kéo / vạch thả bằng transform: chỉ card đồ họa làm việc, trang không phải tính lại bố cục mỗi khung hình */
+        function dndPlace(el, x, y) { el.style.transform = `translate3d(${Math.round(x)}px,${Math.round(y)}px,0)`; }
+        /* Tự cuộn khi kéo sát mép trên/dưới màn hình (topEdge tính sẵn lúc bắt đầu kéo) */
+        function dndAutoScroll(y, topEdge) {
+            const botEdge = window.innerHeight - 70;
+            if (y < topEdge) window.scrollBy(0, -Math.max(2, Math.ceil((topEdge - y) / 5)));
+            else if (y > botEdge) window.scrollBy(0, Math.max(2, Math.ceil((y - botEdge) / 5)));
+        }
+        /* Con trỏ "nắm" cả trang chỉ khi kéo bằng chuột. Đổi lớp trên <body> bắt ~2000 phần tử tính lại kiểu (điện thoại khựng ~0,1 giây lúc cầm lên và lúc thả),
+           mà cảm ứng thì không có con trỏ → bỏ qua; chặn bôi đen chữ bằng selectstart (không tốn gì) */
+        let dndBusy = false;
+        function dndBodyOn(mouse) { dndBusy = true; if (mouse) document.body.classList.add('wp-dragging'); }
+        function dndBodyOff() { dndBusy = false; if (document.body.classList.contains('wp-dragging')) document.body.classList.remove('wp-dragging'); }
+        document.addEventListener('selectstart', e => { if (dndBusy) e.preventDefault(); });
+        function dndTopEdge(extra) { const hdr = document.querySelector('header'); return (hdr ? hdr.getBoundingClientRect().bottom : 0) + extra; }
 
         function wpDndPointerDown(e) {
             if (wpDnd) return;
@@ -6241,7 +6291,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             wpDnd = {
                 src, kind: src.dataset.kind, libId: src.dataset.libid,
                 dayId: src.dataset.day, sNum: Number(src.dataset.snum), exId: src.dataset.exid,
-                pointerId: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
+                pointerId: e.pointerId, mouse: e.pointerType === 'mouse', sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY,
                 active: false, target: null, zone: null, raf: 0
             };
         }
@@ -6259,7 +6309,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const d = wpDnd;
             d.active = true;
             try { window.getSelection().removeAllRanges(); } catch (err) {}
-            document.body.classList.add('wp-dragging');
+            dndBodyOn(d.mouse);
             d.src.classList.add('wp-dnd-lifted');
             let label = 'Bài tập';
             if (d.kind === 'lib') {
@@ -6273,59 +6323,57 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const g = document.createElement('div');
             g.id = 'wpDragGhost';
             g.textContent = label; d.label = label;
+            dndPlace(g, d.x + 12, d.y - 42);
             document.body.appendChild(g);
             const ln = document.createElement('div');
             ln.id = 'wpDropLine';
             document.body.appendChild(ln);
             d.ghost = g; d.line = ln;
+            d.topEdge = dndTopEdge(40);
             d.raf = requestAnimationFrame(wpDndTick);
         }
 
+        /* Mỗi khung hình: ĐỌC vị trí trước (tìm chỗ thả), rồi mới GHI (dời ô kéo, vạch, đổi lớp) để trình duyệt không phải tính bố cục nhiều lần */
         function wpDndTick() {
             const d = wpDnd;
             if (!d || !d.active) return;
-            const hdr = document.querySelector('header');
-            const topEdge = (hdr ? hdr.getBoundingClientRect().bottom : 0) + 40;
-            const botEdge = window.innerHeight - 70;
-            if (d.y < topEdge) window.scrollBy(0, -Math.max(2, Math.ceil((topEdge - d.y) / 5)));
-            else if (d.y > botEdge) window.scrollBy(0, Math.max(2, Math.ceil((d.y - botEdge) / 5)));
-            d.ghost.style.left = (d.x + 12) + 'px';
-            d.ghost.style.top = (d.y - 42) + 'px';
+            dndAutoScroll(d.y, d.topEdge);
             d.target = wpDndFindTarget(d.x, d.y);
+            d.out = !d.target && d.kind === 'plan' && wpDndOutside(d.x, d.y);
             wpDndShowTarget(d);
+            dndPlace(d.ghost, d.x + 12, d.y - 42);
             d.raf = requestAnimationFrame(wpDndTick);
         }
 
+        /* Chỉ đọc (không ghi gì vào trang): ô thả dưới ngón tay, vị trí chèn và chỗ vẽ vạch */
         function wpDndFindTarget(x, y) {
             const el = document.elementFromPoint(x, y);
             const zone = el && el.closest ? el.closest('[data-wp-zone]') : null;
             if (!zone) return null;
-            const rows = Array.from(zone.querySelectorAll('tbody tr[data-exid]'));
-            const index = rows.filter(r => { const b = r.getBoundingClientRect(); return y > b.top + b.height / 2; }).length;
-            return { zone, dayId: zone.dataset.day, sNum: Number(zone.dataset.snum), index, rows };
+            const rows = zone.querySelectorAll('tbody tr[data-exid]');
+            let index = 0, top = 0;
+            for (const r of rows) { const b = r.getBoundingClientRect(); if (y > b.top + b.height / 2) { index++; top = b.bottom; } else { top = b.top; break; } }
+            if (!rows.length) { const th = zone.querySelector('thead'); top = th ? th.getBoundingClientRect().bottom : 0; }
+            const tb = zone.querySelector('table').getBoundingClientRect();
+            return { zone, dayId: zone.dataset.day, sNum: Number(zone.dataset.snum), index, lineTop: top - 2, lineLeft: tb.left, lineW: tb.width };
         }
 
+        /* Chỉ ghi: đổi lớp khi thật sự đổi, dời vạch bằng transform */
         function wpDndShowTarget(d) {
             const t = d.target, line = d.line;
             if (d.zone && (!t || d.zone !== t.zone)) { d.zone.classList.remove('wp-zone-on'); d.zone = null; }
             const card = t ? t.zone.closest('#wpDaysContainer > *') : null;
             if (d.card !== card) { if (d.card) d.card.classList.remove('wp-card-on'); if (card) { card.classList.add('wp-card-on'); if (navigator.vibrate) navigator.vibrate(8); } d.card = card; }
             if (d.ghost) {
-                d.ghost.classList.toggle('wp-ghost-in', !!t);
-                const out = !t && d.kind === 'plan' && wpDndOutside(d.x, d.y);
+                if (!!t !== !!d.ghostIn) { d.ghostIn = !!t; d.ghost.classList.toggle('wp-ghost-in', d.ghostIn); }
+                const out = !!d.out;
                 if (out !== !!d.delMode) { d.delMode = out; d.ghost.classList.toggle('wp-ghost-del', out); d.ghost.textContent = out ? 'Thả để xóa: ' + d.label : d.label; }
             }
-            if (!t) { line.style.display = 'none'; return; }
+            if (!t) { if (d.lineOn) { d.lineOn = false; line.style.display = 'none'; } return; }
             if (d.zone !== t.zone) { t.zone.classList.add('wp-zone-on'); d.zone = t.zone; }
-            const tb = t.zone.querySelector('table').getBoundingClientRect();
-            let top;
-            if (t.rows.length === 0) top = t.zone.querySelector('thead').getBoundingClientRect().bottom;
-            else if (t.index < t.rows.length) top = t.rows[t.index].getBoundingClientRect().top;
-            else top = t.rows[t.rows.length - 1].getBoundingClientRect().bottom;
-            line.style.display = 'block';
-            line.style.left = tb.left + 'px';
-            line.style.width = tb.width + 'px';
-            line.style.top = (top - 2) + 'px';
+            if (!d.lineOn) { d.lineOn = true; line.style.display = 'block'; }
+            if (d.lineW !== t.lineW) { d.lineW = t.lineW; line.style.width = t.lineW + 'px'; }
+            dndPlace(line, t.lineLeft, t.lineTop);
         }
 
         function wpDndCleanup() {
@@ -6338,7 +6386,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (d.zone) d.zone.classList.remove('wp-zone-on');
             if (d.card) d.card.classList.remove('wp-card-on');
             if (d.src) d.src.classList.remove('wp-dnd-lifted');
-            document.body.classList.remove('wp-dragging');
+            dndBodyOff();
         }
 
         function wpDndPointerUp(e) {
@@ -6702,7 +6750,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
             const body = document.getElementById('wpLibBody');
             body.className = (view === 'board' ? 'max-h-[max(360px,calc(100vh-20rem))]' : 'max-h-[450px]') + ' overflow-y-auto';
-            body.innerHTML = view === 'board' ? wpLibBoardHtml(filtered, kw) : wpLibListHtml(filtered);
+            /* Thư viện không đổi (vd. vừa kéo đổi chỗ bài trong plan) thì giữ nguyên, khỏi dựng lại vài trăm dòng */
+            const libHtml = view === 'board' ? wpLibBoardHtml(filtered, kw) : wpLibListHtml(filtered);
+            if (body._wpHtml !== libHtml || !body.firstChild) { body.innerHTML = libHtml; body._wpHtml = libHtml; }
             if (focusQuickAdd && wpLibAddingCat) document.getElementById('wpQA_name')?.focus();
         }
 
@@ -6804,7 +6854,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                     <div class="wp-add-bar wpt-add p-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <input id="wpSearch_${day.id}_s${sNum}" oninput="wpFilterDaySelect('${day.id}',${sNum})" placeholder="${single ? 'Tìm bài tập...' : 'Tìm bài cho Ca ' + sNum + '...'}" class="sm:col-span-4 px-2.5 py-1.5 text-xs font-semibold rounded-lg wpt-in">
-                        <select id="wpSel_${day.id}_s${sNum}" class="sm:col-span-5 px-2.5 py-1.5 text-xs font-bold rounded-lg wpt-in">${libOpts}</select>
+                        <select id="wpSel_${day.id}_s${sNum}" data-lazy="wplib" class="sm:col-span-5 px-2.5 py-1.5 text-xs font-bold rounded-lg wpt-in">${libOpts}</select>
                         <div class="sm:col-span-3 flex gap-1.5">
                             <button type="button" onclick="wpAddFromDaySelect('${day.id}',${sNum})" class="flex-1 py-1.5 px-2 rounded-lg wpt-btn font-bold text-xs cursor-pointer">${single ? '+ Thêm bài' : '+ Thêm Ca ' + sNum}</button>
                             <button type="button" onclick="wpAddExercise('${day.id}',${sNum})" class="py-1.5 px-2 rounded-lg wpt-btn2 font-bold text-xs cursor-pointer">+Trống</button>
@@ -7188,7 +7238,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (libHint) libHint.textContent = planL ? '(Plan đang khóa — mở khóa để thêm bài)' : (showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày');
 
             wpRenderLib();
-            const libOpts = appState.exLibrary.map(x => `<option value="${x.id}">${esc(x.name)} [${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}]</option>`).join('');
+            /* Ô chọn bài dưới mỗi ca: chỉ dựng sẵn 1 dòng (bài đầu thư viện); cả thư viện được đổ vào khi chạm/mở ô (lazySelFill) → vẽ lại plan nhanh hơn nhiều */
+            const libOpts = appState.exLibrary.length ? wpLibOptHtml(appState.exLibrary[0]) : '';
             const wrap = document.getElementById('wpDaysContainer');
 
             if (pl.days.length === 0) {
@@ -9766,13 +9817,15 @@ service cloud.firestore {
             function update() {
                 ticking = false;
                 if (!hdr) return;
-                if (!mq.matches) { hdr.style.removeProperty('--hs'); hdr.style.removeProperty('--ho'); if (fab) fab.classList.remove('show'); return; }
+                if (!mq.matches) { update.hs = update.ho = update.sh = undefined; hdr.style.removeProperty('--hs'); hdr.style.removeProperty('--ho'); if (fab) fab.classList.remove('show'); return; }
                 const y = Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
                 const h = hdr.offsetHeight || 1;
                 const p = Math.min(1, y / h);
-                hdr.style.setProperty('--hs', (1 - 0.1 * p).toFixed(3));
-                hdr.style.setProperty('--ho', (1 - 0.85 * p).toFixed(3));
-                if (fab) fab.classList.toggle('show', y > h * 1.2);
+                const hs = (1 - 0.1 * p).toFixed(3), ho = (1 - 0.85 * p).toFixed(3), sh = y > h * 1.2;
+                /* đã cuộn qua đầu trang thì số không đổi nữa: khỏi ghi lại, đỡ tính lại kiểu khi cuộn */
+                if (hs !== update.hs) { update.hs = hs; hdr.style.setProperty('--hs', hs); }
+                if (ho !== update.ho) { update.ho = ho; hdr.style.setProperty('--ho', ho); }
+                if (fab && sh !== update.sh) { update.sh = sh; fab.classList.toggle('show', sh); }
             }
             window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
             window.addEventListener('resize', update);
