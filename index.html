@@ -1075,7 +1075,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .sd-rev-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; margin-left: auto; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
             background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.25); color: inherit; white-space: nowrap; }
         .sd-rev-btn:active { transform: scale(.96); }
-        @media (max-width: 640px) { .sd-rev-row { flex-basis: 100%; } }
+        @media (max-width: 640px), (max-height: 500px) { .sd-rev-row { flex-basis: 100%; } }
         /* 2 ô vuông Khách | Tiến độ: chỉ hiện trên điện thoại (dọc hoặc xoay ngang) */
         .sd-duo { display: none; }
         @media (max-width: 640px), (max-height: 500px) {
@@ -1107,6 +1107,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .sd-box-st div small { font-size: 10px; opacity: .65; font-weight: 600; }
         }
         @media (max-width: 640px) { .sd-box { aspect-ratio: 1 / 1; } }
+        /* Điện thoại xoay ngang: 2 ô (Khách, Tiến độ) xếp trên dưới thành cột trái, Lộ trình chi tiết là bảng lớn bên phải (tỉ lệ như Plan tập) */
+        @media (max-height: 500px) and (orientation: landscape) {
+            #schedMainCol { display: grid; grid-template-columns: minmax(230px, 36%) minmax(0, 1fr); gap: 10px; align-items: start; }
+            #schedMainCol > * { margin-top: 0 !important; }
+            #sdDuo { grid-template-columns: minmax(0, 1fr); gap: 8px; position: sticky; top: 6px; }
+            #sdDuo .sd-box { gap: 6px; padding: 10px 12px; }
+            #schedMainCol > :last-child { grid-column: 2; min-width: 0; }
+        }
         /* ====== NÚT CHỌN 2 CHẾ ĐỘ KIỂU KÍNH LỎNG (iOS liquid glass) ====== */
         .lq-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 16px;
             background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 1px 2px rgba(0,0,0,0.35); isolation: isolate; }
