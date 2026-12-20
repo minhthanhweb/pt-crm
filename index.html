@@ -7486,7 +7486,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const rep = pool.slice().sort((a, b) => hasP(b) - hasP(a));
             const maxWk = prio.length ? (two ? Math.max(1, Math.floor(n / 2)) : 1) : 0; // ca nhóm yếu: 1 ca/tuần (2 ca/ngày: tối đa nửa số ngày)
             let wk = 0, ri = 0;
-            for (let i = pool.length; i < slots; i++) {
+            if (slots >= pool.length * 2) {
+                // đủ ca để mỗi phần tập 2 lần/tuần (nghiên cứu: mỗi nhóm cơ ≥ 2 buổi/tuần) → lặp đủ mọi phần trước, ca dư mới làm ca nhóm yếu
+                const base = pool.length; rep.forEach(k => pool.push(k)); ri = base;
+                while (pool.length < slots) { if (wk < maxWk) { pool.push('WK'); wk++; } else pool.push(rep[ri++ % rep.length]); }
+            } else for (let i = pool.length; i < slots; i++) {
                 if (wk < maxWk && (i - pool.length) % 2 === 0) { pool.push('WK'); wk++; }
                 else pool.push(rep[ri++ % rep.length]);
             }
@@ -7748,8 +7752,57 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (d.ca === 1) days.push({ id: 'wpd_' + t0 + '_' + d.day, dayTitle: d.t, shift1Title: two ? d.t : 'Ca 1', exercises: exs, hasShift2: two, shift2Title: 'Ca 2', exercisesShift2: [] });
                 else { const day = days[days.length - 1]; day.exercisesShift2 = exs; day.shift2Title = d.t; day.dayTitle = day.dayTitle + ' + ' + d.t; }
             });
-            const balanced = wpaBalance(days, cfg);
-            return { days, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio, balanced };
+            let balanced = wpaBalance(days, cfg);
+            // 6) Bù nhóm còn thiếu: nhóm nào dưới mức tối thiểu (Chưa có / Hơi ít) thì thêm set cho bài sẵn có, chưa đủ bài thì thêm bài
+            //    vào ca hợp vùng cơ, ít bài nhất. Sau đó cân lại để không nhóm nào vượt mức tối đa. Lặp tới khi mọi nhóm "Đủ".
+            const GMK = { 'Ngực': ['chest', 'chest_up'], 'Lưng': ['lats', 'midback'], 'Vai': ['delt_s', 'delt_r', 'delt_f'], 'Tay trước': ['bi'], 'Tay sau': ['tri'],
+                'Đùi trước': ['quad'], 'Đùi sau': ['ham'], 'Mông': ['glute'], 'Bắp chân': ['calf'], 'Bụng': ['abs'] };
+            const BIG = /^(Ngực|Lưng|Đùi trước|Đùi sau|Mông)$/;
+            const gOfE = e => { const mk = wpaExMk(e); return mk && mk !== 'warm' && WPA_MUS[mk] ? WPA_MUS[mk].g : ''; };
+            const setsOf = L => L.exs.reduce((t, e) => t + (gOfE(e) ? parseInt(e.sets, 10) || 0 : 0), 0);
+            let filled = false, addN = 0;
+            for (let round = 0; round < 3; round++) {
+                const skip = new Set();
+                for (let guard = 0; guard < 300; guard++) {
+                    const low = wpaVolume(days, cfg).filter(v => v.n < v.lo && !skip.has(v.g)).sort((a, b) => a.n / a.lo - b.n / b.lo)[0];
+                    if (!low) break;
+                    const mine = []; sess.forEach(L => L.exs.forEach(e => { if (gOfE(e) === low.g) mine.push({ L, e }); }));
+                    const canSet = mine.filter(x => !x.e.locked && (parseInt(x.e.sets, 10) || 0) < 5)
+                        .sort((a, b) => (parseInt(a.e.sets, 10) || 0) - (parseInt(b.e.sets, 10) || 0) || setsOf(a.L) - setsOf(b.L));
+                    // ưu tiên thêm set (đỡ tốn thời gian); chỉ thêm bài khi nhóm chưa có bài, hoặc mới 1 bài mà tuần có ≥2 ca (để tập nhóm đó ≥2 lần/tuần)
+                    const needEx = !mine.length || (mine.length < 2 && sess.length >= 2) || !canSet.length;
+                    if (!needEx && canSet.length) { canSet[0].e.sets = String((parseInt(canSet[0].e.sets, 10) || 0) + 1); filled = true; continue; }
+                    // thêm bài: ca hợp vùng (buổi theo phần: ưu tiên phần có nhóm này), chưa có nhóm này, ít bài nhất
+                    const mks = GMK[low.g] || [], reg = WPA_MUS[mks[0]] ? WPA_MUS[mks[0]].r : 'U';
+                    const fitS = L => L.d.r === 'F' || reg === 'C' || L.d.r === reg || (L.d.wk && reg === 'U');
+                    const inPart = L => L.d.m && mks.some(m => L.d.m.has(m));
+                    const nEx = L => L.exs.filter(e => gOfE(e)).length;
+                    const cands = sess.filter(fitS).length ? sess.filter(fitS) : sess.slice();
+                    cands.sort((a, b) => ((nEx(a) >= cap) - (nEx(b) >= cap)) || (inPart(b) - inPart(a)) || (a.exs.some(e => gOfE(e) === low.g) - b.exs.some(e => gOfE(e) === low.g)) || nEx(a) - nEx(b));
+                    let done = false;
+                    for (const L of cands) {
+                        const dayUsed = new Set(); L.exs.forEach(e => { const o = info.find(o => normVN(o.x.name) === normVN(e.name)); if (o) dayUsed.add(o.x.id); });
+                        const have = new Set(L.exs.map(wpaExMk));
+                        const mk = mks.find(m => !have.has(m)) || mks[(mine.length + addN) % mks.length];
+                        const kind = BIG.test(low.g) && !mine.length ? 'C' : 'I';
+                        const o = pick(mk, kind, dayUsed); if (!o) continue;
+                        used.set(o.x.id, (used.get(o.x.id) || 0) + 1);
+                        const dz = wpaDose(cfg, kind, false), x = o.x, k = normVN(x.name);
+                        const id = (oldIds[k] && oldIds[k].length) ? oldIds[k].shift() : 'ex_' + t0 + '_f' + (addN++);
+                        const ex = { id, code: '', noCode: false, name: x.name, sets: dz.sets, reps: dz.reps, rir: dz.rir, rest: dz.rest, note: x.note || '', vid: x.vid || '', mk };
+                        const ai = L.exs.findIndex(e => wpaExMk(e) === 'abs'); if (ai >= 0) L.exs.splice(ai, 0, ex); else L.exs.push(ex);
+                        filled = true; done = true; break;
+                    }
+                    if (done) continue;
+                    if (canSet.length) { canSet[0].e.sets = String((parseInt(canSet[0].e.sets, 10) || 0) + 1); filled = true; continue; }
+                    skip.add(low.g);
+                }
+                const b2 = wpaBalance(days, cfg); balanced = balanced || b2;
+                if (!wpaVolume(days, cfg).some(v => v.n < v.lo)) break;
+            }
+            // ước tính buổi dài nhất (~2,7 phút/set gồm nghỉ) để báo khi phải dài hơn thời lượng đã chọn mới đủ set
+            const longMin = Math.max(0, ...sess.map(L => Math.round(setsOf(L) * 2.7 / 5) * 5));
+            return { days, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio, balanced, filled, longMin };
         }
         // Cân tổng set/tuần: nhóm cơ nào vượt mức tối đa (WPA_VOL, nhóm ưu tiên +4) thì
         //   1) giảm 1 set ở bài 1 khớp / bài ở ca có nhiều bài nhóm đó nhất (không dưới 2 set)
@@ -7879,6 +7932,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${r.outPrio && r.outPrio.length ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Nhóm ưu tiên <b>${esc(r.outPrio.join(', '))}</b> không thuộc phần tập đã chọn nên chưa xếp. Thêm phần tương ứng nếu muốn tập.</div>` : ''}
                 ${r.swapped.length || r.miss.length ? `<div class="wpa-note"><i class="fa-solid fa-shield-heart mr-1"></i>${cfg.inj.length ? 'Tránh chấn thương' : 'Theo dụng cụ đã chọn'}: bài ${esc([...r.swapped, ...r.miss].join(', '))} được thay bằng bài an toàn cùng vùng cơ.</div>` : ''}
                 <div><div class="wpa-lbl mb-1.5">Tổng set / tuần theo nhóm cơ<span>vạch = mức tối thiểu nên có</span></div><div class="wpa-vol">${volHtml}</div>
+                ${r.filled ? `<div class="wpa-note"><i class="fa-solid fa-circle-check mr-1"></i>App đã thêm set / bài cho nhóm còn thiếu để mọi nhóm cơ đạt mức tối thiểu theo nghiên cứu.</div>` : ''}
+                ${r.longMin > cfg.dur + 10 ? `<div class="wpa-note"><i class="fa-solid fa-clock mr-1"></i>Để đủ set cho mọi nhóm cơ, ${cfg.ca === 2 ? 'ca' : 'buổi'} dài nhất mất khoảng ${r.longMin} phút (chọn ${cfg.dur} phút). Muốn ngắn hơn thì tăng số ${cfg.ca === 2 ? 'ngày' : 'buổi'}/tuần.</div>` : ''}
                 ${r.balanced ? `<div class="wpa-note"><i class="fa-solid fa-scale-balanced mr-1"></i>Tập ${cfg.ca === 2 ? cfg.n * 2 + ' ca' : cfg.n + ' buổi'}/tuần nên app đã giảm set và bớt bài phụ để mỗi nhóm cơ không vượt mức tối đa (tránh quá tải, hồi phục kịp).</div>` : ''}
                 ${r.trimmed ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Ưu tiên ${cfg.prio.length} nhóm nhưng mỗi buổi chỉ ${WPA_DURS.find(d => d[0] === cfg.dur)[1]} nên app bớt bài phụ của nhóm chọn sau. Muốn đủ hết thì tăng thời lượng hoặc số buổi.</div>` : ''}
                 ${cfg.ca === 2 && cfg.split !== 'full' ? '<div class="wpa-note"><i class="fa-solid fa-user-check mr-1"></i>Xếp như coach: Ca 1 (sáng) ưu tiên thân trên, Ca 2 (chiều) thân dưới hoặc nhóm yếu; 2 ca cùng ngày không trùng nhóm cơ, ngày hôm sau tránh tập lại nhóm cơ hôm trước.</div>' : ''}
