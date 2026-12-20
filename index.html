@@ -733,7 +733,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-seg.hdr-mode > button { min-height: 28px; padding: 4px 8px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
         .lq-seg.hdr-mode .lq-thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; }
         .lq-seg.hdr-mode:not(.m2) .lq-thumb { background-color: rgba(56,189,248,0.35); }
-        /* 3 chế độ: Đơn giản | Đầy đủ | Làm việc */
+        /* 3 chế độ (trái qua phải): Đầy đủ | Đơn giản | Làm việc */
         .lq-seg.hdr-mode.seg3 { width: 252px; }
         .lq-seg.hdr-mode.seg3 .lq-thumb { width: calc((100% - 6px) / 3); }
         .lq-seg.hdr-mode.seg3.m3 .lq-thumb { transform: translateX(200%); }
@@ -1938,11 +1938,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                 </div>
 
-                <!-- Chế độ giao diện Đơn Giản / Đầy Đủ / Làm việc (Làm việc: ẩn Meal, Plan tập, Thu nhập, Thư viện) -->
+                <!-- Chế độ giao diện (trái qua phải) Đầy Đủ / Đơn Giản / Làm việc (Làm việc: ẩn Meal, Plan tập, Thu nhập, Thư viện) -->
                 <div id="uiModeSeg" class="lq-seg hdr-mode seg3" role="group" aria-label="Chế độ giao diện">
                     <i id="uiModeThumb" class="lq-thumb" aria-hidden="true"></i>
-                    <button type="button" id="btnUiSimple" onclick="setUiMode('simple')">Đơn giản</button>
                     <button type="button" id="btnUiFull" onclick="setUiMode('full')">Đầy đủ</button>
+                    <button type="button" id="btnUiSimple" onclick="setUiMode('simple')">Đơn giản</button>
                     <button type="button" id="btnUiWork" onclick="setUiMode('work')" title="Chỉ hiện mục cần khi đang dạy: Khách, Lịch tập, Tăng tạ, Check-in">Làm việc</button>
                 </div>
 
@@ -5594,7 +5594,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (uiWork) de.dataset.work = '1'; else delete de.dataset.work;
             const s = document.getElementById('btnUiSimple'), f = document.getElementById('btnUiFull'), w = document.getElementById('btnUiWork');
             if (s) s.classList.toggle('on', !uiWork && uiMode === 'simple'); if (f) f.classList.toggle('on', !uiWork && uiMode === 'full'); if (w) w.classList.toggle('on', uiWork);
-            lqSegUpdate('uiModeSeg', 'uiModeThumb', uiWork ? 'work' : uiMode, !uiWork && uiMode === 'full', false);
+            lqSegUpdate('uiModeSeg', 'uiModeThumb', uiWork ? 'work' : uiMode, !uiWork && uiMode === 'simple', false);
             const seg = document.getElementById('uiModeSeg'); if (seg) seg.classList.toggle('m3', uiWork);
             if (uiWork) { const cur = document.querySelector('.tab-panel:not(.hidden)'); if (cur && UI_WORK_HIDE.includes(cur.id)) switchTab('tab1'); }
         }
