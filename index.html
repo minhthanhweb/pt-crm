@@ -5177,7 +5177,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const nProt = (roles.protein || 0) + (roles.egg || 0) + (roles.whey || 0);
             add(tot.p >= gP - 8, `Đạm ${fmtNum(tot.p)}/${fmtNum(gP)}g (${dmComma(tot.p / w)} g/kg)`, nProt ? 'Tăng gram món đạm nạc hoặc thêm 1 món: ức gà, cá, lòng trắng trứng, whey.' : 'Chưa có món đạm chính: thêm ức gà, cá, thịt bò nạc, lòng trắng trứng hoặc whey.');
             const nMeal = cfg.meals === 5 ? 5 : 3;
-            add(nProt >= Math.min(3, nMeal), `Đủ nguồn đạm để chia ${nMeal} bữa, mỗi bữa ~${Math.round(0.4 * w)}g (0,4 g/kg)`, `Mới có ${nProt} món đạm. Nên có ít nhất ${Math.min(3, nMeal)} món đạm để bữa nào cũng có đạm.`);
+            add(nProt >= Math.min(3, nMeal), `Đủ nguồn đạm để chia ${nMeal} bữa, mỗi bữa khoảng ${Math.round(0.4 * w)}g (0,4 g/kg)`, `Mới có ${nProt} món đạm. Nên có ít nhất ${Math.min(3, nMeal)} món đạm để bữa nào cũng có đạm.`);
             add(tot.c >= gC - 15 && (roles.carb || roles.carbDry), `Bột ${fmtNum(tot.c)}/${fmtNum(gC)}g (${dmComma(tot.c / w)} g/kg)`, (roles.carb || roles.carbDry) ? 'Tăng gram cơm, khoai, yến mạch, nhất là bữa quanh buổi tập.' : 'Chưa có tinh bột: thêm cơm trắng, khoai lang, yến mạch hoặc bún.');
             const fp = tot.k > 0 ? tot.f * 9 / tot.k * 100 : 0;
             add(fp >= 20 && tot.f >= gF - 6, `Chất béo ${fmtNum(tot.f)}g (${Math.round(fp)}% kcal, không dưới 20%)`, 'Thêm dầu ô liu, bơ, hạt hoặc lòng đỏ trứng. Béo dưới 20% dễ thiếu vitamin tan trong dầu và omega-3.');
@@ -5188,9 +5188,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (T.sug && tot.k > 0 && tot.k < T.sug.bmr) add(false, 'Tổng kcal không thấp hơn BMR', `Thực đơn đang ${fmtNum(tot.k)} kcal, dưới BMR ${T.sug.bmr}. Thêm món hoặc bấm Cân lại.`);
             return out;
         }
-        function buildCompChecklistHtml(client, cfg, items, T, tot) {
+        /* fold = bảng thường (Chung / Ngày tập / Cardio): thu gọn, bấm mới mở; bảng Thi đấu luôn mở */
+        function buildCompChecklistHtml(client, cfg, items, T, tot, fold) {
             const L = compChecklist(client, cfg, items, T, tot); if (!L.length) return '';
             const miss = L.filter(x => !x.ok);
+            if (fold) return `<details class="cp-check rounded-xl border ${miss.length ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'} px-3 py-2"><summary class="text-[11px] font-extrabold cursor-pointer ${miss.length ? 'text-amber-900' : 'text-emerald-800'}"><i class="fa-solid fa-book-open mr-1"></i>Kiểm theo nghiên cứu: ${miss.length ? 'còn thiếu ' + miss.length + ' mục' : 'đã đủ'}</summary><div class="mt-1.5 space-y-1.5">
+                ${L.map(x => `<div class="flex items-start gap-2 text-[11px] leading-snug"><i class="fa-solid ${x.ok ? 'fa-check text-emerald-600' : 'fa-triangle-exclamation text-amber-600'} mt-0.5 w-3"></i><div><span class="font-bold ${x.ok ? 'text-slate-700' : 'text-amber-900'}">${esc(x.text)}</span>${x.ok ? '' : `<div class="text-slate-600">${esc(x.tip)}</div>`}</div></div>`).join('')}</div></details>`;
             return `<div class="cp-check rounded-xl border ${miss.length ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'} px-3 py-2.5 space-y-1.5">
                 <div class="text-[11px] font-extrabold ${miss.length ? 'text-amber-900' : 'text-emerald-800'}"><i class="fa-solid ${miss.length ? 'fa-lightbulb' : 'fa-circle-check'} mr-1"></i>${miss.length ? 'Thực đơn còn thiếu ' + miss.length + ' mục' : 'Thực đơn đã đủ các mục cần có'}</div>
                 ${L.map(x => `<div class="flex items-start gap-2 text-[11px] leading-snug"><i class="fa-solid ${x.ok ? 'fa-check text-emerald-600' : 'fa-triangle-exclamation text-amber-600'} mt-0.5 w-3"></i><div><span class="font-bold ${x.ok ? 'text-slate-700' : 'text-amber-900'}">${esc(x.text)}</span>${x.ok ? '' : `<div class="text-slate-600">${esc(x.tip)}</div>`}</div></div>`).join('')}
@@ -6068,7 +6071,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </span>
                     </div>
                     ${autoStrip}
-                    ${planType === 'comp' ? buildCompChecklistHtml(client, cfg, items, T, { p: tP, c: tC, f: tF, k: tCal }) : ''}
+                    ${buildCompChecklistHtml(client, cfg, items, T, { p: tP, c: tC, f: tF, k: tCal }, planType !== 'comp')}
 
                     <!-- Bảng Client Macro: thu gọn thành 1 dòng tóm tắt, bấm để mở bảng đầy đủ -->
                     <div class="mc-wrap${macroOpen ? ' mc-open' : ''}">
