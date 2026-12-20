@@ -7320,7 +7320,32 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (d.ca === 1) days.push({ id: 'wpd_' + t0 + '_' + d.day, dayTitle: d.t, shift1Title: two ? d.t : 'Ca 1', exercises: exs, hasShift2: two, shift2Title: 'Ca 2', exercisesShift2: [] });
                 else { const day = days[days.length - 1]; day.exercisesShift2 = exs; day.shift2Title = d.t; day.dayTitle = day.dayTitle + ' + ' + d.t; }
             });
-            return { days, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio };
+            const balanced = wpaBalance(days, cfg);
+            return { days, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio, balanced };
+        }
+        // Cân tổng set/tuần: nhóm cơ nào vượt mức tối đa (WPA_VOL, nhóm ưu tiên +4) thì
+        //   1) giảm 1 set ở bài 1 khớp / bài ở ca có nhiều bài nhóm đó nhất (không dưới 2 set)
+        //   2) hết giảm được thì bỏ bớt bài phụ của nhóm đó (mỗi ca vẫn giữ ≥ 3 bài chính). Bài đã khóa không đụng.
+        function wpaBalance(days, cfg) {
+            let changed = false;
+            const lists = []; days.forEach(d => { lists.push(d.exercises); if (d.hasShift2) lists.push(d.exercisesShift2 || []); });
+            const gOf = e => { const mk = wpaExMk(e); return mk && mk !== 'warm' && WPA_MUS[mk] ? WPA_MUS[mk].g : ''; };
+            const skip = new Set();
+            for (let guard = 0; guard < 400; guard++) {
+                const over = wpaVolume(days, cfg).filter(v => v.n > v.hi && !skip.has(v.g)).sort((a, b) => (b.n - b.hi) - (a.n - a.hi))[0];
+                if (!over) break;
+                const c = [];
+                lists.forEach(L => {
+                    const inG = L.filter(e => gOf(e) === over.g).length, main = L.filter(e => gOf(e)).length;
+                    L.forEach((e, i) => { if (!e.locked && gOf(e) === over.g) c.push({ L, i, e, inG, main, comp: wpaIsComp(e), sets: parseInt(e.sets, 10) || 0 }); });
+                });
+                const red = c.filter(x => x.sets > 2).sort((a, b) => (a.comp - b.comp) || (b.inG - a.inG) || (b.sets - a.sets))[0];
+                if (red) { red.e.sets = String(red.sets - 1); changed = true; continue; }
+                const del = c.filter(x => x.main > 3).sort((a, b) => (a.comp - b.comp) || (b.inG - a.inG) || (b.main - a.main))[0];
+                if (del) { del.L.splice(del.i, 1); changed = true; continue; }
+                skip.add(over.g);
+            }
+            return changed;
         }
         // Tổng set/tuần theo nhóm gộp (không tính khởi động)
         function wpaVolume(days, cfg) {
@@ -7426,6 +7451,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${r.outPrio && r.outPrio.length ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Nhóm ưu tiên <b>${esc(r.outPrio.join(', '))}</b> không thuộc phần tập đã chọn nên chưa xếp. Thêm phần tương ứng nếu muốn tập.</div>` : ''}
                 ${r.swapped.length || r.miss.length ? `<div class="wpa-note"><i class="fa-solid fa-shield-heart mr-1"></i>${cfg.inj.length ? 'Tránh chấn thương' : 'Theo dụng cụ đã chọn'}: bài ${esc([...r.swapped, ...r.miss].join(', '))} được thay bằng bài an toàn cùng vùng cơ.</div>` : ''}
                 <div><div class="wpa-lbl mb-1.5">Tổng set / tuần theo nhóm cơ<span>vạch = mức tối thiểu nên có</span></div><div class="wpa-vol">${volHtml}</div>
+                ${r.balanced ? `<div class="wpa-note"><i class="fa-solid fa-scale-balanced mr-1"></i>Tập ${cfg.ca === 2 ? cfg.n * 2 + ' ca' : cfg.n + ' buổi'}/tuần nên app đã giảm set và bớt bài phụ để mỗi nhóm cơ không vượt mức tối đa (tránh quá tải, hồi phục kịp).</div>` : ''}
                 ${r.trimmed ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Ưu tiên ${cfg.prio.length} nhóm nhưng mỗi buổi chỉ ${WPA_DURS.find(d => d[0] === cfg.dur)[1]} nên app bớt bài phụ của nhóm chọn sau. Muốn đủ hết thì tăng thời lượng hoặc số buổi.</div>` : ''}
                 ${cfg.ca === 2 && cfg.split !== 'full' ? '<div class="wpa-note"><i class="fa-solid fa-user-check mr-1"></i>Xếp như coach: Ca 1 (sáng) ưu tiên thân trên, Ca 2 (chiều) thân dưới hoặc nhóm yếu; 2 ca cùng ngày không trùng nhóm cơ, ngày hôm sau tránh tập lại nhóm cơ hôm trước.</div>' : ''}
                 ${cfg.n <= 2 && cfg.ca !== 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}</div>
