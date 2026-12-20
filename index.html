@@ -3813,6 +3813,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const id = EX_VID_IDS[normVN(name)];
             return id ? 'https://www.youtube.com/watch?v=' + id : exYtSearchUrl(name);
         }
+        /* Link tìm kiếm YouTube (do app gắn trước đây, kể cả khi bài đã đổi tên) → link video cố định nếu có.
+           Tìm theo tên bài hiện tại, không có thì theo từ khóa trong link. Không có video thì trả về '' */
+        function exVidFromSearch(url, name) {
+            const m = String(url || '').match(/youtube\.com\/results\?(?:.*&)?search_query=([^&#]*)/i);
+            if (!m) return '';
+            let q = ''; try { q = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) {}
+            q = q.replace(/\s+form\s+shorts\s*$/i, '');
+            const id = EX_VID_IDS[normVN(name)] || EX_VID_IDS[normVN(q)];
+            return id ? 'https://www.youtube.com/watch?v=' + id : '';
+        }
         /* Cờ exVid1: bài chưa có link thì gắn link. Cờ exVid2 (20/12): link tìm kiếm do app tự gắn trước đây → đổi sang video cố định
            (trong Thư viện và các bài đã có trong plan). Link HLV tự dán không bị đụng tới. */
         function ensureExVid() {
@@ -3829,6 +3839,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 appState.exLibrary.forEach(fix);
                 Object.values(appState.workoutPlans || {}).forEach(pl => ((pl && pl.days) || []).forEach(d => [d.exercises, d.exercisesShift2].forEach(l => (l || []).forEach(fix))));
                 appState.exVid2 = true;
+            }
+            /* Cờ exVid3: mọi link tìm kiếm còn sót (bài đã đổi tên, link tìm kiếm kiểu khác) → video cố định */
+            if (!appState.exVid3) {
+                const fix3 = x => { if (x && x.vid) { const u = exVidFromSearch(x.vid, x.name); if (u) x.vid = u; } };
+                appState.exLibrary.forEach(fix3);
+                Object.values(appState.workoutPlans || {}).forEach(pl => ((pl && pl.days) || []).forEach(d => [d.exercises, d.exercisesShift2].forEach(l => (l || []).forEach(fix3))));
+                appState.exVid3 = true;
             }
         }
 
@@ -3873,7 +3890,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         });
         document.addEventListener('click', e => {
             const a = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
-            if (!a || !ytIdOf(a.href) || a.closest('#vidModal')) return;
+            if (!a || a.closest('#vidModal')) return;
+            const isSearch = /youtube\.com\/results\?/i.test(a.href);
+            if (!ytIdOf(a.href) && !isSearch) return;
             const row = a.closest('[data-libid],[data-exid]');
             let name = '';
             if (row) {
@@ -3881,7 +3900,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (lib) name = lib.name;
                 else { const n = row.querySelector('.wpt-name, input[data-f="name"]'); name = n ? (n.value || n.textContent || '').trim() : ''; }
             }
-            if (exVidOpen(a.href, name)) e.preventDefault();
+            const url = isSearch ? exVidFromSearch(a.href, name) : a.href; // link tìm kiếm cũ: mở thẳng video nếu bài có video
+            if (url && exVidOpen(url, name)) e.preventDefault();
         });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { const b = document.getElementById('vidModal'); if (b && b.classList.contains('flex')) exVidClose(); } });
 
