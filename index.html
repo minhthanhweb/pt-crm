@@ -2507,6 +2507,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </button>
                     </div>
                 </div>
+                <div id="progDeload" class="hidden"></div>
             </div>
             <div id="progDayTabs" class="hidden flex gap-2 overflow-x-auto pb-1 -mb-2" style="scrollbar-width:none"></div>
             <div id="progDaysContainer" class="space-y-6"></div>
@@ -7611,6 +7612,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         const WPA_ALT = { chest_up: 'chest', chest: 'chest_up', lats: 'midback', midback: 'lats', delt_f: 'chest_up', adduct: 'glute', fore: 'bi', glute: 'ham', lowback: 'ham' };
 
         // ----- Thuật toán xếp: trả về { days, split, miss } (chưa lưu) -----
+        /* Bài được nghiên cứu ủng hộ hơn cho từng nhóm cơ (file nghiên cứu 20/12, Phần 2): 0 = ưu tiên, 1 = bình thường.
+           Chỉ dùng để xếp thứ tự khi các bài khác ngang nhau, vẫn xoay vòng bài để không lặp. */
+        const WPA_EVID = {
+            tri: /overhead|qua dau|french|skull/,                 /* duỗi tay qua đầu: tay sau to hơn (19,9% so với 13,9%) */
+            ham: /seated|ngoi|romanian|rdl|stiff/,                 /* móc đùi ngồi (hông gập) + RDL duỗi hông */
+            chest_up: /incline|doc|nghieng/,                      /* đẩy ngực dốc 30–45° cho ngực trên */
+            chest: /bench|press|day nguc/,                        /* bench phẳng làm bài nền */
+            calf: /standing|dung/,                                 /* nhón bắp chân thẳng gối */
+            quad: /squat|leg press|hack|extension|da dui/,         /* squat/leg press + đá đùi */
+            glute: /hip thrust|day hong|glute bridge|squat/,       /* hip thrust + squat */
+            lats: /pulldown|pull.?up|keo xo|chin/,                 /* kéo dọc */
+            midback: /row|cheo/,                                   /* kéo ngang */
+            bi: /incline|bayesian|preacher/,                      /* curl ở tư thế cơ kéo dài */
+            delt_s: /lateral|dang ngang|cable/
+        };
+        function wpaEvid(o, mk) { const re = WPA_EVID[mk]; return re && re.test(normVN(o.x.name || '')) ? 0 : 1; }
         function wpaBuild(cfg, oldPlan) {
             const info = wpaLibInfo(), rnd = wpaRand(cfg.seed || 1), jit = new Map();
             info.forEach(o => jit.set(o, rnd()));
@@ -7682,7 +7699,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             // 4) Chọn bài trong Thư viện
             const pick = (mk, kind, dayUsed) => {
                 const tryMk = m => info.filter(o => o.mk === m && ok(o) && !dayUsed.has(o.x.id))
-                    .sort((a, b) => ((a.c === (kind === 'C')) ? 0 : 1) - ((b.c === (kind === 'C')) ? 0 : 1) || (used.get(a.x.id) || 0) - (used.get(b.x.id) || 0) || jit.get(a) - jit.get(b))[0];
+                    .sort((a, b) => ((a.c === (kind === 'C')) ? 0 : 1) - ((b.c === (kind === 'C')) ? 0 : 1) || (used.get(a.x.id) || 0) - (used.get(b.x.id) || 0) || wpaEvid(a, m) - wpaEvid(b, m) || jit.get(a) - jit.get(b))[0];
                 const o = tryMk(mk) || (WPA_ALT[mk] && tryMk(WPA_ALT[mk]));
                 if (o) return o;
                 // Không có bài an toàn đúng nhóm (chấn thương / dụng cụ) → thay bằng nhóm cơ gần nhất cùng vùng, ghi lại để báo nhẹ
@@ -8400,6 +8417,41 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             </details>`;
         }
 
+        /* ---- Deload theo nghiên cứu: cứ 4–6 tuần tập nặng thì 1 tuần giảm tải (đếm theo tuần thật T2–CN, lưu appState.deload[cid]) ---- */
+        function dlMonday(d) { const x = new Date(d || Date.now()); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+        function dlState(cid) {
+            appState.deload = appState.deload || {};
+            let st = appState.deload[cid];
+            if (!st) st = appState.deload[cid] = { from: localYMD(dlMonday()), week: '' };   /* lần đầu: bắt đầu đếm từ tuần này */
+            return st;
+        }
+        function progDeloadRender() {
+            const box = document.getElementById('progDeload'); if (!box) return;
+            const cid = selectedProgOwnerId;
+            if (!cid || cid === 'PT_SELF' || !appState.clients.some(c => c.id === cid)) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            const st = dlState(cid), mon = localYMD(dlMonday());
+            const n = Math.max(0, Math.round((dlMonday() - ymdParse(st.from)) / (7 * 864e5))) + 1;   /* tuần tập nặng thứ n (tính cả tuần này) */
+            let cls, html;
+            if (st.week === mon) {
+                cls = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+                html = `<span><i class="fa-solid fa-battery-half mr-1"></i><b>Tuần deload</b>: giảm khoảng 1/2 số set, giảm tạ ~10%, dừng khi còn 3–4 rep, không tập tới thất bại.</span><button type="button" onclick="progDeloadSet(false)" class="ml-auto px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 text-[11px] font-bold cursor-pointer">Hủy deload</button>`;
+            } else {
+                const due = n >= 6, soon = n >= 4;
+                cls = due ? 'bg-rose-50 border-rose-200 text-rose-900' : soon ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-600';
+                const msg = due ? `Đã tập nặng <b>${n} tuần</b> liên tục: nên deload tuần này.` : soon ? `Tuần tập nặng thứ <b>${n}</b>: sắp tới lúc deload (4–6 tuần/lần).` : `Tuần tập nặng thứ <b>${n}</b> · deload sau 4–6 tuần.`;
+                html = `<span><i class="fa-solid fa-battery-full mr-1"></i>${msg}</span><span class="ml-auto flex gap-1.5">${n > 1 ? `<button type="button" onclick="progDeloadReset()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-[11px] font-bold cursor-pointer" title="Khách nghỉ dài hoặc vừa bắt đầu lại">Đếm lại</button>` : ''}<button type="button" onclick="progDeloadSet(true)" class="px-2.5 py-1 rounded-lg ${soon ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700'} text-[11px] font-bold cursor-pointer">Tuần này deload</button></span>`;
+            }
+            box.className = `flex flex-wrap items-center gap-2 text-xs rounded-xl border px-3 py-2 ${cls}`;
+            box.innerHTML = html;
+        }
+        function progDeloadSet(on) {
+            const st = dlState(selectedProgOwnerId), mon = dlMonday(), next = new Date(mon); next.setDate(next.getDate() + 7);
+            if (on) { st.prevFrom = st.from; st.week = localYMD(mon); st.from = localYMD(next); }
+            else { st.week = ''; if (st.prevFrom) st.from = st.prevFrom; delete st.prevFrom; }
+            saveState(); progDeloadRender();
+            showToast(on ? 'Tuần này là tuần deload. Tuần sau bắt đầu đếm lại từ 1.' : 'Đã hủy tuần deload.', 'success', 0, on ? 'fa-battery-half ti-green' : 'fa-rotate-left');
+        }
+        function progDeloadReset() { const st = dlState(selectedProgOwnerId); st.from = localYMD(dlMonday()); st.week = ''; saveState(); progDeloadRender(); showToast('Đếm lại từ tuần này.', 'success', 0, 'fa-rotate-left'); }
         function renderProgression() {
             // Plan Gốc PT chỉ hiện trên tài khoản chủ web
             const ptSelfOk = false; /* Plan gốc PT cũ đã thay bằng hồ sơ Cá nhân */
@@ -8407,6 +8459,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 selectedProgOwnerId = appState.clients[0] ? appState.clients[0].id : '';
             }
             purgeOldWeeks();
+            progDeloadRender();
             const mp = appState.myProgression, wk = progWk();
             const vw = wk.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, wk.currentWeek - 3), cyc = progCycle();
 
@@ -9998,7 +10051,7 @@ service cloud.firestore {
             const today = new Date(); today.setHours(0, 0, 0, 0);
             const mon = new Date(today); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - 7 * back);
             const n = back ? 7 : (today.getDay() + 6) % 7 + 1; /* tuần này: chỉ tính các ngày đã qua (kể cả hôm nay) */
-            let sumDay = 0, logged = 0, weighed = false, steps = 0; const days = [];
+            let sumDay = 0, logged = 0, weighed = false, steps = 0, slS = 0, slN = 0; const days = [];
             for (let i = 0; i < 7; i++) {
                 const d = ckAddDays(mon, i), x = byDay[localYMD(d)];
                 days.push({ d, v: x && x.planKcal > 0 && x.kcal > 0 ? Math.round(x.kcal / x.planKcal * 100) : null, cardio: !!(x && x.mode === 'cardio') });
@@ -10006,10 +10059,11 @@ service cloud.firestore {
                 if (x.planKcal > 0 && (x.kcal > 0 || (x.detail || []).some(r => r.ate > 0))) { logged++; const pct = x.kcal / x.planKcal * 100; sumDay += Math.max(0, 100 - Math.abs(100 - pct) * 2); }
                 if (x.weight != null) weighed = true;
                 if (x.logs && x.logs.steps > 0) steps += Number(x.logs.steps) || 0;
+                if (x.logs && x.logs.sleepH > 0) { slS += Number(x.logs.sleepH) || 0; slN++; }
             }
             const wDue = n >= 6, kc = Math.round(sumDay / n * 0.7), lg = Math.round(logged / n * 20), wg = weighed ? 10 : 0;
             const score = Math.min(100, Math.round((kc + lg + (wDue || weighed ? wg : 0)) * 100 / (wDue || weighed ? 100 : 90)));
-            return { score, kc, logged, n, weighed, wDue, steps, mon, days };
+            return { score, kc, logged, n, weighed, wDue, steps, mon, days, sleepAvg: slN ? Math.round(slS / slN * 10) / 10 : null };
         }
         function ckMeWeekHtml(docs) {
             const w = ckMeWeek(docs, ckMeWk), tier = w.score >= 85 ? 't1' : w.score >= 70 ? 't2' : w.score >= 50 ? 't3' : 't4';
@@ -10018,6 +10072,7 @@ service cloud.firestore {
             if (w.logged < Math.min(5, w.n)) tips.push('ghi bữa ăn đều hơn, kể cả ngày ăn chưa đúng plan');
             if (w.kc < 50 && w.logged >= 3) tips.push('bám gram các món chính sát thực đơn hơn');
             if (!w.weighed && (w.wDue || ckMeWk)) tips.push('nhớ cân vào Thứ 7 hoặc Chủ nhật');
+            if (w.sleepAvg != null && w.sleepAvg < 7) tips.push('ngủ đủ 7–9 giờ (đang trung bình ' + dmComma(w.sleepAvg) + ' giờ)');
             const tip = tips.length ? ' ' + (ckMeWk ? 'Tuần này' : 'Mấy ngày tới') + ' thử ' + tips.slice(0, 2).join(' và ') + ' nhé.' : '';
             const msg = { t1: 'Quá đỉnh! Bạn bám plan rất đều, giữ nhịp này nhé.', t2: 'Làm tốt lắm! Chỉ còn một chút nữa là chạm mốc xuất sắc.' + tip, t3: 'Kiên trì là đúng rồi, mỗi ngày tiến thêm một chút là đủ.' + tip, t4: 'Tuần nào cũng có lúc bận. Quan trọng là bắt đầu lại.' + tip }[tier];
             const btn = (k, t) => `<button type="button" class="${ckMeWk === k ? 'on' : ''}" onclick="${ckMeWk === k ? '' : 'ckMeSetWk(' + k + ')'}">${t}</button>`;
@@ -10151,7 +10206,7 @@ service cloud.firestore {
             h += `<div class="col-span-5 sm:col-span-2"><div class="text-sm font-extrabold">${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ${isNew ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px] font-extrabold align-middle">MỚI</span>' : ''}</div><div class="text-[11px] text-slate-500">${CK_DOW[dt.getDay()]} · ${modeName}</div></div>`;
             h += `<div class="col-span-3 sm:col-span-2 text-sm font-extrabold ${d.weight != null ? 'text-emerald-700' : 'text-slate-400 font-medium text-xs'}">${d.weight != null ? dmComma(d.weight) + ' kg' : 'Không cân'}</div>`;
             h += `<div class="col-span-4 sm:col-span-3"><div class="text-xs font-bold">${fmtNum(d.kcal)} / ${fmtNum(d.planKcal)} kcal <span class="text-slate-500">(${pct}%)</span></div><div class="h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1"><div style="width:${Math.min(100, pct)}%;background:${bar}" class="h-full"></div></div></div>`;
-            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${sc('hunger', 'Đói')}${meas ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">Có số đo</span>' : ''}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}<button type="button" onclick="event.preventDefault();event.stopPropagation();ckProgToggle('${d.day}')" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-extrabold cursor-pointer border-2 ${ckProg.day === d.day ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}"><i class="fa-solid fa-chart-line"></i> Tiến độ</button></div>`;
+            h += `<div class="col-span-12 sm:col-span-5 flex flex-wrap items-center gap-1.5">${sc('energy', 'Năng lượng')}${sc('sleep', 'Ngủ')}${d.logs && d.logs.sleepH > 0 ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${d.logs.sleepH < 7 ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-900'}" title="Nên ngủ 7–9 giờ"><i class="fa-solid fa-moon mr-1"></i>${dmComma(d.logs.sleepH)} giờ</span>` : ''}${sc('hunger', 'Đói')}${meas ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-bold">Có số đo</span>' : ''}${others.length ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Ăn ngoài ${others.length}</span>` : ''}${d.note ? `<span class="text-[11px] text-slate-600 truncate max-w-[16rem]">“${esc(d.note)}”</span>` : ''}<button type="button" onclick="event.preventDefault();event.stopPropagation();ckProgToggle('${d.day}')" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-extrabold cursor-pointer border-2 ${ckProg.day === d.day ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}"><i class="fa-solid fa-chart-line"></i> Tiến độ</button></div>`;
             h += `</summary><div class="px-4 pb-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">`;
             h += `<div><div class="font-bold mb-1">Gram đã ăn so với thực đơn</div>${detail.length ? '<table class="w-full text-[11px]"><tbody>' + detail.map(x => { const ok = x.ate >= x.plan, over = x.ate > x.plan; return `<tr class="border-b border-slate-100"><td class="py-1">${esc(x.n)}</td><td class="py-1 text-right font-bold ${over ? 'text-amber-600' : ok ? 'text-emerald-700' : x.ate === 0 ? 'text-rose-600' : 'text-slate-800'}">${x.ate} / ${x.plan} g</td></tr>`; }).join('') + '</tbody></table>' : '<div class="text-slate-500">Không có dữ liệu món.</div>'}</div>`;
             h += `<div class="space-y-2">`;

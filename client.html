@@ -187,6 +187,7 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .wk-msg{font-size:13.5px;line-height:1.55;color:var(--navy)}
 .fd-h{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit}
 .fd-h .fd-t{flex:1;min-width:0}
+.sl-tip{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.4}
 .fd-opt{font-size:11px;font-weight:700;color:var(--mute);background:#eef3f1;border-radius:99px;padding:3px 8px;white-space:nowrap}
 .fd-chev{flex:none;color:var(--mute);transition:transform .25s}.fd-on .fd-chev{transform:rotate(180deg)}
 .fd-body{display:flex;flex-direction:column;gap:12px;animation:fdIn .25s ease}
@@ -283,7 +284,7 @@ const S = {
     body: { weight: null, meas: {}, energy: null, sleep: null, hunger: null, note: '' },
     prevMeas: {},          // số đo lần gần nhất (để gợi ý)
     prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
-    steps: null, fold: {},
+    steps: null, sleepH: null, fold: {},
     openId: null, addVal: '', slot: defaultSlot(),
     oName: '', oG: '', oK: '', oSlot: defaultSlot(),
     save: 'idle', msg: '', msgErr: false, fatal: ''
@@ -332,11 +333,15 @@ const docRef = () => doc(db, 'shares', S.token, 'checkins', S.day);
 const lsKey = () => 'ck_' + S.token + '_' + S.day;
 let saveTimer = null, saving = false, dirty = false;
 
+function logsOut() {
+    if (S.steps == null && S.sleepH == null) return S.logs;
+    const o = Object.assign({}, S.logs); if (S.steps != null) o.steps = S.steps; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
+}
 function payload() {
     const t = calc();
     const p = {
         day: S.day, updatedAt: Date.now(), name: S.share.clientName || '', planVer: S.share.publishedAt || 0,
-        mode: S.mode, logs: S.steps != null ? Object.assign({}, S.logs, { steps: S.steps }) : S.logs, others: S.others, /* bước chân để trong logs.steps (Rules chỉ cho các trường cố định) */
+        mode: S.mode, logs: logsOut(), others: S.others, /* bước chân, giờ ngủ để trong logs.steps / logs.sleepH (Rules chỉ cho các trường cố định) */
         detail: t.rows.map((r) => ({ n: r.it.name, plan: r.it.g, ate: r.eaten })),
         kcal: Math.round(t.total), planKcal: Math.round(t.pK), p: Math.round(t.P), c: Math.round(t.C), f: Math.round(t.F)
     };
@@ -346,7 +351,7 @@ function payload() {
 
 function queueSave() {
     dirty = true; S.save = 'busy'; paintStatus();
-    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
+    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, sleepH: S.sleepH, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 350);
 }
@@ -399,7 +404,7 @@ async function load() {
     try {
         const o = JSON.parse(localStorage.getItem(lsKey()) || 'null');
         if (o && o.synced === false && (!today || o.at > (today.updatedAt || 0))) {
-            S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
+            S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; if (o.sleepH !== undefined) S.sleepH = o.sleepH; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
             dirty = true; flush();
         }
     } catch (e) {}
@@ -411,6 +416,7 @@ async function load() {
 function applyDoc(d) {
     S.logs = { main: (d.logs && d.logs.main) || {}, cardio: (d.logs && d.logs.cardio) || {} };
     S.steps = d.logs && d.logs.steps > 0 ? d.logs.steps : null;
+    S.sleepH = d.logs && d.logs.sleepH > 0 ? d.logs.sleepH : null;
     S.others = Array.isArray(d.others) ? d.others : [];
     S.mode = d.mode === 'cardio' ? 'cardio' : 'main';
     if (d.submitted) {
@@ -578,6 +584,9 @@ function render() {
     });
     // bước chân (không bắt buộc, tự lưu)
     h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="steps">Bước chân hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/></svg></div><input id="steps" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + (S.steps ? fmt(S.steps) : '') + '"><span>bước</span></div></div>';
+    // giờ ngủ đêm qua (không bắt buộc, tự lưu): nghiên cứu khuyên 7–9 giờ, nhất là khi tập nặng hoặc ăn thâm hụt
+    { const sh = S.sleepH, low = sh != null && sh < 7;
+      h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="sleeph">Ngủ đêm qua</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#047857" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div><input id="sleeph" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (sh != null ? String(sh).replace('.', ',') : '') + '"><span>giờ</span></div><div id="sleepTip" class="sl-tip"' + (low ? ' style="color:#b45309;font-weight:700"' : '') + '>' + (low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi đêm.') + '</div></div>'; }
     // khác (thu gọn, không bắt buộc)
     const fo = !!S.fold.other;
     h += '<div class="card' + (fo ? ' fd-on' : '') + '" style="border:2px solid var(--amber)"><button class="fd-h" data-act="fold" data-v="other" aria-expanded="' + fo + '"><div class="fd-t"><div class="h2" style="color:#92400e">Khác: ăn ngoài hoặc món không có trong thực đơn</div>' + (fo ? '<div class="note" style="margin-top:2px">Ghi lại để HLV nắm được. Số kcal có thể ước chừng.</div>' : '<div class="note" style="margin-top:2px">' + (S.others.length ? 'Đã ghi ' + S.others.length + ' món · ~' + fmt(t.oK) + ' kcal' : 'Không bắt buộc · chạm để mở') + '</div>') + '</div>' + CHEV + '</button>';
@@ -631,6 +640,12 @@ document.addEventListener('input', (e) => {
     else if (el.id === 'wval') { const v = dec(el.value); if (v != null && v >= 20 && v <= 300) setWeight(v); }
     else if (el.dataset && el.dataset.meas != null && el.dataset.meas !== '') { const lab = el.dataset.meas; const v = el.value.replace(/[^0-9.,]/g, '').slice(0, 6); S.body.meas[lab] = v; if (v !== el.value) el.value = v; }
     else if (el.id === 'bnote') { S.body.note = el.value; }
+    else if (el.id === 'sleeph') { /* giờ ngủ: 0–14, cho phép 6,5; tự lưu */
+        const v = el.value.replace(/[^0-9.,]/g, '').slice(0, 4); if (v !== el.value) el.value = v;
+        let n = dec(v); if (!(n > 0)) n = null; else if (n > 14) n = 14;
+        S.sleepH = n == null ? null : Math.round(n * 10) / 10; queueSave();
+        const tip = document.getElementById('sleepTip'); if (tip) { const low = S.sleepH != null && S.sleepH < 7; tip.textContent = low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi đêm.'; tip.style.color = low ? '#b45309' : ''; tip.style.fontWeight = low ? '700' : ''; }
+    }
     else if (el.id === 'steps') { /* số bước: chỉ nhập số, tối đa 19.999, hiện dấu chấm ngăn cách; tự lưu */
         let n = parseInt(el.value.replace(/\D/g, ''), 10); if (!(n > 0)) n = 0; if (n > 19999) n = 19999;
         const txt = n ? fmt(n) : ''; if (txt !== el.value) el.value = txt;
