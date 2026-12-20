@@ -6420,7 +6420,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const onHandle = Boolean(t.closest('.dnd-handle'));
             if (wpIsLocked()) { if (onHandle) wpBlocked(); return; }
             if (!onHandle) {
-                if (e.pointerType === 'touch') return; // cảm ứng: chỉ kéo bằng biểu tượng ⠿ để vẫn cuộn trang được
+                /* cảm ứng: vuốt nhanh vẫn cuộn trang; giữ yên ~0,35 giây ở chỗ bất kỳ trên dòng bài thì nhấc lên kéo (như cầm ⠿) */
+                if (e.pointerType === 'touch') { if (!t.closest('button,select,a,label')) wpLpStart(e, src); return; }
                 if (t.closest('input,select,textarea,button,a,label')) return;
             }
             wpDnd = {
@@ -6431,7 +6432,34 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
         }
 
+        /* Giữ lâu để kéo (cảm ứng) */
+        let wpLp = null;
+        function wpLpClear() { if (wpLp) { clearTimeout(wpLp.timer); wpLp = null; } }
+        function wpLpStart(e, src) {
+            wpLpClear();
+            wpLp = { src, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
+            wpLp.timer = setTimeout(() => {
+                const lp = wpLp; wpLp = null; if (!lp || wpDnd || !document.contains(lp.src)) return;
+                const ae = document.activeElement; if (ae && ae.blur && ae !== document.body) ae.blur();
+                if (navigator.vibrate) navigator.vibrate(12);
+                wpDnd = {
+                    src: lp.src, kind: lp.src.dataset.kind, libId: lp.src.dataset.libid,
+                    dayId: lp.src.dataset.day, sNum: Number(lp.src.dataset.snum), exId: lp.src.dataset.exid,
+                    pointerId: lp.pid, mouse: false, lp: true, sx: lp.sx, sy: lp.sy, x: lp.x, y: lp.y,
+                    active: false, target: null, zone: null, raf: 0
+                };
+                wpDndBegin();
+            }, 350);
+        }
+        /* Đã nhấc bằng giữ lâu: chặn trình duyệt cuộn trang / hiện menu khi ngón tay di chuyển */
+        document.addEventListener('touchmove', e => { if (wpDnd && wpDnd.lp) e.preventDefault(); }, { passive: false });
+        document.addEventListener('contextmenu', e => { if (wpLp || (wpDnd && wpDnd.lp)) e.preventDefault(); });
+
         function wpDndPointerMove(e) {
+            if (wpLp && e.pointerId === wpLp.pid) {
+                wpLp.x = e.clientX; wpLp.y = e.clientY;
+                if (Math.hypot(e.clientX - wpLp.sx, e.clientY - wpLp.sy) > 8) wpLpClear(); /* vuốt = cuộn trang */
+            }
             if (!wpDnd || e.pointerId !== wpDnd.pointerId) return;
             wpDnd.x = e.clientX; wpDnd.y = e.clientY;
             if (!wpDnd.active) {
@@ -6525,6 +6553,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function wpDndPointerUp(e) {
+            wpLpClear();
             if (!wpDnd || e.pointerId !== wpDnd.pointerId) return;
             const d = wpDnd;
             if (!d.active) { wpDndCleanup(); return; }
@@ -6552,6 +6581,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function wpDndCancel() {
+            wpLpClear();
             if (wpDnd && wpDnd.active) {
                 wpDndSuppressClick = true;
                 setTimeout(() => { wpDndSuppressClick = false; }, 80);
