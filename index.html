@@ -321,6 +321,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wpa-chip { padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1.5px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
         .wpa-chip:hover { border-color: var(--acc, #059669); }
         .wpa-chip.on { background: var(--acc-btn, var(--acc, #059669)); border-color: var(--acc-btn, var(--acc, #059669)); color: var(--acc-ink, #fff); }
+        .wpa-chip:disabled { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
+        .wpa-cah { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 5px 10px 3px; color: var(--acc, #059669); border-top: 1px dashed rgba(148,163,184,.4); }
+        .wpa-cah2 { color: #7c3aed; }
+        html.dark .wpa-cah2 { color: #c4b5fd; }
         .wpa-rb { flex: none; width: 24px; height: 24px; border-radius: 6px; font-size: 11px; color: var(--wpt-muted); cursor: pointer; }
         .wpa-rb:hover { background: var(--wpt-accent-soft); color: var(--wpt-accent); }
         .wpa-rb.on { background: var(--wpt-accent-soft); color: var(--wpt-accent); }
@@ -6926,15 +6930,35 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             LB: { t: 'Thân dưới B', r: 'L', s: [['glute', 'C', 9], ['quad', 'C', 8], ['ham', 'I', 7], ['glute', 'I', 5], ['calf', 'I', 4], ['abs', 'I', 4], ['adduct', 'I', 2]] },
             PU: { t: 'Đẩy (Ngực – Vai – Tay sau)', r: 'U', s: [['chest', 'C', 9], ['chest_up', 'C', 8], ['delt_f', 'C', 5], ['delt_s', 'I', 7], ['tri', 'I', 6], ['chest', 'I', 5], ['tri', 'I', 4]] },
             PL: { t: 'Kéo (Lưng – Tay trước)', r: 'U', s: [['lats', 'C', 9], ['midback', 'C', 9], ['delt_r', 'I', 6], ['bi', 'I', 6], ['lats', 'I', 5], ['bi', 'I', 4], ['fore', 'I', 2]] },
-            LG: { t: 'Chân (Đùi – Mông – Bắp)', r: 'L', s: [['quad', 'C', 9], ['ham', 'C', 8], ['glute', 'C', 8], ['quad', 'I', 6], ['ham', 'I', 6], ['calf', 'I', 5], ['abs', 'I', 3]] }
+            LG: { t: 'Chân (Đùi – Mông – Bắp)', r: 'L', s: [['quad', 'C', 9], ['ham', 'C', 8], ['glute', 'C', 8], ['quad', 'I', 6], ['ham', 'I', 6], ['calf', 'I', 5], ['abs', 'I', 3]] },
+            // Buổi theo từng phần (kiểu "Chia theo nhóm cơ"). Phần tử thứ 4 = phần riêng: nếu HLV cũng chọn phần đó thì bỏ bài này khỏi buổi (vd chọn Vai → buổi Ngực không còn bài vai)
+            NG: { t: 'Ngực', r: 'U', s: [['chest', 'C', 9], ['chest_up', 'C', 9], ['chest', 'I', 7], ['delt_f', 'C', 4, 'V'], ['delt_s', 'I', 6, 'V'], ['tri', 'I', 6, 'T'], ['tri', 'I', 4, 'T'], ['chest_up', 'I', 3], ['chest', 'I', 2]] },
+            LU: { t: 'Lưng', r: 'U', s: [['lats', 'C', 9], ['midback', 'C', 9], ['lats', 'I', 7], ['delt_r', 'I', 6, 'V'], ['bi', 'I', 6, 'T'], ['bi', 'I', 4, 'T'], ['midback', 'I', 3], ['lats', 'I', 2]] },
+            CH: { t: 'Chân', r: 'L', s: [['quad', 'C', 9], ['ham', 'C', 8], ['glute', 'C', 8], ['quad', 'I', 6], ['ham', 'I', 6], ['calf', 'I', 5], ['abs', 'I', 3]] },
+            VA: { t: 'Vai', r: 'U', s: [['delt_f', 'C', 9], ['delt_s', 'I', 9], ['delt_r', 'I', 8], ['delt_s', 'I', 6], ['delt_f', 'I', 4], ['abs', 'I', 3]] },
+            TA: { t: 'Tay', r: 'U', s: [['bi', 'I', 9], ['tri', 'I', 9], ['bi', 'I', 7], ['tri', 'I', 7], ['fore', 'I', 4], ['abs', 'I', 3]] }
         };
-        // Chia buổi theo số buổi/tuần
-        function wpaSplit(n, lvl) {
-            if (n <= 2) return { k: ['FA', 'FB'], t: 'Toàn thân A/B' };
-            if (n === 3) return lvl === 'new' ? { k: ['FA', 'FB', 'FC'], t: 'Toàn thân A/B/C' } : { k: ['UA', 'LA', 'FC'], t: 'Thân trên / Thân dưới / Toàn thân' };
-            if (n === 4) return { k: ['UA', 'LA', 'UB', 'LB'], t: 'Thân trên / Thân dưới × 2' };
-            if (n === 5) return { k: ['UA', 'LA', 'PU', 'PL', 'LG'], t: 'Trên / Dưới + Đẩy / Kéo / Chân' };
-            return { k: ['PU', 'PL', 'LG', 'PU', 'PL', 'LG'], t: 'Đẩy / Kéo / Chân × 2' };
+        // Các phần chọn được ở kiểu "Chia theo nhóm cơ": [mã, tên, kiểu buổi]. Số buổi tối thiểu = số phần đã chọn (2 ca: chia đôi, làm tròn lên)
+        const WPA_PARTS = [['N', 'Ngực', 'NG'], ['L', 'Lưng', 'LU'], ['C', 'Chân', 'CH'], ['V', 'Vai', 'VA'], ['T', 'Tay', 'TA']];
+        function wpaParts(cfg) { const a = cfg.parts && cfg.parts.length ? cfg.parts : ['N', 'L', 'C']; return WPA_PARTS.filter(p => a.includes(p[0])); }
+        function wpaMinN(cfg) { return cfg.split === 'full' ? 1 : Math.ceil(wpaParts(cfg).length / (cfg.ca === 2 ? 2 : 1)); }
+        // Chia buổi: trả về danh sách CA tập theo thứ tự (1 ca: mỗi ngày 1 ca; 2 ca: cứ 2 ca liền nhau là 1 ngày: Ca 1, Ca 2)
+        //   split 'full'  → Toàn thân. 1 ca: A/B/C xoay vòng. 2 ca: Ca 1 thân trên, Ca 2 thân dưới (cả ngày vẫn đủ toàn thân)
+        //   split 'part'  → Chia theo nhóm cơ đã chọn (Ngực / Lưng / Chân / Vai / Tay), xoay vòng; phần lặp lại trong tuần có A/B
+        function wpaSplit(cfg) {
+            const n = cfg.n || 3, two = cfg.ca === 2, tot = n * (two ? 2 : 1);
+            if (cfg.split === 'full') {
+                if (two) {
+                    const k = []; for (let i = 0; i < n; i++) k.push(i % 2 ? 'UB' : 'UA', i % 2 ? 'LB' : 'LA');
+                    return { k, t: 'Toàn thân: Ca 1 thân trên, Ca 2 thân dưới' };
+                }
+                const base = n <= 2 ? ['FA', 'FB'] : ['FA', 'FB', 'FC'], k = [];
+                for (let i = 0; i < n; i++) k.push(base[i % base.length]);
+                return { k, t: 'Toàn thân ' + base.map(x => x.slice(1)).join('/') };
+            }
+            const parts = wpaParts(cfg), k = [];
+            for (let i = 0; i < tot; i++) k.push(parts[i % parts.length][2]);
+            return { k, t: 'Chia theo nhóm cơ: ' + parts.map(p => p[1]).join(' / ') + (two ? ' (2 ca/ngày)' : '') };
         }
         // Sets / reps / RIR / nghỉ theo mục tiêu + trình độ
         function wpaDose(cfg, kind, prio) {
@@ -7019,13 +7043,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             info.forEach(o => jit.set(o, rnd()));
             const ok = o => (cfg.eq !== 'home' || o.home) && !o.inj.some(t => (cfg.inj || []).includes(t));
             const used = new Map(), miss = new Set();
-            const sp = wpaSplit(cfg.n, cfg.lvl);
+            const sp = wpaSplit(cfg), two = cfg.ca === 2;
+            const chosen = new Set(cfg.split === 'full' ? [] : wpaParts(cfg).map(p => p[0]));
             const cap = Math.max(3, ({ 45: 5, 60: 6, 75: 7, 90: 8 }[cfg.dur] || 6) - (cfg.goal === 'str' ? 1 : 0));
             const prio = (cfg.prio || []).filter(p => WPA_MUS[p]);
             // 1) Khung bài của từng buổi
-            const plan = sp.k.map(k => ({ k, t: WPA_DAYS[k].t, r: WPA_DAYS[k].r, s: WPA_DAYS[k].s.map(a => ({ mk: a[0], kind: a[1], w: a[2], p: 0 })) }));
+            const seen = {}, tot = {}; sp.k.forEach(k => { tot[k] = (tot[k] || 0) + 1; });
+            const plan = sp.k.map((k, i) => {
+                const D = WPA_DAYS[k], s = D.s.filter(a => !(a[3] && chosen.has(a[3]))).map(a => ({ mk: a[0], kind: a[1], w: a[2], p: 0 }));
+                seen[k] = (seen[k] || 0) + 1;
+                const t = D.t + (/^(NG|LU|CH|VA|TA)$/.test(k) && tot[k] > 1 ? ' ' + 'ABC'[seen[k] - 1] : '');
+                // buổi theo phần chỉ nhận thêm nhóm cơ ưu tiên thuộc đúng phần đó
+                return { k, t, r: D.r, m: /^(NG|LU|CH|VA|TA)$/.test(k) ? new Set(s.map(x => x.mk)) : null, s, day: two ? Math.floor(i / 2) : i, ca: two ? 2 - (i + 1) % 2 : 1 };
+            });
             // 2) Nhóm ưu tiên: lên đầu buổi, +1 set, thêm 1 bài phụ, đảm bảo ≥ 2 buổi/tuần
-            const fits = (d, mk) => d.r === 'F' || WPA_MUS[mk].r === 'C' || d.r === WPA_MUS[mk].r;
+            const fits = (d, mk) => d.m ? d.m.has(mk) : (d.r === 'F' || WPA_MUS[mk].r === 'C' || d.r === WPA_MUS[mk].r);
+            const outPrio = prio.filter(p => !plan.some(d => d.s.some(s => s.mk === p) || fits(d, p))).map(p => WPA_MUS[p].n);
             prio.forEach((p, pi) => {
                 const pr = 30 - pi, big = /^(chest|chest_up|lats|midback|quad|ham|glute)$/.test(p); // nhóm lớn: thêm bài nhiều khớp
                 plan.forEach(d => d.s.forEach(s => { if (s.mk === p) s.p = pr; }));
@@ -7071,11 +7104,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 return tryMk(mk) || (WPA_ALT[mk] && tryMk(WPA_ALT[mk])) || null;
             };
             const oldIds = {}; // giữ id cũ cho bài trùng tên → không mất số tạ đã ghi ở Tăng tạ
-            ((oldPlan && oldPlan.days) || []).forEach(d => (d.exercises || []).forEach(e => { const k = normVN(e.name || ''); if (k && !e.locked) (oldIds[k] = oldIds[k] || []).push(e.id); }));
+            ((oldPlan && oldPlan.days) || []).forEach(d => [...(d.exercises || []), ...(d.exercisesShift2 || [])].forEach(e => { const k = normVN(e.name || ''); if (k && !e.locked) (oldIds[k] = oldIds[k] || []).push(e.id); }));
+            const oldList = d => { const od = oldPlan && oldPlan.days && oldPlan.days[d.day]; return od ? ((d.ca === 2 ? od.exercisesShift2 : od.exercises) || []) : []; };
             const t0 = Date.now();
-            const days = plan.map((d, di) => {
+            const sess = plan.map((d, di) => {
                 const dayUsed = new Set(), list = [];
-                const locked = (((oldPlan && oldPlan.days && oldPlan.days[di]) || {}).exercises || []).filter(e => e.locked);
+                const locked = oldList(d).filter(e => e.locked);
                 locked.forEach(e => { const lo = info.find(o => normVN(o.x.name) === normVN(e.name)); if (lo) dayUsed.add(lo.x.id); });
                 if (cfg.warm) {
                     const want = d.r === 'U' ? /vai|lung/ : /hong|mong|chan/;
@@ -7095,18 +7129,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
                 // bài đã khóa: thay vào chỗ bài cùng nhóm cơ, không có thì giữ đúng vị trí cũ
                 locked.forEach(e => {
-                    const oi = ((oldPlan.days[di].exercises) || []).indexOf(e), mk = wpaExMk(e);
+                    const oi = oldList(d).indexOf(e), mk = wpaExMk(e);
                     const j = exs.findIndex(x => !x.locked && x.mk === mk && x.mk !== 'warm');
                     if (j >= 0) exs[j] = e; else exs.splice(Math.min(oi, exs.length), 0, e);
                 });
-                return { id: 'wpd_' + t0 + '_' + di, dayTitle: d.t, shift1Title: 'Ca 1', exercises: exs, hasShift2: false, shift2Title: 'Ca 2', exercisesShift2: [] };
+                return { d, exs };
             });
-            return { days, split: sp.t, miss: [...miss], trimmed };
+            // Gộp ca thành ngày: 2 ca → Ca 1 + Ca 2 cùng 1 ngày, tên ngày "Ngực + Lưng"
+            const days = [];
+            sess.forEach(({ d, exs }) => {
+                if (d.ca === 1) days.push({ id: 'wpd_' + t0 + '_' + d.day, dayTitle: d.t, shift1Title: two ? d.t : 'Ca 1', exercises: exs, hasShift2: two, shift2Title: 'Ca 2', exercisesShift2: [] });
+                else { const day = days[days.length - 1]; day.exercisesShift2 = exs; day.shift2Title = d.t; day.dayTitle = day.dayTitle + ' + ' + d.t; }
+            });
+            return { days, split: sp.t, miss: [...miss], trimmed, outPrio };
         }
         // Tổng set/tuần theo nhóm gộp (không tính khởi động)
         function wpaVolume(days, cfg) {
             const sum = {}; WPA_VOL.forEach(v => { sum[v[0]] = 0; });
-            days.forEach(d => (d.exercises || []).forEach(e => { const mk = wpaExMk(e), g = WPA_MUS[mk] && WPA_MUS[mk].g; if (g && g in sum) sum[g] += parseInt(e.sets, 10) || 0; }));
+            days.forEach(d => [...(d.exercises || []), ...(d.exercisesShift2 || [])].forEach(e => { const mk = wpaExMk(e), g = WPA_MUS[mk] && WPA_MUS[mk].g; if (g && g in sum) sum[g] += parseInt(e.sets, 10) || 0; }));
             const pg = new Set((cfg.prio || []).map(p => WPA_MUS[p] && WPA_MUS[p].g));
             const f = cfg.lvl === 'new' ? 0.7 : 1;
             return WPA_VOL.map(v => { const lo = Math.round(v[1] * f) + (pg.has(v[0]) ? 4 : 0), hi = v[2] + (pg.has(v[0]) ? 4 : 0); return { g: v[0], n: sum[v[0]], lo, hi, prio: pg.has(v[0]) }; });
@@ -7116,10 +7156,27 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         let wpaCfg = null, wpaStep = 'form', wpaRes = null;
         function wpaDefaults() {
             const c = appState.clients.find(x => x.id === selectedWpClientId) || {}, pl = getWpPlan(selectedWpClientId);
-            if (pl.auto) return Object.assign({ prio: [], inj: [], warm: true, seed: 1 }, JSON.parse(JSON.stringify(pl.auto)));
+            if (pl.auto) return wpaFix(Object.assign({ prio: [], inj: [], warm: true, seed: 1 }, JSON.parse(JSON.stringify(pl.auto))), pl);
             const gk = goalKeyOf(c.goal);
             let n = 3; try { const sc = appState.schedules && appState.schedules[c.id]; const on = sc ? Object.values(sc.days || {}).filter(x => x && x.on).length : 0; if (on) n = Math.max(2, Math.min(6, on)); } catch (e) { }
-            return { goal: gk === 'cut' ? 'cut' : gk === 'maint' ? 'fit' : 'hyp', lvl: 'mid', n, dur: 60, prio: [], inj: [], eq: 'gym', warm: true, seed: 1 };
+            return wpaFix({ goal: gk === 'cut' ? 'cut' : gk === 'maint' ? 'fit' : 'hyp', lvl: 'mid', n, dur: 60, prio: [], inj: [], eq: 'gym', warm: true, seed: 1 }, pl);
+        }
+        // Bổ sung lựa chọn mới cho nhu cầu cũ (kiểu chia, phần tập, số ca) + giữ số buổi không dưới mức tối thiểu
+        function wpaFix(cfg, pl) {
+            if (!cfg.split) cfg.split = cfg.n <= 2 ? 'full' : 'part';
+            if (!Array.isArray(cfg.parts) || !cfg.parts.length) cfg.parts = ['N', 'L', 'C'];
+            if (cfg.ca !== 1 && cfg.ca !== 2) cfg.ca = pl && pl.shiftMode === 2 ? 2 : 1;
+            cfg.n = Math.max(wpaMinN(cfg), Math.min(6, cfg.n || 3));
+            return cfg;
+        }
+        // Chọn / bỏ 1 phần (Ngực, Lưng...): luôn giữ ít nhất 1 phần; số buổi tự nâng lên mức tối thiểu
+        function wpaPart(k) {
+            const a = wpaCfg.parts, i = a.indexOf(k);
+            if (i >= 0) { if (a.length === 1) { showToast('Chọn ít nhất 1 phần', 'error'); return; } a.splice(i, 1); }
+            else a.push(k);
+            const was = wpaCfg.n; wpaFix(wpaCfg);
+            if (wpaCfg.n !== was) showToast(`Chọn ${a.length} phần nên cần ít nhất ${wpaCfg.n} ${wpaCfg.ca === 2 ? 'ngày (2 ca/ngày)' : 'buổi'}`, 'success', 2600, 'fa-solid fa-calendar-plus');
+            wpaRender();
         }
         function wpaOpen() {
             if (!selectedWpClientId) { showToast('Chọn khách trước đã!', 'error'); return; }
@@ -7129,7 +7186,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const b = document.getElementById('wpaBody'); if (b) b.scrollTop = 0;
         }
         function wpaClose() { document.getElementById('wpaModal').classList.replace('flex', 'hidden'); }
-        function wpaSet(k, v) { wpaCfg[k] = v; wpaRender(); }
+        function wpaSet(k, v) { wpaCfg[k] = v; wpaFix(wpaCfg); wpaRender(); }
         function wpaToggle(k, v) {
             const a = wpaCfg[k] || (wpaCfg[k] = []), i = a.indexOf(v);
             if (i >= 0) a.splice(i, 1);
@@ -7147,8 +7204,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 body.innerHTML = `<div class="space-y-4">
                     ${row('Mục tiêu', WPA_GOALS.map(g => wpaChip(cfg.goal === g[0], `wpaSet('goal','${g[0]}')`, g[1])).join(''))}
                     ${row('Trình độ', WPA_LVLS.map(g => wpaChip(cfg.lvl === g[0], `wpaSet('lvl','${g[0]}')`, g[1])).join(''))}
-                    ${row('Số buổi tập tạ / tuần', [2, 3, 4, 5, 6].map(n => wpaChip(cfg.n === n, `wpaSet('n',${n})`, n + ' buổi')).join(''), wpaSplit(cfg.n, cfg.lvl).t)}
-                    ${row('Thời lượng mỗi buổi', WPA_DURS.map(d => wpaChip(cfg.dur === d[0], `wpaSet('dur',${d[0]})`, d[1])).join(''))}
+                    <div class="space-y-1.5"><div class="wpa-lbl">Kiểu chia buổi</div>${lqSegHtml('wpaSplit', cfg.split === 'full',
+                        `<button type="button" onclick="wpaSet('split','part')" class="${cfg.split !== 'full' ? 'on' : ''}"><i class="fa-solid fa-layer-group mr-1"></i>Chia theo nhóm cơ</button>`,
+                        `<button type="button" onclick="wpaSet('split','full')" class="${cfg.split === 'full' ? 'on' : ''}"><i class="fa-solid fa-person mr-1"></i>Full body</button>`, 'lq-sm w-full')}</div>
+                    ${cfg.split === 'full' ? '' : row('Phần tập', WPA_PARTS.map(p => wpaChip(cfg.parts.includes(p[0]), `wpaPart('${p[0]}')`, (cfg.parts.includes(p[0]) ? '<i class="fa-solid fa-check mr-1"></i>' : '') + p[1])).join(''), `chọn ${wpaParts(cfg).length} phần → tối thiểu ${wpaMinN(cfg)} ${cfg.ca === 2 ? 'ngày' : 'buổi'}`)}
+                    <div class="space-y-1.5"><div class="wpa-lbl">Số ca mỗi ngày<span>${cfg.ca === 2 ? 'mỗi ngày tập 2 lần, app tự chia Ca 1 / Ca 2' : 'mỗi ngày 1 buổi'}</span></div>${lqSegHtml('wpaCa', cfg.ca === 2,
+                        `<button type="button" onclick="wpaSet('ca',1)" class="${cfg.ca !== 2 ? 'on' : ''}">1 ca</button>`,
+                        `<button type="button" onclick="wpaSet('ca',2)" class="${cfg.ca === 2 ? 'on' : ''}">2 ca</button>`, 'lq-sm w-full')}</div>
+                    ${row(cfg.ca === 2 ? 'Số ngày tập / tuần' : 'Số buổi tập tạ / tuần', [1, 2, 3, 4, 5, 6].map(n => n < wpaMinN(cfg) ? `<button type="button" class="wpa-chip" disabled title="Chưa đủ: cần ít nhất ${wpaMinN(cfg)}">${n}${cfg.ca === 2 ? ' ngày' : ' buổi'}</button>` : wpaChip(cfg.n === n, `wpaSet('n',${n})`, n + (cfg.ca === 2 ? ' ngày' : ' buổi'))).join(''), wpaSplit(cfg).t + (cfg.ca === 2 ? ` • ${cfg.n * 2} ca/tuần` : ''))}
+                    ${row(cfg.ca === 2 ? 'Thời lượng mỗi ca' : 'Thời lượng mỗi buổi', WPA_DURS.map(d => wpaChip(cfg.dur === d[0], `wpaSet('dur',${d[0]})`, d[1])).join(''))}
                     ${row('Nhóm cơ ưu tiên / còn yếu', WPA_PRIO.map(p => wpaChip(cfg.prio.includes(p), `wpaToggle('prio','${p}')`, (cfg.prio.includes(p) ? '<i class="fa-solid fa-star mr-1"></i>' : '') + WPA_MUS[p].n)).join(''), 'chọn bao nhiêu cũng được, chọn trước = ưu tiên hơn')}
                     ${row('Chấn thương cần tránh', WPA_INJ.map(j => wpaChip(cfg.inj.includes(j[0]), `wpaToggle('inj','${j[0]}')`, (cfg.inj.includes(j[0]) ? '<i class="fa-solid fa-ban mr-1"></i>' : '') + j[1])).join(''), 'bỏ bài đè nặng lên chỗ đó')}
                     <div class="space-y-1.5"><div class="wpa-lbl">Dụng cụ</div>${lqSegHtml('wpaEq', cfg.eq === 'home',
@@ -7169,16 +7233,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const st = v.n === 0 ? ['wpa-v0', 'Chưa có'] : v.n < v.lo ? ['wpa-vlo', 'Hơi ít'] : v.n > v.hi ? ['wpa-vhi', 'Nhiều'] : ['wpa-vok', 'Đủ'];
                 return `<div class="wpa-vrow ${st[0]}"><span class="wpa-vname">${v.prio ? '<i class="fa-solid fa-star"></i> ' : ''}${v.g}</span><span class="wpa-vbar"><i style="width:${Math.min(100, Math.round(v.n / v.hi * 100))}%"></i><b style="left:${Math.round(v.lo / v.hi * 100)}%"></b></span><span class="wpa-vnum">${v.n} set</span><span class="wpa-vtag">${st[1]}</span></div>`;
             }).join('');
-            const dayHtml = r.days.map((d, i) => `<div class="wpa-day"><div class="wpa-dayh"><span>DAY ${i + 1}</span>${esc(d.dayTitle)}</div>${d.exercises.map(e => {
+            const exHtml = list => list.map(e => {
                 const mk = wpaExMk(e), w = mk === 'warm';
                 return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${esc((WPA_MUS[mk] || {}).n || '')}</span><span class="wpa-exs">${esc(e.sets)}×${esc(e.reps)}</span></div>`;
-            }).join('')}</div>`).join('');
+            }).join('');
+            const dayHtml = r.days.map((d, i) => `<div class="wpa-day"><div class="wpa-dayh"><span>DAY ${i + 1}</span>${esc(d.dayTitle)}</div>${d.hasShift2
+                ? `<div class="wpa-cah">Ca 1 · ${esc(d.shift1Title)}</div>${exHtml(d.exercises)}<div class="wpa-cah wpa-cah2">Ca 2 · ${esc(d.shift2Title)}</div>${exHtml(d.exercisesShift2 || [])}`
+                : exHtml(d.exercises)}</div>`).join('');
             body.innerHTML = `<div class="space-y-3">
-                <div class="wpa-sum"><b>${esc(r.split)}</b> • ${r.days.length} buổi • ${WPA_DURS.find(d => d[0] === cfg.dur)[1]}/buổi${cfg.prio.length ? ' • ưu tiên ' + cfg.prio.map(p => WPA_MUS[p].n).join(', ') : ''}</div>
+                <div class="wpa-sum"><b>${esc(r.split)}</b> • ${r.days.length} ${cfg.ca === 2 ? 'ngày × 2 ca' : 'buổi'} • ${WPA_DURS.find(d => d[0] === cfg.dur)[1]}/${cfg.ca === 2 ? 'ca' : 'buổi'}${cfg.prio.length ? ' • ưu tiên ' + cfg.prio.map(p => WPA_MUS[p].n).join(', ') : ''}</div>
+                ${r.outPrio && r.outPrio.length ? `<div class="wpa-warn"><i class="fa-solid fa-circle-info mr-1"></i>Nhóm ưu tiên <b>${esc(r.outPrio.join(', '))}</b> không thuộc phần tập đã chọn nên chưa xếp. Thêm phần tương ứng nếu muốn tập.</div>` : ''}
                 ${r.miss.length ? `<div class="wpa-warn"><i class="fa-solid fa-circle-info mr-1"></i>Thư viện chưa có bài phù hợp cho: <b>${esc(r.miss.join(', '))}</b>${cfg.inj.length || cfg.eq === 'home' ? ' (do chấn thương / dụng cụ đã chọn)' : ''}. Có thể thêm bài vào Thư viện rồi xếp lại.</div>` : ''}
                 <div><div class="wpa-lbl mb-1.5">Tổng set / tuần theo nhóm cơ<span>vạch = mức tối thiểu nên có</span></div><div class="wpa-vol">${volHtml}</div>
                 ${r.trimmed ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Ưu tiên ${cfg.prio.length} nhóm nhưng mỗi buổi chỉ ${WPA_DURS.find(d => d[0] === cfg.dur)[1]} nên app bớt bài phụ của nhóm chọn sau. Muốn đủ hết thì tăng thời lượng hoặc số buổi.</div>` : ''}
-                ${cfg.n <= 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}</div>
+                ${cfg.n <= 2 && cfg.ca !== 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
             </div>`;
@@ -7192,17 +7260,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaApply() {
             const pl = getWpPlan(selectedWpClientId);
             const days = wpaRes ? wpaRes.days : wpaBuild(wpaCfg, pl).days;
-            days.forEach(d => { d.hasShift2 = pl.shiftMode === 2; wpRelabel(d.exercises); });
+            pl.shiftMode = wpaCfg.ca === 2 ? 2 : 1; pl.isShiftModeLocked = false;
+            days.forEach(d => { d.hasShift2 = pl.shiftMode === 2; wpRelabel(d.exercises); if (d.hasShift2) wpRelabel(d.exercisesShift2); });
             pl.days = days;
             pl.auto = JSON.parse(JSON.stringify(wpaCfg));
             saveState(); renderWp(); wpaClose();
-            showToast(`Đã xếp ${days.length} buổi tập. Kéo thả để chỉnh, bấm 🔒 để giữ bài khi xếp lại.`, 'success', 4500, 'fa-solid fa-wand-magic-sparkles');
+            showToast(`Đã xếp ${days.length} ${pl.shiftMode === 2 ? 'ngày × 2 ca' : 'buổi tập'}. Kéo thả để chỉnh, bấm 🔒 để giữ bài khi xếp lại.`, 'success', 4500, 'fa-solid fa-wand-magic-sparkles');
         }
         // Xếp lại nhanh với nhu cầu đã lưu, giữ bài đã khóa, đổi bộ bài
         function wpaRedo() {
             const pl = getWpPlan(selectedWpClientId);
             if (!pl.auto) { wpaOpen(); return; }
-            wpaCfg = Object.assign({ prio: [], inj: [], warm: true, seed: 1 }, JSON.parse(JSON.stringify(pl.auto)));
+            wpaCfg = wpaFix(Object.assign({ prio: [], inj: [], warm: true, seed: 1 }, JSON.parse(JSON.stringify(pl.auto))), pl);
             wpaCfg.seed = (wpaCfg.seed || 1) + 1;
             wpaRes = wpaBuild(wpaCfg, pl); wpaStep = 'preview'; wpaRender();
             document.getElementById('wpaModal').classList.replace('hidden', 'flex');
