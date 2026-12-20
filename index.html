@@ -733,6 +733,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-seg.hdr-mode > button { min-height: 28px; padding: 4px 8px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
         .lq-seg.hdr-mode .lq-thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; }
         .lq-seg.hdr-mode:not(.m2) .lq-thumb { background-color: rgba(56,189,248,0.35); }
+        /* 3 chế độ: Đơn giản | Đầy đủ | Làm việc */
+        .lq-seg.hdr-mode.seg3 { width: 252px; }
+        .lq-seg.hdr-mode.seg3 .lq-thumb { width: calc((100% - 6px) / 3); }
+        .lq-seg.hdr-mode.seg3.m3 .lq-thumb { transform: translateX(200%); }
+        /* Chế độ Làm việc: chỉ giữ Khách, Lịch tập, Tăng tạ, Check-in */
+        html[data-work] #btn-tab2, html[data-work] #btn-tab3, html[data-work] #btn-tab6, html[data-work] #btn-tab8 { display: none !important; }
         /* ====== ĐẦU TRANG KÍNH LỎNG (đồng bộ với thanh menu). Kính đặt ở ::before để không làm hỏng menu position:fixed bên trong ====== */
         #appHeader { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 8px 8px 0; isolation: isolate; }
         #appHeader::before { content: ''; position: absolute; inset: 8px 8px 0; z-index: -1; border-radius: 22px; pointer-events: none;
@@ -824,6 +830,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appHeader .hdr-actions { flex-basis: 100%; }
             .lq-seg.hdr-mode { width: 156px; }
             .lq-seg.hdr-mode > button { font-size: 11px; padding: 4px 4px; }
+            .lq-seg.hdr-mode.seg3 { width: 198px; }
             /* Mọi bề rộng điện thoại: luôn 2 hàng. Hàng 1 = logo + nhãn (co lại được) | nút chế độ; hàng 2 = các nút */
             #appHeader > div > div:first-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; row-gap: 10px; }
             #appHeader > div > div:first-child > div:first-child { min-width: 0; gap: 8px; }
@@ -841,6 +848,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @media (max-width: 370px) {
             #appHeader .lq-seg.hdr-mode { width: 132px; }
             #appHeader .lq-seg.hdr-mode > button { font-size: 10.5px; padding: 4px 2px; }
+            #appHeader .lq-seg.hdr-mode.seg3 { width: 176px; }
+            #appHeader .lq-seg.hdr-mode.seg3 > button { font-size: 10px; padding: 4px 1px; }
             #appLogo { width: 66px !important; height: 66px !important; border-radius: 19px !important; }
             #appLogo > i { font-size: 29px; }
             #hdrSyncBadge { font-size: 9px; padding: 1px 6px; }
@@ -1929,11 +1938,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                 </div>
 
-                <!-- Chế độ giao diện Đơn Giản / Đầy Đủ (chưa gán tính năng) -->
-                <div id="uiModeSeg" class="lq-seg hdr-mode" role="group" aria-label="Chế độ giao diện">
+                <!-- Chế độ giao diện Đơn Giản / Đầy Đủ / Làm việc (Làm việc: ẩn Meal, Plan tập, Thu nhập, Thư viện) -->
+                <div id="uiModeSeg" class="lq-seg hdr-mode seg3" role="group" aria-label="Chế độ giao diện">
                     <i id="uiModeThumb" class="lq-thumb" aria-hidden="true"></i>
                     <button type="button" id="btnUiSimple" onclick="setUiMode('simple')">Đơn giản</button>
                     <button type="button" id="btnUiFull" onclick="setUiMode('full')">Đầy đủ</button>
+                    <button type="button" id="btnUiWork" onclick="setUiMode('work')" title="Chỉ hiện mục cần khi đang dạy: Khách, Lịch tập, Tăng tạ, Check-in">Làm việc</button>
                 </div>
 
                 <div class="hdr-actions flex flex-wrap items-center gap-1.5 text-xs">
@@ -4158,6 +4168,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* quay lại 1 tab (nút quay lại, vuốt back): cuộn về đúng chỗ trước khi rời tab */
         function tabScrollBack(t) { const y = tabScrollY[t] || 0; window.scrollTo({ top: y }); requestAnimationFrame(() => { if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo({ top: y }); }); }
         function switchTab(tabId) {
+            if (typeof uiWork !== 'undefined' && uiWork && UI_WORK_HIDE.includes(tabId)) tabId = 'tab1'; /* chế độ Làm việc: mục bị ẩn thì về Khách */
             const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
             if (prevTab && prevTab !== tabId) tabScrollY[prevTab] = window.scrollY || 0; /* nhớ chỗ đang cuộn, quay lại thì về đúng chỗ */
             if (!switchTab.back && prevTab && prevTab !== tabId) navPush();
@@ -4669,7 +4680,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const go = (tab, view) => () => { pickClient(c.id); switchTab(tab); renderAll();
                         /* mở từ danh sách khách: nút ‹ / vuốt back quay về đúng danh sách khách (như Thư viện) */
                         if (document.documentElement.dataset.ui === 'simple') { view(); backTo(document.getElementById(tab), 'tab1:list'); } window.scrollTo({ top: 0 }); };
-                    const menu = [['Meal plan', 'fa-utensils', go('tab2', () => mealView('menu'))], ['Plan tập', 'fa-dumbbell', go('tab3', () => wpView('plan'))]];
+                    const menu = uiWork ? [] : [['Meal plan', 'fa-utensils', go('tab2', () => mealView('menu'))], ['Plan tập', 'fa-dumbbell', go('tab3', () => wpView('plan'))]];
                     menu.push(['Check tạ', 'fa-chart-line', go('tab4', () => progView('log'))]);
                     if (!c.self) menu.push(['Điểm danh', 'fa-calendar-check', go('tab5', () => schedView('cfg'))]);
                     return { head: `<i class="fa-solid fa-user"></i>${esc(c.name)}`, cls: 'cl-tile-b', body, menu, client: true };
@@ -5573,20 +5584,30 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Lần đầu vào (chưa từng chọn): máy tính + tablet từ ~10 inch (cạnh ngắn màn hình >= 768px, vd iPad 10.2") = Đầy đủ;
            điện thoại + tablet nhỏ (iPad mini 744px, tablet 7-8 inch) = Đơn giản. Đã bấm chọn thì nhớ theo lựa chọn đó. */
         function uiModeDefault() { try { const sw = Math.min(screen.width || 0, screen.height || 0) || Math.min(innerWidth, innerHeight); return sw >= 768 ? 'full' : 'simple'; } catch (e) { return 'full'; } }
+        /* Chế độ Làm việc (uiWork): bố cục theo máy (điện thoại = Đơn giản, máy lớn = Đầy đủ) nhưng chỉ hiện
+           các mục cần khi đang dạy khách: Khách, Lịch tập, Tăng tạ, Check-in (ẩn Meal, Plan tập, Thu nhập, Thư viện) */
+        var uiWork = (function () { try { return localStorage.getItem('pt_crm_ui_mode') === 'work'; } catch (e) { return false; } })();
         var uiMode = (function () { try { const v = localStorage.getItem('pt_crm_ui_mode'); return v === 'simple' || v === 'full' ? v : uiModeDefault(); } catch (e) { return uiModeDefault(); } })();
+        var UI_WORK_HIDE = ['tab2', 'tab3', 'tab6', 'tab8'];
         function uiModeRender() {
-            document.documentElement.dataset.ui = uiMode;
-            const s = document.getElementById('btnUiSimple'), f = document.getElementById('btnUiFull');
-            if (s) s.classList.toggle('on', uiMode === 'simple'); if (f) f.classList.toggle('on', uiMode === 'full');
-            lqSegUpdate('uiModeSeg', 'uiModeThumb', uiMode, uiMode === 'full', false);
+            const de = document.documentElement; de.dataset.ui = uiMode;
+            if (uiWork) de.dataset.work = '1'; else delete de.dataset.work;
+            const s = document.getElementById('btnUiSimple'), f = document.getElementById('btnUiFull'), w = document.getElementById('btnUiWork');
+            if (s) s.classList.toggle('on', !uiWork && uiMode === 'simple'); if (f) f.classList.toggle('on', !uiWork && uiMode === 'full'); if (w) w.classList.toggle('on', uiWork);
+            lqSegUpdate('uiModeSeg', 'uiModeThumb', uiWork ? 'work' : uiMode, !uiWork && uiMode === 'full', false);
+            const seg = document.getElementById('uiModeSeg'); if (seg) seg.classList.toggle('m3', uiWork);
+            if (uiWork) { const cur = document.querySelector('.tab-panel:not(.hidden)'); if (cur && UI_WORK_HIDE.includes(cur.id)) switchTab('tab1'); }
         }
         function setUiMode(m) {
-            if (m !== 'simple' && m !== 'full') return; const ch = m !== uiMode; uiMode = m;
+            if (m !== 'simple' && m !== 'full' && m !== 'work') return;
+            const w = m === 'work', base = w ? uiModeDefault() : m, ch = w !== uiWork || base !== uiMode, chBase = base !== uiMode;
+            uiMode = base; uiWork = w;
             try { localStorage.setItem('pt_crm_ui_mode', m); } catch (e) {}
-            if (m !== 'simple' && document.getElementById('tab8') && !document.getElementById('tab8').classList.contains('hidden')) switchTab('tab1');
-            uiModeRender(); if (ch) { try { renderProgression(); } catch (e) {} }
-            /* số mục menu đổi (Đơn Giản có Thư viện): tính lại vị trí vòng sáng của tab đang chọn */
-            requestAnimationFrame(() => navThumbUpdate(true)); setTimeout(() => navThumbUpdate(false), 350); if (ch && typeof modeToast === 'function') modeToast(m === 'simple' ? 'Chế độ đơn giản' : 'Chế độ đầy đủ', m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
+            if (uiMode !== 'simple' && document.getElementById('tab8') && !document.getElementById('tab8').classList.contains('hidden')) switchTab('tab1');
+            uiModeRender(); if (chBase) { try { renderProgression(); } catch (e) {} }
+            /* số mục menu đổi (Đơn Giản có Thư viện, Làm việc ẩn 4 mục): tính lại vị trí vòng sáng của tab đang chọn */
+            requestAnimationFrame(() => navThumbUpdate(true)); setTimeout(() => navThumbUpdate(false), 350);
+            if (ch && typeof modeToast === 'function') modeToast(w ? 'Chế độ làm việc' : m === 'simple' ? 'Chế độ đơn giản' : 'Chế độ đầy đủ', w ? 'fa-briefcase' : m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
         }
         document.addEventListener('DOMContentLoaded', uiModeRender);
         function setMealMode(mode) {
