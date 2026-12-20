@@ -5752,21 +5752,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 eat = true; setTimeout(() => { eat = false; }, 120);
                 const z = D.zone; if (z) z.classList.remove('wp-card-on');
                 if (cancel || !z || !D.f) return;
-                const pt = z.dataset.mealZone === 'cardio' ? 'cardio' : 'main', cfg = getMealCfg(selectedMealClientId);
+                const pt = z.dataset.mealZone === 'cardio' || z.dataset.mealZone === 'comp' ? z.dataset.mealZone : 'main', cfg = getMealCfg(selectedMealClientId);
                 if (!appState.clients.some(c => c.id === selectedMealClientId)) return;
                 mealArr(cfg, pt).push({ id: 'mi_' + Date.now(), foodId: D.f.id, grams: D.f.baseGram || 100 });
                 foodUseBump(D.f.id); mealRebalance(pt, selectedMealClientId); saveState(); renderMealPlan(); renderFavFoods();
                 const nz = document.querySelector(`[data-meal-zone="${pt}"]`); if (nz) { nz.classList.remove('wp-card-bounce'); void nz.offsetWidth; nz.classList.add('wp-card-bounce'); setTimeout(() => nz.classList.remove('wp-card-bounce'), 600); }
-                showToast(`Đã thêm "${D.f.name}" vào thực đơn${cfg.mode === 2 ? (pt === 'cardio' ? ' ngày cardio' : ' ngày tập') : ''}`, 'success', 0, 'fa-circle-check ti-green');
+                showToast(`Đã thêm "${D.f.name}" vào thực đơn${pt === 'comp' ? ' thi đấu' : cfg.mode === 2 ? (pt === 'cardio' ? ' ngày cardio' : ' ngày tập') : ''}`, 'success', 0, 'fa-circle-check ti-green');
             };
             document.addEventListener('pointerup', (e) => end(e, false)); document.addEventListener('pointercancel', (e) => end(e, true));
             document.addEventListener('click', (e) => { if (eat && e.target.closest && e.target.closest('.food-dnd')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
         })();
         function quickPickFoodToMeal(foodId) {
-            const selMain = lazySelFill(document.getElementById('mealSel_main'));
+            const comp = document.getElementById('mealSel_comp'), selMain = lazySelFill(comp || document.getElementById('mealSel_main')); /* chế độ Thi đấu: đưa vào bảng thi đấu */
             if (selMain) {
                 selMain.value = foodId;
-                showToast('Đã đưa món vào Ô Xanh (Bảng 1)!', 'info', 0, 'fa-arrow-right-to-bracket ti-sky');
+                showToast(comp ? 'Đã đưa món vào Ô Xanh (bảng Thi đấu)!' : 'Đã đưa món vào Ô Xanh (Bảng 1)!', 'info', 0, 'fa-arrow-right-to-bracket ti-sky');
             }
         }
 
