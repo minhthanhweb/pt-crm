@@ -1173,6 +1173,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-seg.lq-light.mode-seg { padding: 3px; border-radius: 12px; flex: none; }
         .lq-seg.lq-light.mode-seg > button { min-height: 0; height: 32px; padding: 0 12px; font-size: 12px; font-weight: 700; border-radius: 9px; white-space: nowrap; line-height: 32px; }
         .lq-seg.lq-light.mode-seg > .lq-thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; }
+        /* Nút 3 chế độ (Meal: Chung / Ngày tập + Cardio / Thi đấu): m2 = ô giữa, m3 = ô cuối */
+        .lq-seg.seg3 { grid-template-columns: 1fr 1fr 1fr; }
+        .lq-seg.lq-light.mode-seg.seg3 > .lq-thumb { width: calc((100% - 6px) / 3); }
+        .lq-seg.seg3.m3 .lq-thumb { transform: translateX(200%); }
+        @media (max-width: 640px) { .lq-seg.lq-light.mode-seg.seg3 { width: 100%; } .lq-seg.lq-light.mode-seg.seg3 > button { padding: 0 4px; font-size: 11px; } }
         .lq-seg.lq-light.lq-sm > button { min-height: 32px; padding: 6px 10px; font-size: 12px; }
         .lq-seg.lq-light { background: #eef2f7; border-color: #dbe3ec; box-shadow: inset 0 1px 2px rgba(15,23,42,0.08); }
         .lq-seg.lq-light > button { color: #64748b; font-size: 12px; min-height: 38px; padding: 8px 12px; }
@@ -2278,10 +2283,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             </button>
                             <!-- Chế độ thực đơn: Chung / Ngày tập + Cardio (nằm cùng hàng nút) -->
                             <span id="mealLockBadge" class="hidden"></span>
-                            <div id="mealModeSeg" class="lq-seg lq-light mode-seg">
+                            <div id="mealModeSeg" class="lq-seg lq-light mode-seg seg3">
                                 <i id="mealModeThumb" class="lq-thumb" aria-hidden="true"></i>
                                 <button type="button" id="btnMealMode1" onclick="setMealMode(1)">Chung</button>
                                 <button type="button" id="btnMealMode2" onclick="setMealMode(2)">Ngày tập + Cardio</button>
+                                <button type="button" id="btnMealMode3" onclick="setMealMode(3)">Thi đấu</button>
                             </div>
                         </div>
                     </div>
@@ -4132,7 +4138,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
                 : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
             /* Coach mới: 3 bước bắt đầu (ẩn khi đã xong cả 3 hoặc bấm Ẩn) */
-            const cl = appState.clients, hasMeal = cl.some(c => { const m = appState.mealConfigs && appState.mealConfigs[c.id]; return m && ((m.main || []).length || (m.cardio || []).length); });
+            const cl = appState.clients, hasMeal = cl.some(c => { const m = appState.mealConfigs && appState.mealConfigs[c.id]; return m && ((m.main || []).length || (m.cardio || []).length || (m.comp || []).length); });
             const hasShare = cl.some(c => (typeof ckShares === 'function') && ckShares()[c.id]);
             let obHide = false; try { obHide = localStorage.getItem('pt_crm_ob_hide') === '1'; } catch (e) {}
             const steps = [[cl.length > 0, 'Thêm khách đầu tiên', 'Tên, tuổi, cân nặng, mục tiêu', "switchTab('tab1'); if (uiMode === 'simple') clientView('form'); else openClientForm();"],
@@ -4351,7 +4357,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const r = st.seg.getBoundingClientRect(), w = st.th.offsetWidth, pad = 4;
                 const x = Math.max(0, Math.min(r.width - w - pad * 2, e.clientX - r.left - pad - w / 2));
                 st.th.style.transform = `translateX(${x}px) scale(1.06, 1.1)`;
-                const s2 = (x + w / 2) > (r.width / 2 - pad) ? 1 : 0;
+                const nb = btnsOf(st.seg).length || 2, s2 = Math.max(0, Math.min(nb - 1, Math.floor((x + w / 2 + pad) / (r.width / nb))));
                 if (s2 !== side) { side = s2; btnsOf(st.seg).forEach((b, i) => b.classList.toggle('lq-hov', i === side)); if (navigator.vibrate) navigator.vibrate(5); }
                 e.preventDefault();
             }, { passive: false });
@@ -4529,12 +4535,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             let kcal = Math.round(tdee * (1 + adj / 100) / 10) * 10;
             const notes = [];
             if (adj < 0) {
+                /* Nghiên cứu: thâm hụt 250–1.000 kcal/ngày, giảm 0,5–1% cân/tuần; mỡ càng thấp càng nên giảm chậm (ISSN 2017) */
+                const maxPct = band === 0 ? 0.5 : band === 1 ? 0.75 : 1, maxDef = Math.min(1000, maxPct / 100 * w * 7700 / 7);
+                if (tdee - kcal > maxDef) { kcal = Math.round((tdee - maxDef) / 10) * 10; notes.push('Đã giới hạn thâm hụt để giảm tối đa ~' + String(maxPct).replace('.', ',') + '% cân/tuần (mỡ thấp nên giảm chậm để giữ cơ).'); }
                 const floor = Math.max(bmr, gk === 'M' ? 1500 : 1200);
                 if (kcal < floor) { kcal = Math.ceil(floor / 10) * 10; notes.push('Đã nâng lên mức sàn an toàn (' + kcal + ' kcal: không thấp hơn BMR' + (gk === 'M' ? ', nam tối thiểu 1500' : ', tối thiểu 1200') + ').'); }
             }
             const effPct = Math.round((kcal / tdee - 1) * 1000) / 10;
             // Đạm theo g/kg khối lượng nạc, béo theo % kcal, bột đường là phần còn lại
             let proG = rule.pLbm * lbm;
+            if (goalKeyOf(c.goal) !== 'cut') proG = Math.max(proG, 1.6 * w);   /* nghiên cứu: ≥1,6 g/kg cân nặng để tối đa tăng nạc */
             proG = Math.min(proG, kcal * 0.40 / 4);
             let fatG = Math.max(kcal * rule.fat / 100 / 9, 0.6 * w);
             fatG = Math.min(fatG, kcal * 0.35 / 9);
@@ -4545,7 +4555,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const weekKg = Math.round((kcal - tdee) * 7 / 7700 * 100) / 100;
             if (goalKeyOf(c.goal) === 'bulk' && band === 3) notes.push('Bodyfat đang rất cao: nên Recomp hoặc Cutting trước, chưa nên tăng cân.');
             if (goalKeyOf(c.goal) === 'cut' && Math.abs(weekKg) / w * 100 > 1) notes.push('Giảm hơn 1% cân nặng/tuần là nhanh, theo dõi sát và nghỉ diet (diet break) mỗi 6–8 tuần.');
-            if (goalKeyOf(c.goal) === 'cut') notes.push('Nên giữ thâm hụt tối đa 8–12 tuần rồi ăn duy trì 1–2 tuần.');
+            if (goalKeyOf(c.goal) === 'cut') notes.push('Nên giữ thâm hụt tối đa 8–12 tuần rồi ăn duy trì 1–2 tuần. Vẫn tập ≥10 set/nhóm cơ/tuần để giữ cơ.');
+            if (goalKeyOf(c.goal) === 'bulk') notes.push('Kỳ vọng thực tế: ~1–2 kg nạc sau 8–12 tuần đầu, chậm dần khi đã tập lâu. Cân tăng nhanh hơn chủ yếu là mỡ.');
             return { gk, band, bandName: BF_NAMES[band], rule, adj, effPct, kcal, bmr, proG, carbG, fatG, p: pP, c: pC, f: pF, perKg: Math.round(proG / w * 10) / 10, weekKg, notes, tdee };
         }
         let cSuggestCache = null;
@@ -4769,7 +4780,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 }
                 if (kind === 'menu') {
                     const c = cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
-                    if (c) { const m = getMealCfg(c.id); body = [['Khách', esc(c.name)], ['Chế độ', m.mode === 2 ? 'Ngày tập + Ngày cardio' : 'Chung'], ['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')]]
+                    if (c) { const m = getMealCfg(c.id); body = [['Khách', esc(c.name)], ['Chế độ', m.mode === 2 ? 'Ngày tập + Ngày cardio' : m.mode === 3 ? 'Thi đấu' : 'Chung'], ['TDEE', (c.tdee || '–') + ' kcal'], ...(c.targetKcal > 0 ? [['Ăn mục tiêu', c.targetKcal + ' kcal']] : []), ['Mục tiêu', esc(c.goal || '–')]]
                         .map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join(''); }
                     return { head: '<i class="fa-solid fa-utensils"></i>Thực đơn khách', cls: 'cl-tile-d', body,
                         menu: [['Mở thực đơn', 'fa-utensils', () => mealView('menu')], ['Gửi cho khách', 'fa-share-nodes', () => openShareModal()], ['Xuất Excel', 'fa-file-excel', () => exportMealExcel()]] };
@@ -4974,14 +4985,246 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
            5. MỤC 2: QUY ĐỔI & MEAL PLAN (1/2 BẢNG • TÌM NHANH • % MACRO THỰC TẾ)
            ========================================================================= */
 
+        /* ---- Danh sách món / % macro theo từng bảng: main (chung/ngày tập), cardio, comp (thi đấu) ---- */
+        function mealArr(cfg, pt) {
+            if (pt === 'cardio') return cfg.cardio || (cfg.cardio = []);
+            if (pt === 'comp') return cfg.comp || (cfg.comp = []);
+            return cfg.main || (cfg.main = []);
+        }
+        function mealRatioOf(cfg, pt) {
+            if (pt === 'cardio') return cfg.cardioRatio;
+            if (pt === 'comp') return cfg.compRatio || (cfg.compRatio = { p: 40, c: 35, f: 25 });
+            return cfg.mainRatio;
+        }
+        function mealRatioSet(cfg, pt, r) { if (pt === 'cardio') cfg.cardioRatio = r; else if (pt === 'comp') cfg.compRatio = r; else cfg.mainRatio = r; }
+
+        /* =========================================================================
+           MEAL PLAN THI ĐẤU (cfg.mode === 3) — theo file nghiên cứu tổng hợp 20/12/2026
+           - Giảm 0,5–1% cân nặng/tuần, mỡ càng thấp càng chậm (ISSN 2017); thâm hụt 250–1.000 kcal/ngày.
+           - Đạm 2,3–3,1 g/kg khối nạc khi siết (giữ trong 2,0–2,7 g/kg cân nặng); chia 3–5 bữa, mỗi bữa ~0,4 g/kg.
+           - Béo 20–30% kcal, không dưới 20%; bột là phần còn lại, cảnh báo khi < 2 g/kg.
+           - Không cắt nước/muối cực đoan trước giờ cân; giữ tập ≥10 set/nhóm cơ/tuần; ngủ 7–9 giờ.
+           Dữ liệu: cfg.comp (món), cfg.compRatio, cfg.compPh (plan đang chạy), cfg.compHist (plan đã chốt).
+           ========================================================================= */
+        const COMP_KINDS = { cut: 'Siết mỡ thi đấu', hold: 'Giữ form đến ngày thi', reverse: 'Phục hồi sau thi đấu' };
+        function compToday() { return localYMD(new Date()); }
+        function compDM(ds) { if (!ds) return ''; const p = String(ds).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+        function compEnsure(cfg, client) {
+            if (!cfg.comp) cfg.comp = [];
+            if (!cfg.compRatio) cfg.compRatio = { p: 40, c: 35, f: 25 };
+            cfg.auto = cfg.auto || {};
+            if (!('comp' in cfg.auto)) cfg.auto.comp = true;          /* bảng thi đấu mặc định để app tự chia gram */
+            if (!cfg.compHist) cfg.compHist = [];
+            if (!cfg.compPh && client) { const cur = compCur(client);
+                cfg.compPh = { id: 'cp_' + Date.now().toString(36), n: 1, kind: 'cut', start: compToday(), startW: cur.w || null, startBf: cur.bf || null, goalW: null, goalBf: null, date: '', note: '' }; }
+            return cfg.compPh;
+        }
+        /* Cân hiện tại: lấy check-in mới nhất của khách (nếu có), không thì cân trong Thông tin khách. Bodyfat lấy ở Thông tin khách. */
+        function compCur(client) {
+            let w = Number(client.weight) || 0, src = 'Thông tin khách';
+            try { if (ckShares()[client.id]) { const lw = ckLatestWeight(ckDocsOf(client.id)); if (lw.cur && Number(lw.cur.weight) > 0) { w = Number(lw.cur.weight); src = 'check-in ' + compDM(lw.cur.day).slice(0, 5); } } } catch (e) {}
+            return { w, bf: Number(client.bodyfat) || 0, src };
+        }
+        /* TDEE theo cân hiện tại: giữ hệ số vận động của khách, BMR tính lại theo cân mới (cân giảm thì TDEE giảm theo) */
+        function compTdee(client, w) {
+            const t = Number(client.tdee) || 0, w0 = Number(client.weight) || 0;
+            if (!t || !w || !w0 || Math.abs(w - w0) < 0.05) return t;
+            const b0 = calcBMR(client), b1 = calcBMR(Object.assign({}, client, { weight: w }));
+            return b0 > 0 ? Math.round(t * b1 / b0) : t;
+        }
+        function compWeeksLeft(ph) {
+            if (!ph || !ph.date) return null;
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            return (ymdParse(ph.date) - t) / (7 * 864e5);
+        }
+        function compGoalText(ph) {
+            if (!ph) return '';
+            const parts = [];
+            if (ph.goalW > 0) parts.push(dmComma(ph.goalW) + ' kg');
+            if (ph.goalBf > 0) parts.push('BF ' + fmtNum(ph.goalBf) + '%');
+            const how = ph.kind === 'reverse' ? 'lên lại ' : ph.kind === 'hold' ? 'giữ ' : 'đạt ';
+            return (parts.length ? 'Ăn đến khi ' + how + parts.join(' và ') : 'Chưa đặt mục tiêu') + (ph.date ? ' · ngày thi/cân ' + compDM(ph.date) : '');
+        }
+        /* Kcal + macro cho plan thi đấu, tính lại mỗi lần theo cân hiện tại và mục tiêu */
+        function compTarget(client, cfg) {
+            const ph = cfg.compPh || {}, cur = compCur(client), w = cur.w, bf = cur.bf;
+            const tdee = compTdee(client, w);
+            if (!w || !bf || !tdee) return null;
+            const gk = client.gender === 'M' || client.gender === 'F' ? client.gender : 'U', th = BF_BANDS[gk];
+            const lbm = w * (1 - bf / 100), bmr = calcBMR(Object.assign({}, client, { weight: w, bodyfat: bf }));
+            const kind = COMP_KINDS[ph.kind] ? ph.kind : 'cut', notes = [], warn = [];
+            let kcal, proG, fatPct, ratePct = 0, safe = bf < th[0] ? 0.5 : bf < th[1] ? 0.7 : 1.0;
+            if (kind === 'cut') {
+                ratePct = safe;
+                const wl = compWeeksLeft(ph);
+                if (ph.goalW > 0 && w > ph.goalW) {
+                    if (wl != null && wl > 0.5) {
+                        const need = (w - ph.goalW) / wl / w * 100;
+                        if (need > 1) { ratePct = 1; warn.push(`Để kịp ngày ${compDM(ph.date)} phải giảm ${dmComma(need)}%/tuần, quá mức an toàn 1%. Nên lùi mục tiêu cân hoặc chấp nhận thi ở cân cao hơn, không cắt nước.`); }
+                        else ratePct = Math.max(0.25, need);
+                    }
+                } else if (ph.goalW > 0) { ratePct = 0; notes.push('Đã chạm cân mục tiêu: app để ăn ở mức duy trì.'); }
+                let def = ratePct / 100 * w * 7700 / 7;
+                if (ratePct > 0) def = Math.min(1000, Math.max(250, def));
+                kcal = Math.round((tdee - def) / 10) * 10;
+                const floor = Math.max(bmr, gk === 'M' ? 1500 : 1200);
+                if (kcal < floor) { kcal = Math.ceil(floor / 10) * 10; warn.push(`Đã giữ ở mức sàn ${kcal} kcal (không thấp hơn BMR). Muốn giảm nhanh hơn thì tăng vận động, đừng ăn thấp hơn.`); }
+                proG = (bf < th[0] ? 2.8 : 2.5) * lbm;
+                proG = Math.min(2.7 * w, Math.max(2.0 * w, proG));
+                fatPct = 25;
+            } else if (kind === 'hold') {
+                kcal = Math.round(tdee / 10) * 10; proG = 2.2 * w; fatPct = 25;
+                notes.push('Ăn duy trì, giữ cân trong ±1%. Không cắt nước, muối cực đoan trước giờ cân; sau cân bù nước và năng lượng.');
+            } else {
+                kcal = Math.round(tdee * 1.05 / 10) * 10; proG = 2.0 * w; fatPct = 28;
+                notes.push('Tăng dần: nếu cân tăng dưới 0,25%/tuần thì thêm 100–150 kcal/tuần. Không ăn bù ồ ạt sau thi.');
+            }
+            let fatG = Math.max(kcal * fatPct / 100 / 9, kcal * 0.20 / 9);
+            proG = Math.min(proG, kcal * 0.45 / 4);
+            let carbG = (kcal - proG * 4 - fatG * 9) / 4;
+            if (carbG < 0) { fatG = kcal * 0.20 / 9; carbG = Math.max(0, (kcal - proG * 4 - fatG * 9) / 4); }
+            proG = Math.round(proG); fatG = Math.round(fatG); carbG = Math.round(carbG);
+            if (kind === 'cut' && carbG / w < 2) warn.push(`Bột chỉ còn ${dmComma(carbG / w)} g/kg: dồn bột vào bữa trước/sau tập; nếu tụt sức nhiều thì giảm tốc độ siết.`);
+            const p = Math.round(proG * 4 / kcal * 100), f = Math.round(fatG * 9 / kcal * 100), c = Math.max(0, 100 - p - f);
+            const weekKg = Math.round((kcal - tdee) * 7 / 7700 * 100) / 100;
+            return { kind, kcal, proG, carbG, fatG, p, c, f, ratePct, safe, weekKg, lbm, bmr, tdee, w, bf, src: cur.src, notes, warn, gk };
+        }
+        /* Đã đạt mục tiêu chưa (theo cân hiện tại + bodyfat ở Thông tin khách) */
+        function compReached(ph, cur) {
+            if (!ph) return false;
+            const hasW = ph.goalW > 0, hasB = ph.goalBf > 0;
+            if (ph.kind === 'hold') { const wl = compWeeksLeft(ph); return wl != null && wl < 0; }
+            if (!hasW && !hasB) return false;
+            if (ph.kind === 'reverse') return (!hasW || cur.w >= ph.goalW - 0.1) && (!hasB || cur.bf >= ph.goalBf - 0.1);
+            return (!hasW || cur.w <= ph.goalW + 0.1) && (!hasB || (cur.bf > 0 && cur.bf <= ph.goalBf + 0.1));
+        }
+        function compSet(field, val) {
+            const client = appState.clients.find(c => c.id === selectedMealClientId); if (!client) return;
+            const cfg = getMealCfg(client.id), ph = compEnsure(cfg, client);
+            if (field === 'goalW' || field === 'goalBf') { const v = parseFloat(String(val).replace(',', '.')); ph[field] = v > 0 ? v : null; }
+            else if (field === 'kind') ph.kind = COMP_KINDS[val] ? val : 'cut';
+            else if (field === 'date') ph.date = /^\d{4}-\d{2}-\d{2}$/.test(val) ? val : '';
+            else if (field === 'note') ph.note = String(val || '').slice(0, 600);
+            else if (field === 'bf') { const v = parseFloat(String(val).replace(',', '.')); if (v > 0 && v < 70) { client.bodyfat = v; renderClients(); } }
+            if (field !== 'note') mealRebalance('comp', client.id);
+            saveState(); renderMealPlan();
+        }
+        /* Chốt plan đang chạy (lưu lịch sử, cập nhật cân/TDEE khách) rồi mở plan tiếp theo */
+        function compNext(kind) {
+            const client = appState.clients.find(c => c.id === selectedMealClientId); if (!client) return;
+            const cfg = getMealCfg(client.id), ph = compEnsure(cfg, client), cur = compCur(client), T = compTarget(client, cfg);
+            cfg.compHist.unshift(Object.assign({}, ph, { end: compToday(), endW: cur.w || null, endBf: cur.bf || null, kcal: T ? T.kcal : null }));
+            if (cur.w > 0 && Math.abs(cur.w - (Number(client.weight) || 0)) >= 0.05) {
+                const t = compTdee(client, cur.w); clientStartWeight(client); client.weight = cur.w; if (t) client.tdee = t;
+            }
+            const k = COMP_KINDS[kind] ? kind : 'cut', w = cur.w || null, bf = cur.bf || null;
+            const nph = { id: 'cp_' + Date.now().toString(36), n: (ph.n || cfg.compHist.length) + 1, kind: k, start: compToday(), startW: w, startBf: bf, goalW: null, goalBf: null, date: k === 'reverse' ? '' : (ph.date || ''), note: '' };
+            if (k === 'hold' && w) { nph.goalW = w; if (bf) nph.goalBf = bf; }
+            if (k === 'reverse' && w) { nph.goalW = Math.round(w * 1.04 * 10) / 10; if (bf) nph.goalBf = Math.round((bf + 3) * 10) / 10; }
+            cfg.compPh = nph;
+            mealRebalance('comp', client.id);
+            saveState(); renderClients(); renderMealPlan();
+            showToast(`Đã chốt Plan ${ph.n || 1} và mở Plan ${nph.n}: ${COMP_KINDS[k]}. Thực đơn đã cân lại theo cân ${w ? dmComma(w) + ' kg' : 'hiện tại'}.`, 'success', 0, 'fa-trophy ti-amber');
+        }
+        /* Món trong thực đơn thi đấu còn thiếu gì: kiểm theo nghiên cứu, mục nào đủ thì tick xanh */
+        function compChecklist(client, cfg, items, T, tot) {
+            const w = (T.sug && T.sug.w) || Number(client.weight) || 65, out = [];
+            const roles = {}, names = [];
+            items.forEach(it => { const fd = appState.foods.find(f => f.id === it.foodId); if (!fd || !(Number(it.grams) > 0)) return; const r = mealRole(fd); roles[r] = (roles[r] || 0) + 1; names.push(normVN(fd.name)); });
+            const has = (re) => names.some(n => re.test(n));
+            const add = (ok, text, tip) => out.push({ ok, text, tip });
+            if (!items.length) return out;
+            const gP = T.kcal * T.ratio.p / 400, gC = T.kcal * T.ratio.c / 400, gF = T.kcal * T.ratio.f / 900;
+            const nProt = (roles.protein || 0) + (roles.egg || 0) + (roles.whey || 0);
+            add(tot.p >= gP - 8, `Đạm ${fmtNum(tot.p)}/${fmtNum(gP)}g (${dmComma(tot.p / w)} g/kg)`, nProt ? 'Tăng gram món đạm nạc hoặc thêm 1 món: ức gà, cá, lòng trắng trứng, whey.' : 'Chưa có món đạm chính: thêm ức gà, cá, thịt bò nạc, lòng trắng trứng hoặc whey.');
+            const nMeal = cfg.meals === 5 ? 5 : 3;
+            add(nProt >= Math.min(3, nMeal), `Đủ nguồn đạm để chia ${nMeal} bữa, mỗi bữa ~${Math.round(0.4 * w)}g (0,4 g/kg)`, `Mới có ${nProt} món đạm. Nên có ít nhất ${Math.min(3, nMeal)} món đạm để bữa nào cũng có đạm.`);
+            add(tot.c >= gC - 15 && (roles.carb || roles.carbDry), `Bột ${fmtNum(tot.c)}/${fmtNum(gC)}g (${dmComma(tot.c / w)} g/kg)`, (roles.carb || roles.carbDry) ? 'Tăng gram cơm, khoai, yến mạch, nhất là bữa quanh buổi tập.' : 'Chưa có tinh bột: thêm cơm trắng, khoai lang, yến mạch hoặc bún.');
+            const fp = tot.k > 0 ? tot.f * 9 / tot.k * 100 : 0;
+            add(fp >= 20 && tot.f >= gF - 6, `Chất béo ${fmtNum(tot.f)}g (${Math.round(fp)}% kcal, không dưới 20%)`, 'Thêm dầu ô liu, bơ, hạt hoặc lòng đỏ trứng. Béo dưới 20% dễ thiếu vitamin tan trong dầu và omega-3.');
+            add(has(/\b(ca hoi|ca thu|ca ngu|ca trich|ca moi|ca nuc|dau ca|omega|hat chia|hat lanh|oc cho)\b/), 'Có nguồn omega-3', 'Thêm cá béo (cá hồi, cá thu, cá ngừ) 2–3 lần/tuần, hoặc dầu cá, hạt chia, óc chó.');
+            add(has(/\b(rau|bong cai|sup lo|cai|xa lach|salad|dua leo|dua chuot|ca chua|bi xanh|bi dao|mong toi|muong|ca rot|nam|dau que|dau bap|mang tay|ot chuong|bap cai|cu den|ca tim|gia)\b/), 'Có rau xanh / chất xơ', 'Thêm 300–500g rau xanh (bông cải, cải, dưa leo): no lâu, đủ vi chất khi ăn thâm hụt.');
+            add(!!roles.fruit, 'Có trái cây', 'Thêm 1–2 phần trái cây (chuối, táo, cam), hợp ăn trước tập.');
+            add(has(/\bcreatine\b/), 'Có creatine 3–5 g/ngày', 'Có thể thêm creatine 3–5 g/ngày (bằng chứng về khối nạc chưa thống nhất; bệnh thận hoặc đang dùng thuốc thì hỏi bác sĩ).');
+            if (T.sug && tot.k > 0 && tot.k < T.sug.bmr) add(false, 'Tổng kcal không thấp hơn BMR', `Thực đơn đang ${fmtNum(tot.k)} kcal, dưới BMR ${T.sug.bmr}. Thêm món hoặc bấm Cân lại.`);
+            return out;
+        }
+        function buildCompChecklistHtml(client, cfg, items, T, tot) {
+            const L = compChecklist(client, cfg, items, T, tot); if (!L.length) return '';
+            const miss = L.filter(x => !x.ok);
+            return `<div class="cp-check rounded-xl border ${miss.length ? 'border-amber-200 bg-amber-50' : 'border-emerald-200 bg-emerald-50'} px-3 py-2.5 space-y-1.5">
+                <div class="text-[11px] font-extrabold ${miss.length ? 'text-amber-900' : 'text-emerald-800'}"><i class="fa-solid ${miss.length ? 'fa-lightbulb' : 'fa-circle-check'} mr-1"></i>${miss.length ? 'Thực đơn còn thiếu ' + miss.length + ' mục' : 'Thực đơn đã đủ các mục cần có'}</div>
+                ${L.map(x => `<div class="flex items-start gap-2 text-[11px] leading-snug"><i class="fa-solid ${x.ok ? 'fa-check text-emerald-600' : 'fa-triangle-exclamation text-amber-600'} mt-0.5 w-3"></i><div><span class="font-bold ${x.ok ? 'text-slate-700' : 'text-amber-900'}">${esc(x.text)}</span>${x.ok ? '' : `<div class="text-slate-600">${esc(x.tip)}</div>`}</div></div>`).join('')}
+            </div>`;
+        }
+        /* Thẻ mục tiêu plan thi đấu: ghi chú mục tiêu, tiến độ, đạt thì chốt và mở plan tiếp theo */
+        function buildCompGoalHtml(client, cfg) {
+            const ph = compEnsure(cfg, client), cur = compCur(client), T = compTarget(client, cfg), reached = compReached(ph, cur);
+            const wl = compWeeksLeft(ph);
+            const bar = (from, now, to, lab, unit) => {
+                if (!(to > 0) || !(from > 0) || !(now > 0)) return '';
+                const span = from - to, pct = Math.abs(span) < 0.01 ? (Math.abs(now - to) < 0.15 ? 100 : 0) : Math.max(0, Math.min(100, (from - now) / span * 100));
+                const fm = (v) => unit === 'kg' ? dmComma(v) : fmtNum(v);
+                return `<div class="space-y-1"><div class="flex justify-between text-[11px] font-bold"><span>${lab}: ${fm(from)} → <b class="text-slate-900">${fm(now)}</b> → ${fm(to)} ${unit}</span><span class="text-emerald-700">${Math.round(pct)}%</span></div>
+                    <div class="h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full rounded-full bg-emerald-500" style="width:${pct}%"></div></div></div>`;
+            };
+            const inp = (f, v, ph2, step) => `<input type="number" inputmode="decimal" step="${step}" value="${v > 0 ? v : ''}" placeholder="${ph2}" onchange="compSet('${f}', this.value)" class="w-full px-2.5 py-2 text-xs font-extrabold rounded-lg border-2 border-amber-300 bg-amber-50">`;
+            const kindSel = `<select onchange="compSet('kind', this.value)" class="w-full px-2.5 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white">${Object.keys(COMP_KINDS).map(k => `<option value="${k}" ${ph.kind === k ? 'selected' : ''}>${COMP_KINDS[k]}</option>`).join('')}</select>`;
+            let speed = '';
+            if (T && ph.kind === 'cut') speed = T.ratePct > 0 ? `App xếp giảm khoảng ${dmComma(T.ratePct)}%/tuần (${dmComma(T.ratePct / 100 * T.w)} kg/tuần), mức an toàn cho bodyfat này: ≤${dmComma(T.safe)}%/tuần.` : '';
+            const tgt = T ? `<div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
+                    <div class="rounded-lg bg-emerald-100 text-emerald-900 px-1.5 py-1.5"><div class="text-[10px] font-bold">Ăn</div><div class="text-sm font-extrabold">${fmtNum(T.kcal)} kcal</div><div class="text-[10px]">TDEE ${fmtNum(T.tdee)}</div></div>
+                    <div class="rounded-lg bg-blue-100 text-blue-900 px-1.5 py-1.5"><div class="text-[10px] font-bold">Đạm</div><div class="text-sm font-extrabold">${T.proG}g</div><div class="text-[10px]">${dmComma(T.proG / T.w)} g/kg</div></div>
+                    <div class="rounded-lg bg-amber-100 text-amber-900 px-1.5 py-1.5"><div class="text-[10px] font-bold">Bột</div><div class="text-sm font-extrabold">${T.carbG}g</div><div class="text-[10px]">${dmComma(T.carbG / T.w)} g/kg</div></div>
+                    <div class="rounded-lg bg-rose-100 text-rose-900 px-1.5 py-1.5"><div class="text-[10px] font-bold">Béo</div><div class="text-sm font-extrabold">${T.fatG}g</div><div class="text-[10px]">${T.f}% kcal</div></div>
+                </div>` : '<div class="text-[11px] font-bold text-amber-800">Nhập đủ Cân nặng, Bodyfat và TDEE ở Thông tin khách để app tính kcal thi đấu.</div>';
+            const nextBtns = Object.keys(COMP_KINDS).map(k => `<button type="button" onclick="compNext('${k}')" class="px-3 py-2 rounded-lg ${reached ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-white border border-slate-300 text-slate-700'} text-[11px] font-extrabold cursor-pointer">${k === 'cut' ? 'Siết tiếp' : k === 'hold' ? 'Giữ form đến ngày thi' : 'Phục hồi sau thi'}</button>`).join('');
+            const hist = (cfg.compHist || []).map(h => `<div class="flex flex-wrap justify-between gap-1 text-[11px] py-1.5 border-t border-slate-100"><span class="font-bold">Plan ${h.n || ''} · ${esc(COMP_KINDS[h.kind] || '')}</span><span class="text-slate-600">${compDM(h.start).slice(0, 5)}–${compDM(h.end).slice(0, 5)} · ${h.startW ? dmComma(h.startW) : '?'} → ${h.endW ? dmComma(h.endW) : '?'} kg${h.endBf ? ' · BF ' + fmtNum(h.endBf) + '%' : ''}${h.kcal ? ' · ' + h.kcal + ' kcal' : ''}</span>${h.note ? `<span class="w-full text-slate-500">${esc(h.note)}</span>` : ''}</div>`).join('');
+            return `<div id="compGoalCard" class="bg-white rounded-2xl border-2 border-amber-300 p-4 sm:p-5 space-y-3 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2"><span class="px-3 py-1 rounded-xl text-xs font-black bg-amber-500 text-white"><i class="fa-solid fa-trophy mr-1"></i>Plan ${ph.n || 1}</span><h3 class="text-sm sm:text-base font-extrabold">Mục tiêu plan này</h3></div>
+                    <span class="text-[11px] font-bold text-slate-500">Bắt đầu ${compDM(ph.start)}${ph.startW ? ' · ' + dmComma(ph.startW) + ' kg' : ''}${ph.startBf ? ' · BF ' + fmtNum(ph.startBf) + '%' : ''}</span>
+                </div>
+                <div class="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-950"><i class="fa-solid fa-flag-checkered mr-1"></i>${esc(compGoalText(ph))}${wl != null ? (wl >= 0 ? ` (còn ${dmComma(wl)} tuần)` : ' (đã qua ngày)') : ''}</div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                    <div class="col-span-2 sm:col-span-2"><label class="block text-[11px] font-bold text-slate-600 mb-1">Giai đoạn</label>${kindSel}</div>
+                    <div><label class="block text-[11px] font-bold text-amber-800 mb-1">Cân mục tiêu (kg)</label>${inp('goalW', ph.goalW, 'vd 68', '0.1')}</div>
+                    <div><label class="block text-[11px] font-bold text-amber-800 mb-1">BF mục tiêu (%)</label>${inp('goalBf', ph.goalBf, 'vd 8', '0.5')}</div>
+                    <div class="col-span-2 sm:col-span-1"><label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày thi / cân</label><input type="date" value="${esc(ph.date || '')}" onchange="compSet('date', this.value)" class="w-full px-2 py-2 text-xs font-bold rounded-lg border border-slate-300 bg-white"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                    <div class="space-y-2">
+                        <div class="text-[11px] text-slate-600">Hiện tại <b class="text-slate-900">${cur.w ? dmComma(cur.w) + ' kg' : '–'}</b> (${esc(cur.src)}) · BF <input type="number" step="0.5" value="${cur.bf || ''}" onchange="compSet('bf', this.value)" title="Sửa bodyfat mới đo, lưu vào Thông tin khách" class="w-14 px-1 py-0.5 text-center text-[11px] font-extrabold rounded border border-slate-300 bg-white">%</div>
+                        ${bar(ph.startW, cur.w, ph.goalW, 'Cân', 'kg')}
+                        ${bar(ph.startBf, cur.bf, ph.goalBf, 'Bodyfat', '%')}
+                    </div>
+                    <textarea rows="2" placeholder="Ghi chú cho plan này (vd: thi hạng 70kg, cân trước 24h, tuần cuối giảm chất xơ...)" onchange="compSet('note', this.value)" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white">${esc(ph.note || '')}</textarea>
+                </div>
+                ${tgt}
+                ${speed ? `<div class="text-[11px] text-slate-600"><i class="fa-solid fa-gauge-high mr-1"></i>${esc(speed)}</div>` : ''}
+                ${T ? T.warn.map(x => `<div class="text-[11px] font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${esc(x)}</div>`).join('') + T.notes.map(x => `<div class="text-[11px] text-slate-600">• ${esc(x)}</div>`).join('') : ''}
+                <div class="text-[11px] text-slate-500">• Tập vẫn giữ ≥10 set/nhóm cơ/tuần, mỗi nhóm ≥2 buổi để giữ cơ khi siết. Ngủ 7–9 giờ. Không cắt nước cực đoan.</div>
+                <div class="rounded-xl ${reached ? 'bg-emerald-50 border border-emerald-300' : 'bg-slate-50 border border-slate-200'} px-3 py-2.5 space-y-2">
+                    <div class="text-xs font-extrabold ${reached ? 'text-emerald-800' : 'text-slate-600'}">${reached ? '<i class="fa-solid fa-circle-check mr-1"></i>Đã đạt mục tiêu plan này. Chọn plan tiếp theo (app lưu kết quả, cập nhật cân + TDEE khách, cân lại thực đơn):' : 'Khi đạt mục tiêu, app báo ở đây. Muốn chốt sớm thì chọn plan tiếp theo:'}</div>
+                    <div class="flex flex-wrap gap-2">${nextBtns}</div>
+                </div>
+                ${hist ? `<details class="text-xs"><summary class="font-bold text-slate-600 cursor-pointer">Các plan đã chốt (${cfg.compHist.length})</summary><div class="mt-1">${hist}</div></details>` : ''}
+            </div>`;
+        }
+
         /* ---- Meal Plan tự động: cân gram các món theo kcal & macro mục tiêu ---- */
         function mealTargets(client, cfg, planType) {
             const auto = !!(cfg.auto && cfg.auto[planType]);
+            if (planType === 'comp') {   /* thi đấu: kcal + macro theo plan thi đấu (compTarget), không theo mục tiêu thường */
+                const ct = compTarget(client, cfg), own = cfg.autoRatio && cfg.autoRatio.comp;
+                if (auto && ct) return { auto: true, kcal: ct.kcal, ratio: own ? { p: own.p, c: own.c, f: own.f } : { p: ct.p, c: ct.c, f: ct.f }, custom: !!own, sug: ct };
+                return { auto: false, noSug: auto, kcal: ct ? ct.kcal : (client.tdee || 0), ratio: mealRatioOf(cfg, 'comp'), sug: ct };
+            }
             const sug = auto ? suggestTarget(client) : null;
             // % do HLV tự chỉnh (cfg.autoRatio) được ưu tiên; chưa chỉnh thì dùng % app gợi ý theo công thức
             const own = cfg.autoRatio && cfg.autoRatio[planType];
             if (auto && sug) return { auto: true, kcal: client.targetKcal > 0 ? client.targetKcal : sug.kcal, ratio: own ? { p: own.p, c: own.c, f: own.f } : { p: sug.p, c: sug.c, f: sug.f }, custom: !!own, sug };
-            return { auto: false, noSug: auto, kcal: client.targetKcal > 0 ? client.targetKcal : client.tdee, ratio: planType === 'cardio' ? cfg.cardioRatio : cfg.mainRatio, sug: null };
+            return { auto: false, noSug: auto, kcal: client.targetKcal > 0 ? client.targetKcal : client.tdee, ratio: mealRatioOf(cfg, planType), sug: null };
         }
         // Bước gram để dễ ăn/track: thường 10g, dầu/bơ hạt 5g, trứng 1 quả, muỗng whey 1
         function foodStep(f) {
@@ -5090,9 +5333,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const client = appState.clients.find(c => c.id === cid); if (!client) return null;
             const cfg = getMealCfg(cid), T = mealTargets(client, cfg, planType);
             if (!T.auto) return null;
-            if (planType === 'cardio') cfg.cardioRatio = { p: T.ratio.p, c: T.ratio.c, f: T.ratio.f }; else cfg.mainRatio = { p: T.ratio.p, c: T.ratio.c, f: T.ratio.f };
+            mealRatioSet(cfg, planType, { p: T.ratio.p, c: T.ratio.c, f: T.ratio.f });
             T.bw = Number(client.weight) || 0;
-            return solveMeal(planType === 'cardio' ? cfg.cardio : cfg.main, appState.foods, T);
+            return solveMeal(mealArr(cfg, planType), appState.foods, T);
         }
         function setMealAuto(planType, on) {
             const cfg = getMealCfg(selectedMealClientId);
@@ -5102,12 +5345,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (!client || !suggestTarget(client)) { showToast('Hãy nhập đủ Cân nặng, Bodyfat, TDEE của khách (mục Thông Tin Khách) trước.', 'error'); return; }
             }
             cfg.auto[planType] = !!on;
-            if (on) { (planType === 'cardio' ? cfg.cardio : cfg.main).forEach(x => { delete x.pin; }); mealRebalance(planType, selectedMealClientId); showToast('Đã bật tự động: app tự chia gram cho các món.'); }
+            if (on) { (mealArr(cfg, planType)).forEach(x => { delete x.pin; }); mealRebalance(planType, selectedMealClientId); showToast('Đã bật tự động: app tự chia gram cho các món.'); }
             else showToast('Đã chuyển sang Thủ công: bạn tự chỉnh gram.');
             saveState(); renderMealPlan();
         }
         function mealPinToggle(planType, itemId) {
-            const cfg = getMealCfg(selectedMealClientId), list = planType === 'cardio' ? cfg.cardio : cfg.main, it = list.find(x => x.id === itemId); if (!it) return;
+            const cfg = getMealCfg(selectedMealClientId), list = mealArr(cfg, planType), it = list.find(x => x.id === itemId); if (!it) return;
             if (it.pin) delete it.pin; else it.pin = true;
             mealRebalance(planType, selectedMealClientId); saveState(); renderMealPlan();
         }
@@ -5119,7 +5362,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
 
         /* ---- Sắp xếp thứ tự món (nút ▲▼ + kéo thả) ---- */
-        function mealList(planType) { const cfg = getMealCfg(selectedMealClientId); return planType === 'cardio' ? cfg.cardio : cfg.main; }
+        function mealList(planType) { const cfg = getMealCfg(selectedMealClientId); return mealArr(cfg, planType); }
         function mealMove(planType, id, dir) {
             const list = mealList(planType), i = list.findIndex(x => x.id === id), j = i + dir;
             if (i < 0 || j < 0 || j >= list.length) return;
@@ -5240,7 +5483,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const S = cfg.split[pt]; if (!Array.isArray(S.meals)) S.meals = [];
             return S;
         }
-        function spMenu(cfg, pt) { const m = {}; (pt === 'cardio' ? cfg.cardio : cfg.main).forEach(it => { m[it.foodId] = (m[it.foodId] || 0) + (Number(it.grams) || 0); }); return m; }
+        function spMenu(cfg, pt) { const m = {}; mealArr(cfg, pt).forEach(it => { m[it.foodId] = (m[it.foodId] || 0) + (Number(it.grams) || 0); }); return m; }
         function spUsed(S, exceptItemId) { const u = {}; S.meals.forEach(m => m.items.forEach(x => { if (x.id !== exceptItemId) u[x.foodId] = (u[x.foodId] || 0) + (Number(x.grams) || 0); })); return u; }
         const spR = (v) => Math.round(v * 10) / 10;
         function splitMealsFor(items, cfg, pt) {
@@ -5465,7 +5708,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (cancel || !z || !D.f) return;
                 const pt = z.dataset.mealZone === 'cardio' ? 'cardio' : 'main', cfg = getMealCfg(selectedMealClientId);
                 if (!appState.clients.some(c => c.id === selectedMealClientId)) return;
-                (pt === 'cardio' ? cfg.cardio : cfg.main).push({ id: 'mi_' + Date.now(), foodId: D.f.id, grams: D.f.baseGram || 100 });
+                mealArr(cfg, pt).push({ id: 'mi_' + Date.now(), foodId: D.f.id, grams: D.f.baseGram || 100 });
                 foodUseBump(D.f.id); mealRebalance(pt, selectedMealClientId); saveState(); renderMealPlan(); renderFavFoods();
                 const nz = document.querySelector(`[data-meal-zone="${pt}"]`); if (nz) { nz.classList.remove('wp-card-bounce'); void nz.offsetWidth; nz.classList.add('wp-card-bounce'); setTimeout(() => nz.classList.remove('wp-card-bounce'), 600); }
                 showToast(`Đã thêm "${D.f.name}" vào thực đơn${cfg.mode === 2 ? (pt === 'cardio' ? ' ngày cardio' : ' ngày tập') : ''}`, 'success', 0, 'fa-circle-check ti-green');
@@ -5613,11 +5856,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function setMealMode(mode) {
             const cfg = getMealCfg(selectedMealClientId);
             if (cfg.isLocked) cfg.isLocked = false;
-            if (cfg.mode === (mode === 2 ? 2 : 1)) return;
-            cfg.mode = mode === 2 ? 2 : 1;
+            const m = mode === 2 || mode === 3 ? mode : 1;
+            if (cfg.mode === m) return;
+            cfg.mode = m;
+            if (m === 3) compEnsure(cfg, appState.clients.find(c => c.id === selectedMealClientId));
             saveState();
             renderMealPlan();
-            modeToast(cfg.mode === 2 ? 'Meal plan: Ngày tập + Ngày cardio' : 'Meal plan: Chung', cfg.mode === 2 ? 'fa-person-running ti-green' : 'fa-bowl-rice ti-amber');
+            modeToast(m === 3 ? 'Meal plan: Thi đấu' : m === 2 ? 'Meal plan: Ngày tập + Ngày cardio' : 'Meal plan: Chung', m === 3 ? 'fa-trophy ti-amber' : m === 2 ? 'fa-person-running ti-green' : 'fa-bowl-rice ti-amber');
         }
 
 
@@ -5627,13 +5872,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const cfg = getMealCfg(selectedMealClientId);
             const client = appState.clients.find(c => c.id === selectedMealClientId);
             const T = client ? mealTargets(client, cfg, planType) : null;
-            const cur = T ? T.ratio : (planType === 'cardio' ? cfg.cardioRatio : cfg.mainRatio);
+            const cur = T ? T.ratio : mealRatioOf(cfg, planType);
             const v = Math.max(0, Math.min(100, Math.round(parseFloat(val) || 0)));
             const others = ['p', 'c', 'f'].filter(k => k !== key), rest = 100 - v;
             const a = Math.max(0, Number(cur[others[0]]) || 0), b = Math.max(0, Number(cur[others[1]]) || 0);
             const na = a + b > 0 ? Math.round(rest * a / (a + b)) : Math.round(rest / 2);
             const r = { [key]: v, [others[0]]: na, [others[1]]: rest - na };
-            if (planType === 'cardio') cfg.cardioRatio = r; else cfg.mainRatio = r;
+            mealRatioSet(cfg, planType, r);
             cfg.autoRatio = cfg.autoRatio || {}; cfg.autoRatio[planType] = { p: r.p, c: r.c, f: r.f };
             mealRebalance(planType, selectedMealClientId);
             saveState();
@@ -5664,7 +5909,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const foodId = document.getElementById(`mealSel_${planType}`)?.value;
             const grams = parseFloat(document.getElementById(`mealGram_${planType}`)?.value) || 100;
             if (!foodId) return;
-            const list = planType === 'cardio' ? cfg.cardio : cfg.main;
+            const list = mealArr(cfg, planType);
             list.push({ id: 'mi_' + Date.now(), foodId, grams });
             foodUseBump(foodId);
             mealRebalance(planType, selectedMealClientId);
@@ -5674,7 +5919,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         function updateMealItem(planType, itemId, field, val) {
             const cfg = getMealCfg(selectedMealClientId);
-            const list = planType === 'cardio' ? cfg.cardio : cfg.main;
+            const list = mealArr(cfg, planType);
             const it = list.find(x => x.id === itemId);
             if (!it) return;
             it[field] = field === 'grams' ? Math.max(0.1, parseFloat(val) || 100) : val;
@@ -5688,6 +5933,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function deleteMealItem(planType, itemId) {
             const cfg = getMealCfg(selectedMealClientId);
             if (planType === 'cardio') cfg.cardio = cfg.cardio.filter(x => x.id !== itemId);
+            else if (planType === 'comp') cfg.comp = mealArr(cfg, 'comp').filter(x => x.id !== itemId);
             else cfg.main = cfg.main.filter(x => x.id !== itemId);
             mealRebalance(planType, selectedMealClientId);
             saveState();
@@ -5696,7 +5942,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         function buildMealBoardHtml(client, planType, title, badgeText, badgeClass) {
             const cfg = getMealCfg(client.id);
-            const items = planType === 'cardio' ? cfg.cardio : cfg.main;
+            const items = mealArr(cfg, planType);
             const T = mealTargets(client, cfg, planType);
             const ratio = T.ratio;
             const bmr = calcBMR(client);
@@ -5751,7 +5997,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const nPinned = items.filter(x => x.pin).length, dK = Math.round(tCal - tk);
             // Thiếu nhóm chất nào (vì thực đơn chưa có món phù hợp) thì gợi ý món nên thêm, thay vì nhồi món sẵn có quá mức
             const gP = tk * ratio.p / 400, gC = tk * ratio.c / 400, gF = tk * ratio.f / 900, lack = [];
-            if (T.auto && items.length) {
+            if (T.auto && items.length && planType !== 'comp') {   /* bảng thi đấu có danh sách "còn thiếu" riêng */
                 if (tP < gP - 8) lack.push(`đạm ~${Math.round(gP - tP)}g (thêm ức gà, cá, thịt nạc hoặc whey)`);
                 if (tC < gC - 15) lack.push(`bột ~${Math.round(gC - tC)}g (thêm cơm, khoai, bún, yến mạch)`);
                 if (tF < gF - 6) lack.push(`chất béo ~${Math.round(gF - tF)}g (thêm dầu ô liu, bơ đậu phộng hoặc hạt)`);
@@ -5780,6 +6026,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </span>
                     </div>
                     ${autoStrip}
+                    ${planType === 'comp' ? buildCompChecklistHtml(client, cfg, items, T, { p: tP, c: tC, f: tF, k: tCal }) : ''}
 
                     <!-- Bảng Client Macro: thu gọn thành 1 dòng tóm tắt, bấm để mở bảng đầy đủ -->
                     <div class="mc-wrap${macroOpen ? ' mc-open' : ''}">
@@ -5923,13 +6170,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             { const n = document.getElementById('mlTileClient'); if (n) n.innerHTML = `<b>${esc(client.name)}</b> • macro, chia bữa, quy đổi`; }
 
             const cfg = getMealCfg(client.id);
-            const isM2 = cfg.mode === 2, isL = false;
-            document.getElementById('btnMealMode1').className = !isM2 ? 'on' : '';
+            const isM2 = cfg.mode === 2, isM3 = cfg.mode === 3, isL = false;
+            if (isM3) compEnsure(cfg, client);
+            document.getElementById('btnMealMode1').className = cfg.mode === 1 || (!isM2 && !isM3) ? 'on' : '';
             document.getElementById('btnMealMode2').className = isM2 ? 'on' : '';
+            document.getElementById('btnMealMode3').className = isM3 ? 'on' : '';
             lqSegUpdate('mealModeSeg', 'mealModeThumb', cfg.mode, isM2, isL);
+            document.getElementById('mealModeSeg').classList.toggle('m3', isM3);
             document.getElementById('mealLockBadge').textContent = isL ? `ĐÃ KHÓA (CHẾ ĐỘ ${cfg.mode})` : `Đang mở chọn (Chế độ ${cfg.mode})`;
 
-            document.getElementById('mealBoardsWrap').innerHTML = !isM2
+            document.getElementById('mealBoardsWrap').innerHTML = isM3
+                ? buildCompGoalHtml(client, cfg) + buildMealBoardHtml(client, 'comp', 'Meal plan thi đấu', 'Thi đấu', 'bg-amber-500 text-white')
+                : !isM2
                 ? buildMealBoardHtml(client, 'main', 'Thực đơn chung (mọi ngày)', 'Bảng 1', 'bg-indigo-100 text-indigo-900')
                 : buildMealBoardHtml(client, 'main', 'Thực đơn ngày tập', 'Ngày tập', 'bg-indigo-600 text-white') +
                   buildMealBoardHtml(client, 'cardio', 'Thực đơn ngày cardio', 'Ngày cardio', 'bg-rose-600 text-white');
@@ -6005,7 +6257,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function buildMealExcelBlock(client, planType, title, startRow, opt) {
             opt = opt || { macro: true, menu: true };
             const cfg = getMealCfg(client.id);
-            const items = planType === 'cardio' ? cfg.cardio : cfg.main;
+            const items = mealArr(cfg, planType);
             const isCardio = planType === 'cardio';
             let tG = 0, tP = 0, tC = 0, tF = 0, tCal = 0;
 
@@ -6165,6 +6417,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     rows.push(...b1.rows, []); merges.push(...b1.merges);
                     const b2 = buildMealExcelBlock(client, 'cardio', 'Bảng 2: Ngày Cardio (Cardio Day)', rows.length, opt);
                     rows.push(...b2.rows, []); merges.push(...b2.merges);
+                } else if (cfg.mode === 3) {
+                    const b1 = buildMealExcelBlock(client, 'comp', 'Meal Plan Thi Đấu' + (cfg.compPh ? ' — ' + compGoalText(cfg.compPh) : ''), rows.length, opt);
+                    rows.push(...b1.rows, []); merges.push(...b1.merges);
                 } else {
                     const b1 = buildMealExcelBlock(client, 'main', 'Thực Đơn Tiêu Chuẩn', rows.length, opt);
                     rows.push(...b1.rows, []); merges.push(...b1.merges);
@@ -7231,7 +7486,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         // Sets / RIR / nghỉ theo mục tiêu + trình độ (reps luôn 10)
         function wpaDose(cfg, kind, prio) {
             // nghỉ giữa set: [bài nhiều khớp, bài 1 khớp]; reps luôn 10 (người dùng chốt 16/12)
-            const R = { str: ['180s', '90s'], hyp: ['120s', '75s'], cut: ['90s', '60s'], fit: ['90s', '60s'] }[cfg.goal] || ['120s', '75s'];
+            const R = { str: ['180s', '90s'], hyp: ['120s', '75s'], cut: ['120s', '60s'], fit: ['90s', '60s'] }[cfg.goal] || ['120s', '75s'];
             const c = kind === 'C';
             let sets = cfg.lvl === 'new' ? (c ? 3 : 2) : cfg.lvl === 'adv' ? (c ? 4 : 3) : 3;
             if (prio) sets = Math.min(5, sets + 1);
@@ -7565,7 +7820,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${r.balanced ? `<div class="wpa-note"><i class="fa-solid fa-scale-balanced mr-1"></i>Tập ${cfg.ca === 2 ? cfg.n * 2 + ' ca' : cfg.n + ' buổi'}/tuần nên app đã giảm set và bớt bài phụ để mỗi nhóm cơ không vượt mức tối đa (tránh quá tải, hồi phục kịp).</div>` : ''}
                 ${r.trimmed ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Ưu tiên ${cfg.prio.length} nhóm nhưng mỗi buổi chỉ ${WPA_DURS.find(d => d[0] === cfg.dur)[1]} nên app bớt bài phụ của nhóm chọn sau. Muốn đủ hết thì tăng thời lượng hoặc số buổi.</div>` : ''}
                 ${cfg.ca === 2 && cfg.split !== 'full' ? '<div class="wpa-note"><i class="fa-solid fa-user-check mr-1"></i>Xếp như coach: Ca 1 (sáng) ưu tiên thân trên, Ca 2 (chiều) thân dưới hoặc nhóm yếu; 2 ca cùng ngày không trùng nhóm cơ, ngày hôm sau tránh tập lại nhóm cơ hôm trước.</div>' : ''}
-                ${cfg.n <= 2 && cfg.ca !== 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}</div>
+                ${cfg.n <= 2 && cfg.ca !== 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}
+                <div class="wpa-note"><i class="fa-solid fa-book-open mr-1"></i>Theo nghiên cứu: 10–20 set/nhóm cơ/tuần, mỗi nhóm ≥2 buổi; dừng khi còn 1–3 rep (RIR); hạ tạ có kiểm soát 2–4 giây, ưu tiên biên độ cơ kéo dài; nghỉ 2–3 phút bài nhiều khớp, 60–120 giây bài phụ. Cứ 4–6 tuần tập nặng thì 1 tuần deload (giảm set, không tập tới thất bại).</div></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
             </div>`;
@@ -9443,11 +9699,12 @@ service cloud.firestore {
                 const b = Number(f.baseGram) || 100;
                 return { id: String(it.id), name: f.name, g: Math.round(Number(it.grams) || 0), p: r2((Number(f.pro) || 0) / b * 100), c: r2((Number(f.carb) || 0) / b * 100), f: r2((Number(f.fat) || 0) / b * 100), k: r2((Number(f.cal) || 0) / b * 100) };
             }).filter(x => x && x.g > 0);
-            const plans = { main: conv(cfg.main) };
+            /* Chế độ Thi đấu: khách nhận thực đơn thi đấu như thực đơn chung (trang khách chỉ biết 1 hoặc 2 bảng) */
+            const plans = { main: conv(cfg.mode === 3 ? cfg.comp : cfg.main) };
             if (cfg.mode === 2) plans.cardio = conv(cfg.cardio);
             const client = appState.clients.find(c => c.id === cid) || {};
             const g = client.gender === 'M' || client.gender === 'F' ? client.gender : '';
-            return { mode: cfg.mode, plans, gender: g, meas: g ? SHARE_MEAS[g].slice() : [] };
+            return { mode: cfg.mode === 3 ? 1 : cfg.mode, plans, gender: g, meas: g ? SHARE_MEAS[g].slice() : [] };
         }
         function strHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h); }
         function sharePlanHash(cid) { return strHash(JSON.stringify(buildShareSnapshot(cid))); }
@@ -9488,11 +9745,11 @@ service cloud.firestore {
                 return;
             }
             const cfg = getMealCfg(cid);
-            const mealCount = (cfg.main || []).length + (cfg.mode === 2 ? (cfg.cardio || []).length : 0);
+            const mealCount = cfg.mode === 3 ? (cfg.comp || []).length : (cfg.main || []).length + (cfg.mode === 2 ? (cfg.cardio || []).length : 0);
             if (!sh) {
                 if (client.self) h += '<p class="leading-relaxed">Tạo <b>trang check-in riêng của bạn</b> (giống trang gửi khách nhưng chỉ mình bạn dùng): xem thực đơn của mình, ghi gram đã ăn, cân nặng, bước chân, thể trạng. Số liệu hiện ở tab <b>Check-in</b> để bạn tự theo dõi. Cần lên Meal Plan cho hồ sơ Cá nhân trước.</p>';
                 else h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
-                h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : '') + '.</p>';
+                h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : cfg.mode === 3 ? ' (Thi đấu)' : '') + '.</p>';
                 h += shareGenderHtml(client);
                 h += '<button type="button" onclick="shareCreate()" ' + ((client.gender === 'M' || client.gender === 'F') ? '' : 'disabled ') + 'class="w-full py-3 rounded-xl text-white font-extrabold ' + ((client.gender === 'M' || client.gender === 'F') ? 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer' : 'bg-slate-400 cursor-not-allowed') + '">' + (client.self ? 'Tạo trang check-in của tôi' : 'Tạo link cho ' + esc(client.name)) + '</button>';
                 body.innerHTML = h; return;
@@ -10212,8 +10469,9 @@ service cloud.firestore {
         }
         deleteClient = withUndo(deleteClient, (old, id) => 'khách ' + ((old.clients.find(c => c.id === id) || {}).name || ''));
         deleteFoodItem = withUndo(deleteFoodItem, (old, id) => 'món "' + ((old.foods.find(f => f.id === id) || {}).name || '') + '"');
-        deleteMealItem = withUndo(deleteMealItem, (old, pt, id) => { const c = old.mealConfigs[selectedMealClientId], it = c && (pt === 'cardio' ? c.cardio : c.main).find(x => x.id === id), fd = it && old.foods.find(f => f.id === it.foodId); return fd ? '"' + fd.name + '" khỏi thực đơn' : 'món khỏi Meal Plan'; });
+        deleteMealItem = withUndo(deleteMealItem, (old, pt, id) => { const c = old.mealConfigs[selectedMealClientId], it = c && (mealArr(c, pt)).find(x => x.id === id), fd = it && old.foods.find(f => f.id === it.foodId); return fd ? '"' + fd.name + '" khỏi thực đơn' : 'món khỏi Meal Plan'; });
         spDelMeal = withUndo(spDelMeal, 'bữa ăn');
+        compNext = (function (f) { const g = withUndo(f, 'chốt plan thi đấu'); return function () { undoIcon = 'fa-circle-check'; undoVerb = 'Đã '; try { return g.apply(this, arguments); } finally { undoIcon = ''; undoVerb = ''; } }; })(compNext);
         exportClientsExcel = needXLSX(exportClientsExcel); exportMealExcelRun = needXLSX(exportMealExcelRun); wpExportExcel = needXLSX(wpExportExcel);
         exportProgressionExcel = needXLSX(exportProgressionExcel); exportScheduleExcel = needXLSX(exportScheduleExcel); exportRevenueExcel = needXLSX(exportRevenueExcel);
         spDelItem = withUndo(spDelItem, 'món khỏi bữa');
