@@ -4536,6 +4536,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(true); });
                 return W;
             }
+            /* Con lăn chuột trên mọi bánh xe (.whl-list, cả bánh xe KG Tăng tạ): mỗi nấc lăn chỉ nhảy 1 số.
+               Touchpad gửi nhiều nhịp nhỏ nên cộng dồn tới ~50px mới nhảy 1 số. */
+            document.addEventListener('wheel', (e) => {
+                const l = e.target.closest && e.target.closest('.whl-list'); if (!l) return;
+                e.preventDefault();
+                const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+                if (Math.sign(dy) !== Math.sign(l._wAcc || 0)) l._wAcc = 0;
+                l._wAcc = (l._wAcc || 0) + dy; if (Math.abs(l._wAcc) < 50) return;
+                const dir = Math.sign(l._wAcc); l._wAcc = 0;
+                const n = l.children.length, from = l._wTgt != null && Date.now() - l._wT < 400 ? l._wTgt : Math.round(l.scrollTop / IH);
+                const to = Math.max(0, Math.min(n - 1, from + dir)); l._wTgt = to; l._wT = Date.now();
+                l.scrollTo({ top: to * IH, behavior: 'smooth' });
+            }, { passive: false, capture: true });
             /* Giữ rồi vuốt: kéo bánh xe theo ngón tay, buông ra là chốt */
             let press = null;
             const pick = (e) => { const s = e.target && e.target.closest && e.target.closest('select'); return s && !s.disabled && !s.multiple && s.size <= 1 ? s : null; };
