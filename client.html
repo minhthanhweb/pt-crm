@@ -2,6 +2,12 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
+<script>/* Ngôn ngữ trang khách: link HLV gửi có ?lang=en khi app HLV đang tiếng Anh → nhớ trên máy khách (cả khi mở từ icon màn hình chính).
+   Nhúng trong app HLV (embed=1): theo ngôn ngữ app HLV. Câu dịch nằm trong lang-en.js (dùng chung với app HLV). */
+try{var lq=location.search;if(/[?&]lang=en/.test(lq))localStorage.setItem('pt_k_lang','en');else if(/[?&]lang=vi/.test(lq))localStorage.setItem('pt_k_lang','vi');
+if(/[?&]embed=1/.test(lq)?localStorage.getItem('pt_crm_lang')==='en':localStorage.getItem('pt_k_lang')==='en'){document.documentElement.lang='en';
+window.PT_LANG_EXTRA={'Sáng':'Breakfast','Trưa':'Lunch','Chiều':'Afternoon','Tối':'Dinner','Mông':'Hips','Bụng':'Belly','Đùi':'Thighs','Bắp tay':'Arms','Eo':'Waist'};
+document.write('<script src="lang-en.js"><\/script>');}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}</style>
 <script>/* Khóa tỉ lệ: chặn phóng to/thu nhỏ bằng 2 ngón và chạm đúp (touch-action chặn chạm đúp; iOS bỏ qua user-scalable=no nên chặn thêm bằng JS) */

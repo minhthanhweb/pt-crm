@@ -2754,8 +2754,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <th class="p-3 text-center w-12">STT</th>
                             <th class="p-3">Khách</th>
                             <th class="p-3 text-center">Tổng buổi</th>
-                            <th class="p-3 text-right">Giá / 1 Buổi (VNĐ)</th>
-                            <th class="p-3 text-right">Tổng Thu (VNĐ)</th>
+                            <th class="p-3 text-right">Giá / 1 Buổi (<span class="cur-lbl" data-no-tr>VNĐ</span>)</th>
+                            <th class="p-3 text-right">Tổng Thu (<span class="cur-lbl" data-no-tr>VNĐ</span>)</th>
                         </tr>
                     </thead>
                     <tbody id="revTbody" class="divide-y divide-slate-200"></tbody>
@@ -2861,6 +2861,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <span class="set-txt"><b>Bảng màu</b><small id="setPalSub"></small></span>
                     <span class="set-go text-[11px] font-bold">Đổi</span>
                 </button>
+            </div>
+            <div class="set-sec">
+                <div class="set-cap">Thu nhập</div>
+                <div class="set-row cursor-default">
+                    <span class="set-ico"><i class="fa-solid fa-coins"></i></span>
+                    <span class="set-txt"><b>Tiền tệ</b></span>
+                    <span id="setCurSeg" class="shrink-0" data-no-tr></span>
+                </div>
+                <div class="set-row cursor-default">
+                    <span class="set-ico"><i class="fa-solid fa-calendar-days"></i></span>
+                    <span class="set-txt"><b>Nhãn tháng</b></span>
+                    <span id="setMonSeg" class="shrink-0" data-no-tr></span>
+                </div>
             </div>
             <div class="set-sec">
                 <div class="set-cap">Ngôn ngữ · Language</div>
@@ -5220,7 +5233,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ...realClients().map(c => [c.name, c.age, c.height > 0 ? c.height : '', c.weight, c.bodyfat, c.goal, c.tdee, calcBMR(c)])
             ];
             const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const ws = xlSheet(rows);
             ws['!cols'] = [{ wch: 24 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 30 }, { wch: 14 }, { wch: 14 }];
             XLSX.utils.book_append_sheet(wb, ws, 'Khach Hang');
             XLSX.writeFile(wb, 'Danh_Sach_Khach_Hang_PT.xlsx');
@@ -6786,7 +6799,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             });
             }
 
-            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const ws = xlSheet(rows);
             ws['!merges'] = merges;
             ws['!cols'] = [{ wch: 28 }, { wch: 24 }, { wch: 16 }, { wch: 24 }, { wch: 16 }, { wch: 20 }, { wch: 16 }, { wch: 16 }, { wch: 18 }];
             const wb = XLSX.utils.book_new();
@@ -8413,7 +8426,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (showS && day.hasShift2) pushShift(2);
             });
 
-            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const ws = xlSheet(rows);
             ws['!merges'] = merges;
             ws['!cols'] = [{ wch: 16 }, { wch: 36 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 28 }, { wch: 12 }];
             const wb = XLSX.utils.book_new();
@@ -8674,7 +8687,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         const chartKind = { prog: safeGet('pt_crm_chart_prog') === 'line' ? 'line' : 'bar', ck: safeGet('pt_crm_chart_ck') === 'bar' ? 'bar' : 'line', rev: safeGet('pt_crm_chart_rev') === 'line' ? 'line' : 'bar' };
         function chartSegHtml(area) {
             const k = chartKind[area], b = (v, ico, t) => `<button type="button" class="${k === v ? 'on' : ''}" onclick="${k === v ? '' : `setChartKind('${area}','${v}')`}"><i class="fa-solid ${ico} mr-1"></i>${t}</button>`;
-            return lqSegHtml('chart_' + area, k === 'line', b('bar', 'fa-chart-column', 'Cột'), b('line', 'fa-chart-line', 'Đường'), 'ch-seg');
+            return lqSegHtml('chart_' + area, k === 'line', b('bar', 'fa-chart-column', 'Cột'), b('line', 'fa-chart-line', 'Biểu đồ đường'), 'ch-seg');
         }
         function setChartKind(area, v) {
             chartKind[area] = v === 'line' ? 'line' : 'bar'; safeSet('pt_crm_chart_' + area, chartKind[area]);
@@ -8990,7 +9003,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
                 rows.push([]);
             });
-            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const ws = xlSheet(rows);
             ws['!cols'] = [{ wch: 40 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, ...Array.from({ length: maxSets }, () => ({ wch: 26 }))];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, `Tuan_${vw}`);
@@ -9403,7 +9416,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ...tl.map(x => [x.idx, x.st === 'absent' ? 'Vắng (Lùi buổi)' : `Buổi #${x.num}`, x.ds, x.slot, x.st === 'done' ? 'Đã tập' : (x.st === 'absent' ? 'Vắng' : 'Chưa tập')])
             ];
             const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const ws = xlSheet(rows);
             ws['!cols'] = [{ wch: 8 }, { wch: 18 }, { wch: 14 }, { wch: 16 }, { wch: 14 }];
             XLSX.utils.book_append_sheet(wb, ws, 'Lich Tap');
             XLSX.writeFile(wb, `Lich_Tap_${client.name.replace(/\s+/g, '_')}.xlsx`);
@@ -9529,7 +9542,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             });
             return out;
         }
-        function revShort(v) { if (!v) return '0'; if (v >= 1e6) return (Math.round(v / 1e5) / 10).toString().replace('.', ',') + 'tr'; return Math.round(v / 1000) + 'k'; }
+        function revShort(v) { if (!v) return '0'; if (appCur() !== 'usd' && appLang() === 'en') return v >= 1e6 ? (Math.round(v / 1e5) / 10) + 'M' : Math.round(v / 1000) + 'k'; if (appCur() === 'usd') return '$' + (v >= 1e6 ? (Math.round(v / 1e5) / 10) + 'M' : v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : Math.round(v)); if (v >= 1e6) return (Math.round(v / 1e5) / 10).toString().replace('.', ',') + 'tr'; return Math.round(v / 1000) + 'k'; }
         function renderRevenueYear() {
             const box = document.getElementById('revYearChart'); if (!box) return;
             const ms = revYearData(), tot = ms.reduce((a, x) => a + x.real, 0), act = ms.filter(x => x.real > 0);
@@ -9546,7 +9559,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             let g = '';
             for (let t = 0; t <= hi + 1e-9; t += step) { const y = Y(t).toFixed(1); g += `<line class="ckp-grid" x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}"/><text class="ckp-tick" x="${PL - 6}" y="${+y + 4}" text-anchor="end">${revShort(t)}</text>`; }
             g += `<line class="ckp-axis" x1="${PL}" x2="${W - PR}" y1="${b}" y2="${b}"/>`;
-            ms.forEach((x, i) => { g += `<text class="ckp-tick${x.now ? ' rv-now' : ''}" x="${X(i).toFixed(1)}" y="${b + 16}" text-anchor="middle">T${+x.m}</text>` + (i === 0 || x.m === '01' ? `<text class="ckp-tick" style="font-size:9px" x="${X(i).toFixed(1)}" y="${b + 29}" text-anchor="middle">${x.y}</text>` : ''); });
+            ms.forEach((x, i) => { g += `<text class="ckp-tick${x.now ? ' rv-now' : ''}" x="${X(i).toFixed(1)}" y="${b + 16}" text-anchor="middle" data-no-tr>${monthLbl(x.m)}</text>` + (i === 0 || x.m === '01' ? `<text class="ckp-tick" style="font-size:9px" x="${X(i).toFixed(1)}" y="${b + 29}" text-anchor="middle">${x.y}</text>` : ''); });
             const bar = (x0, y, w, cls, tip) => { const h = Math.max(b - y, 1), r = Math.min(4, h); return `<path class="${cls}" d="M${x0.toFixed(1)},${b} V${(y + r).toFixed(1)} Q${x0.toFixed(1)},${y.toFixed(1)} ${(x0 + r).toFixed(1)},${y.toFixed(1)} H${(x0 + w - r).toFixed(1)} Q${(x0 + w).toFixed(1)},${y.toFixed(1)} ${(x0 + w).toFixed(1)},${(y + r).toFixed(1)} V${b} Z"><title>${esc(tip)}</title></path>`; };
             const tip = x => `Tháng ${x.m}/${x.y}: thực thu ${fmtVND(x.real)}${x.now ? ' · dự kiến ' + fmtVND(x.plan) : ''} · ${x.done} buổi`;
             if (isBar) {
@@ -9601,7 +9614,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function exportRevenueExcel() {
-            const rows = [['STT', 'Khách hàng', 'Số buổi', 'Giá / buổi (VNĐ)', 'Tổng thu (VNĐ)']];
+            const rows = [['STT', 'Khách hàng', 'Số buổi', 'Giá / buổi (' + curLbl() + ')', 'Tổng thu (' + curLbl() + ')']];
             let n = 1, sumS = 0, sumV = 0;
             realClients().forEach(c => {
                 const s = getSched(c.id);
@@ -9613,17 +9626,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             });
             rows.push(['', 'TỔNG CỘNG', sumS, '', sumV]);
             const wb = XLSX.utils.book_new();
-            const ws = XLSX.utils.aoa_to_sheet(rows);
+            const ws = xlSheet(rows);
             ws['!cols'] = [{ wch: 6 }, { wch: 26 }, { wch: 12 }, { wch: 18 }, { wch: 20 }];
             XLSX.utils.book_append_sheet(wb, ws, 'Thu Nhap');
-            const mrows = [['Khách hàng', 'Buổi trong tháng', 'Đã dạy', 'Còn lại', 'Vắng / Lùi', 'Giá / buổi (VNĐ)', 'Thực thu (VNĐ)', 'Dự kiến cả tháng (VNĐ)']];
+            const mrows = [['Khách hàng', 'Buổi trong tháng', 'Đã dạy', 'Còn lại', 'Vắng / Lùi', 'Giá / buổi (' + curLbl() + ')', 'Thực thu (' + curLbl() + ')', 'Dự kiến cả tháng (' + curLbl() + ')']];
             let tt = 0, td = 0, tl = 0, ta = 0, tr = 0, tp = 0;
             revMonthRows(revMonth).filter(r => r.on).forEach(r => {
                 mrows.push([r.name, r.total, r.done, r.left, r.absent, r.price, r.real, r.plan]);
                 tt += r.total; td += r.done; tl += r.left; ta += r.absent; tr += r.real; tp += r.plan;
             });
             mrows.push(['TỔNG CỘNG', tt, td, tl, ta, '', tr, tp]);
-            const ws2 = XLSX.utils.aoa_to_sheet(mrows);
+            const ws2 = xlSheet(mrows);
             ws2['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 10 }, { wch: 10 }, { wch: 12 }, { wch: 18 }, { wch: 18 }, { wch: 22 }];
             XLSX.utils.book_append_sheet(wb, ws2, 'Thang ' + revMonth.slice(5) + '-' + revMonth.slice(0, 4));
             XLSX.writeFile(wb, 'Tong_Ket_Thu_Nhap_PT.xlsx');
@@ -9878,7 +9891,17 @@ service cloud.firestore {
         }
         function bankName(bin) { const b = BANKS.find(x => x[0] === String(bin)); return b ? b[1] : ('Mã NH ' + bin); }
         function planPrice(p, cfg) { return Math.round((+cfg.monthly || 0) * p.m * (100 - (+p.off || 0)) / 100 / 1000) * 1000; }
-        function fmtVND(n) { return Math.round(n || 0).toLocaleString('vi-VN') + 'đ'; }
+        /* Tiền tệ cho Thu nhập (Cài đặt → Thu nhập): 'vnd' | 'usd'. Chỉ đổi cách hiện số, không quy đổi tỉ giá */
+        /* Tạo trang Excel; app đang tiếng Anh thì dịch chữ trong ô */
+        function xlSheet(rows) { return XLSX.utils.aoa_to_sheet(window.PT_LANG ? PT_LANG.trRows(rows) : rows); }
+        function appCur() { return safeGet('pt_crm_cur') === 'usd' ? 'usd' : 'vnd'; }
+        function curLbl() { return appCur() === 'usd' ? 'USD' : appLang() === 'en' ? 'VND' : 'VNĐ'; }
+        function fmtVND(n) { return appCur() === 'usd' ? '$' + Math.round(n || 0).toLocaleString('en-US') : Math.round(n || 0).toLocaleString('vi-VN') + 'đ'; }
+        /* Giá gói gia hạn app (VietQR) luôn là VNĐ */
+        function fmtVNDfix(n) { return Math.round(n || 0).toLocaleString('vi-VN') + 'đ'; }
+        /* Nhãn tháng trên biểu đồ: T1, T2… hoặc M1, M2… (mặc định: M khi app đang tiếng Anh) */
+        function monthStyle() { const v = safeGet('pt_crm_mlbl'); return v === 'M' || v === 'T' ? v : (appLang() === 'en' ? 'M' : 'T'); }
+        function monthLbl(m) { return monthStyle() + (+m); }
         function fmtDate(ts) { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); }
         function addMonths(ts, m) { const d = new Date(ts); const day = d.getDate(); d.setMonth(d.getMonth() + m); if (d.getDate() < day) d.setDate(0); return d.getTime(); }
         function daysLeft(exp) { return Math.ceil((exp - Date.now()) / DAY_MS); }
@@ -9916,8 +9939,8 @@ service cloud.firestore {
                 return `<button type="button" onclick="renewChoose(${x.m})" class="relative text-left p-2.5 rounded-xl border-2 cursor-pointer ${on ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white'}">
                     ${x.off ? `<span class="absolute -top-2 right-2 px-1.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">-${x.off}%</span>` : ''}
                     <div class="font-extrabold text-sm text-slate-800">${x.m} tháng</div>
-                    <div class="font-extrabold text-emerald-700">${fmtVND(pr)}</div>
-                    <div class="text-[10px] text-slate-500">${x.off ? `<s>${fmtVND(full)}</s> · ` : ''}${fmtVND(Math.round(pr / x.m / 1000) * 1000)}/tháng</div></button>`;
+                    <div class="font-extrabold text-emerald-700">${fmtVNDfix(pr)}</div>
+                    <div class="text-[10px] text-slate-500">${x.off ? `<s>${fmtVNDfix(full)}</s> · ` : ''}${fmtVNDfix(Math.round(pr / x.m / 1000) * 1000)}/tháng</div></button>`;
             }).join('');
             const line = (k, v, copy) => `<div class="flex items-center gap-2 py-1 border-b border-slate-100"><span class="text-slate-500 w-20 shrink-0">${k}</span><b class="flex-1 min-w-0 break-all text-slate-800">${esc(v)}</b>${copy ? `<button type="button" onclick="copyText('${esc(copy)}','${k}')" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-[10px] cursor-pointer"><i class="fa-regular fa-copy"></i> Chép</button>` : ''}</div>`;
             const sent = renewSent === content;
@@ -9925,7 +9948,7 @@ service cloud.firestore {
                 <div class="grid grid-cols-2 gap-2">${cards}</div>
                 <div class="font-extrabold text-xs text-slate-700 mt-3 mb-1.5">2. Quét mã QR bằng app ngân hàng</div>
                 <div class="flex justify-center"><img alt="Mã QR chuyển khoản" class="w-60 max-w-full rounded-xl border border-slate-200 bg-white" src="${qrUrl(cfg, amt, content)}" data-acc="${esc(cfg.accNo)}" data-bank="${esc(cfg.bankBin)}" data-amt="${amt}" data-des="${esc(content)}" onerror="qrFallback(this)"></div>
-                <div class="text-xs mt-2">${line('Ngân hàng', bankName(cfg.bankBin))}${line('Số TK', cfg.accNo, cfg.accNo)}${line('Chủ TK', cfg.accName)}${line('Số tiền', fmtVND(amt), String(amt))}${line('Nội dung', content, content)}</div>
+                <div class="text-xs mt-2">${line('Ngân hàng', bankName(cfg.bankBin))}${line('Số TK', cfg.accNo, cfg.accNo)}${line('Chủ TK', cfg.accName)}${line('Số tiền', fmtVNDfix(amt), String(amt))}${line('Nội dung', content, content)}</div>
                 <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mt-2 leading-relaxed">Giữ đúng <b>nội dung chuyển khoản</b> để chủ web nhận ra tài khoản của bạn.</div>
                 <div class="font-extrabold text-xs text-slate-700 mt-3 mb-1.5">3. Báo cho chủ web</div>
                 <button type="button" onclick="renewNotify()" class="w-full py-2.5 rounded-xl font-bold text-xs cursor-pointer ${sent ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}"><i class="fa-solid ${sent ? 'fa-check' : 'fa-paper-plane'} mr-1"></i>${sent ? 'Đã báo, đang chờ chủ web xác nhận' : 'Tôi đã chuyển khoản'}</button>
@@ -10014,7 +10037,7 @@ service cloud.firestore {
                     ${[1, 3, 6, 12].map(m => `<label>Giảm gói ${m} tháng (%)<input id="bbOff${m}" class="${inp}" inputmode="numeric" value="${off(m)}"></label>`).join('')}
                     <label class="col-span-2">Liên hệ (Zalo / SĐT, không bắt buộc)<input id="bbContact" class="${inp}" value="${esc(c.contact || '')}"></label>
                 </div>
-                <div class="text-[11px] text-slate-500 mt-2">Giá hiện tại: ${c.plans.map(p => `${p.m} tháng ${fmtVND(planPrice(p, c))}`).join(' · ')}</div>
+                <div class="text-[11px] text-slate-500 mt-2">Giá hiện tại: ${c.plans.map(p => `${p.m} tháng ${fmtVNDfix(planPrice(p, c))}`).join(' · ')}</div>
                 <button type="button" onclick="adminSaveBilling()" class="w-full mt-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i>Lưu</button></details>`;
         }
         function setAdminOn(v) { adminOn = !!v; const b = document.getElementById('btnAdmin'); if (b) b.classList.toggle('hidden', !adminOn); adminBadgeUpdate(); try { ensureSelf(); renderProgression(); renderWp(); } catch (e) {} }
@@ -10105,6 +10128,8 @@ service cloud.firestore {
             const pal = document.documentElement.getAttribute('data-pal') || 'goc', p = PALETTES.find(x => x[0] === pal);
             const ps = document.getElementById('setPalSub'); if (ps) ps.textContent = (p ? p[1] : '') + (isDarkMode ? ' (thấy rõ ở chế độ Sáng)' : '');
             langSegFill('setLangSeg', 'Tiếng Việt', 'English', 'w-full');
+            const cs = document.getElementById('setCurSeg'); if (cs) { const u = appCur() === 'usd'; cs.innerHTML = lqSegHtml('cur', u, `<button type="button" onclick="setAppCur('vnd')" class="${!u ? 'on' : ''}">VND đ</button>`, `<button type="button" onclick="setAppCur('usd')" class="${u ? 'on' : ''}">USD $</button>`, 'lq-sm'); lqSegSync(cs); }
+            const ms = document.getElementById('setMonSeg'); if (ms) { const mm = monthStyle() === 'M'; ms.innerHTML = lqSegHtml('mlbl', mm, `<button type="button" onclick="setMonthStyle('T')" class="${!mm ? 'on' : ''}">T1, T2…</button>`, `<button type="button" onclick="setMonthStyle('M')" class="${mm ? 'on' : ''}">M1, M2…</button>`, 'lq-sm'); lqSegSync(ms); }
             const v = document.getElementById('setVer'), av = document.getElementById('appVer'); if (v && av) v.textContent = 'Coaching Management Pro · ' + av.textContent;
         }
         /* Ngôn ngữ: lưu pt_crm_lang ('vi' | 'en') rồi tải lại trang. Câu dịch nằm trong lang-en.js */
@@ -10115,6 +10140,16 @@ service cloud.firestore {
             const en = appLang() === 'en';
             box.innerHTML = lqSegHtml('lang_' + id, en, `<button type="button" onclick="setAppLang('vi')" class="${!en ? 'on' : ''}">${vi}</button>`, `<button type="button" onclick="setAppLang('en')" class="${en ? 'on' : ''}">${enTxt}</button>`, 'lq-sm ' + (cls || ''));
             lqSegSync(box);
+        }
+        function setAppCur(c) {
+            if (c === appCur()) return;
+            try { localStorage.setItem('pt_crm_cur', c); } catch (e) {}
+            document.querySelectorAll('.cur-lbl').forEach(x => { x.textContent = curLbl(); });
+            settingsFill(); try { renderAll(); } catch (e) {}
+        }
+        function setMonthStyle(m) {
+            try { localStorage.setItem('pt_crm_mlbl', m); } catch (e) {}
+            settingsFill(); try { renderAll(); } catch (e) {}
         }
         function setAppLang(l) {
             if (l === appLang()) return;
@@ -10172,7 +10207,7 @@ service cloud.firestore {
         function shareUrl(token) {
             let base = CLIENT_PAGE_FALLBACK;
             if (/^https?:$/.test(location.protocol)) { try { base = new URL('client.html', location.href).href.split('#')[0]; } catch (e) {} }
-            return base + '#' + token;
+            return base + (appLang() === 'en' ? '?lang=en' : '') + '#' + token; /* app tiếng Anh: trang khách cũng tiếng Anh */
         }
         function r2(n) { return Math.round(n * 100) / 100; }
         // Số đo toàn thân khách điền (chỉ vào Thứ 7 / Chủ nhật) theo giới tính
@@ -10974,6 +11009,7 @@ service cloud.firestore {
         progClearWeek = withUndo(progClearWeek, () => 'số tạ ' + progWkName(progWk().viewingWeek).toLowerCase());
 
         function renderAll() {
+            document.querySelectorAll('.cur-lbl').forEach(x => { x.textContent = curLbl(); });
             ensureSelf();
             ensureExPack();
             ensureExVid();

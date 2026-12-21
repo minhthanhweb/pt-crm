@@ -1647,7 +1647,6 @@
         'Đã đạt mục tiêu plan này. Chọn plan tiếp theo (app lưu kết quả, cập nhật cân + TDEE khách, cân lại thực đơn):': 'This plan\'s goal is reached. Choose the next plan (the app saves the result, updates the client\'s weight + TDEE and rebalances the menu):',
         'Đã đổi': 'Changed',
         'Đói': 'Hunger',
-        'Đùi': 'Thighs',
         'Đùi – sau': 'Thighs – back',
         'Đùi – trước': 'Thighs – front',
         'Đăng nhập thành công! Dữ liệu đã khớp với Cloud.': 'Signed in! Data matches the Cloud.',
@@ -2062,6 +2061,165 @@
         'Bò': 'Beef',
         'Cơm': 'Rice',
 
+        /* ---- Trang khách (client.html) ---- */
+        'Chào {s}, hôm nay ăn gì?': 'Hi {s}, what are you eating today?',
+        'Quá đỉnh {s}!': 'Amazing, {s}!',
+        'Làm tốt lắm {s}!': 'Great job, {s}!',
+        'Cảm ơn {s} đã kiên trì!': 'Thanks for staying consistent, {s}!',
+        'Không sao đâu {s}, tuần nào cũng có lúc bận.': 'It\'s okay, {s}, every week has busy moments.',
+        'Quan trọng là mình bắt đầu lại, HLV luôn đồng hành cùng bạn.': 'What matters is starting again, your coach is always with you.',
+        'Bạn bám plan rất đều, cơ thể sẽ cảm ơn bạn đấy.': 'You follow the plan very consistently, your body will thank you.',
+        'Giữ nhịp này cho tuần mới nhé!': 'Keep this rhythm for the new week!',
+        'Chỉ còn một chút nữa là chạm mốc xuất sắc.': 'Just a bit more to hit excellent.',
+        'Mỗi ngày tiến thêm một chút là đủ.': 'A little progress every day is enough.',
+        'Tuần này thử {s} nhé.': 'This week, try to {s}.',
+        '{s} và {s}': '{s} and {s}',
+        'Đạm {n}g · Bột {n}g · Mỡ {n}g · {n} kcal': 'Protein {n}g · Carbs {n}g · Fat {n}g · {n} kcal',
+        'Thực đơn HLV đã chốt': 'Your coach\'s menu',
+        'Tổng kết tuần {n}/{n} – {n}/{n}': 'Weekly summary {n}/{n} – {n}/{n}',
+        '! Bạn bám plan rất đều, cơ thể sẽ cảm ơn bạn đấy. Giữ nhịp này cho tuần mới nhé!': '! You follow the plan very consistently, your body will thank you. Keep this rhythm for the new week!',
+        '! Chỉ còn một chút nữa là chạm mốc xuất sắc.': '! Just a bit more to hit excellent.',
+        'chưa hợp lý ({n} đến {n} cm).': 'looks off ({n} to {n} cm).',
+        'Thêm vào MH chính': 'Add to Home Screen',
+        'Thêm vào màn hình chính': 'Add to Home Screen',
+        '(ô vuông mũi tên lên) rồi chọn': '(the square with an up arrow), then choose',
+        '+ Bổ sung': '+ Add extra',
+        '+ Thêm món khác': '+ Add other food',
+        ', bấm nút': ', tap',
+        ', hôm nay ăn gì?': ', what are you eating today?',
+        ', tuần nào cũng có lúc bận. Quan trọng là mình bắt đầu lại, HLV luôn đồng hành cùng bạn.': ', every week has busy moments. What matters is starting again, your coach is always with you.',
+        '. Bạn có thể sửa và gửi lại.': '. You can edit and send again.',
+        '. Đã thêm icon trước đây thì xóa icon cũ rồi thêm lại.': '. If you added the icon before, delete the old one and add it again.',
+        '/{n} mục': '/{n} items',
+        '{n} no · {n} rất đói': '{n} full · {n} very hungry',
+        '{n} thấp · {n} dồi dào': '{n} low · {n} plenty',
+        '{n} tệ · {n} rất ngon': '{n} bad · {n} great',
+        'Biểu đồ ăn đủ kcal tuần trước': 'Last week\'s kcal chart',
+        'Bước chân hôm nay': 'Steps today',
+        'Bạn cần mở link do HLV gửi để xem thực đơn.': 'Open the link your coach sent to see your menu.',
+        'Bấm để mở lời chúc': 'Tap to open the greeting',
+        'Bắt buộc hôm nay': 'Required today',
+        'Bắt buộc từ {n}h': 'Required from {n}h',
+        'Bằng': 'Same',
+        'Bổ sung vào bữa nào?': 'Add to which meal?',
+        'Chia sẻ': 'Share',
+        'Chúc': 'Wishing',
+        'Chúc mừng {n}/{n} – {n}/{n}!': 'Happy {n}/{n} – {n}/{n}!',
+        'Chúc mừng ngày {n}/{n}!': 'Happy {n}/{n}!',
+        'Chúc mừng năm mới': 'Happy New Year',
+        'Chưa có món khác.': 'No other foods yet.',
+        'Chưa có số cân tuần trước': 'No weight from last week',
+        'Chưa gửi được (mất mạng?). Dữ liệu đã lưu trên máy, bấm lại khi có mạng.': 'Not sent yet (offline?). Data is saved on this device, tap again when you\'re online.',
+        'Chưa lưu được, bấm để thử lại': 'Not saved yet, tap to retry',
+        'Chưa mở được thực đơn': 'Could not open the menu',
+        'Chưa ăn': 'Not eaten',
+        'Cài': 'Install',
+        'Cài app': 'Install app',
+        'Còn thiếu': 'Missing',
+        'Cảm giác đói': 'Hunger',
+        'Cảm ơn': 'Thank you',
+        'Cảm ơn HLV': 'Thank you, coach',
+        'Cập nhật': 'Update',
+        'Cập nhật lại thể trạng': 'Update how you feel again',
+        'Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.': 'The list and target grams are exactly what your coach set. Ate more? Tap Add extra.',
+        'Dán link vào đây': 'Paste the link here',
+        'Dùng {n} ngón để phóng to, kéo để xem': 'Use {n} fingers to zoom, drag to look around',
+        'Ghi lại để HLV nắm được. Số kcal có thể ước chừng.': 'Log it so your coach knows. Kcal can be a rough estimate.',
+        'Giáng sinh an lành!': 'Merry Christmas!',
+        'Giảm': 'Down',
+        'Giảm {n} kg': 'Down {n} kg',
+        'Giấc ngủ đêm qua': 'Last night\'s sleep',
+        'Gram (số)': 'Grams (number)',
+        'Gửi thể trạng cho HLV': 'Send how you feel to your coach',
+        'HLV của bạn': 'Your coach',
+        'Hoặc dán link HLV đã gửi vào đây:': 'Or paste the link your coach sent here:',
+        'Huỷ': 'Cancel',
+        'Hôm nay bạn thấy thế nào?': 'How do you feel today?',
+        'Kcal ước chừng (số)': 'Estimated kcal (number)',
+        'Khác: ăn ngoài hoặc món không có trong thực đơn': 'Other: eating out or food not on the menu',
+        'Không bắt buộc': 'Optional',
+        'Không bắt buộc · chạm để mở': 'Optional · tap to open',
+        'Không bắt buộc · đơn vị cm': 'Optional · in cm',
+        'Không sao đâu': 'That\'s okay',
+        'Không tải được thực đơn. Kiểm tra mạng rồi mở lại.': 'Could not load the menu. Check your network and open it again.',
+        'Kỷ Dậu': 'Year of the Rooster',
+        'Link này không còn hiệu lực. Hãy nhờ HLV gửi link mới.': 'This link is no longer valid. Ask your coach for a new one.',
+        'Làm tốt lắm': 'Great job',
+        'Lời chúc': 'Greeting',
+        'Món trong ngày (tính theo gram)': 'Foods for the day (by grams)',
+        'Mậu Thân': 'Year of the Monkey',
+        'Mở lời chúc': 'Open greeting',
+        'Ngủ dưới {n} giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ {n}–{n} giờ.': 'Under {n} hours of sleep: muscles recover poorly and you get hungrier. Try to sleep {n}–{n} hours.',
+        'Ngủ đêm qua': 'Sleep last night',
+        'Nhập số gram ăn thêm': 'Enter extra grams eaten',
+        'Nên ngủ {n}–{n} giờ mỗi đêm.': 'Aim for {n}–{n} hours of sleep each night.',
+        'Năm mới chúc': 'Happy New Year to',
+        'Năng lượng, giấc ngủ, cảm giác đói, ghi chú': 'Energy, sleep, hunger, notes',
+        'Phóng to': 'Zoom in',
+        'Phụ': 'Snack',
+        'Quá đỉnh': 'Amazing',
+        'Sau khi xác nhận:': 'After confirming:',
+        'Số gram ăn thêm (chỉ nhập số)': 'Extra grams eaten (numbers only)',
+        'Số mờ trong ô là số đo lần trước của bạn.': 'The faded numbers are your previous measurements.',
+        'Số đo': 'Measurements',
+        'Số đo toàn thân': 'Body measurements',
+        'Thu nhỏ': 'Zoom out',
+        'Thêm ra màn hình chính: bấm': 'Add to home screen: tap',
+        'Thêm ra màn hình chính: mở bằng': 'Add to home screen: open with',
+        'Thể trạng hôm nay': 'How you feel today',
+        'Thực đơn của bạn': 'Your menu',
+        'Thực đơn này chưa có món nào. Hãy báo HLV.': 'This menu has no foods yet. Let your coach know.',
+        'Thực đơn: đã ghi': 'Menu: logged',
+        'Trung thu vui vẻ!': 'Happy Mid-Autumn Festival!',
+        'Tuần này thử': 'This week, try',
+        'Tuần trước chưa có ngày nào được ghi lại.': 'Nothing was logged last week.',
+        'Tăng': 'Up',
+        'Tăng {n} kg': 'Up {n} kg',
+        'Từ {n}h Chủ nhật cần nhập cân nặng rồi mới gửi được.': 'From {n}h on Sunday, enter your weight before sending.',
+        'Valentine vui vẻ!': 'Happy Valentine\'s Day!',
+        'Ví dụ: phở bò, trà sữa, cơm tấm': 'e.g. burger, bubble tea, pizza',
+        'Ví dụ: thèm ngọt buổi chiều, tập chân xong mỏi nhiều…': 'e.g. sweet cravings in the afternoon, very sore after leg day…',
+        'Vượt': 'Over',
+        'Xem biểu đồ tuần trước': 'View last week\'s chart',
+        'Xem lại lời chúc': 'See the greeting again',
+        'Xem thực đơn, ghi gram đã ăn và cập nhật thể trạng cho HLV': 'See your menu, log grams eaten and update your coach on how you feel',
+        'Xoá lần cuối': 'Delete last entry',
+        'Xoá món khác': 'Delete other food',
+        'Xác nhận': 'Confirm',
+        'Yêu bản thân bắt đầu từ những bữa ăn đúng và những buổi tập đều đặn. Chúc': 'Loving yourself starts with the right meals and consistent training. Wishing',
+        'bám gram các món chính gần với thực đơn hơn một chút': 'keep the grams of main foods a little closer to the menu',
+        'bước': 'steps',
+        'bạn': 'you',
+        'ghi lại bữa ăn đều hơn, kể cả ngày ăn chưa đúng plan': 'log your meals more regularly, even on days off plan',
+        'góc trên trình duyệt rồi chọn': 'at the top of the browser, then choose',
+        'hôm nay. Phần ăn được lưu tự động, HLV thấy ngay.': 'today. Your meals save automatically and your coach sees them right away.',
+        'kcal từ món khác (chỉ tính kcal, chưa chia đạm bột mỡ).': 'kcal from other foods (kcal only, not split into protein/carbs/fat).',
+        'kg so với tuần trước (': 'kg vs. last week (',
+        'kỳ nghỉ lễ thật vui và trọn vẹn! Đi chơi thoải mái, nhớ uống đủ nước và vận động nhẹ để giữ phong độ nhé.': 'a happy, wonderful holiday! Have fun, drink enough water and stay a bit active to keep your form.',
+        'luôn vui, khỏe và tỏa sáng theo cách của riêng mình. HLV rất tự hào về sự cố gắng của bạn!': 'always happy, healthy and shining in your own way. Your coach is very proud of your effort!',
+        'luôn xinh đẹp, khỏe mạnh, tự tin và rạng rỡ. Cảm ơn bạn đã luôn chăm chỉ với hành trình của chính mình!': 'always beautiful, healthy, confident and radiant. Thank you for always working hard on your own journey!',
+        'một ngày thật ngọt ngào (mà vẫn đúng macro nhé)!': 'a very sweet day (while still hitting your macros)!',
+        'ra màn hình chính để mở nhanh như app.': 'to your home screen to open it quickly like an app.',
+        'thật nhiều sức khỏe, vóc dáng như ý và đạt được mọi mục tiêu đã đặt ra. HLV luôn đồng hành cùng bạn!': 'lots of health, the body you want and every goal you set. Your coach is always with you!',
+        'và gia đình an khang thịnh vượng, vạn sự như ý. Tết cứ vui hết mình, bánh chưng ăn vừa phải thôi nhé, ra Tết mình cùng bứt phá tiếp!': 'and your family peace and prosperity. Enjoy Tet to the fullest, go easy on the banh chung, and we\'ll push on together after the holiday!',
+        'và gia đình một mùa trăng tròn đầy, đoàn viên. Bánh trung thu ngon nhưng nhiều calo, mình chia nhỏ ra ăn cùng cả nhà nhé!': 'and your family a full, happy Mid-Autumn reunion. Mooncakes are tasty but high in calories, share them with the family!',
+        'Đang gửi…': 'Sending…',
+        'Đang lưu…': 'Saving…',
+        'Đang tải thực đơn…': 'Loading menu…',
+        'Đinh Mùi': 'Year of the Goat',
+        'Đã cập nhật lúc': 'Updated at',
+        'Đã ghi': 'Logged',
+        'Đã gồm': 'Includes',
+        'Đã gửi cho HLV lúc': 'Sent to your coach at',
+        'Đã gửi lúc': 'Sent at',
+        'Đã lưu': 'Saved',
+        'Đã ăn hôm nay': 'Eaten today',
+        'Đủ mục tiêu': 'Target reached',
+        'đã kiên trì! Mỗi ngày tiến thêm một chút là đủ.': 'stayed consistent! A little progress every day is enough.',
+        'đã luôn kiên trì cùng HLV suốt thời gian qua. Chúc bạn một mùa Noel ấm áp bên gia đình, ăn ngon mà vẫn giữ được nhịp tập nhé!': 'stayed consistent with your coach all this time. Wishing you a warm Christmas with your family, eat well and keep your training rhythm!',
+        'Ẩn biểu đồ tuần trước': 'Hide last week\'s chart',
+        'Eo': 'Waist',
+
         /* ---- Khác ---- */
         'Danh sách món (': 'Food list (',
         'Tất cả': 'All',
@@ -2071,6 +2229,11 @@
         'Mức tạ cao nhất của S{n}/S{n} mỗi buổi, so tuần này với tuần trước. Bài trùng tên ở nhiều buổi được gộp chung.': 'Top weight of S{n}/S{n} each session, this week vs last week. Exercises with the same name across sessions are merged.',
         '{n} bài ghi tạ bằng chữ (vd: Dây xanh, BW) hoặc chưa nhập nên không vẽ biểu đồ.': '{n} exercises logged as text (e.g. Green band, BW) or not entered, so no chart.',
         'Thực đơn mẫu': 'Sample menu',
+        'Biểu đồ đường': 'Line',
+        'Tiền tệ': 'Currency',
+        'Giá / 1 Buổi (': 'Price / 1 Session (',
+        'Tổng Thu (': 'Total income (',
+        'Nhãn tháng': 'Month labels',
         '{s} (Gốc: {n}g → {n} Calo | Đ:{n} B:{n} M:{n})': '{s} (Base: {n}g → {n} Cal | P:{n} C:{n} F:{n})',
         '{s} [{s} • {n}×{n} • {n}s]': '{s} [{s} • {n}×{n} • {n}s]',
         'đã bị chủ web thu hồi quyền': 'had access revoked by the site owner',
@@ -2086,17 +2249,28 @@
         'Bấm lại để thu hồi': 'Tap again to revoke'
     };
 
+    function viCount(x) { var m = x.match(/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/gi); return m ? m.length : 0; }
+    var VI_RE = /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+    /* Trang khách (client.html) đặt window.PT_LANG_EXTRA trước khi tải file này để ghi đè vài chữ trùng (vd 'Sáng' = Morning) */
+    if (window.PT_LANG_EXTRA) Object.keys(window.PT_LANG_EXTRA).forEach(function (k) { EN[k] = window.PT_LANG_EXTRA[k]; });
+
     /* ---- Thứ trong tuần: Thứ 2..7 / T2..T7 ---- */
     var WD_LONG = { 2: 'Monday', 3: 'Tuesday', 4: 'Wednesday', 5: 'Thursday', 6: 'Friday', 7: 'Saturday' };
     var WD_SHORT = { 2: 'Mon', 3: 'Tue', 4: 'Wed', 5: 'Thu', 6: 'Fri', 7: 'Sat' };
 
     /* Chuẩn hóa câu thành khóa: số → {n}, Thứ 2 → Thứ {w}, T2 → T{w} */
     var NUM_RE = /Thứ ([2-7])(?![\d])|\bT([2-7])\b|\d+(?:[.,]\d+)*/g;
+    /* Số kiểu Việt → kiểu Mỹ: 1.493 → 1,493 ; 1,5 → 1.5 */
+    function usNum(m) {
+        if (/^\d+,\d{1,2}$/.test(m)) return m.replace(',', '.');
+        if (/^\d{1,3}(\.\d{3})+$/.test(m)) return m.replace(/\./g, ',');
+        return m;
+    }
     function keyOf(s, vals) {
         return s.replace(NUM_RE, function (m, a, b) {
             if (a) { vals.push({ w: WD_LONG[a] }); return 'Thứ {w}'; }
             if (b) { vals.push({ w: WD_SHORT[b] }); return 'T{w}'; }
-            vals.push({ n: m }); return '{n}';
+            vals.push({ n: usNum(m) }); return '{n}';
         });
     }
     /* "1 sessions" → "1 session" */
@@ -2118,7 +2292,7 @@
     var PATS = [];
     Object.keys(EN).forEach(function (k) {
         if (k.indexOf('{s}') < 0) return;
-        var re = '^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{s\}/g, '(.{1,40}?)').replace(/\{n\}/g, '\\{n\\}').replace(/\{w\}/g, '\\{w\\}') + '$';
+        var re = '^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{s\}/g, '(.{1,90}?)').replace(/\{n\}/g, '\\{n\\}').replace(/\{w\}/g, '\\{w\\}') + '$';
         PATS.push([new RegExp(re), EN[k], k]);
     });
     /* sắp: mẫu dài trước để khớp sát nhất */
@@ -2152,13 +2326,16 @@
         }
         /* dấu câu ở đầu/cuối: dịch phần giữa rồi gắn lại */
         var pm = t.match(/^([\s.,:;!?()\-–—•·]*)(.*?)([\s.,:;!?()\-–—•·]*)$/);
-        if (pm && pm[2] && (pm[1] || pm[3]) && pm[2] !== t) { var core = tr(pm[2]); if (core != null) return pm[1] + core + pm[3]; }
-        /* nhiều câu: tách theo dấu chấm, dịch từng câu */
+        if (pm && pm[2] && (pm[1] || pm[3]) && pm[2] !== t) { var core = tr(pm[2]); if (core != null && !VI_RE.test(core)) return pm[1] + core + pm[3]; }
+        /* thay cụm trong cả câu; nếu còn sót thì thử tách theo dấu chấm, lấy bản ít tiếng Việt hơn */
+        var ph = phrases(t);
+        if (ph != null && !VI_RE.test(ph)) return ph;
         if (/[.!?]\s+\S/.test(t)) {
             var ss = t.split(/(?<=[.!?])\s+/), chg = false;
             ss = ss.map(function (x) { var y = tr(x); if (y != null && y !== x) { chg = true; return y; } return x; });
-            if (chg) return ss.join(' ');
+            if (chg) { var sj = ss.join(' '); return ph == null || viCount(sj) <= viCount(ph) ? sj : ph; }
         }
+        if (ph != null) return ph;
         /* câu ghép bằng " • " / " · ": dịch từng đoạn */
         var sep = t.indexOf(' • ') >= 0 ? ' • ' : t.indexOf(' · ') >= 0 ? ' · ' : '';
         if (sep) {
@@ -2166,14 +2343,33 @@
             parts = parts.map(function (x) { var y = trPart(x); if (y !== x) ch = true; return y; });
             if (ch) return parts.join(sep);
         }
-        return null;
+        return phrases(t);
+    }
+    /* Cuối cùng: thay từng cụm đã có trong bảng nằm bên trong câu (cụm dài trước) */
+    var BIG = null, BIGMAP = null;
+    function phrases(t) {
+        if (!VI_RE.test(t)) return null;
+        if (!BIG) {
+            BIGMAP = {};
+            var ks = Object.keys(EN).filter(function (k) { return k.length >= 5 && k.indexOf('{s}') < 0 && k.indexOf('{w}') < 0 && VI_RE.test(k); });
+            ks.sort(function (a, b) { return b.length - a.length; });
+            ks.forEach(function (k) { BIGMAP[k] = EN[k]; });
+            /* thêm bản bỏ dấu chấm/phẩy cuối để khớp cả khi câu bị cắt */
+            ks.slice().forEach(function (k) { var k2 = k.replace(/[.,:!]+$/, ''), e2 = EN[k].replace(/[.,:!]+$/, ''); if (k2 !== k && k2.length >= 5 && !BIGMAP.hasOwnProperty(k2)) { BIGMAP[k2] = e2; ks.push(k2); } });
+            ks.sort(function (a, b) { return b.length - a.length; });
+            BIG = new RegExp('(?<![\\p{L}{])(' + ks.map(function (k) { return k.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'); }).join('|') + ')(?![\\p{L}}])', 'gu');
+        }
+        var vals = [], key = keyOf(t, vals);
+        var out = key.replace(BIG, function (m) { return BIGMAP[m]; });
+        if (out === key) return null;
+        return fill(out, vals);
     }
     /* Khớp mẫu vừa có {s} vừa có {n}/{w}: dựng regex trực tiếp trên câu gốc */
     var mixCache = {};
     function fillMixed(en, k, t) {
         var re = mixCache[k];
         if (!re) {
-            re = '^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{s\}/g, '(.{1,40}?)').replace(/\{n\}/g, '(\\d+(?:[.,]\\d+)*)').replace(/\{w\}/g, '([2-7])') + '$';
+            re = '^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{s\}/g, '(.{1,90}?)').replace(/\{n\}/g, '(\\d+(?:[.,]\\d+)*)').replace(/\{w\}/g, '([2-7])') + '$';
             re = mixCache[k] = new RegExp(re);
         }
         var m = t.match(re); if (!m) return null;
@@ -2206,7 +2402,8 @@
     function doText(n) {
         var p = n.parentNode; if (!p || SKIP[p.nodeName]) return;
         if (p.closest && p.closest('[data-no-tr]')) return;
-        var v = n.nodeValue; if (!v || !/[^\s\d.,:%/+\-•·()×]/.test(v)) return;
+        var v = n.nodeValue; if (!v) return;
+        if (!/[^\s\d.,:%/+\-•·()×]/.test(v)) { var u = v.replace(/\d+(?:[.,]\d+)*/g, usNum); if (u !== v) n.nodeValue = u; return; }
         var o = tr(v); if (o != null && o !== v) n.nodeValue = o;
     }
     function doAttrs(el) {
@@ -2243,11 +2440,32 @@
     }
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 
+    /* Dịch NGAY khi app gán innerHTML / textContent (trước khi app đo kích thước nút, ô kính…),
+       để các ô chọn có thanh trượt không bị lệch vì chữ tiếng Anh dài/ngắn hơn */
+    function hook(proto, prop, after) {
+        var d = Object.getOwnPropertyDescriptor(proto, prop); if (!d || !d.set) return;
+        Object.defineProperty(proto, prop, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, v); try { after(this); } catch (e) {} } });
+    }
+    hook(Element.prototype, 'innerHTML', function (el) { walk(el); });
+    hook(Node.prototype, 'textContent', function (el) { if (el.nodeType === 1) walk(el); else if (el.nodeType === 3) doText(el); });
+    var iah = Element.prototype.insertAdjacentHTML;
+    Element.prototype.insertAdjacentHTML = function (pos, html) { iah.call(this, pos, html); try { walk(this.parentNode && (pos === 'beforebegin' || pos === 'afterend') ? this.parentNode : this); } catch (e) {} };
+
     /* Hộp hỏi của trình duyệt (confirm/alert/prompt) */
     ['alert', 'confirm', 'prompt'].forEach(function (f) {
         var o = window[f]; if (!o) return;
         window[f] = function (msg) { var a = [].slice.call(arguments); if (typeof msg === 'string') { var x = tr(msg); if (x != null) a[0] = x; } return o.apply(window, a); };
     });
 
-    window.PT_LANG = { tr: tr, dict: EN };
+    /* File Excel: dịch chữ trong từng ô (ô là chuỗi hoặc { v: chuỗi, s: kiểu }) */
+    function trRows(rows) {
+        return (rows || []).map(function (r) {
+            return (r || []).map(function (c) {
+                if (typeof c === 'string') { var x = tr(c); return x == null ? c : x; }
+                if (c && typeof c === 'object' && typeof c.v === 'string') { var y = tr(c.v); if (y != null) { var o = {}; for (var k in c) o[k] = c[k]; o.v = y; return o; } }
+                return c;
+            });
+        });
+    }
+    window.PT_LANG = { tr: tr, dict: EN, trRows: trRows };
 })();
