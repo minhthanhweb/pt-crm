@@ -2994,6 +2994,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
       <div class="gate-wrap">
         <div class="gate-card gate-liquid rounded-2xl max-w-md w-full p-6 shadow-2xl border">
           <div class="gate-inner space-y-4">
+            <div id="gateLang" class="flex justify-end -mb-2" data-no-tr></div>
             <div class="flex items-center gap-3">
                 <div class="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl"><i class="fa-solid fa-clipboard-check"></i></div>
                 <div class="gate-title font-extrabold text-sm leading-tight">COACHING MANAGEMENT PRO</div>
@@ -9746,7 +9747,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const g = gateEl(), body = document.getElementById('gateBody'); if (!g || !body) return;
             if (state === 'open') { gateLeave(g); return; }
             g.classList.remove('gate-out');
-            g.classList.remove('hidden'); promoStart();
+            g.classList.remove('hidden'); promoStart(); langSegFill('gateLang', 'Tiếng Việt', 'English');
             const email = info && info.email ? esc(info.email) : '';
             const logoutBtn = '<button type="button" onclick="gateLogout()" class="w-full py-2.5 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-right-from-bracket mr-1"></i>Đăng xuất</button>';
             const recheck = '<button type="button" onclick="location.reload()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer"><i class="fa-solid fa-rotate mr-1"></i>Kiểm tra lại</button>';
@@ -10103,16 +10104,22 @@ service cloud.firestore {
             if (ti) ti.className = 'fa-solid ' + (themePref === 'auto' ? 'fa-circle-half-stroke' : themePref === 'dark' ? 'fa-moon' : 'fa-sun');
             const pal = document.documentElement.getAttribute('data-pal') || 'goc', p = PALETTES.find(x => x[0] === pal);
             const ps = document.getElementById('setPalSub'); if (ps) ps.textContent = (p ? p[1] : '') + (isDarkMode ? ' (thấy rõ ở chế độ Sáng)' : '');
-            const ls = document.getElementById('setLangSeg'), en = appLang() === 'en';
-            if (ls) { ls.innerHTML = lqSegHtml('lang', en, `<button type="button" onclick="setAppLang('vi')" class="${!en ? 'on' : ''}">Tiếng Việt</button>`, `<button type="button" onclick="setAppLang('en')" class="${en ? 'on' : ''}">English</button>`, 'lq-sm w-full'); lqSegSync(ls); }
+            langSegFill('setLangSeg', 'Tiếng Việt', 'English', 'w-full');
             const v = document.getElementById('setVer'), av = document.getElementById('appVer'); if (v && av) v.textContent = 'Coaching Management Pro · ' + av.textContent;
         }
         /* Ngôn ngữ: lưu pt_crm_lang ('vi' | 'en') rồi tải lại trang. Câu dịch nằm trong lang-en.js */
         function appLang() { try { return localStorage.getItem('pt_crm_lang') === 'en' ? 'en' : 'vi'; } catch (e) { return 'vi'; } }
+        /* Nút 2 lựa chọn Việt | Anh (Cài đặt + màn đăng nhập) */
+        function langSegFill(id, vi, enTxt, cls) {
+            const box = document.getElementById(id); if (!box) return;
+            const en = appLang() === 'en';
+            box.innerHTML = lqSegHtml('lang_' + id, en, `<button type="button" onclick="setAppLang('vi')" class="${!en ? 'on' : ''}">${vi}</button>`, `<button type="button" onclick="setAppLang('en')" class="${en ? 'on' : ''}">${enTxt}</button>`, 'lq-sm ' + (cls || ''));
+            lqSegSync(box);
+        }
         function setAppLang(l) {
             if (l === appLang()) return;
             try { localStorage.setItem('pt_crm_lang', l); } catch (e) {}
-            settingsFill();
+            settingsFill(); langSegFill('gateLang', 'Tiếng Việt', 'English');
             setTimeout(() => location.reload(), 350);
         }
         function openSettingsModal() {
