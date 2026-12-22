@@ -51,11 +51,13 @@
             Object.keys(cen).forEach(k => { const c = cen[k]; cen[k] = [c[0] / c[3], c[1] / c[3], c[2] / c[3]]; });
             return { pos, nor, cen };
         };
-        const men = body(0), women = body(7 * nv + 2 * ni);
+        // Thân nam / nữ chỉ giải nén khi cần tới (mở nhanh gấp đôi). box = hộp bao từng cơ, để dò điểm bấm nhanh
+        const made = {}, get = f => made[f] || (made[f] = boxes(body(f ? 7 * nv + 2 * ni : 0)));
+        const boxes = B => { B.box = parts.map(p => { const o = [9, 9, 9, -9, -9, -9]; for (let i = p.st; i < p.st + p.n; i++) for (let k = 0, v = idx[i] * 3; k < 3; k++) { const q = B.pos[v + k]; if (q < o[k]) o[k] = q; if (q > o[k + 3]) o[k + 3] = q; } return o; }); return B; };
         // gộp khúc liền nhau cùng vùng + cùng kiểu thành 1 lần vẽ
         const runs = [];
         parts.forEach(p => { const l = runs[runs.length - 1]; if (l && l.z === p.z && l.mid === p.mid && l.sex === p.sex) l.n += p.n; else runs.push({ z: p.z, mid: p.mid, sex: p.sex, st: p.st, n: p.n }); });
-        return geo = { men, women, ao, idx, parts, runs };
+        return geo = { get, ao, idx, parts, runs };
     }
 
     const VS = 'attribute vec3 p,n;attribute float a;uniform mat4 m;uniform float s;varying vec3 N,W;varying float A;void main(){vec3 q=vec3(p.x*s,p.yz);N=vec3(n.x*s,n.yz);W=q;A=a;gl_Position=m*vec4(q,1.);}';
@@ -67,7 +69,7 @@
         opt = opt || {};
         const gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
         if (!gl) throw new Error('no-webgl');
-        const G = decode(); let fem = !!opt.female, B0 = fem ? G.women : G.men; const has = p => !p.sex || p.sex === (fem ? 2 : 1);
+        const G = decode(); let fem = !!opt.female, B0 = G.get(fem); const has = p => !p.sex || p.sex === (fem ? 2 : 1);
         const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(o)); return o; };
         let U = {}, vb = [];
         // nạp hình nam hoặc nữ vào card đồ họa
@@ -86,15 +88,16 @@
         }
         setup();
 
-        const cam = Object.assign({}, HOME); let anim = null, vel = 0, raf = 0, dead = false, sel = '', hov = '', T = THEME.dark, W = 1, H = 1;
+        const cam = Object.assign({}, HOME); let anim = null, vel = 0, zl = 0, last = 0, slow = 0, qual = 1, res = 1, sharp = 0, hp = null, raf = 0, dead = false, sel = '', hov = '', T = THEME.dark, W = 1, H = 1;
         const ask = () => { if (!raf && !dead) raf = requestAnimationFrame(frame); };
         // Đủ xa để thấy cả người, theo khung hẹp hay rộng
         const homeD = () => Math.max(1.86 / (2 * Math.tan(FOV / 2)), 0.80 / (2 * Math.tan(FOV / 2) * Math.max(0.2, W / H)));
+        // Số điểm ảnh của khung vẽ: k = 1 là nét nhất, nhỏ hơn thì nhẹ máy hơn
+        function setRes(k) { res = k; const q = Math.min(window.devicePixelRatio || 1, 2) * k, w = Math.round(W * q), h = Math.round(H * q); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
         function resize() {
-            const r = cv.getBoundingClientRect(), q = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * q), h = Math.round(r.height * q);
-            if (!w || !h) return; const was = homeD();
-            if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-            W = r.width; H = r.height; if (!sel && !anim && Math.abs(cam.d - was) < 0.02 || cam.first !== 1) { if (!sel) cam.d = homeD(); cam.first = 1; }
+            const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+            const was = homeD(); W = r.width; H = r.height; setRes(res); if (opt.onSize) opt.onSize();
+            if (cam.first !== 1 || !sel && !anim && Math.abs(cam.d - was) < 0.02) { if (!sel) cam.d = homeD(); cam.first = 1; }
             ask();
         }
         // Vị trí mắt + trục nhìn
@@ -108,14 +111,24 @@
             const dz = dt(B.f);
             return new Float32Array([B.r[0] * X, B.u[0] * t, B.f[0] * A, -B.f[0], B.r[1] * X, B.u[1] * t, B.f[1] * A, -B.f[1], B.r[2] * X, B.u[2] * t, B.f[2] * A, -B.f[2], dt(B.r) * X, dt(B.u) * t, dz * A + C, -dz]);
         }
+        // Mỗi khung hình: tính theo thời gian thật (dt) nên màn 60Hz hay 144Hz đều xoay như nhau
         function frame(now) {
             raf = 0; if (dead) return;
+            const gap = now - last, dt = last && gap < 100 ? gap : 16; last = now; let more = false;
+            // máy không kịp vẽ (>24ms/khung, nhiều khung liền) → giảm độ nét khi đang chuyển động, dừng lại thì nét như cũ
+            if (gap < 100) { slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 5 && qual > 0.55) { qual = Math.max(0.55, qual * 0.8); slow = 0; } }
+            clearTimeout(sharp); if (res !== qual && (anim || vel || zl || drag)) setRes(qual);
             if (anim) {
-                const k = Math.min(1, (now - (anim.t0 = anim.t0 || now)) / anim.ms), s = 1 - Math.pow(1 - k, 3);
+                const k = Math.min(1, (now - (anim.t0 = anim.t0 || now)) / anim.ms), s = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;
                 ['yaw', 'pitch', 'd', 'x', 'y', 'z', 'px'].forEach(q => { cam[q] = anim.a[q] + (anim.b[q] - anim.a[q]) * s; });
-                if (k < 1) ask(); else anim = null;
-            } else if (Math.abs(vel) > 0.0004 && !drag) { cam.yaw += vel; vel *= 0.93; ask(); }
+                if (k < 1) more = true; else anim = null;
+            } else if (Math.abs(vel) > 0.00003 && !drag) { cam.yaw += vel * dt; vel *= Math.exp(-dt / 230); more = true; } else if (!drag) vel = 0;
+            if (zl) { const f = 1 - Math.exp(-dt / 70), s = Math.abs(zl) < 0.002 ? zl : zl * f; zl -= s; zoomBy(Math.exp(s)); if (zl) more = true; } // lăn chuột: phóng từ từ
+            if (hp && !drag && !anim) { const h = hit(hp[0], hp[1]), z = h && h.z || ''; cv.style.cursor = z ? 'pointer' : 'grab'; if (z !== hov) { hov = z; if (opt.onHover) opt.onHover(z); } } hp = null;
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
             draw(); if (opt.onMove) opt.onMove(cam);
+            if (drag && now - (drag.t || 0) < 120) more = true;
+            if (more) ask(); else { last = 0; if (res < 1 && !drag) sharp = setTimeout(() => { if (!dead && !raf) { setRes(1); draw(); } }, 150); }
         }
         const inZ = (z, k) => z === k || z.startsWith(k + '.');
         function draw() {
@@ -133,7 +146,11 @@
             const r = cv.getBoundingClientRect(), t = Math.tan(FOV / 2), x = ((cx - r.left) / r.width * 2 - 1) * t * r.width / r.height, y = (1 - (cy - r.top) / r.height * 2) * t, B = basis();
             const d = [0, 1, 2].map(i => -B.f[i] + B.r[i] * x + B.u[i] * y), P = B0.pos, I = G.idx; let best = 1e9, out = null;
             for (const s of [1, -1]) { const ex = B.e[0] * s, ey = B.e[1], ez = B.e[2], dx = d[0] * s, dy = d[1], dz = d[2];
-                for (const p of G.parts) { if (p.mid && s < 0 || !has(p)) continue;
+                for (let pi = 0; pi < G.parts.length; pi++) { const p = G.parts[pi]; if (p.mid && s < 0 || !has(p)) continue;
+                    // tia không chạm hộp bao (hoặc hộp nằm sau mặt đã trúng) thì bỏ qua cả cơ
+                    const o = B0.box[pi]; let t0 = 0, t1 = best;
+                    const slab = (e, d, a, b) => { if (Math.abs(d) < 1e-9) { if (e < a || e > b) t1 = -1; return; } let u = (a - e) / d, w = (b - e) / d; if (u > w) { const q = u; u = w; w = q; } if (u > t0) t0 = u; if (w < t1) t1 = w; };
+                    slab(ex, dx, o[0], o[3]); slab(ey, dy, o[1], o[4]); slab(ez, dz, o[2], o[5]); if (t0 > t1) continue;
                     for (let i = p.st, n = p.st + p.n; i < n; i += 3) {
                         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = P[a], ay = P[a + 1], az = P[a + 2];
                         const ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az, vx = P[c] - ax, vy = P[c + 1] - ay, vz = P[c + 2] - az;
@@ -153,7 +170,7 @@
         }
         function go(b, ms) {
             const a = {}; ['yaw', 'pitch', 'd', 'x', 'y', 'z', 'px'].forEach(q => { a[q] = cam[q]; });
-            const tau = Math.PI * 2; b.yaw = a.yaw + ((b.yaw - a.yaw) % tau + tau * 1.5) % tau - Math.PI; vel = 0;
+            const tau = Math.PI * 2; b.yaw = a.yaw + ((b.yaw - a.yaw) % tau + tau * 1.5) % tau - Math.PI; vel = 0; zl = 0;
             anim = { a, b, ms: RM && RM.matches ? 1 : ms }; ask();
         }
         function focus(z, side) { // side: 1 = nửa trái cơ thể, -1 = nửa phải (bên vừa bấm)
@@ -170,37 +187,38 @@
         // Dịch khung nhìn; px / y tính bằng mét, tự chặn ở giới hạn PAN
         const pan = (px, y) => { anim = null; vel = 0; cam.px = Math.max(PAN.px[0], Math.min(PAN.px[1], px)); cam.y = Math.max(PAN.y[0], Math.min(PAN.y[1], y)); ask(); };
         const drift = (dx, dy) => { const m = 2 * Math.tan(FOV / 2) * cam.d / H; pan(cam.px - dx * m, cam.y + dy * m); };
-        const zoom = k => { anim = null; cam.d = Math.min(MAX_D, Math.max(MIN_D, cam.d * k)); if (cam.d > homeD() * 0.8) { const t = 0.12; cam.x += (0 - cam.x) * t; cam.y += (HOME.y - cam.y) * t; cam.z += (0 - cam.z) * t; cam.px += (0 - cam.px) * t; } ask(); };
+        const zoomBy = k => { cam.d = Math.min(MAX_D, Math.max(MIN_D, cam.d * k)); if (k > 1 && cam.d > homeD() * 0.8) { const t = Math.min(1, Math.log(k) * 1.6); cam.x -= cam.x * t; cam.y += (HOME.y - cam.y) * t; cam.z -= cam.z * t; cam.px -= cam.px * t; } };
+        const zoom = k => { anim = null; zl = 0; zoomBy(k); ask(); };
         const gap = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
         const on = (n, f, o) => cv.addEventListener(n, f, o);
-        on('pointerdown', e => { if (e.button === 1) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null; vel = 0;
+        on('pointerdown', e => { if (e.button === 1) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null; vel = 0; zl = 0; hp = null;
             if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, mv: 0, pan: e.button === 2 || e.shiftKey }; else { pin = gap(); if (drag) drag.mv = 99; } });
         on('pointermove', e => { const p = pts.get(e.pointerId);
-            if (!p) { if (e.pointerType === 'mouse') { const h = hit(e.clientX, e.clientY), z = h && h.z || ''; cv.style.cursor = z ? 'pointer' : 'grab'; if (z !== hov) { hov = z; if (opt.onHover) opt.onHover(z); ask(); } } return; }
+            if (!p) { if (e.pointerType === 'mouse') { hp = [e.clientX, e.clientY]; ask(); } return; }
             const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
             if (pts.size === 2) { const g = gap(), k = g > 0 ? pin / g : 1; pin = g; drift(dx / 2, dy / 2); zoom(k); return; }
             if (!drag) return; drag.mv = Math.max(drag.mv, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); if (drag.mv < 7) return;
             if (drag.pan) { drift(dx, dy); return; }
-            const s = Math.min(0.009, 4.2 / W); vel = -dx * s; cam.yaw += vel; cam.pitch = Math.max(-0.7, Math.min(0.9, cam.pitch + dy * 0.005)); drag.t = performance.now(); cv.style.cursor = 'grabbing'; ask(); });
+            const s = Math.min(0.009, 4.2 / W); const tn = performance.now(), v = -dx * s / Math.max(4, tn - (drag.t || tn - 16)); vel = vel * 0.6 + v * 0.4; cam.yaw -= dx * s; cam.pitch = Math.max(-0.7, Math.min(0.9, cam.pitch + dy * 0.005)); drag.t = performance.now(); cv.style.cursor = 'grabbing'; ask(); });
         const up = e => { if (!pts.delete(e.pointerId)) return; const d = drag; if (pts.size) return; drag = null; cv.style.cursor = 'grab';
             if (e.type === 'pointercancel' || !d) { vel = 0; return; }
             if (d.pan) { vel = 0; return; }
             if (d.mv < 7) { vel = 0; const h = pick(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (h && h.z) { hov = ''; focus(h.z, h.side); if (opt.onPick) opt.onPick(h.z, h.name); } return; }
             if (performance.now() - (d.t || 0) > 60) vel = 0; ask(); };
         on('pointerup', up); on('pointercancel', up);
-        on('pointerleave', () => { if (hov) { hov = ''; if (opt.onHover) opt.onHover(''); ask(); } });
+        on('pointerleave', () => { hp = null; if (hov) { hov = ''; if (opt.onHover) opt.onHover(''); ask(); } });
         on('contextmenu', e => e.preventDefault());
-        on('wheel', e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022)); }, { passive: false });
+        on('wheel', e => { e.preventDefault(); anim = null; zl = Math.max(-1.2, Math.min(1.2, zl + Math.max(-120, Math.min(120, e.deltaMode ? e.deltaY * 33 : e.deltaY)) * 0.0018)); ask(); }, { passive: false });
         on('webglcontextlost', e => e.preventDefault()); on('webglcontextrestored', () => { setup(); ask(); });
         const ro = window.ResizeObserver ? new ResizeObserver(resize) : null; if (ro) ro.observe(cv); else window.addEventListener('resize', resize);
         resize();
         return {
             focus, reset, hit, cam, draw,
-            sex(f) { fem = !!f; B0 = fem ? G.women : G.men; fill(); if (sel) focus(sel); else ask(); },
+            sex(f) { fem = !!f; B0 = G.get(fem); fill(); if (sel) focus(sel); else ask(); },
             select(z) { sel = z; ask(); },
             turn(deg) { go(Object.assign({}, cam, { yaw: cam.yaw + deg * Math.PI / 180 - (deg === 180 ? 0.001 : 0) }), 500); },
             zoom, pan, PAN, theme(dark) { T = dark ? THEME.dark : THEME.light; ask(); },
-            stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); else window.removeEventListener('resize', resize); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+            stop() { dead = true; clearTimeout(sharp); cancelAnimationFrame(raf); if (ro) ro.disconnect(); else window.removeEventListener('resize', resize); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
         };
     }
     window.Body3D = { create };

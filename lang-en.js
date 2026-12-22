@@ -666,7 +666,7 @@
         'Tự động theo nhóm cơ': 'Auto by muscle group',
         'Kéo thả vào plan': 'Drag into the plan',
         'thả vào bảng bài tập của ngày': 'and drop it into the day\'s exercise table',
-        'để thêm bài • Mỗi bài có Sets / Reps / Rest riêng (mặc định {n} • {n} • {n}s)': 'to add exercises • Each has its own Sets / Reps / Rest (default {n} • {n} • {n}s)',
+        'để thêm bài • Mỗi bài có Sets / Reps / Rest riêng': 'to add exercises • Each has its own Sets / Reps / Rest',
         'Sets': 'Sets',
         'Reps': 'Reps',
         'Rest': 'Rest',
