@@ -40,14 +40,25 @@ self.addEventListener('fetch', (event) => {
     );
 });
 
-/* Bấm vào thông báo (hết giờ, khách cập nhật meal): mở lại app */
+/* Thông báo nhắc khách do máy chủ nhắc gửi tới (tools/push-worker.js), chạy cả khi trang đã tắt */
+self.addEventListener('push', (event) => {
+    let n = {};
+    try { n = event.data.json().notification || {}; } catch (e) {}
+    event.waitUntil(self.registration.showNotification(n.title || 'Coaching', {
+        body: n.body || '', lang: n.lang || 'vi', tag: n.tag || 'nhac', renotify: true,
+        icon: 'client-icon-192.png', badge: 'client-icon-192.png', data: { url: n.navigate || './client.html' }
+    }));
+});
+
+/* Bấm vào thông báo: nhắc khách thì mở trang khách; còn lại (hết giờ, khách cập nhật meal) mở lại app */
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+    const url = event.notification.data && event.notification.data.url, isClient = /client\.html/.test(url || '');
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-            const app = list.find((c) => !/client\.html/.test(c.url));
+            const app = list.find((c) => /client\.html/.test(c.url) === isClient);
             if (app) return app.focus();
-            return self.clients.openWindow('./');
+            return self.clients.openWindow(isClient ? url : './');
         })
     );
 });

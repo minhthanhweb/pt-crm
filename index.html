@@ -4467,7 +4467,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     '<button type="button" class="td-btn' + (x.st === 'done' ? ' on-done' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'done\',event)" title="Đã dạy"><i class="fa-solid fa-check"></i></button>' +
                     '<button type="button" class="td-btn' + (x.st === 'absent' ? ' on-absent' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'absent\',event)" title="Khách vắng">Vắng</button></div>';
             }).join('') + ((nDone || nAbs) ? '<div class="td-donenote"><i class="fa-solid fa-check"></i> Đã xong ' + (nDone + nAbs) + ' buổi' + (nAbs ? ' (' + nAbs + ' vắng)' : '') + '</div>' : '');
-            const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div><i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
+            const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div>' + (a.k === 'idle' ? '<button type="button" class="td-btn" onclick="todayNudge(\'' + a.c.id + '\', event)" title="Gửi lời nhắc cho khách"><i class="fa-solid fa-bell"></i> Nhắc</button>' : '') + '<i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
                 : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
             /* Coach mới: 3 bước bắt đầu (ẩn khi đã xong cả 3 hoặc bấm Ẩn) */
             const cl = appState.clients, hasMeal = cl.some(c => { const m = appState.mealConfigs && appState.mealConfigs[c.id]; return m && ((m.main || []).length || (m.cardio || []).length || (m.comp || []).length); });
@@ -4499,6 +4499,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             updateHeaderStats();
             clearTimeout(cloudPushTimer);
             cloudPushTimer = setTimeout(() => { pushToCloudSilent(); }, 700);
+            if (window.remindSyncSoon) remindSyncSoon(); /* lịch tập đổi thì cập nhật giờ nhắc cho khách */
         }
 
         let navHist = [];   /* các tab đã đi qua, để vuốt quay lại */
@@ -10894,6 +10895,66 @@ service firebase.storage {
         function strHash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return String(h); }
         function sharePlanHash(cid) { return strHash(JSON.stringify(buildShareSnapshot(cid))); }
 
+        /* ---- Nhắc khách: đăng giờ nhắc + các buổi tập sắp tới vào shares/{token}.remind (trang khách và máy chủ nhắc cùng đọc) ----
+           PUSH_URL: địa chỉ máy chủ gửi thông báo (tools/push-worker.js, Cloudflare miễn phí). Để trống thì khách chỉ thấy cách "Thêm vào lịch điện thoại". */
+        const PUSH_URL = '';
+        const REMIND_DEF = { ck: '20:30', tr: 60, wt: '08:00' };   /* ck: check-in mỗi ngày; tr: báo trước buổi tập (phút, 0 = tắt); wt: cân sáng Chủ nhật */
+        function remindCfg(cid) { return Object.assign({}, REMIND_DEF, (ckShares()[cid] || {}).remind); }
+        function buildRemind(cid, from) {
+            const sc = appState.schedules && appState.schedules[cid], pad = (m) => fmtMin(m).padStart(5, '0');
+            const ses = !sc ? [] : generateTimeline(sc).filter(x => x.st !== 'absent' && x.ds >= from).slice(0, 40).map(x => { const p = parseSlot(x.slot); return x.ds + ' ' + pad(p.s) + '-' + pad(p.e); });
+            let tz = 'Asia/Ho_Chi_Minh'; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) {}
+            return Object.assign({ tz, ses, pu: PUSH_URL }, remindCfg(cid));
+        }
+        /* Đổi lịch tập hoặc giờ nhắc thì tự đăng lại (chỉ ghi khi có thay đổi thật; tính từ ngày đăng lần trước nên sang ngày mới không ghi thừa) */
+        let remindTimer = null, remindStop = false;
+        function remindSyncSoon() { clearTimeout(remindTimer); remindTimer = setTimeout(remindSync, 2500); }
+        async function remindSync() {
+            if (remindStop || !(window.FB && window.FB.setShareRemind && window.FB.user && window.FB.user())) return;
+            const today = localYMD(new Date()); let n = 0;
+            for (const cid of Object.keys(ckShares())) {
+                const sh = ckShares()[cid];
+                if (!sh || !sh.token || sh.active === false || !sh.publishedAt) continue;
+                if (sh.remSig && sh.remSig === strHash(JSON.stringify(buildRemind(cid, sh.remFrom || today)))) continue;
+                const r = buildRemind(cid, today);
+                try { await window.FB.setShareRemind(sh.token, r); } catch (e) { remindStop = true; console.warn('remind', e); setTimeout(() => { remindStop = false; }, 300000); break; }
+                sh.remFrom = today; sh.remSig = strHash(JSON.stringify(r)); n++;
+                if (PUSH_URL) fetch(PUSH_URL + '/touch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: sh.token }) }).catch(() => {});
+            }
+            if (n) saveState();
+        }
+        window.remindSyncSoon = remindSyncSoon;
+        function shareSetRemind(k, v) {
+            const sh = ckShares()[selectedMealClientId]; if (!sh) return;
+            sh.remind = Object.assign(remindCfg(selectedMealClientId), { [k]: k === 'tr' ? Number(v) || 0 : v });
+            saveState(); renderShareModal();
+        }
+        function shareRemindAll() {
+            const r = remindCfg(selectedMealClientId); let n = 0;
+            realClients().forEach(c => { const sh = ckShares()[c.id]; if (sh) { sh.remind = Object.assign({}, r); n++; } });
+            saveState(); showToast('Đã áp dụng giờ nhắc cho ' + n + ' khách.', 'info', 0, 'fa-bell ti-green');
+        }
+        function shareRemindHtml(cid) {
+            const r = remindCfg(cid), times = []; for (let m = 360; m < 1440; m += 30) times.push([fmtMin(m).padStart(5, '0'), fmtMin(m).padStart(5, '0')]);
+            const row = (k, label, sub, def, opts) => `<div class="flex items-center gap-2.5 py-2">
+                <label class="sk-head flex-1 min-w-0"><input type="checkbox" ${r[k] ? 'checked' : ''} onchange="shareSetRemind('${k}', this.checked ? '${def}' : ${k === 'tr' ? 0 : "''"})"><span class="sk-sw"></span><span class="sk-t"><b>${label}</b><small>${sub}</small></span></label>
+                ${r[k] ? `<select aria-label="${label}" onchange="shareSetRemind('${k}', this.value)" class="px-2 py-2 rounded-lg border border-slate-300 bg-white font-bold text-xs flex-none">${opts.map(o => `<option value="${o[0]}" ${String(o[0]) === String(r[k]) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select>` : ''}</div>`;
+            const got = (ckDocsOf(cid).find(d => d.logs && d.logs.rem) || { logs: {} }).logs.rem || '';
+            return `<div class="sk-box"><div class="font-extrabold text-slate-900 text-[13px]"><i class="fa-solid fa-bell mr-1"></i>Nhắc khách tự động</div>
+                ${row('ck', 'Check-in mỗi ngày', 'Nhắc khách ghi bữa ăn', REMIND_DEF.ck, times)}${row('tr', 'Trước buổi tập', 'Theo Lịch tập của khách', REMIND_DEF.tr, [[30, '30 phút'], [60, '1 giờ'], [120, '2 giờ'], [180, '3 giờ']])}${row('wt', 'Cân cuối tuần', 'Sáng Chủ nhật', REMIND_DEF.wt, times)}
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200"><span class="text-[11px] font-semibold ${got ? 'text-emerald-700' : 'text-slate-500'}">${got.includes('p') ? 'Khách đã bật thông báo' : got ? 'Khách đã thêm vào lịch máy' : 'Khách chưa bật, trang khách sẽ gợi ý'}</span>
+                <button type="button" onclick="shareRemindAll()" class="text-[11px] font-bold text-indigo-600 cursor-pointer py-1 whitespace-nowrap">Áp dụng mọi khách</button></div></div>`;
+        }
+        /* Nhắc tay (Hôm nay → Cần chú ý): lời nhắn soạn sẵn kèm link. Điện thoại mở bảng Chia sẻ (Zalo, Messenger...), máy tính thì chép sẵn */
+        function todayNudge(cid, ev) {
+            if (ev) ev.stopPropagation();
+            const c = appState.clients.find(x => x.id === cid), sh = ckShares()[cid]; if (!c || !sh) return;
+            const nm = String(c.name || '').trim().split(/\s+/).pop(), url = shareUrl(sh.token);
+            const text = appLang() === 'en' ? `Hi ${nm}, I haven't seen your meal log for a few days. Could you take a minute to check in? ${url}` : `Chào ${nm}, mấy hôm nay mình chưa thấy bạn ghi bữa ăn. Bạn dành 1 phút check-in giúp mình nhé: ${url}`;
+            const copy = () => { const ok = () => showToast('Đã chép lời nhắc, dán vào Zalo hoặc Messenger cho khách.', 'info', 0, 'fa-copy ti-green'), bad = () => prompt('Chép lời nhắc:', text); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, bad); else bad(); };
+            if (navigator.share && window.matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
+        }
+
         function updateShareDot() {
             { const c3 = ckShares()[selectedWpClientId], d3 = document.getElementById('shareDot3'); if (d3) d3.classList.toggle('hidden', !(c3 && c3.active !== false && c3.pubHash && c3.pubHash !== sharePlanHash(selectedWpClientId))); }
             const dot = document.getElementById('shareDot'); if (!dot) return;
@@ -10953,6 +11014,7 @@ service firebase.storage {
             h += active ? ('Link đang <b>bật</b>. Đã đăng thực đơn lần cuối: <b>' + (sh.publishedAt ? fmtDT(sh.publishedAt) : 'chưa đăng') + '</b>.') : 'Link đang <b>tắt</b>, khách mở sẽ thấy thông báo hết hiệu lực.';
             h += '</div>';
             if (active && changed) h += '<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold leading-relaxed"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Bạn đã sửa Meal Plan, Plan tập hoặc giới tính sau lần đăng cuối. Bấm "Đăng bản mới nhất" để khách thấy.</div>';
+            if (active && !client.self) h += shareRemindHtml(cid);
             h += '<div class="grid grid-cols-1 gap-2">';
             if (active) h += '<button type="button" onclick="sharePublish()" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer"><i class="fa-solid fa-cloud-arrow-up mr-1"></i>Đăng bản mới nhất</button>';
             else h += '<button type="button" onclick="shareSetActive(true)" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">Bật lại link và đăng bản mới</button>';
@@ -11005,14 +11067,14 @@ service firebase.storage {
             const snap = buildShareSnapshot(cid);
             if (!snap.gender) { showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước khi đăng.', 'error'); return false; }
             if (!snap.plans.main.length && !(snap.plans.cardio || []).length && !snap.workout) { showToast('Meal Plan và Plan tập của khách đang trống, hãy thêm trước khi đăng.', 'error'); return false; }
-            const now = Date.now();
+            const now = Date.now(), today = localYMD(new Date()), remind = buildRemind(cid, today);
             try {
-                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas }, snap.workout ? { workout: snap.workout, wlast: shareWlast(cid) } : {}));
+                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind }, snap.workout ? { workout: snap.workout, wlast: shareWlast(cid) } : {}));
             } catch (e) {
                 showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
                 return false;
             }
-            sh.active = true; sh.publishedAt = now; sh.wkPub = !!snap.workout; sh.pubHash = strHash(JSON.stringify(snap));
+            sh.active = true; sh.publishedAt = now; sh.wkPub = !!snap.workout; sh.pubHash = strHash(JSON.stringify(snap)); sh.remFrom = today; sh.remSig = strHash(JSON.stringify(remind));
             saveState();
             if (sharePublish.silent) {} else if (!quiet) showToast(snap.workout ? 'Đã đăng thực đơn và plan tập cho khách.' : 'Đã đăng thực đơn cho khách.');
             else showToast(snap.workout ? 'Đã tạo link, đăng thực đơn và plan tập.' : 'Đã tạo link và đăng thực đơn.');
@@ -11073,7 +11135,7 @@ service firebase.storage {
                     (err) => { if (err && err.code === 'permission-denied') showToast('Chưa đọc được check-in: cần thêm Rules cho khách.', 'error'); }, n);
             });
             if (!logged) { ckTok = {}; ckFull = {}; ckProgFull = {}; }
-            else wkImportAll(); /* dữ liệu vừa tải từ máy khác về: đối chiếu lại số khách ghi */
+            else { remindSyncSoon(); wkImportAll(); } /* dữ liệu vừa tải từ máy khác về: đối chiếu lại số khách ghi */
             ckUpdateBadge();
         }
         window.ckSync = ckSync;
@@ -12388,6 +12450,7 @@ window.FB = {
     push,
     publishShare: (token, data) => setDoc(doc(db, 'shares', token), data),
     patchShare: (token, data) => setDoc(doc(db, 'shares', token), data, { mergeFields: Object.keys(data) }), /* thay hẳn vài trường, giữ phần còn lại */
+    setShareRemind: (token, remind) => setDoc(doc(db, 'shares', token), { remind }, { merge: true }),
     setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
     watchCheckins: (token, cb, onErr, max) => onSnapshot(
         query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(max || 60)),
