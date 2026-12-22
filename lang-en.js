@@ -11,6 +11,31 @@
 (function () {
     'use strict';
     var EN = {
+        /* ---- Điều khoản & bảo mật (22/12; nội dung văn bản nằm trong phap-ly.html) ---- */
+        'Pháp lý': 'Legal',
+        'Điều khoản': 'Terms',
+        'Bảo mật': 'Privacy',
+        'Điều khoản & bảo mật': 'Terms & privacy',
+        'Điều khoản, bảo mật, dữ liệu sức khỏe': 'Terms, privacy, health data',
+        'Điều khoản sử dụng': 'Terms of Service',
+        'Chính sách bảo mật': 'Privacy Policy',
+        'Dữ liệu sức khỏe': 'Health data',
+        'Xác nhận trước khi dùng': 'Confirm before you start',
+        'Trước khi tạo tài khoản': 'Before you create an account',
+        'Bạn xem và xác nhận một lần để dùng tiếp. Dữ liệu của bạn không thay đổi.': 'Please review and confirm once to continue. Your data stays as it is.',
+        'Tôi từ đủ 18 tuổi, đồng ý với': 'I am at least 18, agree to the',
+        'và đã đọc': 'and have read the',
+        'Tôi đồng ý cho app lưu dữ liệu sức khỏe tôi nhập trên máy chủ ngoài Việt Nam, và chỉ nhập dữ liệu của khách khi khách đã đồng ý': 'I agree that the app may store the health data I enter on servers outside Vietnam, and I will enter client data only with the client’s consent',
+        'Đồng ý và tạo tài khoản': 'Agree and create account',
+        'Đồng ý và tiếp tục': 'Agree and continue',
+        'Đồng ý lưu dữ liệu': 'Consent to store data',
+        'Cho phép lưu dữ liệu của bạn?': 'Allow us to store your data?',
+        'Món ăn, cân nặng, số đo, giấc ngủ, tập luyện và ảnh bạn gửi là dữ liệu sức khỏe. Chỉ HLV của bạn dùng để theo dõi và điều chỉnh thực đơn, plan tập.': 'The food, weight, measurements, sleep, training and photos you submit are health data. Only your coach uses them to follow your progress and adjust your meal and workout plans.',
+        'Dữ liệu được lưu trên máy chủ Google ngoài Việt Nam. Bạn có thể rút lại hoặc yêu cầu xóa bất cứ lúc nào.': 'The data is stored on Google servers outside Vietnam. You can withdraw consent or ask for deletion at any time.',
+        'Nếu bạn dưới 18 tuổi, hãy nhờ cha mẹ hoặc người giám hộ xem và đồng ý.': 'If you are under 18, ask a parent or guardian to review and agree.',
+        'Tôi đồng ý': 'I agree',
+        'Để sau': 'Not now',
+        'Bạn cần đồng ý lưu dữ liệu thì mới gửi được cho HLV.': 'You need to agree to data storage before sending this to your coach.',
         /* ---- Menu, đầu trang, chế độ ---- */
         'Thông tin khách': 'Client info',
         'Khách': 'Clients',

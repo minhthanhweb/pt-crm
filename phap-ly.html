@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Điều khoản &amp; Bảo mật · Coaching Management Pro</title>
+<!--
+  ĐIỀU KHOẢN SỬ DỤNG + CHÍNH SÁCH BẢO MẬT + DỮ LIỆU SỨC KHỎE (Việt + English)
+  - Thông tin chủ app: chỉ sửa ở khối OWNER ngay dưới đây, cả 6 văn bản tự đổi theo. Ô để trống sẽ hiện chữ vàng "[...]".
+  - Sửa nội dung: tìm <article data-doc="..." data-l="vi|en">. Sửa bản tiếng Việt thì sửa luôn bản English cùng mục.
+  - Đổi nội dung quan trọng: tăng LEGAL_VER trong index.html (coach được hỏi đồng ý lại) và CONSENT_VER trong client.html (khách).
+  - Mở: phap-ly.html?lang=vi|en&dark=1#dieu-khoan | #bao-mat | #suc-khoe
+-->
+<script>
+const OWNER = {
+    name: '',        /* Họ tên / tên hộ kinh doanh / tên công ty */
+    taxId: '',       /* Mã số thuế hoặc số đăng ký kinh doanh */
+    address: '',     /* Địa chỉ liên hệ */
+    email: '',       /* Email nhận yêu cầu về dữ liệu và hỗ trợ */
+    phone: '',       /* Số điện thoại / Zalo */
+    effective: ''    /* Ngày có hiệu lực, dạng YYYY-MM-DD (điền lúc xuất lên web) */
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7f8;--card:#fff;--tx:#1f2937;--hd:#0f172a;--mute:#64748b;--line:#e2e8f0;--soft:#f1f5f9;--acc:#047857;--onacc:#fff;--warn-bg:#fef3c7;--warn:#92400e}
+html.dark{--bg:#0a0a0a;--card:#151515;--tx:#d4d4d4;--hd:#fafafa;--mute:#a3a3a3;--line:#303030;--soft:#222;--acc:#34d399;--onacc:#052e22;--warn-bg:#422006;--warn:#fcd34d;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.7 'Be Vietnam Pro',system-ui,-apple-system,sans-serif;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.in{max-width:760px;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.brand b{font-size:13px;font-weight:800;color:var(--hd)}
+.seg{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px}
+.seg button{flex:1;min-height:40px;padding:4px 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-family:inherit;font-size:13px;font-weight:700;line-height:1.25;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--hd);color:var(--card)}
+.lang button{min-height:32px;font-size:12px;white-space:nowrap}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{padding:20px 16px}
+h1{margin:0;font-size:25px;line-height:1.25;font-weight:800;color:var(--hd);text-wrap:balance}
+.meta{margin:6px 0 18px;font-size:13px;color:var(--mute)}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 16px}
+.sum h3{margin:0 0 6px}
+details.toc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:8px}
+details.toc summary{padding:12px 18px;font-weight:700;color:var(--hd);cursor:pointer}
+details.toc ol{list-style:none;margin:0;padding:0 18px 12px}
+details.toc a{display:block;padding:6px 0;text-decoration:none}
+h2{margin:30px 0 8px;font-size:18px;line-height:1.35;font-weight:800;color:var(--hd)}
+h3{margin:16px 0 4px;font-size:15px;font-weight:700;color:var(--hd)}
+p{margin:0 0 10px}ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:5px}
+a{color:var(--acc);overflow-wrap:anywhere}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card);margin:0 0 14px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:13.5px;line-height:1.55}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:var(--soft)}
+.blank{background:var(--warn-bg);color:var(--warn);border-radius:5px;padding:0 5px;font-weight:700}
+@media (max-width:600px){table{min-width:0}thead{display:none}tr{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}tr:last-child{border-bottom:0}td{display:block;border:0;padding:1px 0}td:first-child{font-weight:600;color:var(--hd)}td:nth-child(n+2){color:var(--mute)}}
+@media (orientation:landscape) and (max-height:520px){.top{position:static}html{scroll-padding-top:12px}}
+@media print{.top,.toc{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div class="brand"><b>Coaching Management Pro</b>
+    <div class="seg lang" role="group" aria-label="Ngôn ngữ / Language"><button type="button" data-lang="vi">Tiếng Việt</button><button type="button" data-lang="en">English</button></div></div>
+  <div class="seg" role="group" id="tabs"><button type="button" data-tab="dieu-khoan"></button><button type="button" data-tab="bao-mat"></button><button type="button" data-tab="suc-khoe"></button></div>
+</div></div>
+<main class="in">
+
+<!-- ============================== ĐIỀU KHOẢN · TIẾNG VIỆT ============================== -->
+<article data-doc="dieu-khoan" data-l="vi" hidden>
+<h1>Điều khoản sử dụng</h1><p class="meta">Có hiệu lực từ <i data-f="effective"></i></p>
+<div class="sum"><h3>Tóm tắt</h3><ul>
+<li>App giúp huấn luyện viên (HLV) quản lý khách, thực đơn, plan tập, check-in và thu nhập. App không thay thế bác sĩ.</li>
+<li>Bạn dùng thử miễn phí, không cần thẻ. Gói trả phí không tự động gia hạn.</li>
+<li>Dữ liệu bạn nhập vẫn là của bạn. Bạn cần được khách đồng ý trước khi nhập dữ liệu của họ.</li></ul>
+<p>Phần tóm tắt giúp đọc nhanh, không thay thế nội dung bên dưới.</p></div>
+
+<h2>1. Bên cung cấp dịch vụ</h2>
+<p>Coaching Management Pro ("app", "dịch vụ") do <i data-f="name"></i> cung cấp ("chúng tôi"). Mã số thuế hoặc số đăng ký kinh doanh: <i data-f="taxId"></i>. Địa chỉ: <i data-f="address"></i>. Email: <i data-f="email"></i>. Điện thoại/Zalo: <i data-f="phone"></i>.</p>
+<p>Khi tạo tài khoản và bấm đồng ý, bạn chấp nhận Điều khoản này. Nếu không đồng ý, vui lòng không tạo tài khoản.</p>
+
+<h2>2. Ai được sử dụng</h2>
+<ul><li><b>HLV</b> tạo tài khoản phải từ đủ 18 tuổi và cung cấp email đang dùng.</li>
+<li><b>Khách của HLV</b> dùng trang riêng qua đường link HLV gửi, không cần tài khoản và không trả tiền cho chúng tôi.</li>
+<li>HLV chỉ được nhập dữ liệu của người dưới 18 tuổi khi cha, mẹ hoặc người giám hộ đã đồng ý. Dịch vụ không dành cho trẻ dưới 13 tuổi.</li></ul>
+
+<h2>3. Tài khoản</h2>
+<ul><li>Tài khoản mới cần được chúng tôi duyệt trước khi dùng.</li>
+<li>Bạn giữ kín mật khẩu và chịu trách nhiệm về hoạt động trong tài khoản, trừ khi sự cố do lỗi của chúng tôi. Nghi ngờ bị lộ, hãy đổi mật khẩu và báo ngay cho chúng tôi.</li>
+<li>Mỗi tài khoản dành cho một HLV. Không bán, cho thuê hoặc chuyển nhượng tài khoản.</li>
+<li>Link gửi khách là link riêng: ai có link đều mở được trang của khách đó. Chỉ gửi link cho đúng người và tắt link khi không còn dùng.</li></ul>
+
+<h2>4. Dùng thử</h2>
+<p>Thời gian dùng thử miễn phí là 7 ngày kể từ lúc tài khoản được duyệt, trừ khi app hiển thị thời hạn dài hơn cho bạn. Hết hạn dùng thử, app khóa cho tới khi bạn chọn gói. Bạn không bị trừ tiền và dữ liệu vẫn được giữ theo Chính sách bảo mật.</p>
+
+<h2>5. Giá và thanh toán</h2>
+<ul><li>Giá, thời hạn gói và tổng tiền hiển thị trong app trước khi bạn trả tiền.</li>
+<li>Bạn chuyển khoản ngân hàng theo mã VietQR và giữ đúng nội dung chuyển khoản. Chúng tôi kiểm tra và xác nhận thủ công trong vòng 1 ngày làm việc kể từ khi nhận được tiền.</li>
+<li>Thời gian mua được cộng nối tiếp vào thời hạn còn lại.</li>
+<li><b>Không tự động gia hạn.</b> Chúng tôi không lưu thẻ và không tự trừ tiền.</li>
+<li>Thay đổi giá chỉ áp dụng cho lần mua sau.</li></ul>
+
+<h2>6. Hủy và hoàn tiền</h2>
+<ul><li>Bạn có thể ngừng dùng bất cứ lúc nào bằng cách không gia hạn.</li>
+<li>Vì có dùng thử miễn phí, phí của gói đã kích hoạt không được hoàn, trừ các trường hợp dưới đây hoặc khi pháp luật quy định khác.</li>
+<li><b>Hoàn toàn bộ:</b> chuyển trùng, chuyển thừa (hoàn phần thừa), hoặc đã chuyển nhưng gói chưa được kích hoạt.</li>
+<li><b>Hoàn phần thời gian chưa dùng:</b> app không dùng được quá 72 giờ liên tục do lỗi của chúng tôi và bạn không muốn dùng tiếp, hoặc chúng tôi ngừng dịch vụ.</li>
+<li>Gửi yêu cầu tới <i data-f="email"></i> kèm thông tin giao dịch. Chúng tôi trả lời trong 7 ngày làm việc và chuyển khoản trong 7 ngày làm việc sau khi chấp thuận.</li></ul>
+
+<h2>7. Sức khỏe và an toàn</h2>
+<p>TDEE, thực đơn, plan tập, mức tạ và các gợi ý tự động là kết quả ước tính từ số liệu đã nhập. Đó không phải là chẩn đoán, điều trị hay tư vấn y tế, và có thể không phù hợp với từng người.</p>
+<ul><li>HLV phải tự kiểm tra và quyết định trước khi áp dụng cho khách.</li>
+<li>Người có bệnh nền, chấn thương, đang mang thai, đang dùng thuốc hoặc từng rối loạn ăn uống cần hỏi bác sĩ trước khi tập hay đổi chế độ ăn.</li>
+<li>Khi thấy đau ngực, khó thở, choáng hoặc dấu hiệu bất thường, hãy dừng tập và tìm hỗ trợ y tế ngay.</li></ul>
+
+<h2>8. Quyền và trách nhiệm của HLV</h2>
+<ul><li>Bạn chịu trách nhiệm về dịch vụ huấn luyện, chứng chỉ, lời khuyên và thỏa thuận tiền bạc giữa bạn và khách. Chúng tôi không phải là một bên trong thỏa thuận đó.</li>
+<li>Bạn phải báo cho khách biết và được khách đồng ý trước khi nhập dữ liệu của họ, nhất là dữ liệu sức khỏe, số đo và hình ảnh.</li>
+<li>Bạn giữ mọi quyền với nội dung mình nhập. Bạn cho phép chúng tôi lưu, sao chép và hiển thị nội dung đó chỉ để vận hành dịch vụ cho bạn.</li></ul>
+
+<h2>9. Những việc không được làm</h2>
+<ul><li>Vi phạm pháp luật, quấy rối, hoặc đăng dữ liệu, hình ảnh của người khác khi chưa được phép.</li>
+<li>Truy cập trái phép tài khoản, link hay dữ liệu của người khác; dò tìm lỗ hổng, phát tán mã độc hoặc làm quá tải hệ thống.</li>
+<li>Sao chép, bán lại app hoặc dùng để tạo sản phẩm sao chép.</li></ul>
+
+<h2>10. Thỏa thuận xử lý dữ liệu khách</h2>
+<p>Với dữ liệu của khách, HLV là <b>bên kiểm soát</b> (quyết định thu thập gì, để làm gì). Chúng tôi là <b>bên xử lý</b> thay mặt HLV. Chúng tôi cam kết:</p>
+<ul><li>Chỉ xử lý dữ liệu khách để cung cấp, bảo vệ và hỗ trợ dịch vụ theo yêu cầu của HLV; không bán, không dùng cho quảng cáo, không dùng để huấn luyện AI.</li>
+<li>Giới hạn người được truy cập, giữ bí mật và áp dụng biện pháp bảo vệ nêu trong Chính sách bảo mật.</li>
+<li>Chỉ dùng các nhà cung cấp hạ tầng nêu trong Chính sách bảo mật và báo trước khi có thay đổi quan trọng.</li>
+<li>Hỗ trợ HLV trả lời yêu cầu của khách, và báo cho HLV không chậm trễ khi phát hiện sự cố ảnh hưởng tới dữ liệu khách.</li>
+<li>Xóa hoặc trả lại dữ liệu khi HLV yêu cầu hoặc khi chấm dứt dịch vụ, trừ phần pháp luật bắt buộc lưu.</li></ul>
+
+<h2>11. Thay đổi, gián đoạn và chấm dứt</h2>
+<ul><li>Chúng tôi có thể cập nhật tính năng. Nếu bỏ một tính năng quan trọng hoặc ngừng dịch vụ, chúng tôi báo trước ít nhất 30 ngày để bạn xuất dữ liệu.</li>
+<li>Chúng tôi có thể tạm khóa hoặc chấm dứt tài khoản vi phạm Điều khoản này. Chúng tôi sẽ nêu lý do và cho bạn cơ hội phản hồi, trừ trường hợp khẩn cấp hoặc pháp luật không cho phép.</li>
+<li>Khi tài khoản bị khóa hoặc hết hạn, bạn vẫn có thể gửi email để nhận bản sao dữ liệu hoặc yêu cầu xóa.</li></ul>
+
+<h2>12. Giới hạn trách nhiệm</h2>
+<p>Chúng tôi nỗ lực giữ app chạy ổn định nhưng không cam kết app không bao giờ gián đoạn hay có lỗi. Hãy sao lưu dữ liệu quan trọng thường xuyên.</p>
+<p>Trong phạm vi pháp luật cho phép, tổng trách nhiệm bồi thường của chúng tôi không vượt quá số tiền bạn đã trả trong 12 tháng trước sự việc. Giới hạn này không áp dụng cho lỗi cố ý, lỗi vô ý nghiêm trọng, thiệt hại về tính mạng, sức khỏe, hoặc trách nhiệm mà pháp luật không cho phép loại trừ. Không nội dung nào ở đây làm giảm quyền của người tiêu dùng theo luật.</p>
+
+<h2>13. Khiếu nại và luật áp dụng</h2>
+<ul><li>Gửi khiếu nại tới <i data-f="email"></i>. Chúng tôi xác nhận trong 2 ngày làm việc và cố gắng giải quyết trong 30 ngày.</li>
+<li>Điều khoản này theo pháp luật Việt Nam. Nếu không tự thỏa thuận được, tranh chấp do tòa án có thẩm quyền tại Việt Nam giải quyết.</li>
+<li>Nếu bạn là người tiêu dùng ở nước khác, bạn vẫn được hưởng các quyền bắt buộc theo luật nơi bạn sinh sống.</li></ul>
+
+<h2>14. Thay đổi Điều khoản</h2>
+<p>Khi có thay đổi quan trọng, chúng tôi thông báo trong app hoặc qua email ít nhất 15 ngày trước khi áp dụng và hỏi lại sự đồng ý của bạn. Nếu bản tiếng Việt và tiếng Anh khác nhau, bản tiếng Việt được ưu tiên, trừ khi pháp luật nơi bạn sinh sống quy định khác.</p>
+</article>
+
+<!-- ============================== ĐIỀU KHOẢN · ENGLISH ============================== -->
+<article data-doc="dieu-khoan" data-l="en" hidden>
+<h1>Terms of Service</h1><p class="meta">Effective <i data-f="effective"></i></p>
+<div class="sum"><h3>In short</h3><ul>
+<li>The app helps coaches manage clients, meal plans, workouts, check-ins and income. It does not replace a doctor.</li>
+<li>The free trial needs no card. Paid plans never renew automatically.</li>
+<li>What you enter stays yours. You need your clients' consent before entering their data.</li></ul>
+<p>This summary is for quick reading and does not replace the terms below.</p></div>
+
+<h2>1. Who provides the service</h2>
+<p>Coaching Management Pro (the "app" or "service") is provided by <i data-f="name"></i> ("we", "us"). Tax or business registration number: <i data-f="taxId"></i>. Address: <i data-f="address"></i>. Email: <i data-f="email"></i>. Phone/Zalo: <i data-f="phone"></i>.</p>
+<p>By creating an account and choosing to agree, you accept these Terms. If you do not agree, please do not create an account.</p>
+
+<h2>2. Who can use it</h2>
+<ul><li><b>Coaches</b> who create an account must be at least 18 and provide a working email address.</li>
+<li><b>Clients of a coach</b> use a private page through a link their coach sends. They need no account and pay us nothing.</li>
+<li>Coaches may enter data about anyone under 18 only with the consent of a parent or guardian. The service is not for children under 13.</li></ul>
+
+<h2>3. Your account</h2>
+<ul><li>We approve new accounts before they can be used.</li>
+<li>Keep your password private. You are responsible for activity in your account unless the problem was our fault. If you suspect a leak, change your password and tell us right away.</li>
+<li>Each account is for one coach. Do not sell, rent or transfer it.</li>
+<li>Client links are private links: anyone who has the link can open that client's page. Send each link only to the right person and turn it off when it is no longer needed.</li></ul>
+
+<h2>4. Free trial</h2>
+<p>The free trial lasts 7 days from the time your account is approved, unless the app shows you a longer period. When it ends, the app locks until you choose a plan. You are not charged, and your data is kept as described in the Privacy Policy.</p>
+
+<h2>5. Prices and payment</h2>
+<ul><li>The app shows the price, plan length and total before you pay.</li>
+<li>You pay by bank transfer using a VietQR code and must keep the transfer note unchanged. We check and confirm payments by hand within 1 business day of receiving the money.</li>
+<li>Time you buy is added to any time you have left.</li>
+<li><b>No automatic renewal.</b> We do not store cards or charge you automatically.</li>
+<li>Price changes apply only to later purchases.</li></ul>
+
+<h2>6. Cancellation and refunds</h2>
+<ul><li>You can stop at any time by not renewing.</li>
+<li>Because there is a free trial, fees for an activated plan are not refunded, except in the cases below or where the law requires it.</li>
+<li><b>Full refund:</b> duplicate payments, overpayments (the excess), or payments for a plan that was never activated.</li>
+<li><b>Refund of unused time:</b> the app is unusable for more than 72 hours in a row because of us and you do not wish to continue, or we shut the service down.</li>
+<li>Write to <i data-f="email"></i> with the transaction details. We reply within 7 business days and send approved refunds within 7 business days after approval.</li></ul>
+
+<h2>7. Health and safety</h2>
+<p>TDEE, meal plans, workout plans, weights and automatic suggestions are estimates based on the numbers entered. They are not a diagnosis, treatment or medical advice, and may not suit everyone.</p>
+<ul><li>Coaches must review and decide before applying anything to a client.</li>
+<li>Anyone who has a medical condition or injury, is pregnant, takes medication or has had an eating disorder should ask a doctor before training or changing their diet.</li>
+<li>If you have chest pain, trouble breathing, dizziness or anything unusual, stop and get medical help right away.</li></ul>
+
+<h2>8. Coaches' rights and responsibilities</h2>
+<ul><li>You are responsible for your coaching, qualifications, advice and any payment arrangement with your clients. We are not a party to it.</li>
+<li>You must inform clients and obtain their consent before entering their data, especially health data, measurements and photos.</li>
+<li>You keep all rights in what you enter. You allow us to store, copy and display it only to run the service for you.</li></ul>
+
+<h2>9. What is not allowed</h2>
+<ul><li>Breaking the law, harassing people, or uploading other people's data or images without permission.</li>
+<li>Accessing accounts, links or data that are not yours; probing for weaknesses, spreading malware or overloading the system.</li>
+<li>Copying or reselling the app, or using it to build a copycat product.</li></ul>
+
+<h2>10. Client data processing agreement</h2>
+<p>For client data, the coach is the <b>controller</b> (deciding what is collected and why). We are the <b>processor</b>, acting for the coach. We will:</p>
+<ul><li>Process client data only to provide, protect and support the service as the coach directs. We will not sell it, use it for advertising or use it to train AI.</li>
+<li>Limit who has access, keep it confidential and apply the safeguards described in the Privacy Policy.</li>
+<li>Use only the infrastructure providers listed in the Privacy Policy and give notice of important changes.</li>
+<li>Help the coach answer client requests, and tell the coach without undue delay when we find an incident affecting client data.</li>
+<li>Delete or return the data when the coach asks or the service ends, except what the law requires us to keep.</li></ul>
+
+<h2>11. Changes, interruptions and ending the service</h2>
+<ul><li>We may update features. If we remove an important feature or shut the service down, we will give at least 30 days' notice so you can export your data.</li>
+<li>We may suspend or close accounts that break these Terms. We will give the reason and a chance to respond, except in an emergency or where the law does not allow it.</li>
+<li>If your account is locked or has expired, you can still email us for a copy of your data or to have it deleted.</li></ul>
+
+<h2>12. Limits on liability</h2>
+<p>We work to keep the app reliable but do not promise it will never be interrupted or contain errors. Please back up important data regularly.</p>
+<p>To the extent the law allows, our total liability is limited to what you paid us in the 12 months before the event. This limit does not apply to intentional misconduct, gross negligence, death or personal injury, or liability that cannot be excluded by law. Nothing here reduces your legal rights as a consumer.</p>
+
+<h2>13. Complaints and governing law</h2>
+<ul><li>Send complaints to <i data-f="email"></i>. We confirm receipt within 2 business days and aim to resolve them within 30 days.</li>
+<li>These Terms are governed by the laws of Vietnam. If we cannot reach agreement, disputes go to the competent courts of Vietnam.</li>
+<li>If you are a consumer in another country, you keep the mandatory rights given by the law where you live.</li></ul>
+
+<h2>14. Changes to these Terms</h2>
+<p>For important changes, we will notify you in the app or by email at least 15 days before they apply and ask for your agreement again. If the Vietnamese and English versions differ, the Vietnamese version prevails unless the law where you live says otherwise.</p>
+</article>
+
+<!-- ============================== BẢO MẬT · TIẾNG VIỆT ============================== -->
+<article data-doc="bao-mat" data-l="vi" hidden>
+<h1>Chính sách bảo mật</h1><p class="meta">Có hiệu lực từ <i data-f="effective"></i></p>
+<div class="sum"><h3>Tóm tắt</h3><ul>
+<li>Chúng tôi chỉ dùng dữ liệu để vận hành app. Không bán dữ liệu, không quảng cáo, không gắn công cụ theo dõi.</li>
+<li>Cân nặng, số đo và ảnh cơ thể được xem là dữ liệu nhạy cảm và chỉ được ghi khi có sự đồng ý.</li>
+<li>Dữ liệu lưu trên hệ thống Google Firebase, đặt ngoài Việt Nam.</li>
+<li>Bạn có thể xem, sửa, nhận bản sao, rút đồng ý hoặc yêu cầu xóa bất cứ lúc nào.</li></ul></div>
+
+<h2>1. Chúng tôi là ai</h2>
+<p><i data-f="name"></i> vận hành Coaching Management Pro. Địa chỉ: <i data-f="address"></i>. Liên hệ về dữ liệu cá nhân: <i data-f="email"></i>, điện thoại/Zalo <i data-f="phone"></i>.</p>
+<ul><li>Với <b>dữ liệu tài khoản của HLV</b>, chúng tôi là bên kiểm soát và xử lý dữ liệu.</li>
+<li>Với <b>dữ liệu của khách</b>, HLV là bên kiểm soát, chúng tôi xử lý thay mặt HLV.</li></ul>
+<p>Chính sách này được xây dựng theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.</p>
+
+<h2>2. Dữ liệu được thu thập và mục đích</h2>
+<div class="tw"><table><thead><tr><th>Dữ liệu</th><th>Đến từ</th><th>Dùng để</th></tr></thead><tbody>
+<tr><td><b>Tài khoản HLV:</b> email, mật khẩu, trạng thái duyệt, hạn dùng, lần đồng ý điều khoản</td><td>HLV</td><td>Đăng nhập, bảo vệ tài khoản, quản lý gói</td></tr>
+<tr><td><b>Hồ sơ khách:</b> tên, tuổi, giới tính, chiều cao, cân nặng, tỉ lệ mỡ, mục tiêu, mức vận động, chấn thương hoặc hạn chế khi tập (nếu có)</td><td>HLV nhập</td><td>Tính toán, lập thực đơn và plan tập</td></tr>
+<tr><td><b>Check-in:</b> món và lượng đã ăn, cân nặng, số đo, bước chân, giờ ngủ, năng lượng, cảm giác đói, ghi chú</td><td>Khách</td><td>Để HLV theo dõi và điều chỉnh</td></tr>
+<tr><td><b>Tập luyện:</b> plan, lịch, điểm danh, mức tạ</td><td>HLV, khách</td><td>Theo dõi tiến độ</td></tr>
+<tr><td><b>Ảnh tiến độ</b> (chỉ khi khách tự gửi)</td><td>Khách, HLV</td><td>So sánh trước và sau</td></tr>
+<tr><td><b>Thu nhập của HLV:</b> gói tập, số tiền, ngày đóng, ảnh biên lai (nếu tải lên)</td><td>HLV</td><td>Sổ thu nhập của HLV</td></tr>
+<tr><td><b>Thanh toán gói app:</b> email, gói, số tiền, nội dung chuyển khoản, tên và số tài khoản người chuyển trên sao kê</td><td>HLV, ngân hàng</td><td>Xác nhận tiền, kích hoạt, hoàn tiền, kế toán</td></tr>
+<tr><td><b>Kỹ thuật:</b> địa chỉ IP, loại trình duyệt, thời điểm truy cập</td><td>Thiết bị, qua nhà cung cấp hạ tầng</td><td>Bảo mật, chống lạm dụng, xử lý lỗi</td></tr>
+</tbody></table></div>
+<p>Mật khẩu do Google Firebase Authentication xử lý, chúng tôi không xem được. Chúng tôi không thu thập giấy tờ tùy thân, vị trí, danh bạ hay số thẻ ngân hàng.</p>
+
+<h2>3. Dữ liệu nhạy cảm và sự đồng ý</h2>
+<p>Dữ liệu về sức khỏe và thể trạng là dữ liệu cá nhân nhạy cảm theo pháp luật Việt Nam. Vì vậy:</p>
+<ul><li>HLV phải xác nhận đã được khách đồng ý trước khi nhập.</li>
+<li>Trang khách hỏi sự đồng ý riêng trước lần ghi đầu tiên và lưu lại thời điểm đồng ý.</li>
+<li>Khách có quyền không đồng ý và vẫn xem được thực đơn. Các ô cân nặng, số đo, ảnh và ghi chú đều không bắt buộc.</li>
+<li>Rút đồng ý không ảnh hưởng tới việc xử lý đã làm hợp pháp trước đó.</li></ul>
+
+<h2>4. Ai xem được dữ liệu</h2>
+<ul><li><b>HLV của khách</b> xem dữ liệu của khách mình. HLV khác không xem được.</li>
+<li><b>Người có link riêng</b> của khách mở được trang của khách đó. Hãy giữ kín link. HLV có thể tắt link bất cứ lúc nào.</li>
+<li><b>Chúng tôi</b> thấy email, gói và thanh toán của HLV để quản lý tài khoản. App không có màn hình cho chúng tôi xem dữ liệu khách. Với quyền quản trị kỹ thuật, chúng tôi chỉ truy cập khi HLV hoặc khách nhờ hỗ trợ, khi xử lý sự cố, hoặc khi pháp luật yêu cầu.</li>
+<li><b>Cơ quan nhà nước</b> khi có yêu cầu hợp pháp.</li></ul>
+<p>Chúng tôi <b>không bán, không cho thuê</b> dữ liệu cá nhân và không dùng dữ liệu để quảng cáo hay huấn luyện AI.</p>
+
+<h2>5. Nhà cung cấp hạ tầng</h2>
+<div class="tw"><table><thead><tr><th>Nhà cung cấp</th><th>Việc họ làm</th><th>Dữ liệu liên quan</th></tr></thead><tbody>
+<tr><td>Google Firebase (Authentication, Cloud Firestore)</td><td>Đăng nhập, lưu trữ dữ liệu</td><td>Tài khoản và toàn bộ dữ liệu trong app</td></tr>
+<tr><td>GitHub Pages</td><td>Phát trang web</td><td>IP, thông tin trình duyệt</td></tr>
+<tr><td>Google Fonts, Cloudflare (cdnjs), jsDelivr</td><td>Tải phông chữ, biểu tượng, thư viện Excel</td><td>IP, thông tin trình duyệt</td></tr>
+<tr><td>VietQR, SePay</td><td>Tạo ảnh mã QR khi gia hạn</td><td>Số tiền, nội dung chuyển khoản, IP</td></tr>
+<tr><td>YouTube</td><td>Mở video bài tập khi bạn bấm vào</td><td>Theo chính sách của YouTube</td></tr>
+</tbody></table></div>
+
+<h2>6. Chuyển dữ liệu ra ngoài Việt Nam</h2>
+<p>Các nhà cung cấp trên đặt máy chủ ở nước ngoài. Riêng thông tin đăng nhập được Google xử lý tại Hoa Kỳ. Vì vậy dữ liệu của bạn được chuyển và lưu ngoài Việt Nam để cung cấp dịch vụ. Chúng tôi chọn nhà cung cấp có cam kết bảo vệ dữ liệu bằng hợp đồng và thực hiện các thủ tục chuyển dữ liệu xuyên biên giới theo quy định.</p>
+
+<h2>7. Thời gian lưu trữ</h2>
+<ul><li><b>Dữ liệu tài khoản và dữ liệu khách:</b> lưu trong khi tài khoản còn tồn tại, kể cả khi gói hết hạn, để bạn gia hạn là dùng tiếp. Nếu tài khoản hết hạn quá 12 tháng, chúng tôi có thể xóa sau khi gửi email báo trước ít nhất 30 ngày.</li>
+<li><b>Xóa khách trong app</b> sẽ xóa hồ sơ khỏi danh sách của HLV. Check-in đã gửi qua link được xóa khi HLV hoặc khách gửi yêu cầu cho chúng tôi.</li>
+<li><b>Chứng từ thanh toán:</b> lưu theo thời hạn pháp luật về kế toán và thuế.</li>
+<li><b>Bản sao lưu của Google:</b> có thể cần tới 180 ngày để xóa hết sau khi chúng tôi xóa.</li></ul>
+
+<h2>8. Bảo vệ dữ liệu</h2>
+<ul><li>Dữ liệu được mã hóa khi truyền (HTTPS) và khi lưu trên hệ thống Google.</li>
+<li>Quy tắc truy cập trên máy chủ tách riêng dữ liệu của từng HLV.</li>
+<li>Link khách dùng mã ngẫu nhiên và có thể tắt.</li></ul>
+<p>Không hệ thống nào an toàn tuyệt đối. Khi phát hiện sự cố có thể gây hại cho bạn, chúng tôi báo cơ quan có thẩm quyền trong 72 giờ theo quy định và báo cho người bị ảnh hưởng không chậm trễ.</p>
+
+<h2>9. Quyền của bạn</h2>
+<p>Bạn có quyền: được biết về việc xử lý; đồng ý, không đồng ý hoặc rút lại đồng ý; xem, sửa; nhận bản sao; yêu cầu xóa, hạn chế hoặc phản đối việc xử lý; khiếu nại, tố cáo, khởi kiện và yêu cầu bồi thường theo luật.</p>
+<p><b>Cách thực hiện:</b> gửi email tới <i data-f="email"></i>. Nếu bạn là khách, bạn cũng có thể nhờ HLV. Chúng tôi có thể hỏi thêm để xác minh đúng người. Việc này miễn phí.</p>
+<div class="tw"><table><thead><tr><th>Yêu cầu</th><th>Thời hạn thực hiện</th></tr></thead><tbody>
+<tr><td>Xác nhận đã nhận yêu cầu</td><td>2 ngày làm việc</td></tr>
+<tr><td>Xem, sửa, nhận bản sao</td><td>10 ngày (15 ngày nếu cần nhà cung cấp phối hợp)</td></tr>
+<tr><td>Rút đồng ý, hạn chế, phản đối</td><td>15 ngày (20 ngày nếu cần nhà cung cấp phối hợp)</td></tr>
+<tr><td>Xóa dữ liệu</td><td>20 ngày (30 ngày nếu cần nhà cung cấp phối hợp)</td></tr>
+</tbody></table></div>
+<p>Nếu cần gia hạn theo luật, chúng tôi báo rõ lý do.</p>
+
+<h2>10. Người dưới 18 tuổi</h2>
+<p>HLV chỉ được nhập dữ liệu của người dưới 18 tuổi khi cha, mẹ hoặc người giám hộ đồng ý. Dịch vụ không dành cho trẻ dưới 13 tuổi. Nếu biết có dữ liệu được thu thập trái quy định này, chúng tôi sẽ xóa.</p>
+
+<h2>11. Lưu trữ trên máy và cookie</h2>
+<p>App không dùng cookie quảng cáo hay theo dõi. App lưu trên trình duyệt của bạn trạng thái đăng nhập, dữ liệu đang làm, ngôn ngữ và giao diện để chạy nhanh và dùng khi mất mạng. Bạn có thể xóa trong cài đặt trình duyệt. Trên máy dùng chung, hãy đăng xuất sau khi dùng.</p>
+
+<h2>12. Thông báo nhắc việc</h2>
+<p>App chỉ gửi thông báo nhắc check-in hoặc buổi tập khi bạn cho phép trên thiết bị. Bạn có thể tắt trong cài đặt của máy.</p>
+
+<h2>13. Người dùng tại Hoa Kỳ</h2>
+<p>Chúng tôi không bán hay chia sẻ dữ liệu cá nhân cho quảng cáo theo ngữ cảnh chéo. Chúng tôi trả lời các yêu cầu xem, sửa, xóa của bạn không muộn hơn 45 ngày và không phân biệt đối xử khi bạn dùng quyền này. App không phải là cơ sở y tế và thường không thuộc phạm vi đạo luật HIPAA. Xem thêm <a href="#suc-khoe">Dữ liệu sức khỏe</a>.</p>
+
+<h2>14. Thay đổi chính sách</h2>
+<p>Khi có thay đổi quan trọng, chúng tôi báo trong app hoặc qua email ít nhất 15 ngày trước khi áp dụng và hỏi lại sự đồng ý khi luật yêu cầu.</p>
+</article>
+
+<!-- ============================== PRIVACY · ENGLISH ============================== -->
+<article data-doc="bao-mat" data-l="en" hidden>
+<h1>Privacy Policy</h1><p class="meta">Effective <i data-f="effective"></i></p>
+<div class="sum"><h3>In short</h3><ul>
+<li>We use data only to run the app. We do not sell data, show ads or add tracking tools.</li>
+<li>Weight, measurements and body photos are treated as sensitive and recorded only with consent.</li>
+<li>Data is stored on Google Firebase, outside Vietnam.</li>
+<li>You can view, correct, get a copy of, withdraw consent for or ask us to delete your data at any time.</li></ul></div>
+
+<h2>1. Who we are</h2>
+<p><i data-f="name"></i> operates Coaching Management Pro. Address: <i data-f="address"></i>. Privacy contact: <i data-f="email"></i>, phone/Zalo <i data-f="phone"></i>.</p>
+<ul><li>For <b>coach account data</b>, we are the controller.</li>
+<li>For <b>client data</b>, the coach is the controller and we process it for the coach.</li></ul>
+<p>This policy is based on Vietnam's Personal Data Protection Law No. 91/2025/QH15 and Decree 356/2025/ND-CP. Section 13 covers users in the United States.</p>
+
+<h2>2. What we collect and why</h2>
+<div class="tw"><table><thead><tr><th>Data</th><th>Source</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><b>Coach account:</b> email, password, approval status, expiry date, record of accepting terms</td><td>Coach</td><td>Sign-in, account security, plan management</td></tr>
+<tr><td><b>Client profile:</b> name, age, gender, height, weight, body fat, goal, activity level, injuries or training limits (if any)</td><td>Entered by the coach</td><td>Calculations, meal and workout planning</td></tr>
+<tr><td><b>Check-ins:</b> foods and amounts eaten, weight, measurements, steps, sleep, energy, hunger, notes</td><td>Client</td><td>So the coach can follow progress and adjust</td></tr>
+<tr><td><b>Training:</b> plans, schedule, attendance, weights lifted</td><td>Coach, client</td><td>Tracking progress</td></tr>
+<tr><td><b>Progress photos</b> (only if the client sends them)</td><td>Client, coach</td><td>Before and after comparison</td></tr>
+<tr><td><b>Coach's income records:</b> packages, amounts, payment dates, receipt images (if uploaded)</td><td>Coach</td><td>The coach's own income log</td></tr>
+<tr><td><b>App plan payments:</b> email, plan, amount, transfer note, payer name and account number on our bank statement</td><td>Coach, bank</td><td>Confirming payment, activation, refunds, accounting</td></tr>
+<tr><td><b>Technical data:</b> IP address, browser type, access time</td><td>Device, through infrastructure providers</td><td>Security, abuse prevention, troubleshooting</td></tr>
+</tbody></table></div>
+<p>Passwords are handled by Google Firebase Authentication and we cannot see them. We do not collect ID documents, location, contacts or card numbers.</p>
+
+<h2>3. Sensitive data and consent</h2>
+<p>Health and body data is sensitive personal data under Vietnamese law. For that reason:</p>
+<ul><li>Coaches must confirm they have the client's consent before entering it.</li>
+<li>The client page asks for separate consent before the first entry and records when it was given.</li>
+<li>Clients may decline and still view their meal plan. Weight, measurements, photos and notes are all optional.</li>
+<li>Withdrawing consent does not affect processing that was lawful before the withdrawal.</li></ul>
+
+<h2>4. Who can see the data</h2>
+<ul><li><b>The client's coach</b> sees their own clients' data. Other coaches cannot.</li>
+<li><b>Anyone with a client's private link</b> can open that client's page. Keep the link private. The coach can turn it off at any time.</li>
+<li><b>We</b> see each coach's email, plan and payments to manage accounts. The app gives us no screen for viewing client data. Our technical administrator access is used only when a coach or client asks for help, to deal with an incident, or when the law requires it.</li>
+<li><b>Public authorities</b>, when they make a lawful request.</li></ul>
+<p>We <b>do not sell or rent</b> personal data, and do not use it for advertising or to train AI.</p>
+
+<h2>5. Infrastructure providers</h2>
+<div class="tw"><table><thead><tr><th>Provider</th><th>What they do</th><th>Data involved</th></tr></thead><tbody>
+<tr><td>Google Firebase (Authentication, Cloud Firestore)</td><td>Sign-in and data storage</td><td>Account and all data in the app</td></tr>
+<tr><td>GitHub Pages</td><td>Serves the website</td><td>IP, browser information</td></tr>
+<tr><td>Google Fonts, Cloudflare (cdnjs), jsDelivr</td><td>Load fonts, icons and the Excel library</td><td>IP, browser information</td></tr>
+<tr><td>VietQR, SePay</td><td>Create the QR image when renewing</td><td>Amount, transfer note, IP</td></tr>
+<tr><td>YouTube</td><td>Opens exercise videos when you tap them</td><td>Under YouTube's own policy</td></tr>
+</tbody></table></div>
+
+<h2>6. Transfers outside Vietnam</h2>
+<p>These providers run servers in other countries, and Google processes sign-in data in the United States. Your data is therefore transferred and stored outside Vietnam to provide the service. We choose providers with contractual data protection commitments and carry out the cross-border transfer procedures the law requires.</p>
+
+<h2>7. How long we keep it</h2>
+<ul><li><b>Account and client data:</b> kept while the account exists, even after a plan expires, so you can renew and carry on. If an account has been expired for more than 12 months, we may delete it after at least 30 days' notice by email.</li>
+<li><b>Deleting a client in the app</b> removes the profile from the coach's list. Check-ins sent through the link are deleted when the coach or client asks us.</li>
+<li><b>Payment records:</b> kept for as long as accounting and tax law requires.</li>
+<li><b>Google backups:</b> may take up to 180 days to clear after we delete the data.</li></ul>
+
+<h2>8. How we protect it</h2>
+<ul><li>Data is encrypted in transit (HTTPS) and at rest on Google's systems.</li>
+<li>Server access rules keep each coach's data separate.</li>
+<li>Client links use a random code and can be turned off.</li></ul>
+<p>No system is completely secure. If we find an incident that may harm you, we notify the authorities within 72 hours as required and tell affected people without undue delay.</p>
+
+<h2>9. Your rights</h2>
+<p>You may: be informed about processing; give, refuse or withdraw consent; view and correct your data; get a copy; ask for deletion or restriction, or object to processing; and complain, take legal action and claim compensation under the law.</p>
+<p><b>How to ask:</b> email <i data-f="email"></i>. Clients can also ask their coach. We may ask for more information to confirm who you are. There is no charge.</p>
+<div class="tw"><table><thead><tr><th>Request</th><th>Completed within</th></tr></thead><tbody>
+<tr><td>Confirming we received it</td><td>2 business days</td></tr>
+<tr><td>View, correct, get a copy</td><td>10 days (15 if a provider must help)</td></tr>
+<tr><td>Withdraw consent, restrict, object</td><td>15 days (20 if a provider must help)</td></tr>
+<tr><td>Delete</td><td>20 days (30 if a provider must help)</td></tr>
+</tbody></table></div>
+<p>If the law allows an extension and we need one, we will explain why.</p>
+
+<h2>10. People under 18</h2>
+<p>Coaches may enter data about anyone under 18 only with a parent's or guardian's consent. The service is not for children under 13. If we learn that data was collected against this rule, we will delete it.</p>
+
+<h2>11. On-device storage and cookies</h2>
+<p>The app uses no advertising or tracking cookies. It stores your sign-in state, working data, language and appearance in your browser so it runs fast and works offline. You can clear this in your browser settings. On a shared device, sign out when you finish.</p>
+
+<h2>12. Reminders</h2>
+<p>The app sends check-in or workout reminders only if you allow notifications on your device. You can turn them off in your device settings.</p>
+
+<h2>13. Users in the United States</h2>
+<p>We do not sell personal information or share it for cross-context behavioral advertising. We answer requests to access, correct or delete your data within 45 days at the latest and will not treat you differently for using these rights. The app is not a healthcare provider and is generally not covered by HIPAA. See also the <a href="#suc-khoe">Consumer Health Data Privacy Policy</a>.</p>
+
+<h2>14. Changes to this policy</h2>
+<p>For important changes, we will notify you in the app or by email at least 15 days before they apply, and ask for consent again where the law requires it.</p>
+</article>
+
+<!-- ============================== DỮ LIỆU SỨC KHỎE · TIẾNG VIỆT ============================== -->
+<article data-doc="suc-khoe" data-l="vi" hidden>
+<h1>Chính sách về dữ liệu sức khỏe</h1><p class="meta">Có hiệu lực từ <i data-f="effective"></i></p>
+<p>Trang này giải thích riêng cách app xử lý dữ liệu sức khỏe. Nội dung áp dụng cho mọi người dùng và đáp ứng yêu cầu công bố riêng của một số bang tại Hoa Kỳ, như Đạo luật My Health My Data của bang Washington.</p>
+<h2>1. Dữ liệu sức khỏe được thu thập</h2>
+<ul><li>Cân nặng, chiều cao, tỉ lệ mỡ, số đo cơ thể, ảnh tiến độ.</li><li>Món đã ăn, kcal, đạm, bột, mỡ.</li><li>Bước chân, giờ ngủ, năng lượng, cảm giác đói, ghi chú về thể trạng.</li><li>Lịch tập, mức tạ, chấn thương hoặc hạn chế khi tập do HLV ghi.</li></ul>
+<h2>2. Nguồn và mục đích</h2>
+<p>Dữ liệu do khách tự ghi hoặc do HLV nhập. Dữ liệu chỉ dùng để lập thực đơn, plan tập, theo dõi tiến độ, bảo vệ và hỗ trợ dịch vụ. Dùng cho mục đích khác thì chúng tôi phải hỏi đồng ý lại.</p>
+<h2>3. Dữ liệu được chia sẻ với ai</h2>
+<p>Tất cả loại dữ liệu ở mục 1 được chia sẻ với HLV của khách và được Google Firebase lưu trữ thay chúng tôi. Chúng tôi không có công ty liên kết nhận dữ liệu này, không bán và không dùng cho quảng cáo.</p>
+<h2>4. Sự đồng ý</h2>
+<p>Khách được hỏi đồng ý riêng trước lần ghi đầu tiên. Khách có thể từ chối hoặc rút lại bất cứ lúc nào.</p>
+<h2>5. Quyền của bạn và cách khiếu nại</h2>
+<ul><li>Bạn có quyền xác nhận và xem dữ liệu sức khỏe của mình, biết dữ liệu được chia sẻ với ai, rút đồng ý và yêu cầu xóa.</li>
+<li>Gửi yêu cầu tới <i data-f="email"></i>. Chúng tôi thực hiện theo thời hạn trong <a href="#bao-mat">Chính sách bảo mật</a> và không muộn hơn 45 ngày.</li>
+<li>Nếu bị từ chối, bạn có thể trả lời email đó với tiêu đề "Khiếu nại". Chúng tôi trả lời bằng văn bản trong 45 ngày. Người dùng tại bang Washington có thể khiếu nại tiếp tới Tổng chưởng lý bang tại <a href="https://www.atg.wa.gov/file-complaint" target="_blank" rel="noopener">atg.wa.gov/file-complaint</a>.</li></ul>
+</article>
+
+<!-- ============================== HEALTH DATA · ENGLISH ============================== -->
+<article data-doc="suc-khoe" data-l="en" hidden>
+<h1>Consumer Health Data Privacy Policy</h1><p class="meta">Effective <i data-f="effective"></i></p>
+<p>This page explains how the app handles health data. It applies to all users and provides the separate notice required by some US states, such as Washington's My Health My Data Act.</p>
+<h2>1. Health data we collect</h2>
+<ul><li>Weight, height, body fat, body measurements, progress photos.</li><li>Foods eaten, calories, protein, carbs, fat.</li><li>Steps, sleep, energy, hunger, notes about how you feel.</li><li>Training schedule, weights lifted, injuries or training limits recorded by the coach.</li></ul>
+<h2>2. Sources and purposes</h2>
+<p>The data comes from the client or is entered by the coach. It is used only for meal and workout planning, tracking progress, and protecting and supporting the service. We must ask for consent again before using it for anything else.</p>
+<h2>3. Who it is shared with</h2>
+<p>All categories in section 1 are shared with the client's coach and stored for us by Google Firebase. We have no affiliates that receive this data, do not sell it and do not use it for advertising.</p>
+<h2>4. Consent</h2>
+<p>Clients are asked for separate consent before their first entry. They may decline or withdraw at any time.</p>
+<h2>5. Your rights and how to appeal</h2>
+<ul><li>You may confirm and access your health data, learn who it was shared with, withdraw consent and ask for deletion.</li>
+<li>Email <i data-f="email"></i>. We act within the times in the <a href="#bao-mat">Privacy Policy</a> and within 45 days at the latest.</li>
+<li>If we decline your request, reply to that email with the subject "Appeal". We will answer in writing within 45 days. Washington residents may also complain to the state Attorney General at <a href="https://www.atg.wa.gov/file-complaint" target="_blank" rel="noopener">atg.wa.gov/file-complaint</a>.</li></ul>
+</article>
+</main>
+
+<script>
+(function () {
+    var q = new URLSearchParams(location.search), root = document.documentElement;
+    var LBL = {
+        vi: { 'dieu-khoan': 'Điều khoản', 'bao-mat': 'Bảo mật', 'suc-khoe': 'Sức khỏe', toc: 'Mục lục', f: { name: 'Tên chủ app', taxId: 'Mã số thuế', address: 'Địa chỉ', email: 'Email liên hệ', phone: 'Số điện thoại', effective: 'Ngày hiệu lực' } },
+        en: { 'dieu-khoan': 'Terms', 'bao-mat': 'Privacy', 'suc-khoe': 'Health data', toc: 'Contents', f: { name: 'Owner name', taxId: 'Tax ID', address: 'Address', email: 'Contact email', phone: 'Phone number', effective: 'Effective date' } }
+    };
+    var lang = q.get('lang') === 'en' ? 'en' : 'vi';
+    if (!q.get('lang')) try { if (localStorage.getItem('pt_crm_lang') === 'en' || localStorage.getItem('pt_k_lang') === 'en') lang = 'en'; } catch (e) {}
+    if (q.has('dark') ? q.get('dark') === '1' : matchMedia('(prefers-color-scheme: dark)').matches) root.classList.add('dark');
+    function each(s, f, r) { [].forEach.call((r || document).querySelectorAll(s), f); }
+
+    /* Điền thông tin chủ app; ô trống hiện chữ vàng để không quên */
+    each('i[data-f]', function (el) {
+        var k = el.dataset.f, l = el.closest('article').dataset.l, v = String(OWNER[k] || '').trim(), n;
+        if (!v) { n = document.createElement('span'); n.className = 'blank'; n.textContent = '[' + LBL[l].f[k] + ']'; }
+        else if (k === 'email') { n = document.createElement('a'); n.href = 'mailto:' + v; n.textContent = v; }
+        else { n = document.createElement('span'); n.textContent = k === 'effective' ? new Date(v + 'T00:00:00').toLocaleDateString(l === 'en' ? 'en-US' : 'vi-VN', { day: 'numeric', month: 'long', year: 'numeric' }) : v; }
+        el.replaceWith(n);
+    });
+    /* Mục lục tự lấy từ các tiêu đề h2 */
+    each('article', function (a) {
+        var d = document.createElement('details'), ol = document.createElement('ol'); d.className = 'toc';
+        d.innerHTML = '<summary>' + LBL[a.dataset.l].toc + '</summary>';
+        each('h2', function (h, i) {
+            var li = document.createElement('li'), b = document.createElement('a'); b.href = '#' + a.dataset.doc; b.textContent = h.textContent;
+            b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); d.open = false; h.scrollIntoView({ block: 'start' }); });
+            li.appendChild(b); ol.appendChild(li);
+        }, a);
+        d.appendChild(ol); a.insertBefore(d, a.querySelector('h2'));
+    });
+    function cur() { var h = location.hash.slice(1); return LBL.vi[h] && h !== 'toc' && h !== 'f' ? h : 'dieu-khoan'; }
+    function show() {
+        var doc = cur(); root.lang = lang;
+        each('article', function (a) { a.hidden = !(a.dataset.doc === doc && a.dataset.l === lang); });
+        each('[data-tab]', function (b) { b.textContent = LBL[lang][b.dataset.tab]; b.setAttribute('aria-pressed', b.dataset.tab === doc); });
+        each('[data-lang]', function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang); });
+        document.title = LBL[lang][doc] + ' · Coaching Management Pro';
+    }
+    function go(doc) { try { history.replaceState(null, '', '#' + doc); } catch (e) { location.hash = doc; } show(); scrollTo(0, 0); }
+    each('[data-tab]', function (b) { b.addEventListener('click', function () { go(b.dataset.tab); }); });
+    each('[data-lang]', function (b) { b.addEventListener('click', function () { lang = b.dataset.lang; show(); }); });
+    each('article a[href^="#"]', function (a) { a.addEventListener('click', function (e) { if (e.defaultPrevented) return; e.preventDefault(); go(a.getAttribute('href').slice(1)); }); });
+    window.addEventListener('hashchange', show);
+    show();
+})();
+</script>
+</body>
+</html>

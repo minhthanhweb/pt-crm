@@ -1920,6 +1920,27 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .set-ico { background: #f8fafc; color: #0f172a; }
         html.dark .set-txt b { color: #f1f5f9; }
         html.dark .set-txt small, html.dark .set-cap { color: #94a3b8; }
+        /* ===== Điều khoản & bảo mật: dòng link màn đăng nhập, khung đọc, hộp hỏi đồng ý ===== */
+        .lg-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; border-top: 1px solid rgba(100,116,139,.25); padding-top: 6px; }
+        .lg-links a { font-size: 11px; font-weight: 600; color: inherit; opacity: .75; padding: 8px 0; text-decoration: underline; text-underline-offset: 3px; }
+        .lg-ov { position: fixed; inset: 0; z-index: 260; background: rgba(15,23,42,.7); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .lg-ov.lg-ask { z-index: 250; }
+        .lg-box { background: #fff; color: #0f172a; border-radius: 18px; width: 100%; max-width: 820px; height: 100%; max-height: 900px; display: flex; flex-direction: column; overflow: hidden; }
+        .lg-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 16px; font-size: 13px; font-weight: 800; border-bottom: 1px solid #e2e8f0; }
+        .lg-bar button { width: 44px; height: 44px; font-size: 18px; color: #64748b; cursor: pointer; }
+        .lg-box iframe { flex: 1; width: 100%; border: 0; }
+        .lg-card { background: #fff; color: #0f172a; border-radius: 18px; width: 100%; max-width: 420px; max-height: 100%; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; line-height: 1.6; }
+        .lg-card h3 { font-size: 16px; font-weight: 800; }
+        .lg-card label { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid #e2e8f0; border-radius: 14px; cursor: pointer; }
+        .lg-card input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; accent-color: #059669; }
+        .lg-card a { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+        .lg-go { min-height: 46px; border-radius: 14px; background: #059669; color: #fff; font-weight: 800; cursor: pointer; }
+        .lg-go:disabled { opacity: .4; cursor: not-allowed; }
+        .lg-no { min-height: 40px; font-weight: 700; color: #64748b; cursor: pointer; }
+        html.dark .lg-box, html.dark .lg-card { background: #151515; color: #f1f5f9; }
+        html.dark .lg-bar, html.dark .lg-card label { border-color: #303030; }
+        html.dark .lg-no, html.dark .lg-bar button { color: #94a3b8; }
+        @media (max-width: 640px) { .lg-ov:not(.lg-ask) { padding: 0; } .lg-ov:not(.lg-ask) .lg-box { border-radius: 0; max-height: none; padding-top: env(safe-area-inset-top); } }
         /* ====== HẾT ĐẦU TRANG KHÔNG KHUNG ====== */
         /* ====== HIỆU ỨNG VÀO APP (thử 15/12) ====== */
         #accessGate.gate-out { pointer-events: none; animation: gateOut .5s cubic-bezier(.4,0,.2,1) forwards; }
@@ -2882,6 +2903,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <span id="setLangSeg" class="flex-1 min-w-0" data-no-tr></span>
                 </div>
             </div>
+            <div class="set-sec">
+                <div class="set-cap">Pháp lý</div>
+                <button type="button" class="set-row" onclick="legalOpen('dieu-khoan')">
+                    <span class="set-ico"><i class="fa-solid fa-file-shield"></i></span>
+                    <span class="set-txt"><b>Điều khoản & bảo mật</b><small>Điều khoản, bảo mật, dữ liệu sức khỏe</small></span>
+                    <i class="fa-solid fa-chevron-right set-go"></i>
+                </button>
+            </div>
             <div class="text-[11px] text-slate-500 leading-relaxed flex items-start gap-2">
                 <i class="fa-solid fa-stopwatch mt-0.5"></i><span>Chạm 2 lần vào logo để mở đồng hồ bấm giờ.</span>
             </div>
@@ -3013,6 +3042,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="gate-title font-extrabold text-sm leading-tight">COACHING MANAGEMENT PRO</div>
             </div>
             <div id="gateBody" class="space-y-3 text-sm"><div class="text-center text-slate-500 py-6"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang kiểm tra đăng nhập…</div></div>
+            <nav class="lg-links" aria-label="Điều khoản & bảo mật">
+                <a href="phap-ly.html#dieu-khoan" onclick="return legalOpen('dieu-khoan')">Điều khoản</a>
+                <a href="phap-ly.html#bao-mat" onclick="return legalOpen('bao-mat')">Bảo mật</a>
+                <a href="phap-ly.html#suc-khoe" onclick="return legalOpen('suc-khoe')">Dữ liệu sức khỏe</a>
+            </nav>
           </div>
         </div>
         <!-- Video quảng cáo 23s (animation HTML/CSS, tự chạy lặp; cảnh cuối 3s mời đăng nhập) -->
@@ -9781,11 +9815,57 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             else if (state === 'norules') body.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed"><b>Chưa kiểm tra được quyền</b><br>Hệ thống chưa cấp quyền cho tài khoản <b>${email}</b>. Hãy báo chủ web duyệt tài khoản này.</div>${recheck}${logoutBtn}`;
             else body.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 leading-relaxed"><b>Không kết nối được mạng</b><br>Cần Internet để kiểm tra quyền lần đầu.</div>${recheck}${email ? logoutBtn : ''}`;
         }
+        /* ===== Điều khoản & bảo mật (nội dung ở phap-ly.html) =====
+           LEGAL_VER: tăng số này khi đổi nội dung quan trọng → coach được hỏi đồng ý lại.
+           Lần đồng ý lưu ở users/{uid}/data/legal { v, at }; lúc chưa duyệt thì giữ tạm trên máy (pt_legal_ok) rồi đẩy lên sau. */
+        const LEGAL_VER = 1;
+        function legalOpen(doc) {
+            legalClose();
+            const ov = document.createElement('div'); ov.className = 'lg-ov'; ov.id = 'legalView';
+            ov.innerHTML = `<div class="lg-box" role="dialog" aria-modal="true" aria-label="Điều khoản & bảo mật"><div class="lg-bar"><span>Điều khoản & bảo mật</span><button type="button" onclick="legalClose()" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button></div><iframe title="Điều khoản & bảo mật" src="phap-ly.html?lang=${appLang()}&dark=${isDarkMode ? 1 : 0}#${doc}"></iframe></div>`;
+            ov.addEventListener('click', (e) => { if (e.target === ov) legalClose(); });
+            document.body.appendChild(ov);
+            return false; /* chặn link mở trang mới */
+        }
+        function legalClose() { const o = document.getElementById('legalView'); if (!o) return false; o.remove(); return true; }
+        /* Hỏi đồng ý: isNew = đang tạo tài khoản, ngược lại = coach cũ chưa đồng ý bản này. Trả về true / false */
+        let legalAskP = null;
+        function legalAsk(isNew) {
+            if (legalAskP) return legalAskP;
+            return legalAskP = new Promise((done) => {
+                const ov = document.createElement('div'); ov.className = 'lg-ov lg-ask'; ov.id = 'legalAsk';
+                ov.innerHTML = `<div class="lg-card" role="dialog" aria-modal="true" aria-label="Xác nhận trước khi dùng">
+                    <h3>${isNew ? 'Trước khi tạo tài khoản' : 'Điều khoản & bảo mật'}</h3>
+                    ${isNew ? '' : '<p>Bạn xem và xác nhận một lần để dùng tiếp. Dữ liệu của bạn không thay đổi.</p>'}
+                    <label><input type="checkbox"><span><span>Tôi từ đủ 18 tuổi, đồng ý với</span> <a href="phap-ly.html#dieu-khoan" onclick="return legalOpen('dieu-khoan')">Điều khoản sử dụng</a> <span>và đã đọc</span> <a href="phap-ly.html#bao-mat" onclick="return legalOpen('bao-mat')">Chính sách bảo mật</a></span></label>
+                    <label><input type="checkbox"><span>Tôi đồng ý cho app lưu dữ liệu sức khỏe tôi nhập trên máy chủ ngoài Việt Nam, và chỉ nhập dữ liệu của khách khi khách đã đồng ý</span></label>
+                    <button type="button" class="lg-go" disabled>${isNew ? 'Đồng ý và tạo tài khoản' : 'Đồng ý và tiếp tục'}</button>
+                    <button type="button" class="lg-no">${isNew ? 'Quay lại' : 'Đăng xuất'}</button></div>`;
+                const go = ov.querySelector('.lg-go'), boxes = [...ov.querySelectorAll('input')];
+                const end = (ok) => { ov.remove(); legalAskP = null; done(ok); };
+                boxes.forEach(b => b.addEventListener('change', () => { go.disabled = !boxes.every(x => x.checked); }));
+                go.addEventListener('click', () => end(true)); ov.querySelector('.lg-no').addEventListener('click', () => end(false));
+                document.body.appendChild(ov);
+            });
+        }
+        function legalKeep(email) { try { localStorage.setItem('pt_legal_ok', JSON.stringify({ v: LEGAL_VER, at: Date.now(), email: String(email).toLowerCase() })); } catch (e) {} }
+        /* Gọi sau khi coach vào app. Mất mạng / lỗi đọc: bỏ qua, lần mở sau hỏi lại */
+        async function legalCheck(uid, email) {
+            let d; try { d = await window.FB.getLegal(uid); } catch (e) { return; }
+            if (d && d.v >= LEGAL_VER) return;
+            let o = null; try { o = JSON.parse(localStorage.getItem('pt_legal_ok') || 'null'); } catch (e) {}
+            if (!(o && o.v >= LEGAL_VER && o.email === String(email).toLowerCase())) {
+                if (!await legalAsk(false)) { await gateLogout(); return; }
+                o = { v: LEGAL_VER, at: Date.now() }; legalKeep(email);
+            }
+            try { await window.FB.saveLegal(uid, { v: o.v, at: o.at }); } catch (e) {}
+        }
         async function gateAuth(isRegister) {
             const email = document.getElementById('gEmail').value.trim(), pw = document.getElementById('gPass').value, err = document.getElementById('gErr');
             err.textContent = '';
             if (!email || !pw) { err.textContent = 'Nhập email và mật khẩu.'; return; }
             if (!window.FB) { err.textContent = 'Firebase đang tải hoặc bị chặn mạng, thử lại sau vài giây.'; return; }
+            if (isRegister) { if (!await legalAsk(true)) return; legalKeep(email); }
             try { if (isRegister) await window.FB.register(email, pw); else await window.FB.login(email, pw); }
             catch (e) { err.textContent = cloudErrMsg(e && e.code); }
         }
@@ -10794,6 +10874,7 @@ service cloud.firestore {
 
         // Cầu nối giữa script chính và module Firebase (cuối trang)
         window.PTApp = {
+            legalCheck,
             getState: () => appState,
             backupLocal() { try { safeSet('pt_crm_pre_cloud_backup', JSON.stringify(appState)); } catch (e) {} },
             applyRemote(remote, email) {
@@ -10839,6 +10920,7 @@ service cloud.firestore {
             const inf = document.getElementById('accInfo'); if (inf) inf.textContent = '';
             if (!email || !pw) { errEl.textContent = 'Nhập email và mật khẩu.'; return; }
             if (!window.FB) { errEl.textContent = 'Firebase đang tải hoặc bị chặn mạng, thử lại sau vài giây.'; return; }
+            if (isRegister) { if (!await legalAsk(true)) return; legalKeep(email); }
             try {
                 setBadge('ĐANG ĐĂNG NHẬP…', 'busy');
                 if (isRegister) await window.FB.register(email, pw);
@@ -11063,6 +11145,7 @@ service cloud.firestore {
             function appBack() {
                 if (window.whlClose && whlClose()) return true;
                 if (window.TMR && TMR.ov) { TMR.close(); return true; }
+                if (legalClose()) return true;
                 const gate = document.getElementById('accessGate'); if (vis(gate)) return false;
                 if (document.getElementById('mealXlModal')) { mealXlClose(); return true; }
                 if (document.getElementById('sdPopWrap')) { closeSchedDay(); return true; }
@@ -11234,6 +11317,7 @@ function openApp(user) {
     PT.setBadge('ĐANG KẾT NỐI…', 'busy');
     listen(user);
     PT.updateAccountUI();
+    if (!isAdminUser(user)) PT.legalCheck(user.uid, user.email);
     if (window.ckSync) setTimeout(window.ckSync, 0);
 }
 function lockApp(user, state, info) {
@@ -11597,6 +11681,8 @@ window.FB = {
     adminRevoke: async (uid, email) => { await deleteDoc(doc(db, 'approved', uid)); await setDoc(doc(db, 'requests', uid), { email: email || '', status: 'revoked', requestedAt: Date.now(), decidedAt: Date.now() }); },
     adminReject: (uid, email) => setDoc(doc(db, 'requests', uid), { email: email || '', status: 'rejected', requestedAt: Date.now(), decidedAt: Date.now() }),
     adminRemove: (uid) => deleteDoc(doc(db, 'requests', uid)),
+    getLegal: async (uid) => { const s = await getDoc(doc(db, 'users', uid, 'data', 'legal')); return s.exists() ? s.data() : null; },
+    saveLegal: (uid, d) => setDoc(doc(db, 'users', uid, 'data', 'legal'), d),
     login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
     register: (email, pw) => createUserWithEmailAndPassword(auth, email, pw),
     logout: () => signOut(auth),
