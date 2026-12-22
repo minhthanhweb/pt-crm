@@ -1119,7 +1119,7 @@
         '= lần trước': '= last time',
         'App tự chia từ thực đơn phía trên. Sửa món hoặc gram ở trên thì bảng này tự cập nhật.': 'The app splits it from the menu above. Change foods or grams above and this table updates.',
         'App xếp giảm khoảng': 'The app scheduled a cut of about',
-        'App đã thêm set / bài cho nhóm còn thiếu để mọi nhóm cơ đạt mức tối thiểu theo nghiên cứu.': 'The app added sets / exercises for under-trained groups so every muscle group reaches the research minimum.',
+        'App đã thêm set / bài cho nhóm còn thiếu để các nhóm cơ đã chọn đạt mức tối thiểu theo nghiên cứu.': 'The app added sets / exercises for under-trained groups so the selected muscle groups reach the research minimum.',
         'BF mục tiêu (%)': 'Target BF (%)',
         'Ban đầu': 'Start',
         'Biểu đồ': 'Chart',
