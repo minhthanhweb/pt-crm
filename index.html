@@ -578,6 +578,38 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @media (orientation: landscape) { html[data-ui="simple"] #tab3[data-cv="lib"] #wpLayout { display: block; } }
         .cl-tile-g { background: linear-gradient(160deg, #5eead4, #2dd4bf 50%, #14b8a6); --tsh: rgba(13,148,136,.5); }
         .cl-tile-h { background: linear-gradient(160deg, #fcd34d, #fbbf24 50%, #f59e0b); --tsh: rgba(217,119,6,.5); }
+        /* ===== So sánh plan (Tăng tạ) ===== */
+        #progCmpBox { display: none; }
+        #tab4[data-cv="cmp"] > :not(.cl-back) { display: none !important; }
+        #tab4[data-cv="cmp"] > #progCmpBox { display: grid !important; gap: 16px; }
+        #tab4[data-cv="cmp"] > .cl-back { display: flex; align-items: center; gap: 10px; }
+        .ta-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; padding: 16px; min-width: 0; color: #0f172a; }
+        .ta-2 { display: grid; gap: 16px; align-items: start; }
+        @media (min-width: 900px) { .ta-2 { grid-template-columns: 1fr 1fr; } }
+        .ta-top h3 { font-size: 20px; font-weight: 800; line-height: 1.25; } .ta-top p { font-size: 13px; color: #475569; margin-top: 4px; line-height: 1.5; }
+        .ta-lead { display: block; font-size: 12px; font-weight: 700; color: #64748b; }
+        .ta-seg { margin: 14px 0 6px; max-width: 360px; }
+        .ta-card h4 { font-size: 15px; font-weight: 800; } .ta-note { font-size: 12px; color: #64748b; margin: 2px 0 6px; line-height: 1.45; }
+        .ta-g, .ta-m, .ta-c { padding: 12px 0; border-top: 1px solid #eef2f6; } .ta-seg + .ta-g { border-top: 0; }
+        .ta-gh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+        .ta-gn { font-size: 14px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+        .ta-rate { font-size: 16px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; } .ta-rate.down { color: #be123c; } .ta-rate small { font-size: 11px; font-weight: 600; color: #64748b; }
+        .ta-bar { height: 8px; border-radius: 4px; background: #eef2f6; margin: 6px 0; overflow: hidden; } .ta-bar i { display: block; height: 100%; border-radius: 4px; background: var(--pc1); }
+        .ta-wait .ta-bar i { opacity: .4; }
+        .ta-sub { font-size: 12px; color: #64748b; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+        .ta-plan { font-size: 12px; font-weight: 600; color: #475569; }
+        .ta-c { display: block; width: 100%; text-align: left; cursor: pointer; } .ta-c:active, .ta-who:active { opacity: .6; }
+        .ta-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .ta-chips span { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #fef3c7; color: #92400e; }
+        .ta-m { padding: 0; } .ta-m > summary, .ta-mrow { display: flex; align-items: center; gap: 10px; min-height: 48px; list-style: none; } .ta-m > summary { cursor: pointer; } .ta-m > summary::-webkit-details-marker { display: none; }
+        .ta-mn { margin-left: auto; font-size: 12px; font-weight: 700; color: #92400e; white-space: nowrap; } .ta-mn.ok { color: #64748b; font-weight: 600; }
+        .ta-m > summary > .fa-chevron-down { font-size: 11px; color: #94a3b8; transition: transform .2s; } .ta-m[open] > summary > .fa-chevron-down { transform: rotate(180deg); }
+        .ta-who { display: block; width: 100%; text-align: left; padding: 8px 0 8px 34px; font-size: 12px; cursor: pointer; } .ta-who b { display: block; font-size: 13px; } .ta-who span { color: #64748b; }
+        .ta-how { border-top: 1px solid #eef2f6; padding-top: 4px; font-size: 12px; color: #475569; line-height: 1.5; } .ta-how summary { min-height: 40px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .ta-how p { margin-bottom: 8px; }
+        .ta-empty { font-size: 13px; color: #64748b; padding: 12px 0; } .ta-card.ta-empty { padding: 24px 16px; text-align: center; }
+        html.dark .ta-card { background: #131c2e; border-color: rgba(255,255,255,.08); color: #e2e8f0; } html.dark[data-pal="gs"] .ta-card { background: #0A0A0A; }
+        html.dark :is(.ta-g, .ta-m, .ta-c, .ta-how) { border-color: rgba(255,255,255,.08); } html.dark .ta-bar { background: rgba(255,255,255,.1); }
+        html.dark :is(.ta-top p, .ta-plan, .ta-how) { color: #cbd5e1; } html.dark :is(.ta-lead, .ta-note, .ta-sub, .ta-who span, .ta-mn.ok, .ta-empty) { color: #94a3b8; }
+        html.dark .ta-rate.down { color: #fda4af; } html.dark .ta-rate small { color: #94a3b8; } html.dark .ta-mn { color: #fcd34d; } html.dark .ta-chips span { background: rgba(251,191,36,.15); color: #fcd34d; }
         #progChartBox { display: none; }
         html[data-ui="simple"] #tab4[data-cv="chart"] > #progChartBox { display: block; animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         html[data-ui="simple"] #tab4:not([data-cv]) > #progHeadCard, html[data-ui="simple"] #tab4:not([data-cv]) > #progDayTabs, html[data-ui="simple"] #tab4:not([data-cv]) > #progDaysContainer,
@@ -2556,6 +2588,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <span class="cl-tile-name">Bảng ghi tạ</span>
                     <span class="cl-tile-sub" id="progTileSub">Điền KG từng buổi, qua tuần mới</span>
                 </button>
+                <button type="button" class="cl-tile cl-tile-wide cl-tile-j" data-kind="cmp" onclick="taOpen()">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-ranking-star"></i></span>
+                    <span class="cl-tile-name">So sánh plan</span>
+                    <span class="cl-tile-sub">Plan nào giúp khách tăng tạ nhanh nhất</span>
+                </button>
             </div>
             <div class="cl-back">
                 <button type="button" onclick="progView('')"><i class="fa-solid fa-chevron-left"></i><span>Tăng tạ</span></button>
@@ -2585,6 +2622,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <button type="button" onclick="progFinalizeWeek()" class="hidden px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-extrabold text-xs rounded-xl shadow cursor-pointer">
                             <i class="fa-solid fa-check-double mr-1"></i><span id="progFinalizeText">Hoàn thành tuần</span>
                         </button>
+                        <button type="button" onclick="taOpen()" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-xs rounded-xl cursor-pointer">
+                            <i class="fa-solid fa-ranking-star mr-1"></i>So sánh plan
+                        </button>
                         <button type="button" onclick="progClearWeek()" class="px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs rounded-xl cursor-pointer">
                             <i class="fa-solid fa-eraser mr-1"></i>Xóa số tuần này
                         </button>
@@ -2599,6 +2639,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             <div id="progDayTabs" class="hidden flex gap-2 overflow-x-auto pb-1 -mb-2" style="scrollbar-width:none"></div>
             <div id="progDaysContainer" class="space-y-6"></div>
             <div id="progChartBox" class="space-y-4"></div>
+            <div id="progCmpBox"></div>
         </section>
 
         <!-- =========================================================================
@@ -5112,6 +5153,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     return { head: '<i class="fa-solid fa-calendar-week"></i>Plan tập khách', cls: 'cl-tile-f', body,
                         menu: [['Mở plan tập', 'fa-calendar-week', () => wpView('plan')], ['Thêm ngày tập', 'fa-circle-plus', () => { wpView('plan'); wpAddDay(); }], ['Xuất Excel', 'fa-file-excel', () => wpExportExcel()]] };
                 }
+                if (kind === 'cmp') return { head: '<i class="fa-solid fa-ranking-star"></i>So sánh plan', cls: 'cl-tile-j', body: '<div class="text-center text-slate-400 py-4">Plan nào giúp khách tăng tạ nhanh nhất</div>', menu: [['Mở bảng so sánh', 'fa-ranking-star', () => taOpen()]] };
                 if (kind === 'chart' || kind === 'log') {
                     const mp = appState.myProgression, oid = selectedProgOwnerId, c = cl.find(x => x.id === oid);
                     const name = oid === 'PT_SELF' ? 'Plan gốc của tôi' : (c ? c.name : '–');
@@ -5268,7 +5310,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const t = document.getElementById('tab4'); if (!t) return;
             if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
-            const ti = document.getElementById('progBackTitle'); if (ti) ti.textContent = v === 'chart' ? 'Biểu đồ tăng tạ' : v === 'log' ? 'Bảng ghi tạ' : '';
+            const ti = document.getElementById('progBackTitle'); if (ti) ti.textContent = v === 'chart' ? 'Biểu đồ tăng tạ' : v === 'log' ? 'Bảng ghi tạ' : v === 'cmp' ? 'So sánh plan' : '';
             renderProgression();
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -5300,7 +5342,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderCheckins();
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        function tileOpen(kind) { if (kind === 'ckchart' || kind === 'cklog' || kind === 'ckphoto' || kind === 'ckme') ckView(kind); else if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else if (kind === 'month' || kind === 'pkg' || kind === 'year' || kind === 'pay') revView(kind); else clientView(kind); }
+        function tileOpen(kind) { if (kind === 'ckchart' || kind === 'cklog' || kind === 'ckphoto' || kind === 'ckme') ckView(kind); else if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan') wpView(kind); else if (kind === 'cmp') taOpen(); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else if (kind === 'month' || kind === 'pkg' || kind === 'year' || kind === 'pay') revView(kind); else clientView(kind); }
         function editClient(id) {
             pickClient(id);
             const c = appState.clients.find(x => x.id === id);
@@ -6985,6 +7027,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpCloseResetModal() { document.getElementById('wpResetModal').classList.replace('flex', 'hidden'); }
         function wpConfirmReset() {
             if (wpBlocked()) { wpCloseResetModal(); return; }
+            taSnap(selectedWpClientId);
             appState.workoutPlans[selectedWpClientId] = { shiftMode: 1, isShiftModeLocked: false, planLocked: false, days: [] };
             saveState();
             wpCloseResetModal();
@@ -8689,6 +8732,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaPreview() { wpaRes = wpaBuild(wpaCfg, getWpPlan(selectedWpClientId)); wpaStep = 'preview'; wpaRender(); }
         function wpaReroll() { wpaCfg.seed = (wpaCfg.seed || 1) + 1; wpaPreview(); }
         function wpaApply() {
+            taSnap(selectedWpClientId); /* chốt số tạ của plan cũ trước khi thay */
             const pl = getWpPlan(selectedWpClientId);
             const days = wpaRes ? wpaRes.days : wpaBuild(wpaCfg, pl).days;
             pl.shiftMode = wpaCfg.ca === 2 ? 2 : 1; pl.isShiftModeLocked = false;
@@ -8918,6 +8962,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
             });
             const ids = appState.clients.map(c => c.id).sort((x, y) => y.length - x.length);
+            /* khách sắp bị xóa tuần cũ: lưu tóm tắt vào bảng So sánh plan trước */
+            ids.forEach(id => { const mw = progWkOf(id).currentWeek - 3; if (mw > 1 && Object.keys(appState.clientWeights || {}).some(k => k.startsWith(id + '_') && Object.keys(appState.clientWeights[k] || {}).some(w => +w < mw))) taSnap(id); });
             Object.keys(appState.clientWeights || {}).forEach(ck => {
                 const map = appState.clientWeights[ck]; if (!map) return;
                 const cid = ids.find(id => ck.startsWith(id + '_'));
@@ -9052,7 +9098,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (oid === 'PT_SELF') appState.myProgression.days.forEach(d => (d.exercises || []).forEach(ex => Object.keys(ex).filter(k => /^s\d+$/.test(k)).forEach(k => { if (ex[k] && ex[k][w]) { delete ex[k][w]; n++; } })));
             else Object.keys(appState.clientWeights || {}).forEach(k => { const m = appState.clientWeights[k]; if (k.startsWith(oid + '_') && m && String(m[w] || '').trim()) { delete m[w]; n++; } });
             if (!n) { showToast('Tuần này chưa có số nào', 'info', 1500, 'fa-eraser ti-slate'); return; }
-            saveState(); renderProgression();
+            taSnap(oid, [[w, '']]); saveState(); renderProgression();
         }
         /* Bấm Enter (hoặc "Tiếp" trên bàn phím điện thoại) trong ô KG: lưu rồi nhảy xuống ô KG kế tiếp. Ô cuối thì đóng bàn phím. */
         function progKgEnter(e, inp) {
@@ -9078,6 +9124,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const key = `${selectedProgOwnerId}_${exId}_s${setNum}`;
                 if (!appState.clientWeights[key]) appState.clientWeights[key] = {};
                 appState.clientWeights[key][String(weekNum)] = val.trim();
+                taSnap(selectedProgOwnerId, val.trim() ? null : [[weekNum, exId]]);
             }
             saveState();
         }
@@ -9265,6 +9312,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             purgeOldWeeks();
             progDeloadRender();
+            taRender();
             if (selectedProgOwnerId && ckShares()[selectedProgOwnerId] && !ckProgFull[selectedProgOwnerId]) { ckProgFull[selectedProgOwnerId] = true; ckSyncSoon(); }
             wkStripRender();
             const mp = appState.myProgression, wk = progWk();
@@ -9392,6 +9440,207 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                 </div>
             `).join('');
+        }
+
+        /* =========================================================================
+           SO SÁNH PLAN (Tăng tạ → So sánh plan): kiểu chia nào giúp khách tăng tạ nhanh nhất
+           - Số tạ chi tiết chỉ giữ 4 tuần (purgeOldWeeks), nên mỗi tuần app lưu 1 bản tóm tắt nhỏ vào client.ta, giữ TA_KEEP tuần:
+             ta = { x: [tên bài], w: { 'ngày T2': { p: kiểu chia, n: số buổi/tuần, e: { số thứ tự bài: [kg, reps] },
+                    d: 1 nếu deload, b: cân nặng, m: số đo, k: % ăn đủ kcal, s: giấc ngủ /5 } } }
+           - Tốc độ tăng = % sức mạnh mỗi tuần. Sức mạnh = kg × (1 + reps / 30), để bài 5 reps và bài 10 reps so được với nhau.
+             Mỗi bài lấy độ dốc giữa (trung vị) nên gõ nhầm 1 số không làm lệch; mỗi khách lấy trung vị các bài. Bỏ tuần deload.
+           ========================================================================= */
+        const TA_KEEP = 52;      /* số tuần tóm tắt giữ lại */
+        const TA_MIN_WK = 3;     /* bài phải có số ở ít nhất 3 tuần mới tính tốc độ */
+        const TA_MIN_CLI = 2;    /* plan phải có ít nhất 2 khách đủ số liệu mới xếp hạng */
+        const TA_SAME = 0.3;     /* chênh dưới 0,3%/tuần thì coi như ngang nhau */
+        const TA_STALL = 3;      /* 3 tuần không lên mức mới = chững */
+        const taStr = (kg, reps) => kg * (1 + Math.min(20, reps) / 30);
+        const taMed = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+        const taAvg = (a) => a.length ? a.reduce((t, v) => t + v, 0) / a.length : null;
+        const taSum = (a) => a.reduce((t, v) => t + v, 0);
+
+        /* Kiểu chia của plan. Plan do Tự động xếp tạo thì lấy đúng kiểu đã chọn; plan tự soạn thì đoán theo nhóm cơ từng buổi */
+        function taPlanKind(cid) {
+            const pl = getWpPlan(cid), a = pl.auto;
+            if (a && a.split) return a.split === 'part' && a.sex === 'F' ? 'partF' : a.split;
+            const days = shareWorkoutDays(cid).map(x => { const g = new Set(x.list.map(e => exMuscleGroup(e.name))); return { leg: g.has('Chân'), ch: g.has('Ngực'), ba: g.has('Lưng') }; });
+            const full = days.filter(d => d.leg && (d.ch || d.ba)).length, up = days.filter(d => !d.leg && (d.ch || d.ba)), leg = days.some(d => d.leg && !d.ch && !d.ba);
+            if (full && full * 2 >= days.length) return 'full';
+            if (leg && up.length && up.every(d => d.ch && d.ba)) return 'ul';
+            if (leg && up.length > 1 && up.every(d => !(d.ch && d.ba))) return 'part';
+            return 'own';
+        }
+        function taKindName(k) {
+            if (WPA_PROGS[k]) return WPA_PROGS[k].n;
+            if (k === 'partF') return 'Thân trên / Mông / Đùi';
+            const s = WPA_SPLITS.find(x => x[0] === k); return s ? s[1] : 'Plan tự soạn';
+        }
+
+        /* Lưu tóm tắt các tuần còn số tạ của 1 khách. Trả về true nếu có thay đổi (nơi gọi tự saveState).
+           cleared = [[tuần, id bài]] là các ô vừa bị xóa số (id trống = cả tuần). Không báo thì số đã lưu được giữ,
+           để thay plan khác rồi thêm lại bài trùng tên không làm mất lịch sử. */
+        function taSnap(cid, cleared) {
+            const c = appState.clients.find(x => x.id === cid); if (!c || c.self) return false;
+            const exs = shareWorkoutDays(cid).flatMap(x => x.list).filter(e => String(e.name || '').trim());
+            if (!exs.length) return false;
+            const before = JSON.stringify(c.ta || null), ta = c.ta ? JSON.parse(before) : { x: [], w: {} };
+            const wk = progWkOf(cid), imp = (ckShares()[cid] || {}).imp || {}, idx = {}, weeks = {};
+            ta.x.forEach((n, i) => { idx[normVN(n).trim()] = i; });
+            exs.forEach(e => {
+                const nm = normVN(e.name).trim(), planReps = parseInt(e.reps, 10) || 10;
+                for (let sn = 1; sn <= progSetCount(e); sn++) Object.entries(appState.clientWeights[`${cid}_${e.id}_s${sn}`] || {}).forEach(([w, v]) => {
+                    if (!/^\s*\d/.test(String(v)) || +w > wk.currentWeek) return;   /* bỏ "BW", "Dây xanh"... */
+                    const kg = progKg(v); if (!kg) return;
+                    const im = imp[`${w}|${e.id}|${sn}`], reps = im && im.v === String(v) && parseInt(im.r, 10) || planReps;
+                    const W = weeks[w] || (weeks[w] = {}), o = W[nm];
+                    if (!o || taStr(kg, reps) > taStr(o.kg, o.reps)) W[nm] = { name: e.name, kg, reps };
+                });
+            });
+            (cleared || []).forEach(([w, id]) => {
+                const R = ta.w[localYMD(progWkMon(+w, cid))]; if (!R) return; if (!weeks[w]) weeks[w] = {};
+                if (!id) { R.e = {}; return; }
+                const e = exs.find(x => x.id === id), i = e && idx[normVN(e.name).trim()]; if (i != null) delete R.e[i];
+            });
+            const docs = ckDocsOf(cid), dl = ((appState.deload || {})[cid] || {}).week;
+            Object.keys(weeks).forEach(w => {
+                const a = progWkMon(+w, cid), mon = localYMD(a), to = localYMD(ckAddDays(a, 6)), R = ta.w[mon] || { e: {} }, cur = +w === wk.currentWeek;
+                Object.entries(weeks[w]).forEach(([nm, o]) => { if (!(nm in idx)) { idx[nm] = ta.x.length; ta.x.push(o.name); } R.e[idx[nm]] = [o.kg, o.reps]; });
+                if (!Object.keys(R.e).length) { delete ta.w[mon]; return; }
+                if (!R.p || (cur && Object.keys(weeks[w]).length)) { R.p = taPlanKind(cid); R.n = shareWorkoutDays(cid).length; }   /* tuần cũ giữ plan của lúc đó */
+                if (dl === mon) R.d = 1; else if (cur) delete R.d;
+                const inWk = docs.filter(d => d.day >= mon && d.day <= to);   /* mới nhất đứng đầu */
+                const bw = inWk.find(d => d.weight != null), ms = inWk.find(d => d.meas && Object.keys(d.meas).length);
+                const kc = inWk.map(d => ckVal(d, 'kcal')).filter(v => v != null), sl = inWk.map(d => ckVal(d, 'sleep')).filter(v => v != null);
+                if (bw) R.b = Number(bw.weight); if (ms) R.m = Object.assign({}, ms.meas);
+                if (kc.length) R.k = Math.round(taAvg(kc)); if (sl.length) R.s = Math.round(taAvg(sl) * 10) / 10;
+                ta.w[mon] = R;
+            });
+            const mons = Object.keys(ta.w).sort(); mons.slice(0, Math.max(0, mons.length - TA_KEEP)).forEach(m => delete ta.w[m]);
+            if (!mons.length && !c.ta) return false;
+            if (JSON.stringify(ta) === before) return false;
+            c.ta = ta; return true;
+        }
+
+        const taWkNo = (mon) => Math.round(ymdParse(mon).getTime() / 6048e5);
+        /* % tăng mỗi tuần của 1 bài: trung vị độ dốc giữa mọi cặp tuần. pts = [[tuần, sức mạnh]] */
+        function taSlope(pts) {
+            if (pts.length < TA_MIN_WK) return null; const s = [];
+            for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) s.push(Math.log(pts[j][1] / pts[i][1]) / (pts[j][0] - pts[i][0]));
+            return (Math.exp(taMed(s)) - 1) * 100;
+        }
+        /* Điểm số từng bài trong các tuần đưa vào (bỏ tuần deload): { số thứ tự bài: [[tuần, sức mạnh]] } */
+        function taPoints(ta, mons) {
+            const P = {}; mons.forEach(m => { const R = ta.w[m]; if (R.d) return; Object.entries(R.e).forEach(([i, v]) => (P[i] = P[i] || []).push([taWkNo(m), taStr(v[0], v[1])])); });
+            return P;
+        }
+        /* Tách lịch sử của khách thành từng đoạn tập liên tục cùng 1 loại plan (nghỉ quá 3 tuần cũng tính đoạn mới) */
+        function taRuns(c, by) {
+            const ta = c.ta; if (!ta) return [];
+            const out = [], st = ((appState.schedules || {})[c.id] || {}).statuses || {};
+            Object.keys(ta.w).sort().forEach(m => {
+                const R = ta.w[m], k = String(by === 'n' ? R.n : R.p), L = out[out.length - 1];
+                if (L && L.k === k && taWkNo(m) - taWkNo(L.mons[L.mons.length - 1]) <= 3) L.mons.push(m); else out.push({ c, k, mons: [m] });
+            });
+            out.forEach(r => {
+                const a = r.mons[0], z = r.mons[r.mons.length - 1], end = addDaysStr(z, 6), rs = Object.values(taPoints(ta, r.mons)).map(taSlope).filter(v => v != null);
+                r.wk = r.mons.length; r.rate = rs.length >= 2 ? taMed(rs) : null;
+                const days = Object.keys(st).filter(d => d >= a && d <= end); r.done = days.filter(d => st[d] === 'done').length; r.abs = days.filter(d => st[d] === 'absent').length;
+                const bw = r.mons.filter(m => ta.w[m].b != null); r.bw = bw.length > 1 ? (ta.w[bw[bw.length - 1]].b - ta.w[bw[0]].b) / (taWkNo(bw[bw.length - 1]) - taWkNo(bw[0])) : null;
+            });
+            return out;
+        }
+        /* Gom mọi khách theo loại plan. ok = đủ khách để xếp hạng */
+        function taGroups(clients, by) {
+            const G = {};
+            clients.flatMap(c => taRuns(c, by)).forEach(r => { (G[r.k] = G[r.k] || { k: r.k, runs: [], wait: 0 }); if (r.rate == null) G[r.k].wait++; else G[r.k].runs.push(r); });
+            const list = Object.values(G).map(g => {
+                const wk = taSum(g.runs.map(r => r.wk)), done = taSum(g.runs.map(r => r.done)), abs = taSum(g.runs.map(r => r.abs)), bw = g.runs.map(r => r.bw).filter(v => v != null);
+                return Object.assign(g, { name: by === 'n' ? g.k + ' buổi/tuần' : taKindName(g.k), cli: new Set(g.runs.map(r => r.c.id)).size, wk,
+                    rate: wk ? taSum(g.runs.map(r => r.rate * r.wk)) / wk : null, att: done + abs ? Math.round(done / (done + abs) * 100) : null, bw: taAvg(bw) });
+            });
+            list.forEach(g => { g.ok = g.cli >= TA_MIN_CLI; });
+            return list.sort((a, b) => (b.ok - a.ok) || ((b.rate == null ? -99 : b.rate) - (a.rate == null ? -99 : a.rate)));
+        }
+        /* Nhóm cơ đang chững của 1 khách, xét 8 tuần gần nhất: { nhóm: { stall: [tên bài], n: số bài xét được, on: đang chững } } */
+        function taStall(c) {
+            const M = {}, ta = c.ta; if (!ta) return M;
+            const now = taWkNo(localYMD(progMonday())), mons = Object.keys(ta.w).sort().filter(m => now - taWkNo(m) < 8);
+            Object.entries(taPoints(ta, mons)).forEach(([i, p]) => {
+                const last = p[p.length - 1][0]; if (p.length < TA_MIN_WK || last - p[0][0] < TA_STALL || now - last > 2) return;
+                const top = Math.max(...p.map(q => q[1])), first = p.find(q => q[1] >= top * 0.995)[0], g = exMuscleGroup(ta.x[i]);
+                const m = M[g] = M[g] || { stall: [], n: 0 }; m.n++; if (last - first >= TA_STALL) m.stall.push(ta.x[i]);
+            });
+            Object.values(M).forEach(m => { m.on = m.stall.length > 0 && m.stall.length * 2 >= m.n; });
+            return M;
+        }
+
+        /* ---- Vẽ bảng ---- */
+        let taBy = safeGet('pt_crm_ta_by') === 'n' ? 'n' : 'p';
+        function taSetBy(v) { taBy = v; safeSet('pt_crm_ta_by', v); taRender(); }
+        /* Vào bảng: tải đủ 4 tuần check-in 1 lần cho khách chưa từng lưu tóm tắt, rồi lưu tóm tắt cho mọi khách */
+        function taOpen() {
+            let ask = false; realClients().forEach(c => { if (!c.ta && ckShares()[c.id] && !ckProgFull[c.id]) { ckProgFull[c.id] = true; ask = true; } });
+            if (ask) ckSyncSoon();
+            progView('cmp');
+        }
+        function taOpenClient(cid) { pickClient(cid); progDayPick = 0; progView(uiMode === 'simple' ? 'chart' : ''); window.scrollTo({ top: 0 }); }
+        const taSign = (v, d) => { const r = Number(v.toFixed(d)); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d).replace('.', ','); };
+        const taRateHtml = (v) => `<b class="ta-rate ${v >= 0.05 ? 'up' : v <= -0.05 ? 'down' : ''}">${taSign(v, 1)}%<small>/tuần</small></b>`;
+        function taTopHtml(groups) {
+            const ok = groups.filter(g => g.ok), few = 'Mới là gợi ý vì số khách còn ít.';
+            let h, s;
+            if (ok.length < 2) {
+                h = 'Chưa đủ số liệu để so';
+                s = `Cần ít nhất 2 loại plan, mỗi loại từ ${TA_MIN_CLI} khách, mỗi khách ghi tạ từ ${TA_MIN_WK} tuần. Cứ ghi tạ như bình thường, bảng tự đầy lên.`;
+            } else if (ok[0].rate <= 0.05) { h = 'Chưa plan nào giúp khách tăng tạ'; s = 'Xem nhóm cơ đang chững ở dưới để chỉnh plan.'; }
+            else if (ok[0].rate - ok[1].rate < TA_SAME) { h = 'Các plan đầu bảng đang ngang nhau'; s = `Chênh lệch dưới ${dmComma(TA_SAME)}% mỗi tuần, chưa đủ để nói plan nào hơn.`; }
+            else { h = `<span class="ta-lead">Tăng nhanh nhất</span>${esc(ok[0].name)}`; s = `Khách tăng ${dmComma(ok[0].rate)}% mỗi tuần, plan kế tiếp ${dmComma(Math.max(0, ok[1].rate))}%.${Math.min(ok[0].cli, ok[1].cli) < 5 ? `<br>${few}` : ''}`; }
+            return `<div class="ta-top"><h3>${h}</h3><p>${s}</p></div>`;
+        }
+        function taGroupsHtml(groups) {
+            const max = Math.max(0.1, ...groups.map(g => g.rate || 0));
+            return groups.map(g => {
+                const meta = [`${g.cli} khách`, `${g.wk} tuần tập`, ...(g.att != null ? [`đi tập ${g.att}%`] : []), ...(g.bw != null ? [`cân nặng ${taSign(g.bw, 1)} kg/tuần`] : [])];
+                if (g.rate == null) return `<div class="ta-g ta-wait"><div class="ta-gh"><span class="ta-gn">${esc(g.name)}</span><span class="ta-sub">chưa đủ ${TA_MIN_WK} tuần</span></div></div>`;
+                return `<div class="ta-g${g.ok ? '' : ' ta-wait'}"><div class="ta-gh"><span class="ta-gn">${esc(g.name)}</span>${taRateHtml(g.rate)}</div>
+                    <div class="ta-bar"><i style="width:${Math.max(0, g.rate / max * 100).toFixed(1)}%"></i></div>
+                    <div class="ta-sub">${meta.map(x => `<span>${x}</span>`).join('')}${g.ok ? '' : `<span>chưa đủ ${TA_MIN_CLI} khách để xếp hạng</span>`}</div></div>`;
+            }).join('');
+        }
+        function taStallHtml(clients) {
+            const A = {}; clients.forEach(c => Object.entries(taStall(c)).forEach(([g, m]) => { const a = A[g] = A[g] || { n: 0, who: [] }; a.n++; if (m.on) a.who.push({ c, ex: m.stall }); }));
+            const list = MG_ORDER.filter(g => A[g] && g !== 'Khác').map(g => Object.assign({ g }, A[g])).sort((a, b) => b.who.length / b.n - a.who.length / a.n);
+            if (!list.length) return '<div class="ta-empty">Cần khoảng 4 tuần ghi tạ để biết nhóm cơ nào chững.</div>';
+            return list.map(a => a.who.length
+                ? `<details class="ta-m"><summary>${mgIcon(a.g)}<span class="ta-gn">${a.g}</span><span class="ta-mn">${a.who.length}/${a.n} khách chững</span><i class="fa-solid fa-chevron-down"></i></summary>${a.who.map(w => `<button type="button" class="ta-who" onclick="taOpenClient('${w.c.id}')"><b data-no-tr>${esc(w.c.name)}</b><span data-no-tr>${w.ex.map(esc).join(', ')}</span></button>`).join('')}</details>`
+                : `<div class="ta-m"><div class="ta-mrow">${mgIcon(a.g)}<span class="ta-gn">${a.g}</span><span class="ta-mn ok">Đang tăng đều</span></div></div>`).join('');
+        }
+        function taClientsHtml(clients) {
+            const rows = clients.map(c => { const rs = taRuns(c, 'p'); return { c, r: rs[rs.length - 1] || null }; }).sort((a, b) => { const v = (x) => x.r ? (x.r.rate == null ? -50 : x.r.rate) : -99; return v(b) - v(a); });
+            return rows.map(({ c, r }) => {
+                if (!r) return `<button type="button" class="ta-c" onclick="taOpenClient('${c.id}')"><div class="ta-gh"><span class="ta-gn" data-no-tr>${esc(c.name)}</span><span class="ta-sub">chưa ghi tạ</span></div></button>`;
+                const W = c.ta.w, st = Object.entries(taStall(c)).filter(([g, m]) => m.on && g !== 'Khác').map(([g]) => g), info = [`${r.wk} tuần`];
+                if (r.done + r.abs) info.push(`đi tập ${r.done}/${r.done + r.abs} buổi`);
+                if (r.bw != null) info.push(`cân nặng ${taSign(r.bw, 1)} kg/tuần`);
+                const ms = r.mons.filter(m => W[m].m); if (ms.length > 1) { const a = W[ms[0]].m, z = W[ms[ms.length - 1]].m; Object.keys(z).filter(k => a[k] != null).forEach(k => info.push(`${esc(k)} ${taSign(z[k] - a[k], 1)} cm`)); }
+                const kc = taAvg(r.mons.map(m => W[m].k).filter(v => v != null)), sl = taAvg(r.mons.map(m => W[m].s).filter(v => v != null));
+                if (kc != null) info.push(`ăn ${Math.round(kc)}% plan`); if (sl != null) info.push(`ngủ ${dmComma(sl)}/5`);
+                return `<button type="button" class="ta-c" onclick="taOpenClient('${c.id}')"><div class="ta-gh"><span class="ta-gn" data-no-tr>${esc(c.name)}</span>${r.rate == null ? '<span class="ta-sub">chưa đủ số liệu</span>' : taRateHtml(r.rate)}</div>
+                    <div class="ta-plan">${esc(taKindName(r.k))}</div><div class="ta-sub">${info.map(x => `<span>${x}</span>`).join('')}</div>${st.length ? `<div class="ta-chips">${st.map(g => `<span>${g} đang chững</span>`).join('')}</div>` : ''}</button>`;
+            }).join('');
+        }
+        function taRender() {
+            const box = document.getElementById('progCmpBox'); if (!box) return;
+            if (document.getElementById('tab4').dataset.cv !== 'cmp') { box.innerHTML = ''; return; }
+            const cl = realClients(); let ch = false; cl.forEach(c => { if (taSnap(c.id)) ch = true; }); if (ch) saveState();
+            if (!cl.length) { box.innerHTML = '<div class="ta-card ta-empty">Chưa có khách hàng nào.</div>'; return; }
+            const groups = taGroups(cl, taBy), b = (v, t) => `<button type="button" class="${taBy === v ? 'on' : ''}" onclick="${taBy === v ? '' : `taSetBy('${v}')`}">${t}</button>`;
+            box.innerHTML = `<div class="ta-card">${taTopHtml(groups)}<div class="ta-seg">${lqSegHtml('ta_by', taBy === 'n', b('p', 'Kiểu chia'), b('n', 'Số buổi/tuần'))}</div>${taGroupsHtml(groups)}
+                    <details class="ta-how"><summary>Cách tính</summary><p>Con số là mức tạ khách tăng mỗi tuần. Ví dụ +1% mỗi tuần thì bài 50 kg lên khoảng 52 kg sau 1 tháng. App lấy set nặng nhất của từng bài, có tính số reps, bỏ tuần deload.</p><p>Khách mới tập luôn tăng nhanh hơn khách tập lâu, và khách đang giảm cân thường tăng chậm hơn. Nên xem thêm danh sách khách ở dưới trước khi kết luận.</p><p>App giữ bản tóm tắt ${TA_KEEP} tuần cho bảng này. Bài ghi bằng chữ (BW, dây) không tính được.</p></details></div>
+                <div class="ta-2"><div class="ta-card"><h4>Nhóm cơ hay chững</h4><p class="ta-note">Chững là ${TA_STALL} tuần liền không lên mức tạ mới. Bấm vào để xem khách nào, bài nào.</p>${taStallHtml(cl)}</div>
+                <div class="ta-card"><h4>Từng khách</h4><p class="ta-note">Theo plan đang tập. Bấm vào để mở biểu đồ của khách.</p>${taClientsHtml(cl)}</div></div>`;
+            lqSegSync(box);
         }
 
         function exportProgressionExcel() {
@@ -11102,7 +11351,7 @@ service cloud.firestore {
             if (!docs.length && !sh.imp) return 0;
             const wk = progWkOf(cid), min = Math.max(1, wk.currentWeek - 3), [y, m, dd] = String(wk.am).split('-').map(Number), am = new Date(y, m - 1, dd);
             const plan = shareWorkoutDays(cid).flatMap(x => x.list), byId = {}; plan.forEach(e => { byId[e.id] = e; });
-            const imp = sh.imp || (sh.imp = {}), now = {}, seen = {}; let n = 0, dirty = false;
+            const imp = sh.imp || (sh.imp = {}), now = {}, seen = {}, gone = []; let n = 0, dirty = false;
             docs.forEach(d => {
                 const w = wk.aw + Math.round((progMonday(ymdParse(d.day)) - am) / 604800000); if (w < min || w > wk.currentWeek) return;
                 seen[d.day] = 1;
@@ -11122,9 +11371,9 @@ service cloud.firestore {
             Object.keys(imp).forEach(k => {
                 if (now[k]) return;
                 if (+k.split('|')[0] < min) { delete imp[k]; dirty = true; return; } /* quá 4 tuần */
-                if (seen[imp[k].d] || ckDocsOf(cid).some(d => d.day === imp[k].d)) { const c = cell(k); if (c.get() === imp[k].v) { c.set(''); n++; } delete imp[k]; dirty = true; } /* khách bỏ ghi set này */
+                if (seen[imp[k].d] || ckDocsOf(cid).some(d => d.day === imp[k].d)) { const c = cell(k); if (c.get() === imp[k].v) { c.set(''); n++; gone.push(k.split('|')); } delete imp[k]; dirty = true; } /* khách bỏ ghi set này */
             });
-            if (dirty) saveState();
+            if (dirty) { taSnap(cid, gone); saveState(); }
             return n;
         }
         function wkImportAll() {
@@ -12176,7 +12425,7 @@ service cloud.firestore {
                 for (const [id, fn] of MODALS) if (vis(document.getElementById(id)) && typeof window[fn] === 'function') { window[fn](); return true; }
                 if (document.querySelector('.lp-ov:not(.lp-out)')) { lpClose(); return true; }
                 const panel = document.querySelector('.tab-panel:not(.hidden)');
-                if (panel && panel.dataset.cv && document.documentElement.dataset.ui === 'simple' && !uiWork) { const b = panel.querySelector(':scope > .cl-back > button'); if (b) { b.click(); return true; } }
+                if (panel && panel.dataset.cv && (document.documentElement.dataset.ui === 'simple' || panel.dataset.cv === 'cmp') && !uiWork) { const b = panel.querySelector(':scope > .cl-back > button'); if (b) { b.click(); return true; } }
                 const cf = document.getElementById('clientForm'); if (cf && cf.classList.contains('cf-open') && vis(document.getElementById('cfCloseBtn'))) { closeClientForm(); return true; }
                 while (navHist.length) { const t = navHist.pop(); if (t !== panel?.id && document.getElementById(t)) { switchTab.back = true; try { switchTab(t); } finally { switchTab.back = false; } tabScrollBack(t); return true; } }
                 if (panel && panel.id !== 'tab1') { switchTab.back = true; try { switchTab('tab1'); } finally { switchTab.back = false; } return true; }
