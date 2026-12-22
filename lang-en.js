@@ -2093,6 +2093,7 @@
         'Ví dụ: set cuối hơi đuối, vai phải hơi đau…': 'E.g. last set was tough, right shoulder a bit sore…',
         'Hoàn thành buổi tập': 'Finish workout',
         'Ghi ít nhất 1 set trước khi hoàn thành.': 'Log at least 1 set before finishing.',
+        'Đã lưu trên máy, chưa gửi được cho HLV.': 'Saved on this device, not sent to your coach yet.',
         'Đã xong buổi tập!': 'Workout complete!',
         'Đã gửi HLV lúc {n}:{n}': 'Sent to your coach at {n}:{n}',
         'Đã lưu lúc {n}:{n}': 'Saved at {n}:{n}',

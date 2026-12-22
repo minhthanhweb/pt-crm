@@ -425,6 +425,7 @@ async function flush() {
 }
 
 function paintStatus() {
+    { const w = $('wkSent'), d = w && wkCur(), at = d && S.wk && S.wk.done && S.wk.done[d.id]; if (at) w.textContent = wkSentTxt(at); }
     const el = $('stat'); if (!el) return;
     el.className = 'chip' + (S.save === 'err' ? ' err' : '');
     el.textContent = S.save === 'busy' ? 'Đang lưu…' : S.save === 'err' ? 'Chưa lưu được, bấm để thử lại' : S.save === 'ok' ? 'Đã lưu' : '';
@@ -795,9 +796,10 @@ function wkHtml() {
     h += '<div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
     return h + '<div class="note" style="text-align:center">' + (EMB ? 'Số tạ tự lưu và vào thẳng bảng Tăng tạ.' : 'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.') + '</div></div>';
 }
+const wkSentTxt = (at) => S.save === 'err' ? 'Đã lưu trên máy, chưa gửi được cho HLV.' : S.save === 'busy' ? 'Đang gửi…' : (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5);
 function wkDoneHtml(d, at) {
     const c = wkCount(d), fb = (S.wk.fb && S.wk.fb[d.id]) || {};
-    return '<div class="row" style="justify-content:flex-start;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:var(--acc2);color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + I_CHECK + '</div><div><div class="h2" style="font-size:17px">Đã xong buổi tập!</div><div class="note">' + (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5) + '</div></div></div>' +
+    return '<div class="row" style="justify-content:flex-start;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:var(--acc2);color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + I_CHECK + '</div><div><div class="h2" style="font-size:17px">Đã xong buổi tập!</div><div class="note" id="wkSent">' + wkSentTxt(at) + '</div></div></div>' +
         '<div class="wt-sum"><div><b>' + c.done + '/' + c.all + '</b>Set đã ghi</div><div><b>' + fmt(c.vol) + '</b>Tổng kg đã nâng</div><div><b>' + c.up + '</b>Bài tăng tạ</div></div>' +
         (fb.e || fb.note ? '<div class="log">' + (fb.e ? '<b>' + FEEL[fb.e] + '</b>' : '') + (fb.e && fb.note ? ' · ' : '') + (fb.note ? '<span data-no-tr>' + esc(fb.note) + '</span>' : '') + '</div>' : '') +
         '<button class="btn ghost" data-act="wkedit">Sửa cảm nhận, ghi chú</button>';
