@@ -7874,6 +7874,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             ['S', 'Mức 10–20 set mỗi nhóm mỗi tuần.'],
             ['V', 'Tổng set bằng nhau thì tập 1 hay 2 lần/tuần khác nhau ít. App chọn 2 lần khi đủ buổi cho an toàn.'],
             ['V', 'Tạ nặng tốt hơn cho sức mạnh; tăng cơ thì nhiều mức tạ cho kết quả gần như nhau.'],
+            ['V', 'Bài tập trước hay sau gần như không đổi mức to cơ, nhưng bài làm đầu buổi tăng sức nhiều hơn. Chọn đúng bài cho từng vùng quan trọng hơn.'],
             ['K', 'Bài nặng nhiều khớp trước, bài máy và bài 1 khớp sau; vai giữa, vai sau gần cuối; bắp chân, bụng, cẳng tay cuối buổi.'],
             ['K', 'Tay trước không tập trước lưng, tay sau không tập trước ngực, kể cả khi là nhóm ưu tiên.'],
             ['K', 'Mỗi buổi tối đa khoảng 10 set cho 1 nhóm cơ; chỉ tăng set cho 2 nhóm yếu một lúc.'],
@@ -8223,22 +8224,32 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         const WPA_AFTER = { bi: ['lats', 'midback'], fore: ['lats', 'midback'], delt_r: ['lats', 'midback'], tri: ['chest', 'chest_up', 'delt_f'], delt_f: ['chest', 'chest_up'], abs: ['quad', 'ham', 'glute'], calf: ['quad', 'ham', 'glute'] };
 
         // ----- Thuật toán xếp: trả về { days, split, miss } (chưa lưu) -----
-        /* Bài được nghiên cứu ủng hộ hơn cho từng nhóm cơ (file nghiên cứu 20/12, Phần 2): 0 = ưu tiên, 1 = bình thường.
-           Chỉ dùng để xếp thứ tự khi các bài khác ngang nhau, vẫn xoay vòng bài để không lặp. */
-        const WPA_EVID = {
-            tri: /overhead|qua dau|french|skull/,                 /* duỗi tay qua đầu: tay sau to hơn (19,9% so với 13,9%) */
-            ham: /seated|ngoi|romanian|rdl|stiff/,                 /* móc đùi ngồi (hông gập) + RDL duỗi hông */
-            chest_up: /incline|doc|nghieng/,                      /* đẩy ngực dốc 30–45° cho ngực trên */
-            chest: /bench|press|day nguc/,                        /* bench phẳng làm bài nền */
-            calf: /standing|dung/,                                 /* nhón bắp chân thẳng gối */
-            quad: /squat|leg press|hack|extension|da dui/,         /* squat/leg press + đá đùi */
-            glute: /hip thrust|day hong|glute bridge|squat/,       /* hip thrust + squat */
-            lats: /pulldown|pull.?up|keo xo|chin/,                 /* kéo dọc */
-            midback: /row|cheo/,                                   /* kéo ngang */
-            bi: /incline|bayesian|preacher/,                      /* curl ở tư thế cơ kéo dài */
-            delt_s: /lateral|dang ngang|cable/
+        /* THỨ TỰ BÀI TỪNG VÙNG CƠ (22/12). Mỗi vùng: r = các nhóm bài xếp từ làm trước tới làm sau (so theo tên bài, không khớp nhóm nào thì xếp cuối),
+           ev = mức bằng chứng (WPA_EVI), t = câu hiện trong bảng xem trước (kèm dòng dịch ở lang-en.js).
+           Dùng ở 2 chỗ: chọn bài khi các bài khác ngang nhau (pick) và xếp bài cùng vùng trong 1 buổi (wpaOrder). Đổi thứ tự: sửa ở đây.
+           Nguồn: ngực trên PMC7449336, PMC7579505; vai PMC7706677, PMC12277279; tay sau PubMed 35819335; tay trước DOI 10.1055/a-2517-0509;
+           đùi sau PMC7969179; mông PMC10593473; bắp chân PMC10753835; thứ tự bài nói chung PubMed 32077380. */
+        const WPA_ZONE = {
+            chest_up: { r: [/incline.*press/, /incline.*fly/], ev: 'V', t: 'Đẩy ghế dốc khoảng 30° → ép ngực ghế dốc → kéo cáp từ thấp lên' },
+            chest: { r: [/^(?!.*decline).*(bench|press)/, /dips|decline/, /fly|pec deck|crossover/], ev: 'S', t: 'Đẩy ghế phẳng → dips hoặc đẩy dốc xuống → ép ngực' },
+            lats: { r: [/^(?!.*straight-arm).*(pulldown|pull-up|\bchin|lat pull)/, /\brows?\b/, /straight-arm|pullover/], ev: 'K', t: 'Kéo xà hoặc kéo cáp từ trên xuống → kéo tạ về hông → kéo cáp tay thẳng' },
+            midback: { r: [/\brows?\b/, /raise/, /shrug/], ev: 'K', t: 'Kéo ngang (row) → nâng tay chữ Y-T → nhún vai' },
+            delt_f: { r: [/press/, /raise/], ev: 'S', t: 'Đẩy vai → nâng tạ trước mặt, làm sau bài đẩy ngực' },
+            delt_s: { r: [/lateral|raise/], ev: 'V', t: 'Dang tay ngang: tạ đơn hay cáp cho kết quả như nhau' },
+            delt_r: { r: [/reverse pec|rear delt/, /face pull/], ev: 'K', t: 'Mở tay ra sau (máy, cáp, tạ) → face pull, làm sau bài kéo lưng' },
+            bi: { r: [/incline|bayesian/, /preacher/, /hammer/], ev: 'V', t: 'Curl ghế dốc (phần gần vai) → curl tì ghế preacher (phần gần khuỷu) → hammer curl' },
+            tri: { r: [/overhead|skull|french|floor tri/, /pushdown/, /kickback/], ev: 'V', t: 'Duỗi tay qua đầu (đầu dài to hơn) → đẩy cáp xuống → kickback' },
+            quad: { r: [/squat/, /leg press/, /lunge|step-up/, /extension/], ev: 'S', t: 'Squat → đạp đùi → lunge → đá đùi, ngả lưng ra sau để vào phần giữa đùi trước' },
+            ham: { r: [/deadlift|romanian|\brdl\b/, /seated.*curl/, /curl/], ev: 'V', t: 'RDL → móc đùi ngồi → móc đùi nằm: móc ngồi làm đùi sau to hơn' },
+            glute: { r: [/hip thrust|squat/, /step-up|lunge/, /bridge|kickback/, /abduction/], ev: 'S', t: 'Hip thrust hoặc squat (mông lớn to như nhau) → step-up → đá chân sau → mở hông' },
+            calf: { r: [/standing|leg press|single-leg/, /seated/], ev: 'V', t: 'Nhón chân thẳng gối → nhón chân ngồi' }
         };
-        function wpaEvid(o, mk) { const re = WPA_EVID[mk]; return re && re.test(normVN(o.x.name || '')) ? 0 : 1; }
+        // Hạng của bài trong vùng cơ: 0 = làm trước. split squat tính là lunge
+        function wpaZone(x, mk) {
+            const z = WPA_ZONE[mk]; if (!z) return 0;
+            const n = normVN(x.name || '').replace(/split squat/, 'lunge'), i = z.r.findIndex(re => re.test(n));
+            return i < 0 ? z.r.length : i;
+        }
         function wpaBuild(cfg, oldPlan) {
             const info = wpaLibInfo(), rnd = wpaRand(cfg.seed || 1), jit = new Map();
             info.forEach(o => jit.set(o, rnd()));
@@ -8312,7 +8323,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 d.s = d.s.map((s, i) => ({ s, i })).sort((a, b) => (b.s.lift ? 1 : 0) - (a.s.lift ? 1 : 0) || (a.s.lift ? a.i - b.i : 0) || (b.s.p > 0) - (a.s.p > 0) || (a.s.p > 0 ? (b.s.p - a.s.p) || ((a.s.kind === 'C' ? 0 : 1) - (b.s.kind === 'C' ? 0 : 1)) : 0) || a.i - b.i).map(o => o.s);
             });
             // 4) Chọn bài trong Thư viện: đúng loại (nhiều khớp / 1 khớp) → vừa sức (người mới) → khác kiểu động tác với bài cùng nhóm trong buổi
-            //    → bài chính của phòng gym trước bài dây / tập sàn → kiểu động tác, bài ít dùng nhất tuần → bài nặng cho chỗ đầu tiên của nhóm → bài nghiên cứu ủng hộ → ngẫu nhiên theo "Đổi bộ bài khác"
+            //    → bài chính của phòng gym trước bài dây / tập sàn → kiểu động tác, bài ít dùng nhất tuần → bài nặng cho chỗ đầu tiên của nhóm → thứ tự bài của vùng cơ (WPA_ZONE) → ngẫu nhiên theo "Đổi bộ bài khác"
             const patWeek = {}; // số lần mỗi kiểu động tác đã dùng trong tuần
             const patOf = o => WPA_MUS[o.mk].g + ':' + wpaPat(o.x, o.mk);
             const note = o => { used.set(o.x.id, (used.get(o.x.id) || 0) + 1); if (o.mk !== 'warm') { const p = patOf(o); patWeek[p] = (patWeek[p] || 0) + 1; } };
@@ -8320,7 +8331,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const today = info.filter(o => dayUsed.has(o.x.id) && o.mk && o.mk !== 'warm'), pats = new Set(today.map(patOf));
                 const first = kind === 'C' && !today.some(o => WPA_MUS[o.mk].g === WPA_MUS[mk].g);
                 const tryMk = m => info.filter(o => o.mk === m && ok(o) && !dayUsed.has(o.x.id) && !/^barbell deadlift/.test(normVN(o.x.name))) /* deadlift nặng chỉ dùng làm bài chính */
-                    .map(o => ({ o, k: [o.c === (kind === 'C') ? 0 : 1, cfg.lvl === 'new' && o.hard ? 1 : 0, pats.has(patOf(o)) ? 1 : 0, cfg.eq !== 'home' && o.sub ? 1 : 0, patWeek[patOf(o)] || 0, used.get(o.x.id) || 0, first && cfg.lvl !== 'new' && !o.hv ? 1 : 0, wpaEvid(o, m), jit.get(o)] }))
+                    .map(o => ({ o, k: [o.c === (kind === 'C') ? 0 : 1, cfg.lvl === 'new' && o.hard ? 1 : 0, pats.has(patOf(o)) ? 1 : 0, cfg.eq !== 'home' && o.sub ? 1 : 0, patWeek[patOf(o)] || 0, used.get(o.x.id) || 0, first && cfg.lvl !== 'new' && !o.hv ? 1 : 0, wpaZone(o.x, m), jit.get(o)] }))
                     .sort((a, b) => { for (let i = 0; i < a.k.length; i++) if (a.k[i] !== b.k[i]) return a.k[i] - b.k[i]; return 0; }).map(z => z.o)[0];
                 const o = tryMk(mk) || (WPA_ALT[mk] && can(WPA_ALT[mk]) && tryMk(WPA_ALT[mk]));
                 if (o) return o;
@@ -8455,21 +8466,22 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         /* 7) Thứ tự bài trong buổi (sửa tại chỗ). Bài đã khóa giữ nguyên vị trí. Số nhỏ làm trước:
              0 bài chính của giáo án · 1 nhóm ưu tiên · 2 bài nhiều khớp (tạ tự do trước máy, vai trước sau ngực) · 3 nhóm ưu tiên phải chờ bài chính (WPA_AFTER)
-             4 bài 1 khớp của nhóm trọng tâm buổi · 5 bài 1 khớp nhóm lớn · 6 tay · 7 vai giữa / vai sau · 8 bắp chân · 9 bụng · 10 cẳng tay */
+             4 bài 1 khớp của nhóm trọng tâm buổi · 5 bài 1 khớp nhóm lớn · 6 tay · 7 vai giữa / vai sau · 8 bắp chân · 9 bụng · 10 cẳng tay
+           Các bài cùng 1 vùng cơ xếp theo WPA_ZONE. */
         function wpaOrder(exs, d, prio) {
             const mkOf = e => WPA_MUS[wpaExMk(e)] ? wpaExMk(e) : '', big = /^(chest|chest_up|lats|midback|lowback|quad|ham|glute)$/;
             const comp = new Set(exs.filter(e => wpaIsComp(e)).map(mkOf).filter(m => big.test(m) || m === 'delt_f'));
             const slot = m => { const i = d.s.findIndex(s => s.mk === m); return i < 0 ? 50 : i; };
             const wOf = m => Math.max(0, ...d.s.filter(s => s.mk === m).map(s => s.w));
             const key = e => {
-                const m = mkOf(e), c = wpaIsComp(e) && (big.test(m) || m === 'delt_f'), pi = prio.indexOf(m), tech = wpaTech(e), hv = wpaHeavy(e) ? 0 : 1;
+                const m = mkOf(e), z = wpaZone(e, m), c = wpaIsComp(e) && (big.test(m) || m === 'delt_f'), pi = prio.indexOf(m), tech = wpaTech(e), hv = wpaHeavy(e) ? 0 : 1;
                 const wait = (WPA_AFTER[m] || []).some(x => x !== m && comp.has(x));
                 if (m === 'warm') return [-1];
                 if (e.heavy) return [0, slot(m)];
-                if (pi >= 0) return [wait ? 3 : 1, pi, wpaIsComp(e) ? 0 : 1, hv, tech, slot(m)];
-                if (c) return [2, m === 'delt_f' && wait ? 1 : 0, wOf(m) >= 8 ? 0 : 1, tech < 2 || !hv ? 0 : 1, slot(m), hv, tech];
+                if (pi >= 0) return [wait ? 3 : 1, pi, wpaIsComp(e) ? 0 : 1, hv, z, tech, slot(m)];
+                if (c) return [2, m === 'delt_f' && wait ? 1 : 0, wOf(m) >= 8 ? 0 : 1, tech < 2 || !hv ? 0 : 1, slot(m), hv, z, tech];
                 const b = /^(calf)$/.test(m) ? 8 : m === 'abs' ? 9 : m === 'fore' ? 10 : wOf(m) >= 8 ? 4 : big.test(m) || m === 'adduct' || m === 'delt_f' ? 5 : m === 'bi' || m === 'tri' ? 6 : 7;
-                return [b, slot(m), wpaIsComp(e) ? 0 : 1, tech];
+                return [b, slot(m), wpaIsComp(e) ? 0 : 1, z, tech];
             };
             const free = exs.filter(e => !e.locked).map((e, i) => ({ e, i, k: key(e) }));
             free.sort((a, b) => { for (let i = 0; i < Math.max(a.k.length, b.k.length); i++) { const x = (a.k[i] || 0) - (b.k[i] || 0); if (x) return x; } return a.i - b.i; });
@@ -8677,7 +8689,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${cfg.ca === 2 && cfg.split !== 'full' ? '<div class="wpa-note"><i class="fa-solid fa-user-check mr-1"></i>Xếp như coach: Ca 1 (sáng) ưu tiên thân trên, Ca 2 (chiều) thân dưới hoặc nhóm yếu; 2 ca cùng ngày không trùng nhóm cơ, ngày hôm sau tránh tập lại nhóm cơ hôm trước.</div>' : ''}
                 ${cfg.n <= 2 && cfg.ca !== 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}
                 ${cfg.rec === 'low' ? '<div class="wpa-note"><i class="fa-solid fa-bed mr-1"></i>Phục hồi kém: đã giảm khoảng 20–25% số set, bớt ở bài phụ trước. Khi khỏe lại thì chọn Bình thường rồi xếp lại.</div>' : ''}
-                <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${WPA_WHY.concat(cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details></div>
+                <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${WPA_WHY.concat(cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details>
+                <details class="wpa-why"><summary><i class="fa-solid fa-list-ol mr-1"></i>Thứ tự bài từng vùng cơ</summary>${Object.keys(WPA_ZONE).map(m => `<div><span class="wpa-evi">${WPA_MUS[m].n}</span><span>${WPA_ZONE[m].t} <small>(<span>${WPA_EVI[WPA_ZONE[m].ev]}</span>)</small></span></div>`).join('')}</details></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
             </div>`;
