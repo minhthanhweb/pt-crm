@@ -11349,7 +11349,7 @@ service cloud.firestore {
             const ph = ckPh[cid] || {}, it = ph.items;
             if (ph.err && !(it && it.length)) { box.innerHTML = say(`${esc(ph.err)}<br><button type="button" onclick="ckPhotoRetry()" class="mt-3 px-4 py-2 rounded-xl border border-slate-300 font-bold cursor-pointer">Thử lại</button>`); return; }
             if (!it) { box.innerHTML = say('Đang tải ảnh…'); return; }
-            if (!it.length) { box.innerHTML = say(isSelfId(cid) ? 'Chưa có ảnh nào. Thêm ảnh ở mục Ảnh tiến độ trong Check-in hôm nay.' : 'Khách chưa gửi ảnh. Trang của khách có mục <b>Ảnh tiến độ</b>, bạn nhắc khách chụp mỗi tuần 1 lần.'); return; }
+            if (!it.length) { box.innerHTML = say(isSelfId(cid) ? 'Chưa có ảnh nào. Thứ Bảy, Chủ nhật thêm ảnh ở Check-in hôm nay, ngay dưới phần cân.' : 'Khách chưa gửi ảnh. Trang của khách có mục <b>Ảnh tiến độ</b> vào Thứ Bảy, Chủ nhật, ngay dưới phần cân.'); return; }
             const slotOf = (x) => PTPhotos.SLOTS.map(s => s[0]).find(k => x.shots[k]);
             const wt = (day) => { const w = ckPhotoWeight(cid, day); return w == null ? '' : dmComma(w) + ' kg'; };
             const fig = (x, slot, openDay) => `<button type="button" class="ph-fig" onclick="ckPhotoOpen('${openDay || x.day}','${slot}')">${PTPhotos.thumb(x.shots[slot], PTPhotos.slotName(slot) + ' ' + PTPhotos.dayLabel(x.day))}<b>${PTPhotos.dayLabel(x.day)}</b><small>${wt(x.day) || '&nbsp;'}</small></button>`;

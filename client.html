@@ -603,6 +603,7 @@ function weighHtml() {
             ml.map((lab, i) => '<div class="field"><label class="lbl" style="font-size:12px;color:var(--mute)" for="m_' + i + '">' + esc(lab) + '</label><input id="m_' + i + '" data-meas="' + esc(lab) + '" type="text" inputmode="decimal" autocomplete="off" placeholder="' + (S.prevMeas && S.prevMeas[lab] != null ? esc(dmy(S.prevMeas[lab])) : '0') + '" style="height:48px;font-weight:700" value="' + esc(S.body.meas[lab] || '') + '"></div>').join('') + '</div>' +
             (S.prevMeas && Object.keys(S.prevMeas).length ? '<div class="note">Số mờ trong ô là số đo lần trước của bạn.</div>' : '') + '</div>';
     }
+    if (PH) h += '<div class="card' + (photoOpen() ? ' fd-on' : '') + '" id="phCard">' + photoHtml() + '</div>';
     return h;
 }
 /* Tổng kết tuần hiện vào Thứ 2. Nếu Thứ 2 khách không ghi meal thì hiện vào ngày đầu tiên trong tuần khách ghi meal
@@ -718,8 +719,6 @@ function render() {
     h += '<button id="obtn" class="btn amber block' + (canO ? '' : ' off') + '" style="height:48px;border-radius:12px;font-size:14px" data-act="addother">+ Thêm món khác</button></div>';
     }
     h += '</div>';
-
-    if (PH) h += '<div class="card' + (photoOpen() ? ' fd-on' : '') + '" id="phCard">' + photoHtml() + '</div>';
 
     // thể trạng
     const fb = !!S.fold.body, picked = ['energy', 'sleep', 'hunger'].filter((k) => S.body[k] != null).length + (String(S.body.note || '').trim() ? 1 : 0);
@@ -998,10 +997,10 @@ function restTick() {
 }
 function restStop() { if (!REST) return; clearInterval(REST.iv); REST.el.remove(); REST = null; document.documentElement.classList.remove('wt-on'); }
 
-/* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Cuối tuần tự mở sẵn ---------- */
+/* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Hiện cùng phần cân cuối tuần (weighHtml), mở sẵn ---------- */
 /* đường dẫn ảnh hôm nay { front|side|back: ... } nằm trong S.logs.photos nên được lưu cùng phần ăn */
 const photosToday = () => S.logs.photos || (S.logs.photos = {});
-const photoOpen = () => S.fold.photo != null ? S.fold.photo : [0, 6].includes(S.date.getDay());
+const photoOpen = () => S.fold.photo !== false;
 const PH_POSE = {
     front: '<circle cx="24" cy="9" r="5"/><path d="M16 18h16l3 15M16 18l-3 15M18 18l1 15-2 22M30 18l-1 15 2 22M24 36v19"/>',
     side: '<circle cx="25" cy="9" r="5"/><path d="M21 18c-3 6-2 11 0 16l-1 21M27 18c3 5 2 11 0 16l1 21M24 20l1 14"/>',
