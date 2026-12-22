@@ -213,6 +213,8 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .wt-tm button{height:44px;min-width:48px;padding:0 12px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:700}
 .wt-tm i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#34d399;transform-origin:0 0}
 html.embed .wt-tm{position:relative;left:auto;right:auto;bottom:auto;width:100%}
+.wt-tm.pause i{background:#fbbf24}.wt-tm.pause [data-rt="p"]{background:#fff;color:var(--navy)}
+@media (max-width:400px){.wt-tm{padding-left:12px;gap:6px}.wt-tm button{min-width:42px;padding:0 9px;font-size:13px}.wt-tm .t{font-size:11px}.wt-tm .t b{font-size:21px}}
 .wt-tm.end{background:var(--acc)}
 html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 @media (max-width:350px){.wt-g{grid-template-columns:22px minmax(44px,1fr) 72px 52px 44px;gap:6px}}
@@ -921,19 +923,26 @@ const restBeep = { ctx: null,
 function restStart(t, after) {
     const s = restSec(t); if (!s) return; restStop();
     const el = document.createElement('div'); el.className = 'wt-tm'; el.setAttribute('role', 'timer');
-    el.innerHTML = '<i></i><div class="t"><span>Nghỉ giữa set</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="x">Bỏ qua</button>';
-    el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rt]'); if (!b || !REST) return; if (b.dataset.rt === 'x') return restStop(); REST.end += b.dataset.rt * 1000; REST.all = Math.max(REST.all, (REST.end - Date.now()) / 1000); restTick(); });
+    el.innerHTML = '<i></i><div class="t"><span>Nghỉ giữa set</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="p">Dừng</button><button data-rt="x">Bỏ qua</button>';
+    el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rt]'); if (!b || !REST) return; if (b.dataset.rt === 'x') return restStop(); if (b.dataset.rt === 'p') return restPause(b); if (REST.left != null) REST.left = Math.max(1000, REST.left + b.dataset.rt * 1000); REST.end += b.dataset.rt * 1000; REST.all = Math.max(REST.all, restLeft() / 1000); restTick(); });
     /* nhúng trong app HLV: khung cao hết trang nên không ghim đáy được, đặt ngay dưới bài đang tập */
     const card = EMB && after; if (card) card.after(el); else { document.body.appendChild(el); document.documentElement.classList.add('wt-on'); }
     REST = { el, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick();
 }
+/* Dừng: giữ nguyên số giây còn lại (REST.left, ms); Tiếp: đếm tiếp từ đó */
+const restLeft = () => REST.left != null ? REST.left : REST.end - Date.now();
+function restPause(b) {
+    if (REST.left == null) REST.left = Math.max(1000, REST.end - Date.now()); else { REST.end = Date.now() + REST.left; REST.left = null; }
+    const on = REST.left != null; REST.el.classList.toggle('pause', on); b.textContent = on ? 'Tiếp' : 'Dừng';
+    REST.el.querySelector('span').textContent = on ? 'Đang dừng' : 'Nghỉ giữa set'; restTick();
+}
 function restTick() {
-    if (!REST || REST.over) return; const left = Math.max(0, Math.ceil((REST.end - Date.now()) / 1000));
+    if (!REST || REST.over) return; const left = Math.max(0, Math.ceil(restLeft() / 1000));
     REST.el.querySelector('b').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
     REST.el.querySelector('i').style.transform = 'scaleX(' + Math.min(1, left / REST.all) + ')';
     if (left) return;
     REST.over = true; clearInterval(REST.iv); REST.el.classList.add('end'); REST.el.querySelector('span').textContent = 'Hết giờ nghỉ, vào set tiếp!';
-    REST.el.querySelectorAll('[data-rt="15"],[data-rt="-15"]').forEach((b) => b.remove()); REST.el.querySelector('[data-rt]').textContent = 'Đóng';
+    REST.el.querySelectorAll('[data-rt]:not([data-rt="x"])').forEach((b) => b.remove()); REST.el.querySelector('[data-rt]').textContent = 'Đóng';
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]); restBeep.play(); const me = REST; setTimeout(() => { if (REST === me) restStop(); }, 6000);
 }
 function restStop() { if (!REST) return; clearInterval(REST.iv); REST.el.remove(); REST = null; document.documentElement.classList.remove('wt-on'); }
