@@ -38,6 +38,7 @@
         'Gói còn {n} buổi': '{n} sessions left in package',
         'buổi cuối {s}': 'last session {s}',
         'buổi cuối': 'last session',
+        '· buổi cuối': '· last session',
         'Hẹn đóng {s}': 'Promised by {s}',
         'Tới hẹn đóng tiền {s}': 'Payment promised for {s}',
         'chưa đóng {s}': 'unpaid {s}',
