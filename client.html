@@ -171,6 +171,51 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .ok{display:flex;align-items:center;gap:10px;background:var(--tint);border-radius:14px;padding:12px 14px;font-size:13px}
 .foot{padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .msg{font-size:13px;text-align:center;color:var(--mute)}
+/* ===== TẬP LUYỆN: tab, buổi tập, bảng ghi tạ, đồng hồ nghỉ ===== */
+.hd-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
+.hd-tabs button{height:42px;border:0;border-radius:11px;background:transparent;color:#dbe5ee;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.hd-tabs button.on{background:#fff;color:var(--navy)}
+.wt-days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px}
+.wt-days::-webkit-scrollbar{display:none}
+.wt-day{flex:none;max-width:190px;min-height:52px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 14px;line-height:1.3}
+.wt-day b{display:block;font-size:13px;font-weight:800;white-space:nowrap}
+.wt-day span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wt-day.on{background:var(--navy);border-color:var(--navy);color:#fff}.wt-day.on span{color:#c6d3df}
+.wt-day i{font-style:normal;color:var(--acc2);font-weight:800}.wt-day.on i{color:#6ee7b7}
+.wt-ex{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.wt-ex.done{border-color:#a7d9c4;background:#f8fdfb}
+.wt-top{display:flex;align-items:flex-start;gap:10px}
+.wt-code{flex:none;width:30px;height:30px;border-radius:9px;background:#e8eef2;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.wt-ex.done .wt-code{background:var(--acc2);color:#fff}
+.wt-n{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
+.wt-m{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:2px}
+.wt-vid{flex:none;height:44px;min-width:44px;margin:-6px -4px -6px 0;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#be123c;text-decoration:none}
+.wt-note{font-size:13px;line-height:1.5;background:#fffbeb;color:#78350f;border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+.wt-g{display:grid;grid-template-columns:30px minmax(52px,1fr) 84px 62px 46px;gap:8px;align-items:center}
+.wt-g.hd{font-size:11px;font-weight:700;color:var(--mute);text-align:center}
+.wt-g.hd span:nth-child(2){text-align:left}
+.wt-s{font-size:14px;font-weight:800;text-align:center;color:var(--mute)}
+.wt-p{font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.wt-p em{display:block;font-style:normal;font-size:11.5px;font-weight:800;white-space:nowrap}.wt-p em.up{color:var(--acc)}.wt-p em.dn{color:var(--amber)}
+.wt-g input{width:100%;height:46px;border:1.5px solid #9fb3ad;border-radius:12px;text-align:center;font-size:17px;font-weight:800;background:#fff;padding:0 4px;font-variant-numeric:tabular-nums}
+.wt-g input::placeholder{color:#a3b1bb;font-weight:600}
+.wt-ok{width:46px;height:46px;border-radius:12px;border:1.5px solid #9fb3ad;background:#fff;color:#9fb3ad;display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,transform .15s}
+.wt-ok:active{transform:scale(.92)}
+.wt-g.on .wt-ok{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.wt-g.on input{border-color:#a7d9c4;background:var(--tint)}
+.wt-g.on .wt-s{color:var(--acc)}
+.wt-bw{align-self:flex-start;border:0;background:none;padding:8px 0;margin:-4px 0 -6px;font-size:13px;font-weight:700;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.wt-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:12px;color:var(--mute)}
+.wt-sum b{display:block;font-size:20px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
+.wt-tm{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;max-width:496px;margin:0 auto;background:var(--navy);color:#fff;border-radius:18px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 28px rgba(15,42,67,.3);overflow:hidden}
+.wt-tm .t{flex:1;min-width:0;font-size:12px;font-weight:600;color:#c6d3df;line-height:1.2}
+.wt-tm .t b{display:block;font-size:24px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.wt-tm button{height:44px;min-width:48px;padding:0 12px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:700}
+.wt-tm i{position:absolute;left:0;bottom:0;height:4px;width:100%;background:#34d399;transform-origin:0 0}
+html.embed .wt-tm{position:relative;left:auto;right:auto;bottom:auto;width:100%}
+.wt-tm.end{background:var(--acc)}
+html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
+@media (max-width:350px){.wt-g{grid-template-columns:22px minmax(44px,1fr) 72px 52px 44px;gap:6px}}
 /* Tổng kết tuần (hiện vào Thứ Hai) */
 .wk{position:relative;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--wkb);background:linear-gradient(160deg,var(--wk1),var(--wk2));overflow:hidden}
 .wk.t1{--wk1:#ecfdf5;--wk2:#d1fae5;--wkb:#a7f3d0;--wkc:#047857}
@@ -291,6 +336,7 @@ const S = {
     prevMeas: {},          // số đo lần gần nhất (để gợi ý)
     prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
     steps: null, sleepH: null, fold: {},
+    tab: 'meal', wkSel: '', wk: null, /* tab đang xem, buổi tập đang chọn, số tạ hôm nay (xem khối TẬP LUYỆN) */
     openId: null, addVal: '', slot: defaultSlot(),
     oName: '', oG: '', oK: '', oSlot: defaultSlot(),
     save: 'idle', msg: '', msgErr: false, fatal: ''
@@ -340,8 +386,8 @@ const lsKey = () => 'ck_' + S.token + '_' + S.day;
 let saveTimer = null, saving = false, dirty = false;
 
 function logsOut() {
-    if (S.steps == null && S.sleepH == null) return S.logs;
-    const o = Object.assign({}, S.logs); if (S.steps != null) o.steps = S.steps; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
+    if (S.steps == null && S.sleepH == null && !S.wk) return S.logs;
+    const o = Object.assign({}, S.logs); if (S.wk) o.wk = S.wk; if (S.steps != null) o.steps = S.steps; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
 }
 function payload() {
     const t = calc();
@@ -349,7 +395,7 @@ function payload() {
         day: S.day, updatedAt: Date.now(), name: S.share.clientName || '', planVer: S.share.publishedAt || 0,
         mode: S.mode, logs: logsOut(), others: S.others, /* bước chân, giờ ngủ để trong logs.steps / logs.sleepH (Rules chỉ cho các trường cố định) */
         detail: t.rows.map((r) => ({ n: r.it.name, plan: r.it.g, ate: r.eaten })),
-        kcal: Math.round(t.total), planKcal: Math.round(t.pK), p: Math.round(t.P), c: Math.round(t.C), f: Math.round(t.F)
+        kcal: Math.round(t.total), planKcal: S.wk && !t.total ? 0 : Math.round(t.pK), /* chỉ ghi tạ, chưa ghi bữa nào: không tính là ngày ăn 0% */ p: Math.round(t.P), c: Math.round(t.C), f: Math.round(t.F)
     };
     if (S.sent) Object.assign(p, S.sent);
     return p;
@@ -357,7 +403,7 @@ function payload() {
 
 function queueSave() {
     dirty = true; S.save = 'busy'; paintStatus();
-    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, sleepH: S.sleepH, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
+    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, sleepH: S.sleepH, wk: S.wk, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 350);
 }
@@ -390,11 +436,19 @@ async function load() {
     S.token = getToken();
     if (!S.token) { S.fatal = 'Bạn cần mở link do HLV gửi để xem thực đơn.'; return render(); }
     S.date = new Date(); S.day = ymd(S.date);
-    let snap;
+    let snap = null, off = false; /* off: phòng tập mất mạng, mở bằng bản lưu trên máy */
+    const shKey = 'pt_share_' + S.token;
     try { snap = await getDoc(doc(db, 'shares', S.token)); }
-    catch (e) { S.fatal = 'Không tải được thực đơn. Kiểm tra mạng rồi mở lại.'; return render(); }
-    if (!snap.exists() || snap.data().active === false) { S.fatal = 'Link này không còn hiệu lực. Hãy nhờ HLV gửi link mới.'; return render(); }
-    S.share = snap.data();
+    catch (e) {
+        try { S.share = JSON.parse(localStorage.getItem(shKey) || 'null'); } catch (x) {}
+        if (!S.share) { S.fatal = 'Không tải được thực đơn. Kiểm tra mạng rồi mở lại.'; return render(); }
+        off = true;
+    }
+    if (snap) {
+        if (!snap.exists() || snap.data().active === false) { try { localStorage.removeItem(shKey); } catch (e) {} S.fatal = 'Link này không còn hiệu lực. Hãy nhờ HLV gửi link mới.'; return render(); }
+        S.share = snap.data();
+        try { localStorage.setItem(shKey, JSON.stringify(S.share)); } catch (e) {}
+    }
     setTimeout(a2hsShow, 2500);
     S.mode = 'main';
 
@@ -409,12 +463,13 @@ async function load() {
     // bản lưu tạm trên máy mới hơn (chưa kịp đẩy lên)
     try {
         const o = JSON.parse(localStorage.getItem(lsKey()) || 'null');
-        if (o && o.synced === false && (!today || o.at > (today.updatedAt || 0))) {
-            S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; if (o.sleepH !== undefined) S.sleepH = o.sleepH; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
+        if (o && (o.synced === false || off) && (!today || o.at > (today.updatedAt || 0))) {
+            S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; if (o.sleepH !== undefined) S.sleepH = o.sleepH; if (o.wk) S.wk = o.wk; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
             dirty = true; flush();
         }
     } catch (e) {}
     if (S.mode === 'cardio' && !hasCardio()) S.mode = 'main';
+    wkInit();
     render();
     greetInit();
 }
@@ -423,6 +478,7 @@ function applyDoc(d) {
     S.logs = { main: (d.logs && d.logs.main) || {}, cardio: (d.logs && d.logs.cardio) || {} };
     S.steps = d.logs && d.logs.steps > 0 ? d.logs.steps : null;
     S.sleepH = d.logs && d.logs.sleepH > 0 ? d.logs.sleepH : null;
+    S.wk = d.logs && d.logs.wk && typeof d.logs.wk === 'object' ? d.logs.wk : null;
     S.others = Array.isArray(d.others) ? d.others : [];
     S.mode = d.mode === 'cardio' ? 'cardio' : 'main';
     if (d.submitted) {
@@ -555,8 +611,10 @@ function render() {
     const hasC = hasCardio();
     let h = '';
     h += '<div class="hdr hdr-c"><div class="top"><div class="logo" aria-hidden="true">' + ICON_LOGO + '</div><div class="hc-t">';
-    h += '<h1>Chào ' + esc(first) + ', hôm nay ăn gì?</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (document.documentElement.classList.contains('embed') ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
-    h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div></div>';
+    const wkTab = S.tab === 'wk' && wkHas();
+    h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
+    h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div>' + tabsHtml() + '</div>';
+    if (wkTab) { root.innerHTML = h + wkHtml(); paintStatus(); return wkAfter(); }
     h += '<div class="body">';
     h += weekCard();
     h += weighHtml();
@@ -620,6 +678,214 @@ function render() {
     paintStatus();
 }
 
+/* =====================================================================
+   TẬP LUYỆN: khách xem plan tập HLV đã gửi và tự ghi tạ từng set
+   - Plan: share.workout = [{ id, no, ca, t (tên buổi), ex: [{ id, c, n, s (số set), r, rir, rest, note, v (video) }] }]
+   - Số lần trước: share.wlast[id bài][set] = [{ v, d }] do app HLV gửi (bảng Tăng tạ), ghép với 14 ngày check-in gần nhất.
+   - Khách ghi: logs.wk = { ex: { id bài: { n, w: { set: kg }, r: { set: reps } } }, done: { id buổi: giờ xong }, fb: { id buổi: { e: 1–4, note } } }
+     Set coi là "đã ghi" khi có w. App HLV tự đổ w vào bảng Tăng tạ (wkImport trong index.html).
+   ===================================================================== */
+const I_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const I_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>';
+const I_MEAL = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 12v9M17 3c-2 1-3 4-3 7v3h4V3v18"/></svg>';
+const I_GYM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>';
+const FEEL = ['', 'Nhẹ', 'Vừa sức', 'Nặng', 'Quá sức'];
+const wkSess = () => (S.share && Array.isArray(S.share.workout) ? S.share.workout : []).filter((d) => d && Array.isArray(d.ex) && d.ex.length);
+const wkHas = () => wkSess().length > 0;
+const wkCur = () => { const a = wkSess(); return a.find((d) => d.id === S.wkSel) || a[0]; };
+const wkEx = (id) => { for (const d of wkSess()) { const x = d.ex.find((e) => e.id === id); if (x) return x; } return null; };
+const wkRaw = (id) => (S.wk && S.wk.ex && S.wk.ex[id]) || {};
+const wkVal = (id, sn, k) => { const m = wkRaw(id)[k || 'w']; return m && m[sn] != null ? String(m[sn]) : ''; };
+const wkSets = (ex) => Math.min(10, Math.max(1, Number(ex.s) || 2));
+const kgN = (v) => { const m = String(v == null ? '' : v).replace(',', '.').match(/^\s*(\d+(\.\d+)?)/); return m ? parseFloat(m[1]) : null; };
+const kgS = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
+const vnKey = (t) => String(t || '').toLowerCase().trim().replace(/\s+/g, ' ');
+
+function wkInit() {
+    if (!wkHas()) return;
+    const q = new URLSearchParams(location.search).get('tab');
+    if (q === 'wk' || (!plansOf('main').length && !hasCardio())) S.tab = 'wk';
+    /* buổi mở sẵn: buổi đang ghi dở hôm nay, không có thì buổi đầu tiên chưa tập trong tuần */
+    const a = wkSess(), today = a.find((d) => wkCount(d).done > 0);
+    S.wkSel = (today || a.find((d) => !wkDoneDay(d)) || a[0]).id;
+}
+/* Ngày đã tập buổi này trong tuần (T2 → hôm nay), chưa tập thì '' */
+function wkDoneDay(d) {
+    const back = (S.date.getDay() + 6) % 7;
+    for (let i = 0; i <= back; i++) {
+        const x = new Date(S.date); x.setDate(x.getDate() - i);
+        const w = i === 0 ? S.wk : (S.hist && S.hist[ymd(x)] && S.hist[ymd(x)].logs && S.hist[ymd(x)].logs.wk);
+        if (!w) continue;
+        if (w.done && w.done[d.id]) return x;
+        if (i > 0 && w.ex && d.ex.some((e) => w.ex[e.id] && Object.keys(w.ex[e.id].w || {}).length)) return x;
+    }
+    return '';
+}
+/* Số của lần tập trước (không tính hôm nay): { v, d } hoặc null. Tìm theo id bài, không có thì theo tên bài */
+function wkLast(ex, sn) {
+    let best = null; const nk = vnKey(ex.n);
+    for (const day of Object.keys(S.hist || {}).sort().reverse()) {
+        if (day >= S.day) continue;
+        const m = S.hist[day].logs && S.hist[day].logs.wk && S.hist[day].logs.wk.ex; if (!m) continue;
+        const own = m[ex.id] && m[ex.id].w && m[ex.id].w[sn] ? m[ex.id] : Object.values(m).find((e) => e && vnKey(e.n) === nk && e.w && e.w[sn]);
+        if (own) { best = { v: String(own.w[sn]), r: own.r && own.r[sn], d: day }; break; }
+    }
+    const w = S.share.wlast && S.share.wlast[ex.id] && S.share.wlast[ex.id][sn];
+    const c = Array.isArray(w) ? w.find((e) => e && e.v && e.d !== S.day) : null;
+    return c && (!best || c.d > best.d) ? { v: String(c.v), d: c.d } : best;
+}
+function wkCount(d) {
+    let done = 0, all = 0, vol = 0, up = 0;
+    d.ex.forEach((e) => { let better = false;
+        for (let i = 1; i <= wkSets(e); i++) { all++; const v = wkVal(e.id, i); if (!v) continue; done++;
+            const k = kgN(v), l = wkLast(e, i), lk = l ? kgN(l.v) : null; vol += (k || 0) * (parseInt(wkVal(e.id, i, 'r'), 10) || parseInt(e.r, 10) || 0);
+            if (k != null && lk != null && k > lk) better = true; }
+        if (better) up++; });
+    return { done, all, vol, up };
+}
+function wkSet(id, sn, k, v) {
+    if (!S.wk) S.wk = {}; if (!S.wk.ex) S.wk.ex = {};
+    const ex = wkEx(id), o = S.wk.ex[id] || (S.wk.ex[id] = { n: ex ? ex.n : '' });
+    if (!o[k]) o[k] = {};
+    if (v === '') delete o[k][sn]; else o[k][sn] = v;
+    queueSave();
+}
+function tabsHtml() {
+    if (!wkHas()) return '';
+    const b = (v, ico, t) => '<button data-act="tab" data-v="' + v + '" aria-pressed="' + (S.tab === v) + '" class="' + (S.tab === v ? 'on' : '') + '">' + ico + '<span>' + t + '</span></button>';
+    return '<div class="hd-tabs">' + b('meal', I_MEAL, 'Thực đơn') + b('wk', I_GYM, 'Tập luyện') + '</div>';
+}
+function wkMeta(e) {
+    return wkSets(e) + ' set × ' + (e.r || '?') + ' reps' + (e.rir ? ' · ' + e.rir : '') + (e.rest ? ' · nghỉ ' + e.rest : '');
+}
+/* Ô "Lần trước": số cũ, và mức tăng/giảm khi đã ghi số mới */
+function wkPrevHtml(e, sn) {
+    const l = wkLast(e, sn), v = kgN(wkVal(e.id, sn)); if (!l) return '–';
+    const p = kgN(l.v), df = p != null && v != null ? Math.round((v - p) * 100) / 100 : 0;
+    return '<span data-no-tr>' + esc(p != null ? kgS(p) + ' kg' : l.v) + (l.r ? ' ×' + esc(l.r) : '') + '</span>' + (df ? '<em class="' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + kgS(Math.abs(df)) + ' kg</em>' : '');
+}
+function wkRow(e, sn) {
+    const v = wkVal(e.id, sn), r = wkVal(e.id, sn, 'r'), l = wkLast(e, sn), txt = l && kgN(l.v) == null;
+    return '<div class="wt-g' + (v ? ' on' : '') + '" data-row="' + esc(e.id) + '|' + sn + '"><div class="wt-s">' + sn + '</div><div class="wt-p">' + wkPrevHtml(e, sn) + '</div>' +
+        '<input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (l ? esc(kgN(l.v) != null ? kgS(kgN(l.v)) : l.v) : 'kg') + '" value="' + esc(v.replace('.', ',')) + '">' +
+        '<input data-wk="r" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="numeric" maxlength="4" enterkeyhint="done" autocomplete="off" aria-label="Số reps set ' + sn + '" placeholder="' + esc(String(e.r || '').slice(0, 6)) + '" value="' + esc(r) + '">' +
+        '<button class="wt-ok" data-act="wkok" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-pressed="' + !!v + '" aria-label="Xong set ' + sn + '">' + I_CHECK + '</button></div>';
+}
+const wkExDone = (e) => { for (let i = 1; i <= wkSets(e); i++) if (!wkVal(e.id, i)) return false; return true; };
+function wkHeadHtml(d) {
+    const c = wkCount(d), pct = c.all ? Math.round(c.done / c.all * 100) : 0;
+    return '<div class="row"><div style="min-width:0"><div class="h2" style="font-size:18px;overflow-wrap:anywhere">' + esc(d.t) + '</div><div class="note">' + d.ex.length + ' bài · ' + c.all + ' set</div></div><div class="eaten" style="white-space:nowrap">' + c.done + '<small> / ' + c.all + ' set</small></div></div><div class="bar"><i style="width:' + pct + '%"></i></div>';
+}
+function wkHtml() {
+    const d = wkCur(), a = wkSess(), fb = (S.wk && S.wk.fb && S.wk.fb[d.id]) || {}, at = S.wk && S.wk.done && S.wk.done[d.id];
+    let h = '<div class="body"><div class="wt-days">' + a.map((x) => { const dd = wkDoneDay(x);
+        return '<button class="wt-day' + (x.id === d.id ? ' on' : '') + '" data-act="wkday" data-v="' + esc(x.id) + '" aria-pressed="' + (x.id === d.id) + '"><b>Buổi ' + x.no + (x.ca ? ' · Ca ' + x.ca : '') + (dd ? ' <i>✓ ' + (ymd(dd) === S.day ? 'Hôm nay' : dm(dd)) + '</i>' : '') + '</b><span>' + esc(x.t) + '</span></button>'; }).join('') + '</div>';
+    h += '<div class="card" id="wkHead">' + wkHeadHtml(d) + '</div>';
+    d.ex.forEach((e) => {
+        const n = wkSets(e), vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
+        const noNum = !Array.from({ length: n }, (_, i) => i + 1).some((i) => wkVal(e.id, i) || wkLast(e, i));
+        h += '<div class="wt-ex' + (wkExDone(e) ? ' done' : '') + '" data-ex="' + esc(e.id) + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + esc(String(e.c || '').slice(0, 3)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div></div>' +
+            (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>';
+        if (e.note) h += '<div class="wt-note"><b>HLV dặn:</b> <span data-no-tr>' + esc(e.note) + '</span></div>';
+        h += '<div class="wt-g hd"><span>Set</span><span>Lần trước</span><span>Kg</span><span>Reps</span><span>Xong</span></div>';
+        for (let i = 1; i <= n; i++) h += wkRow(e, i);
+        if (noNum) h += '<button class="wt-bw" data-act="wkbw" data-id="' + esc(e.id) + '">Bài này không dùng tạ</button>';
+        h += '</div>';
+    });
+    h += '<div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
+    return h + '<div class="note" style="text-align:center">' + (EMB ? 'Số tạ tự lưu và vào thẳng bảng Tăng tạ.' : 'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.') + '</div></div>';
+}
+function wkDoneHtml(d, at) {
+    const c = wkCount(d), fb = (S.wk.fb && S.wk.fb[d.id]) || {};
+    return '<div class="row" style="justify-content:flex-start;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:var(--acc2);color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + I_CHECK + '</div><div><div class="h2" style="font-size:17px">Đã xong buổi tập!</div><div class="note">' + (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5) + '</div></div></div>' +
+        '<div class="wt-sum"><div><b>' + c.done + '/' + c.all + '</b>Set đã ghi</div><div><b>' + fmt(c.vol) + '</b>Tổng kg đã nâng</div><div><b>' + c.up + '</b>Bài tăng tạ</div></div>' +
+        (fb.e || fb.note ? '<div class="log">' + (fb.e ? '<b>' + FEEL[fb.e] + '</b>' : '') + (fb.e && fb.note ? ' · ' : '') + (fb.note ? '<span data-no-tr>' + esc(fb.note) + '</span>' : '') + '</div>' : '') +
+        '<button class="btn ghost" data-act="wkedit">Sửa cảm nhận, ghi chú</button>';
+}
+function wkAfter() { const on = document.querySelector('.wt-day.on'), box = on && on.parentElement; if (box) box.scrollLeft = on.offsetLeft - box.offsetLeft - 16; }
+/* Chỉ vẽ lại đúng dòng vừa ghi (không vẽ cả trang, để bàn phím không bị đóng) */
+function wkPaint(id, sn) {
+    const e = wkEx(id), d = wkCur(); if (!e) return;
+    const row = Array.from(document.querySelectorAll('[data-row]')).find((x) => x.dataset.row === id + '|' + sn);
+    if (row) { const v = wkVal(id, sn); row.classList.toggle('on', !!v); row.querySelector('.wt-p').innerHTML = wkPrevHtml(e, sn); row.querySelector('.wt-ok').setAttribute('aria-pressed', !!v);
+        [['w', v.replace('.', ',')], ['r', wkVal(id, sn, 'r')]].forEach((p) => { const i = row.querySelector('[data-wk="' + p[0] + '"]'); if (i !== document.activeElement || p[0] === 'w') i.value = p[1]; });
+        const card = row.closest('.wt-ex'); card.classList.toggle('done', wkExDone(e)); const bw = card.querySelector('.wt-bw'); if (bw && v) bw.remove(); }
+    $('wkHead').innerHTML = wkHeadHtml(d);
+    if (S.wk && S.wk.done && S.wk.done[d.id]) $('wkEnd').innerHTML = wkDoneHtml(d, S.wk.done[d.id]);
+}
+/* Ghi 1 set. Lần đầu có số: điền reps theo plan (nếu plan là 1 con số) và chạy giờ nghỉ */
+function wkPut(id, sn, v) {
+    const e = wkEx(id); if (!e) return; const had = wkVal(id, sn);
+    v = String(v).trim().slice(0, 12); const k = kgN(v);
+    if (k != null && /^[\d.,\s]+(kg)?$/i.test(v)) v = String(Math.min(999, Math.round(k * 100) / 100)); /* lưu dấu chấm giống bảng Tăng tạ */
+    wkSet(id, sn, 'w', v);
+    if (v && !had) { if (!wkVal(id, sn, 'r') && /^\d+$/.test(String(e.r).trim())) wkSet(id, sn, 'r', String(e.r).trim()); restStart(e.rest, Array.from(document.querySelectorAll('.wt-ex')).find((x) => x.dataset.ex === id)); }
+    if (!v) wkSet(id, sn, 'r', '');
+    wkPaint(id, sn);
+}
+let wkChg = { k: '', at: 0 };
+document.addEventListener('change', (ev) => {
+    const el = ev.target; if (!el.dataset || !el.dataset.wk) return;
+    const id = el.dataset.id, sn = el.dataset.sn;
+    if (el.dataset.wk === 'r') { wkSet(id, sn, 'r', el.value.replace(/\D/g, '').slice(0, 3)); return wkPaint(id, sn); }
+    wkChg = { k: id + '|' + sn, at: Date.now() }; wkPut(id, sn, el.value);
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.wk) ev.target.blur(); });
+function wkClick(a, b) {
+    const v = b.dataset.v, id = b.dataset.id, d = wkCur();
+    if (a === 'tab') { if (S.tab === v) return; S.tab = v; render(); return scrollTo(0, 0); }
+    if (a === 'wkday') { S.wkSel = v; return render(); }
+    if (a === 'wkok') {
+        const sn = b.dataset.sn, e = wkEx(id); restBeep.unlock();
+        if (wkChg.k === id + '|' + sn && Date.now() - wkChg.at < 600) return; /* vừa gõ số rồi bấm ✓: ô đã được ghi lúc rời ô nhập */
+        if (wkVal(id, sn)) return wkPut(id, sn, ''); /* bấm lại = bỏ ghi set này */
+        const l = wkLast(e, sn), up = sn > 1 ? wkVal(id, sn - 1) : ''; /* ô trống: lấy số lần trước, chưa có thì lấy set vừa ghi */
+        if (l || up) return wkPut(id, sn, l ? l.v : up);
+        const i = b.parentElement.querySelector('[data-wk="w"]'); return i.focus();
+    }
+    if (a === 'wkbw') { wkPut(id, 1, 'BW'); return; }
+    if (a === 'wkfeel') { const f = wkFb(d.id); f.e = f.e === +v ? 0 : +v; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.v === f.e)); return queueSave(); }
+    if (a === 'wkdone') {
+        if (!wkCount(d).done) { const m = $('wkmsg'); m.className = 'msg err'; m.textContent = 'Ghi ít nhất 1 set trước khi hoàn thành.'; return; }
+        if (!S.wk.done) S.wk.done = {}; S.wk.done[d.id] = Date.now(); restStop(); queueSave(); render(); $('wkEnd').scrollIntoView({ block: 'center' }); return;
+    }
+    if (a === 'wkedit') { delete S.wk.done[d.id]; queueSave(); render(); $('wkEnd').scrollIntoView({ block: 'center' }); }
+}
+function wkFb(sid) { if (!S.wk) S.wk = {}; if (!S.wk.fb) S.wk.fb = {}; return S.wk.fb[sid] || (S.wk.fb[sid] = {}); }
+/* Có mạng lại thì tự gửi phần chưa lưu */
+window.addEventListener('online', () => { if (S.save === 'err') { dirty = true; flush(); } });
+
+/* ---- Đồng hồ nghỉ giữa set: đếm theo giờ thật nên khóa màn rồi mở lại vẫn đúng ---- */
+let REST = null;
+function restSec(t) {
+    const s = String(t || '').toLowerCase(), n = (s.match(/\d+(?:[.,]\d+)?/g) || []).map((x) => parseFloat(x.replace(',', '.')));
+    if (!n.length) return 0;
+    if (/\d\s*[:]\s*\d/.test(s)) return n[0] * 60 + n[1];
+    const x = n[n.length - 1]; return Math.min(900, Math.round(/ph|min|m\b|'/.test(s) || x <= 10 ? x * 60 : x));
+}
+const restBeep = { ctx: null,
+    unlock() { try { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) {} },
+    play() { try { const c = this.ctx; if (!c) return; [0, 0.25].forEach((t) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + 0.2); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.21); }); } catch (e) {} } };
+function restStart(t, after) {
+    const s = restSec(t); if (!s) return; restStop();
+    const el = document.createElement('div'); el.className = 'wt-tm'; el.setAttribute('role', 'timer');
+    el.innerHTML = '<i></i><div class="t"><span>Nghỉ giữa set</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="x">Bỏ qua</button>';
+    el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rt]'); if (!b || !REST) return; if (b.dataset.rt === 'x') return restStop(); REST.end += b.dataset.rt * 1000; REST.all = Math.max(REST.all, (REST.end - Date.now()) / 1000); restTick(); });
+    /* nhúng trong app HLV: khung cao hết trang nên không ghim đáy được, đặt ngay dưới bài đang tập */
+    const card = EMB && after; if (card) card.after(el); else { document.body.appendChild(el); document.documentElement.classList.add('wt-on'); }
+    REST = { el, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick();
+}
+function restTick() {
+    if (!REST || REST.over) return; const left = Math.max(0, Math.ceil((REST.end - Date.now()) / 1000));
+    REST.el.querySelector('b').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    REST.el.querySelector('i').style.transform = 'scaleX(' + Math.min(1, left / REST.all) + ')';
+    if (left) return;
+    REST.over = true; clearInterval(REST.iv); REST.el.classList.add('end'); REST.el.querySelector('span').textContent = 'Hết giờ nghỉ, vào set tiếp!';
+    REST.el.querySelectorAll('[data-rt="15"],[data-rt="-15"]').forEach((b) => b.remove()); REST.el.querySelector('[data-rt]').textContent = 'Đóng';
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]); restBeep.play(); const me = REST; setTimeout(() => { if (REST === me) restStop(); }, 6000);
+}
+function restStop() { if (!REST) return; clearInterval(REST.iv); REST.el.remove(); REST = null; document.documentElement.classList.remove('wt-on'); }
+
 function lastLabel(dayStr) { const p = dayStr.split('-').map(Number); const d = new Date(p[0], p[1] - 1, p[2]); return DOW[d.getDay()] + ' ' + dm(d); }
 
 /* ---------- sự kiện ---------- */
@@ -646,6 +912,7 @@ document.addEventListener('input', (e) => {
     else if (el.id === 'wval') { const v = dec(el.value); if (v != null && v >= 20 && v <= 300) setWeight(v); }
     else if (el.dataset && el.dataset.meas != null && el.dataset.meas !== '') { const lab = el.dataset.meas; const v = el.value.replace(/[^0-9.,]/g, '').slice(0, 6); S.body.meas[lab] = v; if (v !== el.value) el.value = v; }
     else if (el.id === 'bnote') { S.body.note = el.value; }
+    else if (el.id === 'wknote') { wkFb(wkCur().id).note = el.value.slice(0, 400); queueSave(); }
     else if (el.id === 'sleeph') { /* giờ ngủ: 0–14, cho phép 6,5; tự lưu */
         const v = el.value.replace(/[^0-9.,]/g, '').slice(0, 4); if (v !== el.value) el.value = v;
         let n = dec(v); if (!(n > 0)) n = null; else if (n > 14) n = 14;
@@ -712,6 +979,7 @@ document.addEventListener('click', (e) => { if (zHold === 'done') { zHold = null
 document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+    if (a === 'tab' || /^wk(day|ok|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
     if (a === 'fold') { S.fold[v] = !S.fold[v]; return render(); }
