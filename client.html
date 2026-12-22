@@ -606,11 +606,16 @@ function weighHtml() {
     if (PH) h += '<div class="card' + (photoOpen() ? ' fd-on' : '') + '" id="phCard">' + photoHtml() + '</div>';
     return h;
 }
+/* Ngày đó khách đã ghi chưa: xem check-in trên mạng, không có (mất mạng, chưa gửi kịp) thì xem bản lưu trên máy khách */
+function ckFilled(day) {
+    if (S.hist && S.hist[day]) return true;
+    try { return !!localStorage.getItem('ck_' + S.token + '_' + day); } catch (e) { return false; }
+}
 /* Tổng kết tuần hiện vào Thứ 2. Nếu Thứ 2 khách không ghi meal thì hiện vào ngày đầu tiên trong tuần khách ghi meal
    (cả ngày hôm đó), tức là: từ Thứ 2 tới hôm qua chưa có ngày nào có check-in. */
 function weekCardDay() {
     const back = (S.date.getDay() + 6) % 7; // số ngày từ Thứ 2 tới hôm nay
-    for (let i = 1; i <= back; i++) { const d = new Date(S.date); d.setDate(d.getDate() - i); if (S.hist && S.hist[ymd(d)]) return false; }
+    for (let i = 1; i <= back; i++) { const d = new Date(S.date); d.setDate(d.getDate() - i); if (ckFilled(ymd(d))) return false; }
     return true;
 }
 function weekCard() {
