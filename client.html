@@ -234,6 +234,18 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .zoom-b{width:38px;height:36px;border:0;border-radius:99px;background:#f1f5f9;font-weight:800;font-size:18px;color:#334155}
 .wk-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:rgba(255,255,255,.6);color:var(--mute);font-size:16px;line-height:1}
 .msg.err{color:#be123c;font-weight:600}
+/* Ảnh tiến độ */
+.ph-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font-size:13px;cursor:pointer;text-align:center}
+.ph-tile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.ph-tile:focus-within .ph-pic{outline:3px solid #7cc7a8;outline-offset:1px}
+.ph-pic{position:relative;width:100%;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#eef3f1;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+.ph-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-pic svg{height:64%;fill:none;stroke:#7f958e;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ph-cap{font-size:12px;font-weight:700;color:var(--acc)}
+.ph-tile.busy .ph-pic img{opacity:.45}
+.ph-tile.busy .ph-pic::after{content:"";position:absolute;width:28px;height:28px;border:3px solid #d7e3df;border-top-color:var(--acc);border-radius:50%;animation:sp .9s linear infinite}
+.ph-tile.err .ph-cap{color:#be123c}
 .center{padding:48px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .center h2{margin:0;font-size:20px}
 .bell{position:relative;flex:none;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -276,6 +288,7 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
   <div class="center"><div class="spin"></div><div class="note">Đang tải thực đơn…</div></div>
 </div>
 
+<script src="photo-progress.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { initializeFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -290,6 +303,8 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+const PH = window.PTPhotos && PTPhotos.ON ? PTPhotos : null; /* ảnh tiến độ (photo-progress.js); null = đang tắt */
+if (PH) PH.app = app;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -313,6 +328,7 @@ const S = {
     sent: null,            // phần thể trạng đã gửi (đã lưu lên cloud)
     body: { weight: null, meas: {}, energy: null, sleep: null, hunger: null, note: '' },
     prevMeas: {},          // số đo lần gần nhất (để gợi ý)
+    phUp: {},              // ảnh tiến độ đang gửi / gửi lỗi: { góc: { state: 'busy'|'err', src, blob, msg } }
     prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
     steps: null, sleepH: null, fold: {},
     openId: null, addVal: '', slot: defaultSlot(),
@@ -451,6 +467,7 @@ function applyDoc(d) {
     S.sleepH = d.logs && d.logs.sleepH > 0 ? d.logs.sleepH : null;
     S.others = Array.isArray(d.others) ? d.others : [];
     S.mode = d.mode === 'cardio' ? 'cardio' : 'main';
+    if (d.logs && d.logs.photos) S.logs.photos = Object.assign({}, d.logs.photos);
     if (d.submitted) {
         const m = (d.meas && typeof d.meas === 'object') ? d.meas : null;
         S.sent = { submitted: true, submittedAt: d.submittedAt || d.updatedAt || 0, weight: d.weight == null ? null : d.weight, meas: m, energy: d.energy == null ? null : d.energy, sleep: d.sleep == null ? null : d.sleep, hunger: d.hunger == null ? null : d.hunger, note: d.note || '' };
@@ -635,6 +652,8 @@ function render() {
     }
     h += '</div>';
 
+    if (PH) h += '<div class="card' + (photoOpen() ? ' fd-on' : '') + '" id="phCard">' + photoHtml() + '</div>';
+
     // thể trạng
     const fb = !!S.fold.body, picked = ['energy', 'sleep', 'hunger'].filter((k) => S.body[k] != null).length + (String(S.body.note || '').trim() ? 1 : 0);
     h += '<div class="card' + (fb ? ' fd-on' : '') + '"><button class="fd-h" data-act="fold" data-v="body" aria-expanded="' + fb + '"><div class="fd-t"><div class="h2" style="font-size:17px">Thể trạng hôm nay</div><div class="note" style="margin-top:2px">' + (picked ? 'Đã điền ' + picked + '/4 mục' : 'Năng lượng, giấc ngủ, cảm giác đói, ghi chú') + '</div></div><span class="fd-opt">Không bắt buộc</span>' + CHEV + '</button></div>';
@@ -646,7 +665,91 @@ function render() {
     h += '<div class="foot"><button class="btn block" data-act="submit"><span id="subLbl">' + (EMB ? 'Cập nhật' : S.sent ? 'Cập nhật lại thể trạng' : 'Gửi thể trạng cho HLV') + '</span></button><div class="msg' + (S.msgErr ? ' err' : '') + '" id="msg">' + esc(S.msg || (S.sent ? (EMB ? 'Đã cập nhật lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '.' : 'Đã gửi lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '. Bạn có thể sửa và gửi lại.') : '')) + '</div></div>';
     root.innerHTML = h;
     paintStatus();
+    if (PH) PH.fill(root);
 }
+
+/* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Cuối tuần tự mở sẵn ---------- */
+/* đường dẫn ảnh hôm nay { front|side|back: ... } nằm trong S.logs.photos nên được lưu cùng phần ăn */
+const photosToday = () => S.logs.photos || (S.logs.photos = {});
+const photoOpen = () => S.fold.photo != null ? S.fold.photo : [0, 6].includes(S.date.getDay());
+const PH_POSE = {
+    front: '<circle cx="24" cy="9" r="5"/><path d="M16 18h16l3 15M16 18l-3 15M18 18l1 15-2 22M30 18l-1 15 2 22M24 36v19"/>',
+    side: '<circle cx="25" cy="9" r="5"/><path d="M21 18c-3 6-2 11 0 16l-1 21M27 18c3 5 2 11 0 16l1 21M24 20l1 14"/>',
+    back: '<circle cx="24" cy="9" r="5"/><path d="M16 18h16l3 15M16 18l-3 15M18 18l1 15-2 22M30 18l-1 15 2 22M24 20v12M24 38v17"/>'
+};
+function photoHtml() {
+    const on = photoOpen(), n = Object.keys(photosToday()).length;
+    let h = '<button class="fd-h" data-act="fold" data-v="photo" aria-expanded="' + on + '"><div class="fd-t"><div class="h2" style="font-size:17px">Ảnh tiến độ</div><div class="note" style="margin-top:2px">' + (n ? 'Đã gửi ' + n + '/3 ảnh hôm nay' : 'Chụp mỗi tuần 1 lần để thấy mình thay đổi') + '</div></div><span class="fd-opt">Không bắt buộc</span>' + CHEV + '</button>';
+    if (!on) return h;
+    h += '<div class="fd-body"><div class="ph-grid">' + PH.SLOTS.map(([k, name]) => {
+        const up = S.phUp[k], path = photosToday()[k], busy = up && up.state === 'busy', err = up && up.state === 'err';
+        const pic = up && up.src ? '<img src="' + up.src + '" alt="">' : path ? PH.thumb(path, name) : '<svg viewBox="0 0 48 60" aria-hidden="true">' + PH_POSE[k] + '</svg>';
+        const cap = busy ? 'Đang gửi…' : err ? 'Gửi lại' : path ? 'Đổi ảnh' : 'Thêm ảnh';
+        const cls = 'ph-tile' + (path || (up && up.src) ? ' has' : '') + (busy ? ' busy' : '') + (err ? ' err' : '');
+        if (err && up.blob) return '<button type="button" class="' + cls + '" data-act="phretry" data-v="' + k + '"><span class="ph-pic">' + pic + '</span><b>' + name + '</b><span class="ph-cap">' + cap + '</span></button>';
+        return '<label class="' + cls + '"><input type="file" accept="image/*" data-ph="' + k + '" aria-label="' + cap + ': ' + name + '"' + (busy ? ' disabled' : '') + '><span class="ph-pic">' + pic + '</span><b>' + name + '</b><span class="ph-cap">' + cap + '</span></label>';
+    }).join('') + '</div>';
+    const bad = Object.values(S.phUp).find((u) => u.state === 'err');
+    if (bad) h += '<div class="msg err" role="alert" style="text-align:left">' + esc(bad.msg) + '</div>';
+    h += '<div class="note">Đứng cùng một chỗ, cùng ánh sáng, mặc đồ gọn. Chụp buổi sáng trước khi ăn là dễ so nhất.</div>';
+    h += '<button type="button" class="btn ghost block" data-act="phview"' + (S.phLoad ? ' disabled' : '') + '>' + (S.phLoad ? 'Đang mở…' : 'Xem ảnh trước và sau') + '</button>';
+    if (S.phMsg) h += '<div class="note" role="status">' + esc(S.phMsg) + '</div>';
+    h += '<div class="note">' + (EMB ? 'Chỉ bạn xem được ảnh.' : 'Chỉ HLV và người có link riêng của bạn mở được ảnh, nên đừng gửi link cho người khác.') + ' Vị trí chụp được xóa khỏi ảnh trước khi gửi.</div></div>';
+    return h;
+}
+function photoPaint() { const c = $('phCard'); if (!c) return; c.classList.toggle('fd-on', photoOpen()); c.innerHTML = photoHtml(); PH.fill(c); }
+
+async function photoPick(slot, file) {
+    if (typeof consentNeed === 'function' && !await consentNeed()) return photoPaint(); /* khách đồng ý chính sách bảo mật trước khi gửi ảnh */
+    S.phMsg = '';
+    const up = S.phUp[slot] = { state: 'busy', src: '', blob: null, msg: '' }; photoPaint();
+    try { up.blob = await PH.compress(file); }
+    catch (e) { up.state = 'err'; up.msg = 'Không đọc được ảnh này. Hãy chọn ảnh khác (JPG hoặc PNG).'; return photoPaint(); }
+    up.src = URL.createObjectURL(up.blob);
+    return photoSend(slot);
+}
+async function photoSend(slot) {
+    const up = S.phUp[slot], old = photosToday()[slot]; if (!up || !up.blob) return;
+    up.state = 'busy'; photoPaint();
+    try {
+        const path = await PH.upload(S.token, S.day, slot, up.blob);
+        photosToday()[slot] = path;
+        delete S.phUp[slot]; URL.revokeObjectURL(up.src);
+        queueSave();
+        if (old) PH.remove(old).catch(() => {}); /* còn sót thì danh sách vẫn lấy ảnh gửi sau cùng */
+    } catch (e) {
+        console.warn('photo upload failed', e);
+        up.state = 'err'; up.msg = e && e.code === 'storage/unauthorized' ? 'Kho ảnh chưa nhận ảnh. Hãy báo HLV kiểm tra link và Rules ảnh.' : e && e.code === 'storage/unknown' ? 'Kho ảnh chưa bật. Hãy báo HLV.' : 'Chưa gửi được ảnh. Kiểm tra mạng rồi bấm Gửi lại.';
+    }
+    photoPaint();
+}
+async function photoView() {
+    S.phLoad = true; S.phMsg = ''; photoPaint();
+    let items = null;
+    try { items = await PH.list([S.token]); } catch (e) { S.phMsg = PH.errText(e); }
+    S.phLoad = false; if (items && !items.length) S.phMsg = 'Chưa có ảnh nào. Thêm ảnh đầu tiên ở trên nhé.';
+    photoPaint();
+    if (!items || !items.length) return;
+    PH.open({
+        title: 'Ảnh trước và sau', items,
+        weight: async (day) => {
+            if (day === S.day) return S.body.weight;
+            let d = S.hist && S.hist[day];
+            if (!d) { const s = await getDoc(doc(db, 'shares', S.token, 'checkins', day)); d = s.exists() ? s.data() : null; if (d && S.hist) S.hist[day] = d; }
+            return d && d.weight != null ? d.weight : null;
+        },
+        onDelete: async (path) => {
+            await PH.remove(path);
+            const k = Object.keys(photosToday()).find((x) => photosToday()[x] === path);
+            if (k) { delete photosToday()[k]; queueSave(); }
+        },
+        onClose: photoPaint
+    });
+}
+document.addEventListener('change', (e) => {
+    const el = e.target; if (!el.dataset || !el.dataset.ph || !el.files || !el.files[0]) return;
+    photoPick(el.dataset.ph, el.files[0]);
+});
 
 function lastLabel(dayStr) { const p = dayStr.split('-').map(Number); const d = new Date(p[0], p[1] - 1, p[2]); return DOW[d.getDay()] + ' ' + dm(d); }
 
@@ -742,7 +845,9 @@ document.addEventListener('click', (e) => {
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
-    if (a === 'fold') { S.fold[v] = !S.fold[v]; return render(); }
+    if (a === 'fold') { S.fold[v] = v === 'photo' ? !photoOpen() : !S.fold[v]; return render(); }
+    if (a === 'phretry') return photoSend(v);
+    if (a === 'phview') return photoView();
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
     if (a === 'retry') { if (S.save === 'err') { dirty = true; flush(); } return; }
     if (a === 'mode') { S.mode = v; S.openId = null; S.addVal = ''; queueSave(); return render(); }

@@ -2,7 +2,7 @@
    Ưu tiên tải bản mới nhất từ mạng (để cập nhật web là app đổi theo ngay),
    chỉ dùng bản lưu tạm khi mất mạng. Firebase và các thư viện CDN không bị can thiệp. */
 const CACHE = 'ptcrm-shell-v4';
-const SHELL = ['./', './index.html', './client.html', './manifest.json', './manifest-client.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './client-icon-192.png', './client-icon-512.png', './client-apple-touch-icon.png', './lang-en.js'];
+const SHELL = ['./', './index.html', './client.html', './manifest.json', './manifest-client.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './client-icon-192.png', './client-icon-512.png', './client-apple-touch-icon.png', './lang-en.js', './photo-progress.js'];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
