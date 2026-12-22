@@ -1,14 +1,14 @@
 /* =========================================================================
    ẢNH TIẾN ĐỘ TRƯỚC / SAU (dùng chung cho app HLV index.html và trang khách client.html)
-   - Ảnh nằm ở Firebase Storage: progress/{mã link khách}/{ngày}_{góc chụp}_{mốc giờ}.jpg (không nằm trong Firestore).
-     Firestore chỉ giữ đường dẫn ảnh của ngày đó trong logs.photos để HLV được báo có ảnh mới.
-   - PTPhotos.ON = false: ẩn toàn bộ tính năng. Chỉ đổi thành true SAU KHI đã bật Storage và dán Rules
-     (Quản lý người dùng → Sao chép Rules ảnh).
+   - Ảnh nằm trong Firestore (gói miễn phí 1 GB, khoảng 6.000 ảnh, dùng chung với dữ liệu app). Xem khối "Kho ảnh" bên dưới.
+     Check-in của ngày giữ đường dẫn ảnh trong logs.photos để HLV được báo có ảnh mới.
+   - PTPhotos.ON = false: ẩn toàn bộ tính năng. Rules phải có khối photos / photoData thì mới gửi được ảnh
+     (đã Publish 22/12/2026; dự án Firebase khác: Quản lý người dùng → Sao chép Rules).
    - Chữ mới: nhớ thêm dòng dịch vào lang-en.js.
    ========================================================================= */
 (function () {
     'use strict';
-    const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+    const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
     const SLOTS = [['front', 'Mặt trước'], ['side', 'Bên hông'], ['back', 'Mặt sau']];
     const MAX_EDGE = 1280, MAX_BYTES = 150 * 1024;
     const DAY_MS = 864e5;
@@ -22,41 +22,51 @@
     }
     const kg = (n) => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',') + ' kg';
 
-    /* ---------- Kho ảnh (Firebase Storage), chỉ tải thư viện khi cần tới ---------- */
-    let sdk = null;
+    /* ---------- Kho ảnh (Firestore) ----------
+       Mỗi ảnh 2 tài liệu: shares/{mã}/photos/{tên} chỉ để liệt kê (rất nhẹ), shares/{mã}/photoData/{tên} chứa ảnh.
+       Trong app, ảnh gọi bằng đường dẫn progress/{mã}/{tên}.jpg: sau này chuyển sang Firebase Storage chỉ phải sửa khối này. */
+    const WAIT = 25000;       /* Firestore mất mạng thì chờ mãi không báo lỗi, nên tự đặt hạn */
     const urls = new Map();   // đường dẫn ảnh -> Promise<địa chỉ xem ảnh>
-    function storage() {
-        if (!sdk) sdk = import(SDK).then((m) => {
-            const st = m.getStorage(PTPhotos.app);
-            st.maxUploadRetryTime = 25000; st.maxOperationRetryTime = 12000;   /* mặc định thử lại tới 10 phút, quá lâu */
-            return { m, st };
-        }).catch((e) => { sdk = null; throw e; });
-        return sdk;
+    const fire = () => import(SDK);
+    const inTime = (p) => {
+        let t;
+        return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('timeout'), { code: 'unavailable' })), WAIT); })]).finally(() => clearTimeout(t));
+    };
+    function refs(m, path) {
+        const p = path.split('/'), id = p[2].replace(/\.jpg$/, '');
+        return { info: m.doc(PTPhotos.db, 'shares', p[1], 'photos', id), data: m.doc(PTPhotos.db, 'shares', p[1], 'photoData', id) };
     }
     async function upload(token, day, slot, blob) {
-        const { m, st } = await storage();
-        const path = 'progress/' + token + '/' + day + '_' + slot + '_' + Date.now().toString(36) + '.jpg';
-        await m.uploadBytes(m.ref(st, path), blob, { contentType: 'image/jpeg', cacheControl: 'private, max-age=604800' });
+        if (navigator.onLine === false) throw Object.assign(new Error('offline'), { code: 'unavailable' });
+        const m = await fire(), at = Date.now();
+        const path = 'progress/' + token + '/' + day + '_' + slot + '_' + at.toString(36) + '.jpg';
+        const r = refs(m, path), b = m.writeBatch(PTPhotos.db);
+        b.set(r.info, { at });
+        b.set(r.data, { jpg: m.Bytes.fromUint8Array(new Uint8Array(await blob.arrayBuffer())) });
+        await inTime(b.commit());
         urls.set(path, Promise.resolve(URL.createObjectURL(blob)));
         return path;
     }
+    async function read(path) {
+        const m = await fire(), d = await inTime(m.getDocFromServer(refs(m, path).data));
+        if (!d.exists()) throw Object.assign(new Error('not found'), { code: 'not-found' });
+        return URL.createObjectURL(new Blob([d.data().jpg.toUint8Array()], { type: 'image/jpeg' }));
+    }
     function url(path) {
-        if (!urls.has(path)) {
-            const p = storage().then(({ m, st }) => m.getDownloadURL(m.ref(st, path)));
-            urls.set(path, p); p.catch(() => urls.delete(path));
-        }
+        if (!urls.has(path)) { const p = read(path); urls.set(path, p); p.catch(() => urls.delete(path)); }
         return urls.get(path);
     }
     async function remove(path) {
-        const { m, st } = await storage();
-        try { await m.deleteObject(m.ref(st, path)); } catch (e) { if (!e || e.code !== 'storage/object-not-found') throw e; }
+        const m = await fire(), r = refs(m, path), b = m.writeBatch(PTPhotos.db);
+        b.delete(r.info); b.delete(r.data);
+        await inTime(b.commit());
         urls.delete(path);
     }
     /* Mọi ảnh của các link (link cũ + mới), gom theo ngày, cũ nhất trước: [{ day, shots: { front: path, ... } }] */
     async function list(tokens) {
-        const { m, st } = await storage();
-        const all = await Promise.all(tokens.map((t) => m.listAll(m.ref(st, 'progress/' + t))));
-        return group([].concat(...all.map((r) => r.items.map((i) => i.fullPath))));
+        const m = await fire();
+        const all = await inTime(Promise.all(tokens.map((t) => m.getDocsFromServer(m.collection(PTPhotos.db, 'shares', t, 'photos')))));
+        return group([].concat(...all.map((r, i) => r.docs.map((d) => 'progress/' + tokens[i] + '/' + d.id + '.jpg'))));
     }
     function group(paths) {
         const days = {}, stamp = {};
@@ -70,8 +80,8 @@
     }
     function errText(e) {
         const c = (e && e.code) || '';
-        if (c === 'storage/unauthorized') return 'Kho ảnh chưa cho quyền xem. HLV cần dán Rules ảnh, hoặc link đã tắt.';
-        if (c === 'storage/unknown' || c === 'storage/bucket-not-found' || c === 'storage/project-not-found') return 'Kho ảnh chưa bật. HLV cần bật Storage trong Firebase.';
+        if (c === 'permission-denied') return 'Chưa có quyền xem ảnh. HLV cần cập nhật Rules, hoặc link đã tắt.';
+        if (c === 'resource-exhausted') return 'Hôm nay đã hết lượt miễn phí của Firebase. Mai thử lại nhé.';
         return 'Không tải được ảnh. Kiểm tra mạng rồi thử lại.';
     }
 
@@ -278,8 +288,8 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
     const PTPhotos = window.PTPhotos = {
-        ON: false,
-        app: null,   /* firebase app, trang nạp module gán vào */
+        ON: true,
+        db: null,   /* Firestore, trang nạp module gán vào */
         SLOTS, slotName, dayLabel, upload, url, remove, list, group, errText, compress, thumb, fill, open, close,
         isOpen: () => !!V
     };
