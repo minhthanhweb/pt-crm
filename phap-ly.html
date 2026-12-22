@@ -258,6 +258,7 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 <tr><td><b>Check-in:</b> món và lượng đã ăn, cân nặng, số đo, bước chân, giờ ngủ, năng lượng, cảm giác đói, ghi chú</td><td>Khách</td><td>Để HLV theo dõi và điều chỉnh</td></tr>
 <tr><td><b>Tập luyện:</b> plan, lịch, điểm danh, mức tạ</td><td>HLV, khách</td><td>Theo dõi tiến độ</td></tr>
 <tr><td><b>Ảnh tiến độ</b> (chỉ khi khách tự gửi)</td><td>Khách, HLV</td><td>So sánh trước và sau</td></tr>
+<tr><td><b>Thông báo nhắc</b> (chỉ khi khách bật): địa chỉ nhận thông báo của trình duyệt, mã link, giờ nhắc, ngôn ngữ, múi giờ</td><td>Thiết bị của khách</td><td>Gửi nhắc check-in, buổi tập đúng giờ</td></tr>
 <tr><td><b>Thu nhập của HLV:</b> gói tập, số tiền, ngày đóng, ảnh biên lai (nếu tải lên)</td><td>HLV</td><td>Sổ thu nhập của HLV</td></tr>
 <tr><td><b>Thanh toán gói app:</b> email, gói, số tiền, nội dung chuyển khoản, tên và số tài khoản người chuyển trên sao kê</td><td>HLV, ngân hàng</td><td>Xác nhận tiền, kích hoạt, hoàn tiền, kế toán</td></tr>
 <tr><td><b>Kỹ thuật:</b> địa chỉ IP, loại trình duyệt, thời điểm truy cập</td><td>Thiết bị, qua nhà cung cấp hạ tầng</td><td>Bảo mật, chống lạm dụng, xử lý lỗi</td></tr>
@@ -273,7 +274,7 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 
 <h2>4. Ai xem được dữ liệu</h2>
 <ul><li><b>HLV của khách</b> xem dữ liệu của khách mình. HLV khác không xem được.</li>
-<li><b>Người có link riêng</b> của khách mở được trang của khách đó, gồm cả ảnh tiến độ, khi link đang bật. Hãy giữ kín link. HLV có thể tắt link bất cứ lúc nào.</li>
+<li><b>Người có link riêng</b> của khách mở được trang của khách đó, gồm cả ảnh tiến độ và lịch tập sắp tới, khi link đang bật. Hãy giữ kín link. HLV có thể tắt link bất cứ lúc nào.</li>
 <li><b>Chúng tôi</b> thấy email, gói và thanh toán của HLV để quản lý tài khoản. App không có màn hình cho chúng tôi xem dữ liệu khách. Với quyền quản trị kỹ thuật, chúng tôi chỉ truy cập khi HLV hoặc khách nhờ hỗ trợ, khi xử lý sự cố, hoặc khi pháp luật yêu cầu.</li>
 <li><b>Cơ quan nhà nước</b> khi có yêu cầu hợp pháp.</li></ul>
 <p>Chúng tôi <b>không bán, không cho thuê</b> dữ liệu cá nhân và không dùng dữ liệu để quảng cáo hay huấn luyện AI.</p>
@@ -283,6 +284,8 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 <tr><td>Google Firebase (Authentication, Cloud Firestore, Cloud Storage)</td><td>Đăng nhập, lưu trữ dữ liệu và ảnh</td><td>Tài khoản và toàn bộ dữ liệu trong app, gồm ảnh tiến độ</td></tr>
 <tr><td>GitHub Pages</td><td>Phát trang web</td><td>IP, thông tin trình duyệt</td></tr>
 <tr><td>Google Fonts, Cloudflare (cdnjs), jsDelivr</td><td>Tải phông chữ, biểu tượng, thư viện Excel</td><td>IP, thông tin trình duyệt</td></tr>
+<tr><td>Cloudflare (Workers, D1)</td><td>Gửi thông báo nhắc khi khách bật</td><td>Dữ liệu thông báo nhắc ở mục 2</td></tr>
+<tr><td>Dịch vụ thông báo của Google, Apple, Mozilla, Microsoft (tùy trình duyệt)</td><td>Chuyển thông báo tới thiết bị</td><td>Địa chỉ nhận thông báo, nội dung đã mã hóa</td></tr>
 <tr><td>VietQR, SePay</td><td>Tạo ảnh mã QR khi gia hạn</td><td>Số tiền, nội dung chuyển khoản, IP</td></tr>
 <tr><td>YouTube</td><td>Mở video bài tập khi bạn bấm vào</td><td>Theo chính sách của YouTube</td></tr>
 </tbody></table></div>
@@ -322,7 +325,7 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 <p>App không dùng cookie quảng cáo hay theo dõi. App lưu trên trình duyệt của bạn trạng thái đăng nhập, dữ liệu đang làm, ngôn ngữ và giao diện để chạy nhanh và dùng khi mất mạng. Bạn có thể xóa trong cài đặt trình duyệt. Trên máy dùng chung, hãy đăng xuất sau khi dùng.</p>
 
 <h2>12. Thông báo nhắc việc</h2>
-<p>App chỉ gửi thông báo nhắc check-in hoặc buổi tập khi bạn cho phép trên thiết bị. Bạn có thể tắt trong cài đặt của máy.</p>
+<p>App chỉ gửi thông báo nhắc check-in hoặc buổi tập khi bạn cho phép trên thiết bị. Bạn có thể tắt trong app hoặc trong cài đặt của máy. Khi khách tắt thông báo trong app hoặc HLV tắt link, dữ liệu dùng để gửi nhắc bị xóa khỏi máy chủ nhắc.</p>
 
 <h2>13. Người dùng tại Hoa Kỳ</h2>
 <p>Chúng tôi không bán hay chia sẻ dữ liệu cá nhân cho quảng cáo theo ngữ cảnh chéo. Chúng tôi trả lời các yêu cầu xem, sửa, xóa của bạn không muộn hơn 45 ngày và không phân biệt đối xử khi bạn dùng quyền này. App không phải là cơ sở y tế và thường không thuộc phạm vi đạo luật HIPAA. Xem thêm <a href="#suc-khoe">Dữ liệu sức khỏe</a>.</p>
@@ -353,6 +356,7 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 <tr><td><b>Check-ins:</b> foods and amounts eaten, weight, measurements, steps, sleep, energy, hunger, notes</td><td>Client</td><td>So the coach can follow progress and adjust</td></tr>
 <tr><td><b>Training:</b> plans, schedule, attendance, weights lifted</td><td>Coach, client</td><td>Tracking progress</td></tr>
 <tr><td><b>Progress photos</b> (only if the client sends them)</td><td>Client, coach</td><td>Before and after comparison</td></tr>
+<tr><td><b>Reminders</b> (only if the client turns them on): browser notification address, link code, reminder time, language, time zone</td><td>Client's device</td><td>Sending check-in and workout reminders on time</td></tr>
 <tr><td><b>Coach's income records:</b> packages, amounts, payment dates, receipt images (if uploaded)</td><td>Coach</td><td>The coach's own income log</td></tr>
 <tr><td><b>App plan payments:</b> email, plan, amount, transfer note, payer name and account number on our bank statement</td><td>Coach, bank</td><td>Confirming payment, activation, refunds, accounting</td></tr>
 <tr><td><b>Technical data:</b> IP address, browser type, access time</td><td>Device, through infrastructure providers</td><td>Security, abuse prevention, troubleshooting</td></tr>
@@ -368,7 +372,7 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 
 <h2>4. Who can see the data</h2>
 <ul><li><b>The client's coach</b> sees their own clients' data. Other coaches cannot.</li>
-<li><b>Anyone with a client's private link</b> can open that client's page, including progress photos, while the link is on. Keep the link private. The coach can turn it off at any time.</li>
+<li><b>Anyone with a client's private link</b> can open that client's page, including progress photos and upcoming workout times, while the link is on. Keep the link private. The coach can turn it off at any time.</li>
 <li><b>We</b> see each coach's email, plan and payments to manage accounts. The app gives us no screen for viewing client data. Our technical administrator access is used only when a coach or client asks for help, to deal with an incident, or when the law requires it.</li>
 <li><b>Public authorities</b>, when they make a lawful request.</li></ul>
 <p>We <b>do not sell or rent</b> personal data, and do not use it for advertising or to train AI.</p>
@@ -378,6 +382,8 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 <tr><td>Google Firebase (Authentication, Cloud Firestore, Cloud Storage)</td><td>Sign-in, data and photo storage</td><td>Account and all data in the app, including progress photos</td></tr>
 <tr><td>GitHub Pages</td><td>Serves the website</td><td>IP, browser information</td></tr>
 <tr><td>Google Fonts, Cloudflare (cdnjs), jsDelivr</td><td>Load fonts, icons and the Excel library</td><td>IP, browser information</td></tr>
+<tr><td>Cloudflare (Workers, D1)</td><td>Sends reminders when the client turns them on</td><td>Reminder data listed in section 2</td></tr>
+<tr><td>Google, Apple, Mozilla or Microsoft push services (depending on the browser)</td><td>Deliver notifications to the device</td><td>Notification address, encrypted content</td></tr>
 <tr><td>VietQR, SePay</td><td>Create the QR image when renewing</td><td>Amount, transfer note, IP</td></tr>
 <tr><td>YouTube</td><td>Opens exercise videos when you tap them</td><td>Under YouTube's own policy</td></tr>
 </tbody></table></div>
@@ -417,7 +423,7 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 <p>The app uses no advertising or tracking cookies. It stores your sign-in state, working data, language and appearance in your browser so it runs fast and works offline. You can clear this in your browser settings. On a shared device, sign out when you finish.</p>
 
 <h2>12. Reminders</h2>
-<p>The app sends check-in or workout reminders only if you allow notifications on your device. You can turn them off in your device settings.</p>
+<p>The app sends check-in or workout reminders only if you allow notifications on your device. You can turn them off in the app or in your device settings. When a client turns reminders off in the app or the coach turns the link off, the data used to send them is deleted from the reminder server.</p>
 
 <h2>13. Users in the United States</h2>
 <p>We do not sell personal information or share it for cross-context behavioral advertising. We answer requests to access, correct or delete your data within 45 days at the latest and will not treat you differently for using these rights. The app is not a healthcare provider and is generally not covered by HIPAA. See also the <a href="#suc-khoe">Consumer Health Data Privacy Policy</a>.</p>
