@@ -601,6 +601,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .pay-thumb img { width: 100%; height: 100%; object-fit: cover; }
         #payModal input, #payModal select { min-height: 42px; }
         #payModal label.pay-lb { display: block; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 4px; } html.dark #payModal label.pay-lb { color: #94a3b8; }
+        html.dark #payModal input[type="date"] { color-scheme: dark; }
         #payImgView img { max-width: 100%; max-height: 100%; object-fit: contain; }
         .rv-bar { fill: var(--acc, #10b981); } .rv-ghost { fill: var(--acc, #10b981); opacity: .22; } .rv-line { fill: none; stroke: var(--acc, #10b981); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
         .rv-dot { fill: var(--acc, #10b981); stroke: #fff; stroke-width: 2; } html.dark .rv-dot { stroke: #131c2e; }
@@ -1774,6 +1775,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="gs"]:not(.dark) .hdr-stats strong.text-emerald-300 { color: #000 !important; }
         html.dark[data-pal="gs"] body { background-color: #000000 !important; }
         html.dark[data-pal="gs"] .bg-white { background-color: #111111 !important; }
+        html.dark[data-pal="gs"][data-ui="simple"] #tab6[data-cv] > :is(#revPayBlock, #revMonthBlock, #revYearBlock, #revPkgHead, #revPkgTable) { background: #0A0A0A; }
         html[data-pal="gs"]:not(.dark) .wk-pill { background: #F2F2F2; border-color: #E5E5E5; box-shadow: none; }
         html[data-pal="gs"]:not(.dark) .wk-mid { background: #FFFFFF; box-shadow: 0 0 0 1px #E5E5E5; }
         html[data-pal="gs"]:not(.dark) .wk-mid select { color: #000; } html[data-pal="gs"]:not(.dark) .wk-arr { color: #000; }

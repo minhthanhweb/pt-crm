@@ -37,6 +37,7 @@
         'Còn {n} buổi': '{n} sessions left',
         'Gói còn {n} buổi': '{n} sessions left in package',
         'buổi cuối {s}': 'last session {s}',
+        'buổi cuối': 'last session',
         'Hẹn đóng {s}': 'Promised by {s}',
         'Tới hẹn đóng tiền {s}': 'Payment promised for {s}',
         'chưa đóng {s}': 'unpaid {s}',
@@ -2373,7 +2374,7 @@
     }
     /* "1 sessions" → "1 session" */
     var ONE = { payments: 'payment', 'sessions': 'session', 'check-ins': 'check-in', 'shifts': 'shift', 'clients': 'client', 'days': 'day', 'exercises': 'exercise', 'foods': 'food', 'months': 'month', 'weeks': 'week', 'items': 'item', 'servings': 'serving' };
-    var ONE_RE = /(^|[^\d.,])1 ((?:new |unseen |training |billable |check-in )*)(sessions|check-ins|shifts|clients|days|exercises|foods|months|weeks|items|servings)\b/g;
+    var ONE_RE = /(^|[^\d.,])1 ((?:new |unseen |training |billable |check-in )*)(sessions|payments|check-ins|shifts|clients|days|exercises|foods|months|weeks|items|servings)\b/g;
     function one(s) { return s.replace(ONE_RE, function (m, a, mid, w) { return a + '1 ' + mid + ONE[w]; }); }
     function fill(tpl, vals, strs) { return one(fill0(tpl, vals, strs)); }
     function fill0(tpl, vals, strs) {
