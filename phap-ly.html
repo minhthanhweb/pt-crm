@@ -273,14 +273,14 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 
 <h2>4. Ai xem được dữ liệu</h2>
 <ul><li><b>HLV của khách</b> xem dữ liệu của khách mình. HLV khác không xem được.</li>
-<li><b>Người có link riêng</b> của khách mở được trang của khách đó. Hãy giữ kín link. HLV có thể tắt link bất cứ lúc nào.</li>
+<li><b>Người có link riêng</b> của khách mở được trang của khách đó, gồm cả ảnh tiến độ, khi link đang bật. Hãy giữ kín link. HLV có thể tắt link bất cứ lúc nào.</li>
 <li><b>Chúng tôi</b> thấy email, gói và thanh toán của HLV để quản lý tài khoản. App không có màn hình cho chúng tôi xem dữ liệu khách. Với quyền quản trị kỹ thuật, chúng tôi chỉ truy cập khi HLV hoặc khách nhờ hỗ trợ, khi xử lý sự cố, hoặc khi pháp luật yêu cầu.</li>
 <li><b>Cơ quan nhà nước</b> khi có yêu cầu hợp pháp.</li></ul>
 <p>Chúng tôi <b>không bán, không cho thuê</b> dữ liệu cá nhân và không dùng dữ liệu để quảng cáo hay huấn luyện AI.</p>
 
 <h2>5. Nhà cung cấp hạ tầng</h2>
 <div class="tw"><table><thead><tr><th>Nhà cung cấp</th><th>Việc họ làm</th><th>Dữ liệu liên quan</th></tr></thead><tbody>
-<tr><td>Google Firebase (Authentication, Cloud Firestore)</td><td>Đăng nhập, lưu trữ dữ liệu</td><td>Tài khoản và toàn bộ dữ liệu trong app</td></tr>
+<tr><td>Google Firebase (Authentication, Cloud Firestore, Cloud Storage)</td><td>Đăng nhập, lưu trữ dữ liệu và ảnh</td><td>Tài khoản và toàn bộ dữ liệu trong app, gồm ảnh tiến độ</td></tr>
 <tr><td>GitHub Pages</td><td>Phát trang web</td><td>IP, thông tin trình duyệt</td></tr>
 <tr><td>Google Fonts, Cloudflare (cdnjs), jsDelivr</td><td>Tải phông chữ, biểu tượng, thư viện Excel</td><td>IP, thông tin trình duyệt</td></tr>
 <tr><td>VietQR, SePay</td><td>Tạo ảnh mã QR khi gia hạn</td><td>Số tiền, nội dung chuyển khoản, IP</td></tr>
@@ -292,14 +292,16 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 
 <h2>7. Thời gian lưu trữ</h2>
 <ul><li><b>Dữ liệu tài khoản và dữ liệu khách:</b> lưu trong khi tài khoản còn tồn tại, kể cả khi gói hết hạn, để bạn gia hạn là dùng tiếp. Nếu tài khoản hết hạn quá 12 tháng, chúng tôi có thể xóa sau khi gửi email báo trước ít nhất 30 ngày.</li>
-<li><b>Xóa khách trong app</b> sẽ xóa hồ sơ khỏi danh sách của HLV. Check-in đã gửi qua link được xóa khi HLV hoặc khách gửi yêu cầu cho chúng tôi.</li>
+<li><b>Xóa khách trong app</b> sẽ xóa hồ sơ khỏi danh sách của HLV. Check-in và ảnh đã gửi qua link không tự xóa theo; chúng tôi xóa khi HLV hoặc khách gửi yêu cầu.</li>
+<li><b>Ảnh tiến độ:</b> khách xóa được từng ảnh đã gửi qua link đang dùng, HLV xóa được mọi ảnh của khách mình. Ảnh đã xóa không khôi phục được trong app.</li>
 <li><b>Chứng từ thanh toán:</b> lưu theo thời hạn pháp luật về kế toán và thuế.</li>
 <li><b>Bản sao lưu của Google:</b> có thể cần tới 180 ngày để xóa hết sau khi chúng tôi xóa.</li></ul>
 
 <h2>8. Bảo vệ dữ liệu</h2>
 <ul><li>Dữ liệu được mã hóa khi truyền (HTTPS) và khi lưu trên hệ thống Google.</li>
 <li>Quy tắc truy cập trên máy chủ tách riêng dữ liệu của từng HLV.</li>
-<li>Link khách dùng mã ngẫu nhiên và có thể tắt.</li></ul>
+<li>Link khách dùng mã ngẫu nhiên và có thể tắt.</li>
+<li>Ảnh tiến độ được nén và xóa thông tin vị trí chụp trước khi gửi.</li></ul>
 <p>Không hệ thống nào an toàn tuyệt đối. Khi phát hiện sự cố có thể gây hại cho bạn, chúng tôi báo cơ quan có thẩm quyền trong 72 giờ theo quy định và báo cho người bị ảnh hưởng không chậm trễ.</p>
 
 <h2>9. Quyền của bạn</h2>
@@ -366,14 +368,14 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 
 <h2>4. Who can see the data</h2>
 <ul><li><b>The client's coach</b> sees their own clients' data. Other coaches cannot.</li>
-<li><b>Anyone with a client's private link</b> can open that client's page. Keep the link private. The coach can turn it off at any time.</li>
+<li><b>Anyone with a client's private link</b> can open that client's page, including progress photos, while the link is on. Keep the link private. The coach can turn it off at any time.</li>
 <li><b>We</b> see each coach's email, plan and payments to manage accounts. The app gives us no screen for viewing client data. Our technical administrator access is used only when a coach or client asks for help, to deal with an incident, or when the law requires it.</li>
 <li><b>Public authorities</b>, when they make a lawful request.</li></ul>
 <p>We <b>do not sell or rent</b> personal data, and do not use it for advertising or to train AI.</p>
 
 <h2>5. Infrastructure providers</h2>
 <div class="tw"><table><thead><tr><th>Provider</th><th>What they do</th><th>Data involved</th></tr></thead><tbody>
-<tr><td>Google Firebase (Authentication, Cloud Firestore)</td><td>Sign-in and data storage</td><td>Account and all data in the app</td></tr>
+<tr><td>Google Firebase (Authentication, Cloud Firestore, Cloud Storage)</td><td>Sign-in, data and photo storage</td><td>Account and all data in the app, including progress photos</td></tr>
 <tr><td>GitHub Pages</td><td>Serves the website</td><td>IP, browser information</td></tr>
 <tr><td>Google Fonts, Cloudflare (cdnjs), jsDelivr</td><td>Load fonts, icons and the Excel library</td><td>IP, browser information</td></tr>
 <tr><td>VietQR, SePay</td><td>Create the QR image when renewing</td><td>Amount, transfer note, IP</td></tr>
@@ -385,14 +387,16 @@ tr:last-child td{border-bottom:0}th{color:var(--hd);font-weight:700;background:v
 
 <h2>7. How long we keep it</h2>
 <ul><li><b>Account and client data:</b> kept while the account exists, even after a plan expires, so you can renew and carry on. If an account has been expired for more than 12 months, we may delete it after at least 30 days' notice by email.</li>
-<li><b>Deleting a client in the app</b> removes the profile from the coach's list. Check-ins sent through the link are deleted when the coach or client asks us.</li>
+<li><b>Deleting a client in the app</b> removes the profile from the coach's list. Check-ins and photos sent through the link are not deleted with it; we delete them when the coach or client asks us.</li>
+<li><b>Progress photos:</b> clients can delete each photo sent through their current link, and coaches can delete any photo of their own clients. Deleted photos cannot be restored in the app.</li>
 <li><b>Payment records:</b> kept for as long as accounting and tax law requires.</li>
 <li><b>Google backups:</b> may take up to 180 days to clear after we delete the data.</li></ul>
 
 <h2>8. How we protect it</h2>
 <ul><li>Data is encrypted in transit (HTTPS) and at rest on Google's systems.</li>
 <li>Server access rules keep each coach's data separate.</li>
-<li>Client links use a random code and can be turned off.</li></ul>
+<li>Client links use a random code and can be turned off.</li>
+<li>Progress photos are compressed and stripped of location information before upload.</li></ul>
 <p>No system is completely secure. If we find an incident that may harm you, we notify the authorities within 72 hours as required and tell affected people without undue delay.</p>
 
 <h2>9. Your rights</h2>
