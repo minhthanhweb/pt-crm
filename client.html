@@ -236,6 +236,30 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .msg.err{color:#be123c;font-weight:600}
 .center{padding:48px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .center h2{margin:0;font-size:20px}
+.bell{position:relative;flex:none;width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.bell.new::after{content:"";position:absolute;top:8px;right:9px;width:9px;height:9px;border-radius:50%;background:#fbbf24;border:2px solid var(--navy)}
+.rm-card{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.rm-card.has-x{padding-right:40px}
+.rm-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--acc);display:flex;align-items:center;justify-content:center}
+.rm-tx{flex:1;min-width:0}.rm-tx b{display:block;font-size:14px;font-weight:800;line-height:1.35}.rm-tx span{display:block;font-size:12px;color:var(--mute);line-height:1.45;margin-top:1px}
+.rm-card .btn{height:38px;padding:0 14px;font-size:13px;flex:none}
+.rm-x{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;background:transparent;color:var(--mute);font-size:18px;line-height:1}
+.rm-ov{position:fixed;inset:0;z-index:110;background:rgba(15,42,67,.45);display:flex;align-items:flex-end;justify-content:center;animation:grFade .2s ease both}
+.rm-sheet{width:100%;max-width:520px;max-height:92vh;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;animation:rmUp .28s cubic-bezier(.2,.9,.3,1) both}
+@keyframes rmUp{from{transform:translateY(40px);opacity:0}}
+@media (min-width:600px){.rm-ov{align-items:center;padding:16px}.rm-sheet{border-radius:22px}}
+@media (prefers-reduced-motion:reduce){.rm-ov,.rm-sheet{animation:none}}
+.rm-sheet>*{flex:none}
+.rm-h{display:flex;align-items:center;justify-content:space-between}.rm-h h2{margin:0;font-size:18px;font-weight:800}
+.rm-h button{width:36px;height:36px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;font-size:20px;line-height:1}
+.rm-r{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);min-height:62px}.rm-r:first-child{border-top:0}
+.rm-list{border:1px solid var(--line);border-radius:16px;padding:0 14px}
+.rm-r select{height:38px;border:1px solid #9fb3ad;border-radius:10px;background:#fff;color:var(--navy);font:inherit;font-size:14px;font-weight:700;padding:0 6px;flex:none}
+.rm-sw{flex:none;width:48px;height:28px;border:0;border-radius:99px;background:#cbd5e1;position:relative;padding:0;transition:background .2s}
+.rm-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.rm-sw.on{background:var(--acc2)}.rm-sw.on::after{transform:translateX(20px)}.rm-sw[disabled]{opacity:.45}
+.rm-push{background:var(--tint);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px}
+.rm-warn{font-size:12.5px;line-height:1.5;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px}
 .a2hs{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(15,42,67,.18);padding:12px 40px 12px 12px;display:flex;gap:10px;align-items:center;animation:a2in .35s cubic-bezier(.2,.9,.3,1.2)}
 .a2hs .logo{flex:none}
 .a2hs .t{font-size:13px;line-height:1.4;color:var(--navy)}
@@ -340,8 +364,9 @@ const lsKey = () => 'ck_' + S.token + '_' + S.day;
 let saveTimer = null, saving = false, dirty = false;
 
 function logsOut() {
-    if (S.steps == null && S.sleepH == null) return S.logs;
-    const o = Object.assign({}, S.logs); if (S.steps != null) o.steps = S.steps; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
+    const rem = remState(); /* 'p' đã bật thông báo, 'c' đã thêm vào lịch máy: HLV biết khách có nhận nhắc không */
+    if (S.steps == null && S.sleepH == null && !rem) return S.logs;
+    const o = Object.assign({}, S.logs); if (rem) o.rem = rem; if (S.steps != null) o.steps = S.steps; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
 }
 function payload() {
     const t = calc();
@@ -417,6 +442,7 @@ async function load() {
     if (S.mode === 'cardio' && !hasCardio()) S.mode = 'main';
     render();
     greetInit();
+    remSync();
 }
 
 function applyDoc(d) {
@@ -556,8 +582,10 @@ function render() {
     let h = '';
     h += '<div class="hdr hdr-c"><div class="top"><div class="logo" aria-hidden="true">' + ICON_LOGO + '</div><div class="hc-t">';
     h += '<h1>Chào ' + esc(first) + ', hôm nay ăn gì?</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (document.documentElement.classList.contains('embed') ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
+    h += remBell();
     h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div></div>';
     h += '<div class="body">';
+    h += remCard();
     h += weekCard();
     h += weighHtml();
     if (hasC) h += '<div class="seg"><button data-act="mode" data-v="main" class="' + (S.mode === 'main' ? 'on' : '') + '">Ngày tập</button><button data-act="mode" data-v="cardio" class="' + (S.mode === 'cardio' ? 'on' : '') + '">Ngày cardio</button></div>';
@@ -880,6 +908,172 @@ function a2hsShow() {
 }
 window.a2hsShow = a2hsShow;
 window.addEventListener('appinstalled', () => { const d = $('a2hs'); if (d) d.remove(); });
+
+/* ===== NHẮC NHỞ: check-in mỗi ngày, trước buổi tập, cân cuối tuần =====
+   HLV đặt mặc định ở app (shares/{token}.remind); khách chỉnh lại trên máy mình (localStorage pt_rem_<mã>), mục nào chưa chỉnh thì theo HLV.
+     remind = { ck:'20:30'|'', tr: số phút báo trước (0 = tắt), wt:'08:00'|'', tz: múi giờ của HLV, ses:['2026-12-23 18:00-19:00', ...], pu: địa chỉ máy chủ nhắc ('' = chưa có) }
+   2 cách nhận:
+     1. Thông báo đẩy: máy chủ nhắc (tools/push-worker.js) tự gửi đúng giờ, kể cả khi trang đã tắt. Chỉ hiện nút này khi remind.pu có địa chỉ.
+     2. Thêm vào lịch điện thoại (file .ics): máy tự nhắc, không cần máy chủ. */
+const RM_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const RM_CAL = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+const remKey = () => 'pt_rem_' + S.token;
+const remMine = () => { try { return JSON.parse(localStorage.getItem(remKey()) || '{}') || {}; } catch (e) { return {}; } };
+const remSave = (o) => { try { localStorage.setItem(remKey(), JSON.stringify(Object.assign(remMine(), o))); } catch (e) {} };
+const remCoach = () => (S.share && S.share.remind) || null;
+const remCfg = () => { const c = remCoach() || {}, m = remMine(), pick = (k, d) => m[k] != null ? m[k] : c[k] != null ? c[k] : d; return { ck: pick('ck', '20:30'), tr: pick('tr', 60), wt: pick('wt', '08:00') }; };
+const remState = () => { const m = remMine(); return (m.push ? 'p' : '') + (m.cal ? 'c' : ''); };
+const remOn = () => !EMB && !!remCoach();
+const remEn = () => document.documentElement.lang === 'en';
+const remTz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh'; } catch (e) { return 'Asia/Ho_Chi_Minh'; } };
+/* giờ trên đồng hồ ở múi giờ tz → mốc thời gian thật (ms) */
+function wallToMs(day, hm, tz) {
+    const guess = Date.parse(day + 'T' + hm + ':00Z');
+    const off = (ms) => { const p = {}; new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).forEach((x) => { p[x.type] = x.value; }); return Date.parse(p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute + ':00Z') - ms; };
+    try { return guess - off(guess - off(guess)); } catch (e) { return new Date(day + 'T' + hm + ':00').getTime(); }
+}
+function remSessions() {
+    const r = remCoach(); if (!r || !Array.isArray(r.ses)) return [];
+    return r.ses.map((x) => { const m = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)-(\d\d:\d\d)$/.exec(x); return m && { d: m[1], s: wallToMs(m[1], m[2], r.tz || remTz()), e: wallToMs(m[1], m[3], r.tz || remTz()) }; }).filter((x) => x && x.e > Date.now());
+}
+const hmOf = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+
+function remBell() {
+    if (!remOn()) return '';
+    return '<button type="button" class="bell' + (remState() ? '' : ' new') + '" data-rem="open" aria-label="Nhắc nhở">' + RM_IC + '</button>';
+}
+/* Đầu trang: buổi tập hôm nay / ngày mai; khách chưa bật nhắc thì kèm nút Bật nhắc */
+function remCard() {
+    if (!remOn()) return '';
+    const on = !!remState(), nx = remSessions()[0], now = new Date();
+    const tm = new Date(now); tm.setDate(tm.getDate() + 1);
+    const when = nx && (ymd(new Date(nx.s)) === ymd(now) ? 'Hôm nay' : ymd(new Date(nx.s)) === ymd(tm) ? 'Ngày mai' : '');
+    const btn = on ? '' : '<button type="button" class="btn" data-rem="open">Bật nhắc</button>';
+    if (when) return '<div class="rm-card"><div class="rm-ic">' + RM_CAL + '</div><div class="rm-tx"><b>' + (nx.s <= Date.now() ? 'Đang trong buổi tập' : when === 'Hôm nay' ? 'Hôm nay có buổi tập' : 'Ngày mai có buổi tập') + '</b><span>' + hmOf(nx.s) + ' – ' + hmOf(nx.e) + '</span></div>' + btn + '</div>';
+    if (on || remMine().hide) return '';
+    return '<div class="rm-card has-x"><div class="rm-ic">' + RM_IC + '</div><div class="rm-tx"><b>Để điện thoại nhắc bạn</b><span>Check-in mỗi ngày và giờ tập</span></div>' + btn + '<button type="button" class="rm-x" data-rem="hide" aria-label="Ẩn">×</button></div>';
+}
+
+/* ---- thông báo đẩy ---- */
+const remUrl = () => { const u = remCoach() && remCoach().pu; return /^https:\/\//.test(u || '') ? u.replace(/\/+$/, '') : ''; };
+const remPost = (path, body) => fetch(remUrl() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error('push ' + r.status); return r.json(); });
+function remPushAble() {
+    if (!remUrl()) return 'none';
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+    if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in navigator)) return ios && !app ? 'install' : 'no';
+    return Notification.permission === 'denied' ? 'blocked' : 'ok';
+}
+const remBody = (sub) => { const m = remMine(); return { token: S.token, sub: sub.toJSON(), prefs: { ck: m.ck == null ? null : m.ck, tr: m.tr == null ? null : m.tr, wt: m.wt == null ? null : m.wt }, lang: remEn() ? 'en' : 'vi', tz: remTz(), page: location.origin + location.pathname }; };
+async function remPushOn() {
+    if (await Notification.requestPermission() !== 'granted') return false; /* phải gọi ngay khi bấm, iPhone mới cho hỏi */
+    await navigator.serviceWorker.register('sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const key = (await fetch(remUrl() + '/key').then((r) => r.json())).key;
+    const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && sub.options && sub.options.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) !== String(raw)) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+    await remPost('/sub', remBody(sub));
+    remSave({ push: true, at: Date.now() }); return true;
+}
+async function remPushOff() {
+    remSave({ push: false });
+    const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+    if (sub) await remPost('/unsub', { token: S.token, endpoint: sub.endpoint }).catch(() => sub.unsubscribe()); /* máy chủ không nghe được thì hủy hẳn trên máy */
+}
+/* Mở trang: đăng ký lại (địa chỉ nhận của máy có thể đã đổi, và báo khách còn dùng). Khách đã tắt quyền trong máy thì ghi nhận là tắt */
+async function remSync() {
+    if (!remOn() || !remMine().push || !remUrl()) return;
+    try {
+        if (remPushAble() !== 'ok' || Notification.permission !== 'granted') { remSave({ push: false }); render(); return; }
+        if (Date.now() - (remMine().at || 0) > 12 * 36e5) await remPushOn();
+    } catch (e) { console.warn('remind sync', e); }
+}
+
+/* ---- lịch điện thoại (.ics) ---- */
+function remIcs() {
+    const c = remCfg(), en = remEn(), id = Array.from(S.token).reduce((h, x) => ((h * 33) ^ x.charCodeAt(0)) >>> 0, 5381).toString(36); /* UID cố định theo khách: thêm lại thì lịch cập nhật, không nhân đôi */
+    const utc = (ms) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, ''), loc = (d, hm) => ymd(d).replace(/-/g, '') + 'T' + hm.replace(':', '') + '00';
+    const link = location.origin + location.pathname + '?k=' + encodeURIComponent(S.token), out = [], today = new Date();
+    const ev = (uid, when, title, mins) => out.push('BEGIN:VEVENT', 'UID:' + uid + '-' + id + '@coaching', 'DTSTAMP:' + utc(Date.now()), 'SEQUENCE:' + Math.floor(Date.now() / 6e4 - 29e6), ...when, 'SUMMARY:' + title, 'URL:' + link, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'TRIGGER:-PT' + mins + 'M', 'END:VALARM', 'END:VEVENT');
+    if (c.tr) remSessions().forEach((x) => ev('tap-' + x.d, ['DTSTART:' + utc(x.s), 'DTEND:' + utc(x.e)], en ? 'Training session' : 'Buổi tập với HLV', c.tr));
+    if (c.ck) ev('checkin', ['DTSTART:' + loc(today, c.ck), 'DURATION:PT10M', 'RRULE:FREQ=DAILY;COUNT=90'], en ? 'Daily check-in' : 'Check-in bữa ăn hôm nay', 0);
+    if (c.wt) { const sun = new Date(today); sun.setDate(sun.getDate() + (7 - sun.getDay()) % 7); ev('can', ['DTSTART:' + loc(sun, c.wt), 'DURATION:PT10M', 'RRULE:FREQ=WEEKLY;COUNT=13'], en ? 'Weekly weigh-in' : 'Cân nặng cuối tuần', 0); }
+    if (!out.length) return '';
+    const fold = (l) => { let r = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += ch; n += b; } return r; };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Coaching//Remind//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...out, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+const remCalSig = () => JSON.stringify([remCfg(), (remCoach() || {}).ses || []]);
+async function remCalAdd() {
+    const txt = remIcs(); if (!txt) { remMsg = 'Hãy bật ít nhất một mục nhắc ở trên.'; return remPaint(); }
+    const name = remEn() ? 'coaching-reminders.ics' : 'lich-nhac.ics', file = new File([txt], name, { type: 'text/calendar' });
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    try {
+        if (ios && navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }); /* mở từ icon: iPhone không tải file được, đưa qua bảng Chia sẻ */
+        else {
+            const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; if (!ios) a.download = name;
+            document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+        }
+    } catch (e) { if (e && e.name === 'AbortError') return; remMsg = 'Không tạo được file lịch trên trình duyệt này.'; return remPaint(); }
+    remSave({ cal: remCalSig() }); remMsg = ios ? 'Chọn "Thêm tất cả" để lưu vào Lịch.' : 'Đã tải file lịch. Mở file rồi chọn Lưu để thêm vào lịch.';
+    remPaint(); render();
+}
+
+/* ---- bảng Nhắc nhở ---- */
+let remMsg = '', remBusy = false;
+function remPaint() {
+    let ov = $('rmOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'rmOv'; ov.className = 'rm-ov'; ov.dataset.rem = 'bg'; document.body.appendChild(ov); }
+    const c = remCfg(), m = remMine(), st = remPushAble(), sc = ov.firstChild ? ov.firstChild.scrollTop : 0;
+    const sw = (k, on, label, dis) => '<button type="button" role="switch" aria-checked="' + !!on + '" aria-label="' + label + '" class="rm-sw' + (on ? ' on' : '') + '" data-rem="' + k + '"' + (dis ? ' disabled' : '') + '></button>';
+    const times = []; for (let i = 12; i <= 47; i++) times.push(String(i >> 1).padStart(2, '0') + ':' + (i % 2 ? '30' : '00'));
+    const sel = (k, v, list) => '<select data-remsel="' + k + '" aria-label="Giờ nhắc">' + (list.some((x) => String(x[0]) === String(v)) ? list : [[v, v]].concat(list)).map((x) => '<option value="' + x[0] + '"' + (String(x[0]) === String(v) ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>';
+    const tl = times.map((x) => [x, x]);
+    const row = (k, on, t, sub, pick) => '<div class="rm-r"><div class="rm-tx"><b>' + t + '</b><span>' + sub + '</span></div>' + (on ? pick : '') + sw(k, on, t) + '</div>';
+    let h = '<div class="rm-sheet" role="dialog" aria-modal="true" aria-label="Nhắc nhở"><div class="rm-h"><h2>Nhắc nhở</h2><button type="button" data-rem="close" aria-label="Đóng">×</button></div>';
+    h += '<div class="rm-list">' + row('ck', c.ck, 'Check-in mỗi ngày', m.push ? 'Đã ghi bữa ăn rồi thì không nhắc' : 'Ghi lại bữa ăn hôm nay', sel('ck', c.ck, tl)) +
+        row('tr', c.tr, 'Trước buổi tập', remSessions().length ? 'Theo lịch HLV xếp' : 'HLV chưa xếp lịch tập', sel('tr', c.tr, [[30, '30 phút'], [60, '1 giờ'], [120, '2 giờ'], [180, '3 giờ']])) +
+        row('wt', c.wt, 'Cân cuối tuần', 'Sáng Chủ nhật', sel('wt', c.wt, tl)) + '</div>';
+    if (st !== 'none') {
+        const sub = { ok: m.push ? 'Đang bật trên máy này' : 'Nhận nhắc cả khi đã tắt trang', install: 'Cần thêm trang ra màn hình chính trước', blocked: 'Máy đang chặn thông báo', no: 'Trình duyệt này không hỗ trợ' }[st];
+        h += '<div class="rm-push"><div class="rm-ic" style="background:#fff">' + RM_IC + '</div><div class="rm-tx"><b>Thông báo trên điện thoại</b><span>' + (remBusy ? 'Đang xử lý…' : sub) + '</span></div>' + sw('push', m.push && st === 'ok', 'Thông báo trên điện thoại', remBusy || st !== 'ok') + '</div>';
+        if (st === 'install') h += '<div class="rm-warn">Trên iPhone: mở trang bằng <b>Safari</b>, bấm nút <b>Chia sẻ</b>, chọn <b>"Thêm vào MH chính"</b>, rồi mở lại từ icon để bật thông báo.</div>';
+        if (st === 'blocked') h += '<div class="rm-warn">Vào cài đặt của trình duyệt hoặc điện thoại, cho phép trang này gửi thông báo rồi mở lại.</div>';
+    }
+    const old = m.cal && m.cal !== remCalSig();
+    if (old) h += '<div class="rm-warn">Lịch tập hoặc giờ nhắc đã đổi. Thêm lại để cập nhật, buổi cũ đã hủy thì xóa trong Lịch.</div>';
+    h += '<button type="button" class="btn block ' + (st === 'none' || old ? '' : 'ghost') + '" data-rem="cal">' + (m.cal ? 'Thêm lại vào lịch điện thoại' : 'Thêm vào lịch điện thoại') + '</button>';
+    h += '<div class="note" style="text-align:center" aria-live="polite">' + (remMsg || 'Lịch của máy tự nhắc, không cần mạng.') + '</div></div>';
+    ov.innerHTML = h; ov.firstChild.scrollTop = sc;
+    if (remPaint.open) ov.firstChild.style.animation = 'none'; remPaint.open = true;
+}
+function remClose() { const o = $('rmOv'); if (o) o.remove(); remPaint.open = false; remMsg = ''; render(); }
+/* đổi giờ / bật tắt mục: lưu trên máy, đang bật thông báo thì báo máy chủ */
+function remSet(k, v) {
+    remSave({ [k]: v }); remMsg = ''; remPaint();
+    if (remMine().push) { clearTimeout(remSet.t); remSet.t = setTimeout(() => remPushOn().catch(() => { remMsg = 'Chưa lưu được giờ nhắc mới. Kiểm tra mạng rồi thử lại.'; if ($('rmOv')) remPaint(); }), 600); }
+}
+document.addEventListener('click', async (e) => {
+    const b = e.target.closest && e.target.closest('[data-rem]'); if (!b) return;
+    const k = b.dataset.rem, c = remCfg(), d = remCoach() || {};
+    if (k === 'bg') { if (e.target === b) remClose(); }
+    else if (k === 'open') { remMsg = ''; remPaint(); }
+    else if (k === 'close') remClose();
+    else if (k === 'hide') { remSave({ hide: 1 }); render(); }
+    else if (k === 'cal') remCalAdd();
+    else if (k === 'ck') remSet('ck', c.ck ? '' : d.ck || '20:30');
+    else if (k === 'tr') remSet('tr', c.tr ? 0 : d.tr || 60);
+    else if (k === 'wt') remSet('wt', c.wt ? '' : d.wt || '08:00');
+    else if (k === 'push' && !remBusy) {
+        const on = remMine().push; remBusy = true; remMsg = '';
+        const job = on ? remPushOff() : remPushOn(); remPaint();
+        try { const ok = await job; if (!on && !ok) remMsg = 'Bạn chưa cho phép thông báo.'; }
+        catch (x) { console.warn('push', x); remMsg = 'Chưa bật được thông báo. Kiểm tra mạng rồi thử lại.'; }
+        remBusy = false; if ($('rmOv')) remPaint();
+    }
+});
+document.addEventListener('change', (e) => { const k = e.target.dataset && e.target.dataset.remsel; if (k) remSet(k, k === 'tr' ? +e.target.value : e.target.value); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('rmOv')) remClose(); });
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
