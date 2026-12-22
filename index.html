@@ -8760,7 +8760,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const key = `${selectedProgOwnerId}_${exId}_s${setNum}`;
                 if (!appState.clientWeights[key]) appState.clientWeights[key] = {};
                 appState.clientWeights[key][String(weekNum)] = val.trim();
-                shareWlastSoon(selectedProgOwnerId);
             }
             saveState();
         }
@@ -10758,7 +10757,7 @@ service cloud.firestore {
         }
         /* =========================================================================
            KHÁCH XEM PLAN TẬP + TỰ GHI TẠ (trang khách: khối TẬP LUYỆN trong client.html)
-           - Đi: shareWorkout = plan tập gửi kèm thực đơn khi bấm Đăng; shareWlast = số tạ gần nhất, tự gửi ngầm khi HLV ghi ở Tăng tạ.
+           - Đi: shareWorkout = plan tập gửi kèm thực đơn khi bấm Đăng.
            - Về: checkins/{ngày}.logs.wk → wkImport đổ vào clientWeights (bảng Tăng tạ).
              clientShares[cid].imp["tuần|bài|set"] = { v, d, r } là số khách ghi đã nhận: HLV sửa ô nào thì giữ số của HLV,
              chỉ ghi đè khi khách ghi số MỚI cho đúng ô đó.
@@ -10777,33 +10776,6 @@ service cloud.firestore {
                 id: String(d.id) + (ca === 2 ? '_ca2' : ''), no, ca, t: String(d.dayTitle || 'Buổi ' + no),
                 ex: list.map(e => ({ id: String(e.id), c: String(e.code || ''), n: String(e.name || ''), s: progSetCount(e), r: String(e.reps || ''), rir: String(e.rir || ''), rest: String(e.rest || ''), note: String(e.note || ''), v: exVidFromSearch(e.vid, e.name) || normVidUrl(e.vid) || (EX_VID_IDS[normVN(e.name || '')] ? exVidUrl(e.name) : '') }))
             }));
-        }
-        /* 2 số gần nhất của từng set (bài trùng tên ở buổi khác cũng tính), kèm ngày: { bài: { set: [{ v, d }] } } */
-        function shareWlast(cid) {
-            const all = shareWorkoutDays(cid).flatMap(x => x.list), wk = progWkOf(cid), min = Math.max(1, wk.currentWeek - 3), out = {}, imp = (ckShares()[cid] || {}).imp || {};
-            all.forEach(ex => {
-                const key = normVN(ex.name || '').trim(), same = [ex].concat(all.filter(e => e.id !== ex.id && key && normVN(e.name || '').trim() === key));
-                for (let sn = 1; sn <= progSetCount(ex); sn++) {
-                    const c = [];
-                    for (let w = wk.currentWeek; w >= min; w--) same.forEach(e => {
-                        const v = String((appState.clientWeights[`${cid}_${e.id}_s${sn}`] || {})[w] || '').trim(); if (!v) return;
-                        const i = imp[`${w}|${e.id}|${sn}`]; c.push({ v, d: i ? i.d : localYMD(progWkMon(w, cid)) });
-                    });
-                    c.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
-                    const two = c.filter((x, i) => c.findIndex(y => y.d === x.d) === i).slice(0, 2);
-                    if (two.length) (out[ex.id] = out[ex.id] || {})[sn] = two;
-                }
-            });
-            return out;
-        }
-        const wlastTimer = {};
-        function shareWlastSoon(cid) {
-            const sh = ckShares()[cid]; if (!sh || sh.active === false || !sh.wkPub) return;
-            clearTimeout(wlastTimer[cid]);
-            wlastTimer[cid] = setTimeout(() => {
-                if (!(window.FB && window.FB.patchShare && window.FB.user && window.FB.user()) || ckShares()[cid] !== sh) return;
-                window.FB.patchShare(sh.token, { wlast: shareWlast(cid) }).catch(() => {});
-            }, 4000);
         }
         /* Đổ số tạ khách ghi vào bảng Tăng tạ. Trả về số ô vừa đổi */
         function wkImport(cid) {
@@ -11052,7 +11024,7 @@ service cloud.firestore {
             if (!snap.plans.main.length && !(snap.plans.cardio || []).length && !snap.workout) { showToast('Meal Plan và Plan tập của khách đang trống, hãy thêm trước khi đăng.', 'error'); return false; }
             const now = Date.now(), today = localYMD(new Date()), remind = buildRemind(cid, today);
             try {
-                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind }, snap.workout ? { workout: snap.workout, wlast: shareWlast(cid) } : {}));
+                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind }, snap.workout ? { workout: snap.workout } : {}));
             } catch (e) {
                 showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
                 return false;
@@ -12432,7 +12404,6 @@ window.FB = {
     },
     push,
     publishShare: (token, data) => setDoc(doc(db, 'shares', token), data),
-    patchShare: (token, data) => setDoc(doc(db, 'shares', token), data, { mergeFields: Object.keys(data) }), /* thay hẳn vài trường, giữ phần còn lại */
     setShareRemind: (token, remind) => setDoc(doc(db, 'shares', token), { remind }, { merge: true }),
     setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
     watchCheckins: (token, cb, onErr, max) => onSnapshot(

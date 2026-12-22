@@ -734,7 +734,7 @@ function render() {
 /* =====================================================================
    TẬP LUYỆN: khách xem plan tập HLV đã gửi và tự ghi tạ từng set
    - Plan: share.workout = [{ id, no, ca, t (tên buổi), ex: [{ id, c, n, s (số set), r, rir, rest, note, v (video) }] }]
-   - Số lần trước: share.wlast[id bài][set] = [{ v, d }] do app HLV gửi (bảng Tăng tạ), ghép với 14 ngày check-in gần nhất.
+   - "Lần trước": CHỈ lấy số chính khách đã ghi (14 ngày check-in gần nhất + bản nhớ trên máy S.wkOld cho lần tập xa hơn). Chưa ghi bao giờ thì để trống, không lấy số HLV ghi.
    - Khách ghi: logs.wk = { ex: { id bài: { n, w: { set: kg }, r: { set: reps } } }, done: { id buổi: giờ xong }, fb: { id buổi: { e: 1–4, note } } }
      Set coi là "đã ghi" khi có w. App HLV tự đổ w vào bảng Tăng tạ (wkImport trong index.html).
    ===================================================================== */
@@ -756,6 +756,8 @@ const vnKey = (t) => String(t || '').toLowerCase().trim().replace(/\s+/g, ' ');
 
 function wkInit() {
     if (!wkHas()) return;
+    try { S.wkOld = JSON.parse(localStorage.getItem(wkOldKey()) || '{}') || {}; } catch (e) { S.wkOld = {}; }
+    wkRemember();
     const q = new URLSearchParams(location.search).get('tab');
     if (q === 'wk' || (!plansOf('main').length && !hasCardio())) S.tab = 'wk';
     /* buổi mở sẵn: buổi đang ghi dở hôm nay, không có thì buổi đầu tiên chưa tập trong tuần */
@@ -776,16 +778,26 @@ function wkDoneDay(d) {
 }
 /* Số của lần tập trước (không tính hôm nay): { v, d } hoặc null. Tìm theo id bài, không có thì theo tên bài */
 function wkLast(ex, sn) {
-    let best = null; const nk = vnKey(ex.n);
-    for (const day of Object.keys(S.hist || {}).sort().reverse()) {
+    const nk = vnKey(ex.n), by = wkDays();
+    for (const day of Object.keys(by).sort().reverse()) {
         if (day >= S.day) continue;
-        const m = S.hist[day].logs && S.hist[day].logs.wk && S.hist[day].logs.wk.ex; if (!m) continue;
-        const own = m[ex.id] && m[ex.id].w && m[ex.id].w[sn] ? m[ex.id] : Object.values(m).find((e) => e && vnKey(e.n) === nk && e.w && e.w[sn]);
-        if (own) { best = { v: String(own.w[sn]), r: own.r && own.r[sn], d: day }; break; }
+        const m = by[day], own = m[ex.id] && m[ex.id].w && m[ex.id].w[sn] ? m[ex.id] : Object.values(m).find((e) => e && vnKey(e.n) === nk && e.w && e.w[sn]);
+        if (own) return { v: String(own.w[sn]), r: own.r && own.r[sn], d: day };
     }
-    const w = S.share.wlast && S.share.wlast[ex.id] && S.share.wlast[ex.id][sn];
-    const c = Array.isArray(w) ? w.find((e) => e && e.v && e.d !== S.day) : null;
-    return c && (!best || c.d > best.d) ? { v: String(c.v), d: c.d } : best;
+    return null;
+}
+/* Các ngày khách đã ghi tạ: { ngày: { id bài: { n, w, r } } } */
+function wkDays() {
+    const o = Object.assign({}, S.wkOld);
+    Object.keys(S.hist || {}).forEach((d) => { const w = S.hist[d].logs && S.hist[d].logs.wk; if (w && w.ex) o[d] = w.ex; else delete o[d]; });
+    return o;
+}
+/* Nhớ 10 ngày tập gần nhất trên máy khách, để nghỉ hơn 2 tuần vẫn còn số lần trước */
+const wkOldKey = () => 'pt_wk_old_' + S.token;
+function wkRemember() {
+    const o = wkDays(); if (S.wk && S.wk.ex) o[S.day] = S.wk.ex;
+    const keep = {}; Object.keys(o).sort().slice(-10).forEach((d) => { keep[d] = o[d]; });
+    try { localStorage.setItem(wkOldKey(), JSON.stringify(keep)); } catch (e) {}
 }
 function wkCount(d) {
     let done = 0, all = 0, vol = 0, up = 0;
@@ -801,7 +813,7 @@ function wkSet(id, sn, k, v) {
     const ex = wkEx(id), o = S.wk.ex[id] || (S.wk.ex[id] = { n: ex ? ex.n : '' });
     if (!o[k]) o[k] = {};
     if (v === '') delete o[k][sn]; else o[k][sn] = v;
-    queueSave();
+    queueSave(); wkRemember();
 }
 function tabsHtml() {
     if (!wkHas()) return '';
@@ -813,14 +825,14 @@ function wkMeta(e) {
 }
 /* Ô "Lần trước": số cũ, và mức tăng/giảm khi đã ghi số mới */
 function wkPrevHtml(e, sn) {
-    const l = wkLast(e, sn), v = kgN(wkVal(e.id, sn)); if (!l) return '–';
+    const l = wkLast(e, sn), v = kgN(wkVal(e.id, sn)); if (!l) return '';
     const p = kgN(l.v), df = p != null && v != null ? Math.round((v - p) * 100) / 100 : 0;
     return '<span data-no-tr>' + esc(p != null ? kgS(p) + ' kg' : l.v) + (l.r ? ' ×' + esc(l.r) : '') + '</span>' + (df ? '<em class="' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + kgS(Math.abs(df)) + ' kg</em>' : '');
 }
 function wkRow(e, sn) {
     const v = wkVal(e.id, sn), r = wkVal(e.id, sn, 'r'), l = wkLast(e, sn), txt = l && kgN(l.v) == null;
     return '<div class="wt-g' + (v ? ' on' : '') + '" data-row="' + esc(e.id) + '|' + sn + '"><div class="wt-s">' + sn + '</div><div class="wt-p">' + wkPrevHtml(e, sn) + '</div>' +
-        '<input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (l ? esc(kgN(l.v) != null ? kgS(kgN(l.v)) : l.v) : 'kg') + '" value="' + esc(v.replace('.', ',')) + '">' +
+        '<input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (l ? esc(kgN(l.v) != null ? kgS(kgN(l.v)) : l.v) : '') + '" value="' + esc(v.replace('.', ',')) + '">' +
         '<input data-wk="r" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="numeric" maxlength="4" enterkeyhint="done" autocomplete="off" aria-label="Số reps set ' + sn + '" placeholder="' + esc(String(e.r || '').slice(0, 6)) + '" value="' + esc(r) + '">' +
         '<button class="wt-ok" data-act="wkok" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-pressed="' + !!v + '" aria-label="Xong set ' + sn + '">' + I_CHECK + '</button></div>';
 }
