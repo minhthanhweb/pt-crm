@@ -60,6 +60,8 @@
         'Chọn nhóm cơ': 'Pick a muscle',
         'Bấm trên mô hình hoặc chọn trong danh sách.': 'Tap the model or choose from the list.',
         'Tất cả nhóm cơ': 'All muscles',
+        'Quay lại bài tập': 'Back to exercise', 'Plan tự soạn': 'Custom plan', 'Bài {n} / {n}': 'Exercise {n} / {n}', 'Cơ chính': 'Main muscles', 'Cơ hỗ trợ': 'Supporting muscles',
+        'Chưa rõ bài này tập cơ nào, nên mô hình không tô màu.': 'No target muscle found for this exercise, so the model is not highlighted.', 'Bài khởi động, không tập riêng 1 cơ nào.': 'Warm-up drill, no single target muscle.', 'Bài trước': 'Previous', 'Bài tiếp': 'Next',
         'Thân giữa': 'Core',
         'Làm trước': 'Do first',
         'Làm tiếp': 'Do next',

@@ -131,6 +131,8 @@
             if (more) ask(); else { last = 0; if (res < 1 && !drag) sharp = setTimeout(() => { if (!dead && !raf) { setRes(1); draw(); } }, 150); }
         }
         const inZ = (z, k) => z === k || z.startsWith(k + '.');
+        let mk = null; // { main: [vùng], also: [vùng] }: tô nhiều vùng cùng lúc (bài tập / cả buổi)
+        const inA = (z, a) => a.some(k => inZ(z, k));
         function draw() {
             if (gl.isContextLost()) return;
             const B = basis(); gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -138,7 +140,7 @@
             const L = [0, 1, 2].map(i => B.f[i] * 0.72 - B.r[i] * 0.45 + B.u[i] * 0.55), ll = Math.hypot(L[0], L[1], L[2]); gl.uniform3fv(U.L, L.map(x => x / ll));
             for (const s of [1, -1]) { gl.uniform1f(U.s, s);
                 for (const r of G.runs) { if (r.mid && s < 0 || !has(r)) continue;
-                    gl.uniform3fv(U.c, !r.z ? T.body : sel && inZ(r.z, sel) ? T.sel : r.z === hov ? T.hov : sel && inZ(r.z, sel.split('.')[0]) ? T.sib : sel ? T.dim : T.mus);
+                    gl.uniform3fv(U.c, !r.z ? T.body : mk ? (inA(r.z, mk.main) ? T.sel : r.z === hov ? T.hov : inA(r.z, mk.also) ? T.sib : T.dim) : sel && inZ(r.z, sel) ? T.sel : r.z === hov ? T.hov : sel && inZ(r.z, sel.split('.')[0]) ? T.sib : sel ? T.dim : T.mus);
                     gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_SHORT, r.st * 2); } }
         }
         // Bấm trúng cơ nào: bắn 1 tia từ mắt, lấy mặt gần nhất
@@ -173,14 +175,14 @@
             const tau = Math.PI * 2; b.yaw = a.yaw + ((b.yaw - a.yaw) % tau + tau * 1.5) % tau - Math.PI; vel = 0; zl = 0;
             anim = { a, b, ms: RM && RM.matches ? 1 : ms }; ask();
         }
-        function focus(z, side) { // side: 1 = nửa trái cơ thể, -1 = nửa phải (bên vừa bấm)
-            sel = z; const g = z.split('.')[0], c = B0.cen[z], v = VIEW[z] || VIEW[g] || { yaw: 0, d: 1.4 }; if (!c) return;
+        function focus(z, side, far) { // side: 1 = nửa trái cơ thể, -1 = nửa phải (bên vừa bấm)
+            if (far) sel = ''; else { sel = z; mk = null; } const g = z.split('.')[0], c = B0.cen[z], v = VIEW[z] || VIEW[g] || { yaw: 0, d: 1.4 }; if (!c) return;
             const s = side || (Math.sin(cam.yaw) < -0.15 ? -1 : 1), asp = W / H, near = Math.max(1, 0.72 / asp);
             // nhóm nằm gần giữa người thì nhìn cả 2 bên, nhóm ở tay/vai thì nhìn 1 bên
             const wide = /^(chest|chest_up|abs|traps|midback|lats|lowback|glute|quad|ham|adduct|calf|tib)$/.test(g) && z !== 'midback.cuff' && z !== 'lats.teres';
-            go({ yaw: s * v.yaw * Math.PI / 180, pitch: 0.06, d: Math.min(v.d * near, homeD()), x: wide ? c[0] * 0.25 * s : c[0] * s, y: c[1], z: c[2] * 0.6, px: 0 }, 650);
+            go({ yaw: s * v.yaw * Math.PI / 180, pitch: 0.06, d: Math.min(v.d * near * (far || 1), homeD()), x: wide ? c[0] * 0.25 * s : c[0] * s, y: c[1], z: c[2] * 0.6, px: 0 }, 650);
         }
-        function reset() { sel = ''; go(Object.assign({}, HOME, { yaw: Math.cos(cam.yaw) < 0 ? Math.PI - 0.35 : 0.35, d: homeD() }), 550); }
+        function reset(back) { sel = ''; go(Object.assign({}, HOME, { yaw: (back === undefined ? Math.cos(cam.yaw) < 0 : back) ? Math.PI - 0.35 : 0.35, d: homeD() }), 550); }
 
         /* ---------- Chuột / ngón tay: 1 ngón xoay, 2 ngón phóng to + dịch, con lăn phóng to, chuột phải (hoặc giữ Shift) kéo để dịch ---------- */
         const pts = new Map(); let drag = null, pin = 0;
@@ -215,6 +217,8 @@
         return {
             focus, reset, hit, cam, draw,
             sex(f) { fem = !!f; B0 = G.get(fem); fill(); if (sel) focus(sel); else ask(); },
+            homeD, look(z, far) { focus(z, 0, far); }, // nhìn vào vùng z mà không đổi màu, far = đứng xa hơn mấy lần
+            mark(main, also) { mk = main ? { main, also: also || [] } : null; ask(); },
             select(z) { sel = z; ask(); },
             turn(deg) { go(Object.assign({}, cam, { yaw: cam.yaw + deg * Math.PI / 180 - (deg === 180 ? 0.001 : 0) }), 500); },
             zoom, pan, PAN, theme(dark) { T = dark ? THEME.dark : THEME.light; ask(); },
