@@ -11,6 +11,30 @@
 (function () {
     'use strict';
     var EN = {
+        /* ---- Mô hình cơ thể 3D ---- */
+        'Mô hình 3D': '3D body',
+        'Mô hình cơ thể 3D': '3D body model',
+        'Mô hình cơ thể 3D: bấm vào cơ để xem bài tập': '3D body model: tap a muscle to see its exercises',
+        'Mô hình cơ thể 3D, kéo để xoay, bấm vào cơ để chọn': '3D body model, drag to rotate, tap a muscle to select',
+        'Kéo để xoay, bấm vào cơ để xem bài tập': 'Drag to rotate, tap a muscle to see its exercises',
+        'Xoay ra sau': 'Turn around',
+        'Đang tải mô hình...': 'Loading the model...',
+        'Chưa tải được mô hình. Kiểm tra mạng rồi thử lại.': 'Could not load the model. Check your connection and try again.',
+        'Máy này không mở được hình 3D. Bạn vẫn chọn được nhóm cơ trong danh sách.': 'This device cannot show 3D. You can still pick a muscle from the list.',
+        'Chọn nhóm cơ': 'Pick a muscle',
+        'Bấm trên mô hình hoặc chọn trong danh sách.': 'Tap the model or choose from the list.',
+        'Tất cả nhóm cơ': 'All muscles',
+        'Thân giữa': 'Core',
+        'Làm trước': 'Do first',
+        'Làm tiếp': 'Do next',
+        'Làm sau': 'Do last',
+        'Bài khác': 'Other exercises',
+        'Thêm vào': 'Add to',
+        'Bài khác cũng tập tới vùng này': 'Other exercises that also work this area',
+        'Thêm vào plan': 'Add to plan',
+        'Thư viện chưa có bài cho nhóm cơ này. Thêm bài ở nút Chỉnh sửa của Thư viện.': 'The library has no exercises for this muscle yet. Add some with the library\'s Edit button.',
+        'Mô hình:': 'Model:',
+        '), BodyParts3D © DBCLS (CC BY 4.0), đã chỉnh sửa.': '), BodyParts3D © DBCLS (CC BY 4.0), modified.',
         /* ---- TDEE theo vận động thật + check-in ---- */
         'Bodyfat này lấy từ đâu?': 'Where is this bodyfat from?',
         'Ước lượng (nhìn, cân điện tử ở nhà)': 'Estimate (by eye, home scale)',
