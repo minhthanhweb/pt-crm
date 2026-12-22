@@ -172,9 +172,13 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .foot{padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .msg{font-size:13px;text-align:center;color:var(--mute)}
 /* ===== TẬP LUYỆN: tab, buổi tập, bảng ghi tạ, đồng hồ nghỉ ===== */
-.hd-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
-.hd-tabs button{height:42px;border:0;border-radius:11px;background:transparent;color:#dbe5ee;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
-.hd-tabs button.on{background:#fff;color:var(--navy)}
+.hd-tabs{position:relative;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
+.hd-tabs>i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.22);transform:translateX(var(--to))}
+.hd-tabs.slide>i{animation:hdSlide .28s cubic-bezier(.3,1.2,.5,1)}
+@keyframes hdSlide{from{transform:translateX(var(--from))}}
+@media (prefers-reduced-motion:reduce){.hd-tabs.slide>i{animation:none}}
+.hd-tabs button{position:relative;transition:color .2s;height:42px;border:0;border-radius:11px;background:transparent;color:#dbe5ee;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
+.hd-tabs button.on{color:var(--navy)}
 .wt-days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px}
 .wt-days::-webkit-scrollbar{display:none}
 .wt-day{flex:none;max-width:190px;min-height:52px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 14px;line-height:1.3}
@@ -818,7 +822,9 @@ function wkSet(id, sn, k, v) {
 function tabsHtml() {
     if (!wkHas()) return '';
     const b = (v, ico, t) => '<button data-act="tab" data-v="' + v + '" aria-pressed="' + (S.tab === v) + '" class="' + (S.tab === v ? 'on' : '') + '">' + ico + '<span>' + t + '</span></button>';
-    return '<div class="hd-tabs">' + b('meal', I_MEAL, 'Thực đơn') + b('wk', I_GYM, 'Tập luyện') + '</div>';
+    /* ô trắng trượt từ --from tới --to; chỉ chạy hiệu ứng ngay sau khi đổi mục */
+    const from = S.tabFrom; S.tabFrom = null;
+    return '<div class="hd-tabs' + (from ? ' slide' : '') + '" style="--to:' + (S.tab === 'wk' ? '100%' : '0%') + (from ? ';--from:' + from : '') + '"><i aria-hidden="true"></i>' + b('meal', I_MEAL, 'Thực đơn') + b('wk', I_GYM, 'Tập luyện') + '</div>';
 }
 function wkMeta(e) {
     return wkSets(e) + ' set × ' + (e.r || '?') + ' reps' + (e.rir ? ' · ' + e.rir : '') + (e.rest ? ' · nghỉ ' + e.rest : '');
@@ -897,9 +903,42 @@ document.addEventListener('change', (ev) => {
     wkChg = { k: id + '|' + sn, at: Date.now() }; wkPut(id, sn, el.value);
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.wk) ev.target.blur(); });
+/* ---- Gạt Thực đơn ↔ Tập luyện: chạm, kéo ô trắng, hoặc vuốt ngang trên trang ---- */
+function tabGo(v, from) {
+    if (S.tab === v || !wkHas()) return;
+    S.tabFrom = from || (S.tab === 'wk' ? '100%' : '0%'); S.tab = v; if (navigator.vibrate) navigator.vibrate(6);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
+    render(); scrollTo(0, 0);
+}
+let tabDrag = null, tabDragEnd = 0;
+document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, w: box.firstChild.offsetWidth, at: S.tab === 'wk' ? 1 : 0, p: null }; });
+document.addEventListener('pointermove', (e) => {
+    const t = tabDrag; if (!t) return; const dx = e.clientX - t.x; if (t.p == null && Math.abs(dx) < 6) return;
+    t.p = Math.max(0, Math.min(1, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.style.setProperty('--to', t.p * 100 + '%');
+    t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === (t.p > 0.5 ? 1 : 0)));
+});
+document.addEventListener('pointerup', () => {
+    const t = tabDrag; tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
+    const v = t.p > 0.5 ? 'wk' : 'meal'; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
+    t.box.style.setProperty('--from', t.p * 100 + '%'); t.box.style.setProperty('--to', t.at * 100 + '%'); t.box.classList.add('slide');
+});
+document.addEventListener('pointercancel', () => { const t = tabDrag; tabDrag = null; if (t && t.p != null) render(); });
+document.addEventListener('click', (e) => { if (Date.now() - tabDragEnd < 300 && e.target.closest('.hd-tabs')) { e.stopPropagation(); e.preventDefault(); } }, true); /* vừa kéo xong: bỏ cú chạm thừa */
+let swp = null;
+document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0], el = e.target; swp = null;
+    /* bỏ qua: 2 ngón, mép màn (vuốt quay lại của máy), dãy buổi tập, ô nhập, biểu đồ, bảng nổi */
+    if (e.touches.length > 1 || t.clientX < 24 || t.clientX > innerWidth - 24 || !el.closest('.body') || el.closest('.wt-days,input,textarea,select,.wk-chart,.wt-tm')) return;
+    swp = { x: t.clientX, y: t.clientY, at: Date.now() };
+}, { passive: true });
+document.addEventListener('touchend', (e) => {
+    const s = swp; swp = null; if (!s || Date.now() - s.at > 600) return;
+    const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) tabGo(dx < 0 ? 'wk' : 'meal');
+}, { passive: true });
 function wkClick(a, b) {
     const v = b.dataset.v, id = b.dataset.id, d = wkCur();
-    if (a === 'tab') { if (S.tab === v) return; S.tab = v; render(); return scrollTo(0, 0); }
+    if (a === 'tab') return tabGo(v);
     if (a === 'wkday') { S.wkSel = v; return render(); }
     if (a === 'wkok') {
         const sn = b.dataset.sn, e = wkEx(id); restBeep.unlock();
