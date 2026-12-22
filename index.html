@@ -1629,7 +1629,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .pc-mgh { font-size: 13px; font-weight: 800; color: #0f172a; margin: 0 2px 8px; display: flex; align-items: center; gap: 6px; }
         .pc-mgh span { font-size: 11px; font-weight: 700; color: #94a3b8; }
         html.dark .pc-mgh { color: #e2e8f0; }
-        .lq-seg.ch-seg { width: 190px; max-width: 100%; }
+        /* Rộng theo chữ dài nhất và 2 ô luôn bằng nhau, để ô kính (rộng 50%) trùng đúng nút đang chọn */
+        .lq-seg.ch-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); width: max-content; min-width: 190px; max-width: 100%; }
         .lq-seg.ch-seg > button { font-size: 12px; min-height: 32px; padding: 4px 8px; white-space: nowrap; }
         /* ====== BẢNG MÀU TONE TRẮNG KIỂU WEB GYM (thử 15/12) — chỉ áp ở chế độ SÁNG, chế độ tối giữ nguyên.
            Bật bằng <html data-pal="gs|do|cam|volt"> (nút 🎨 ở đầu trang, lưu localStorage pt_crm_pal). Đổi mã màu: sửa 3 khối biến ngay dưới. ====== */
