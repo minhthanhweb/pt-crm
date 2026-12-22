@@ -8109,7 +8109,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             return best;
         }
-        // Sets / RIR / nghỉ theo mục tiêu + trình độ (reps luôn 10, người dùng chốt 16/12). heavy = bài nặng (wpaHeavy)
+        // Reps: luôn 10 (người dùng chốt 16/12); mục tiêu Sức mạnh thì bài nặng nhiều khớp 5 (chốt 22/12).
+        // Giáo án có bài chính riêng (5x5, PHUL, PHAT, 5/3/1): chỉ bài chính 5, bài phụ vẫn 10
+        function wpaReps(cfg, heavy) { return heavy && cfg.goal === 'str' && !(wpaProg(cfg) || {}).grow ? WPA_HEAVY_REPS : '10'; }
+        // Sets / RIR / nghỉ theo mục tiêu + trình độ (reps: wpaReps). heavy = bài nặng (wpaHeavy)
         function wpaDose(cfg, kind, heavy) {
             // nghỉ giữa set: [bài nặng nhiều khớp 2–3 phút, bài nhiều khớp nhẹ hơn, bài 1 khớp 60–90 giây]
             const R = cfg.sex === 'F' // nữ hồi phục giữa set nhanh hơn → nghỉ ngắn hơn
@@ -8119,7 +8122,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const sets = cfg.lvl === 'new' ? (c ? 3 : 2) : cfg.lvl === 'adv' ? (c ? 4 : 3) : 3;
             // giảm mỡ / phục hồi kém: không tập sát thất bại (RIR 2–3)
             const rir = cfg.lvl === 'new' || low ? '3RIR' : cfg.lvl === 'adv' && !c && cfg.goal !== 'cut' ? '1RIR' : '2RIR';
-            return { sets: String(sets), reps: '10', rest: c ? (heavy ? R[0] : R[1]) : R[2], rir };
+            return { sets: String(sets), reps: wpaReps(cfg, heavy), rest: heavy ? R[0] : c ? R[1] : R[2], rir };
         }
 
         // ----- Nhận diện bài trong Thư viện (theo nhóm cơ + tên) -----
@@ -8603,7 +8606,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const row = (lbl, html, hint) => `<div class="space-y-1.5"><div class="wpa-lbl">${lbl}${hint ? `<span>${hint}</span>` : ''}</div><div class="flex flex-wrap gap-1.5">${html}</div></div>`;
                 body.innerHTML = `<div class="space-y-4">
                     ${row('Giới tính', WPA_SEXES.map(g => wpaChip(cfg.sex === g[0], `wpaSet('sex','${g[0]}')`, `<i class="fa-solid ${g[2]} mr-1"></i>${g[1]}`)).join(''), cfg.sex === 'F' ? 'thiên mông, đùi sau, lưng, vai; nghỉ ngắn hơn' : '')}
-                    ${row('Mục tiêu', WPA_GOALS.map(g => wpaChip(cfg.goal === g[0], `wpaSet('goal','${g[0]}')`, g[1])).join(''))}
+                    ${row('Mục tiêu', WPA_GOALS.map(g => wpaChip(cfg.goal === g[0], `wpaSet('goal','${g[0]}')`, g[1])).join(''), cfg.goal === 'str' && !(wpaProg(cfg) || {}).grow ? `bài nặng nhiều khớp ${WPA_HEAVY_REPS} reps, bài khác 10 reps` : '')}
                     ${row('Phục hồi', WPA_RECS.map(g => wpaChip(cfg.rec === g[0], `wpaSet('rec','${g[0]}')`, g[1])).join(''), cfg.rec === 'low' ? 'giảm khoảng 20–25% số set, giữ bài chính, còn 3 rep thì dừng' : '')}
                     ${row('Trình độ', WPA_LVLS.map(g => wpaChip(cfg.lvl === g[0], `wpaSet('lvl','${g[0]}')`, g[1])).join(''))}
                     ${row('Kiểu chia buổi', wpaSplits(cfg).map(x => wpaChip(cfg.split === x[0], `wpaSet('split','${x[0]}')`, `<i class="fa-solid ${x[2]} mr-1"></i>${x[1]}${wpaFitIc(cfg, x[0])}`)).join(''), cfg.split === 'part' ? (cfg.sex === 'F' ? 'ngực, lưng, vai, tay gộp 1 buổi; chân chia 2 buổi để mông tập 2 lần/tuần' : 'giống giáo án PPL; vai trước + tay sau đi cùng Ngực, vai sau + tay trước đi cùng Lưng') : cfg.split === 'face' ? 'mỗi mặt 1 ca riêng' : '')}
@@ -8700,14 +8703,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (ex.locked) { showToast('Bài đang khóa, mở khóa trước khi đổi', 'error'); return; }
             const mk = wpaExMk(ex); if (!mk) { showToast('Không rõ nhóm cơ của bài này để đổi', 'error'); return; }
             const cfg = pl.auto || {}, inDay = new Set(list.map(e => normVN(e.name)));
-            const opts = wpaLibInfo().filter(o => o.mk === mk && (cfg.eq !== 'home' || o.home) && !o.inj.some(t => (cfg.inj || []).includes(t)));
-            const isC = wpaIsComp(ex); opts.sort((a, b) => (a.c !== isC) - (b.c !== isC)); // bài cùng loại (nhiều khớp / 1 khớp) trước
+            let opts = wpaLibInfo().filter(o => o.mk === mk && (cfg.eq !== 'home' || o.home) && !o.inj.some(t => (cfg.inj || []).includes(t)));
+            // còn bài cùng loại (nhiều khớp / 1 khớp) thì chỉ đổi trong loại đó: bài đẩy ngực không đổi thành bài khép ngực
+            const same = opts.filter(o => o.c === wpaIsComp(ex)); if (same.some(o => !inDay.has(normVN(o.x.name)))) opts = same;
             const cur = opts.findIndex(o => normVN(o.x.name) === normVN(ex.name));
             let nx = null;
             for (let i = 1; i <= opts.length; i++) { const o = opts[(Math.max(cur, 0) + i) % opts.length]; if (!inDay.has(normVN(o.x.name))) { nx = o; break; } }
             if (!nx) { showToast(`Thư viện chưa có bài ${(WPA_MUS[mk] || {}).n || ''} khác để đổi`, 'error'); return; }
             const old = ex.name;
             ex.id = 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 999); // bài mới → số tạ ghi riêng
+            if (pl.auto && !ex.heavy && String(ex.reps) === wpaReps(cfg, wpaHeavy(ex))) ex.reps = wpaReps(cfg, nx.hv); // HLV đã tự sửa reps thì giữ nguyên
             ex.name = nx.x.name; ex.note = nx.x.note || ''; ex.vid = nx.x.vid || ''; ex.mk = mk;
             saveState(); renderWp();
             showToast(`Đã đổi ${old} → ${ex.name}`, 'success', 2500, 'fa-solid fa-shuffle');

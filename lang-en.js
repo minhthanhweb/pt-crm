@@ -912,6 +912,7 @@
         'giảm khoảng {n}–{n}% số set, giữ bài chính, còn {n} rep thì dừng': 'about {n}–{n}% fewer sets, main lifts kept, stop with {n} reps left',
         'tăng set cho {n} nhóm chọn đầu, nhóm sau chỉ lên đầu buổi': 'extra sets for the first {n} picked; later ones only move to the start of the session',
         'Phục hồi kém: đã giảm khoảng {n}–{n}% số set, bớt ở bài phụ trước. Khi khỏe lại thì chọn Bình thường rồi xếp lại.': 'Poor recovery: about {n}–{n}% fewer sets, cut from accessories first. Once recovered, pick Normal and rebuild.',
+        'bài nặng nhiều khớp {n} reps, bài khác {n} reps': 'heavy compound lifts {n} reps, everything else {n} reps',
         'Vì sao xếp như vậy': 'Why it is built this way',
         'nhiều khớp': 'compound',
         '{n} khớp': 'isolation',
