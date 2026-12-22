@@ -2158,15 +2158,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Tuổi *</label>
-                        <input id="cAge" type="number" required placeholder="27" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                        <input id="cAge" oninput="renderSuggest()" onchange="onBodyInfoChange()" type="number" required placeholder="27" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Cân (kg) *</label>
-                        <input id="cWeight" oninput="renderSuggest()" type="number" step="0.1" required placeholder="72" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                        <input id="cWeight" oninput="renderSuggest()" onchange="onBodyInfoChange()" type="number" step="0.1" required placeholder="72" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Bodyfat % *</label>
-                        <input id="cBf" oninput="renderSuggest()" type="number" step="0.1" required placeholder="23.5" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                        <input id="cBf" oninput="renderSuggest()" onchange="onBodyInfoChange()" type="number" step="0.1" required placeholder="23.5" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -2186,22 +2186,41 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Mục tiêu tập luyện</label>
                     <select id="cGoal" oninput="renderSuggest()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
-                        <option>Tăng cơ giảm mỡ (Body Recomp)</option>
-                        <option>Giảm mỡ siết cơ (Cutting)</option>
-                        <option>Tăng cơ nạc (Lean Bulk)</option>
-                        <option>Duy trì vóc dáng & Sức khỏe</option>
+                        <option value="Tăng cơ giảm mỡ (Body Recomp)">Tăng cơ giảm mỡ (Body Recomp)</option>
+                        <option value="Giảm mỡ siết cơ (Cutting)">Giảm mỡ siết cơ (Cutting)</option>
+                        <option value="Tăng cơ nạc (Lean Bulk)">Tăng cơ nạc (Lean Bulk)</option>
+                        <option value="Duy trì vóc dáng & Sức khỏe">Duy trì vóc dáng & Sức khỏe</option>
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Cường độ tập luyện / vận động</label>
-                    <select id="cActivity" onchange="onActivityChange()" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
-                        <option value="1.2">Ít vận động (không tập, ngồi nhiều)</option>
-                        <option value="1.375">Nhẹ (tập 1–3 buổi/tuần)</option>
-                        <option value="1.55" selected>Vừa (tập 3–5 buổi/tuần)</option>
-                        <option value="1.725">Nặng (tập 6–7 buổi/tuần)</option>
-                        <option value="1.9">Rất nặng (2 buổi/ngày hoặc lao động nặng)</option>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Bodyfat này lấy từ đâu?</label>
+                    <select id="cBfSrc" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
+                        <option value="e" selected>Ước lượng (nhìn, cân điện tử ở nhà)</option>
+                        <option value="m">Đo bằng máy (InBody, DEXA)</option>
                     </select>
-                    <div class="text-[10px] text-slate-500 mt-1">Có chiều cao: TDEE = trung bình 2 công thức (Katch-McArdle theo khối nạc + Mifflin-St Jeor theo chiều cao, tuổi, giới tính) × hệ số vận động. Chưa nhập chiều cao: chỉ dùng Katch-McArdle như cũ.</div>
+                </div>
+                <!-- Vận động: nhập số thật thay cho 5 mức "nhẹ / vừa / nặng" (công thức ở khối TDEE_K) -->
+                <div class="rounded-2xl border border-slate-200 p-3 space-y-2">
+                    <div class="text-[11px] font-extrabold text-slate-700"><i class="fa-solid fa-person-walking mr-1"></i>Vận động thật của khách</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Bước chân / ngày</label><input id="cSteps" type="number" inputmode="numeric" min="0" max="50000" step="500" placeholder="5000" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300"></div>
+                        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Công việc</label>
+                            <select id="cJob" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
+                                <option value="sit" selected>Ngồi nhiều</option>
+                                <option value="stand">Đứng nhiều</option>
+                                <option value="labor">Lao động nặng</option>
+                            </select></div>
+                        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Buổi tạ / tuần</label><input id="cSes" type="number" inputmode="numeric" min="0" max="14" value="3" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300"></div>
+                        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Phút / buổi</label><input id="cMin" type="number" inputmode="numeric" min="0" max="240" step="5" value="60" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300"></div>
+                        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Kiểu tập</label>
+                            <select id="cKind" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 bg-white">
+                                <option value="std" selected>Tạ thường</option>
+                                <option value="heavy">Tạ rất nặng</option>
+                                <option value="dense">Superset</option>
+                            </select></div>
+                        <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Cardio (phút/tuần)</label><input id="cCardio" type="number" inputmode="numeric" min="0" max="1500" step="10" placeholder="0" onchange="onActivityChange()" class="w-full px-2.5 py-2 text-xs font-semibold rounded-xl border border-slate-300"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-500">Cardio chỉ tính máy, đạp xe, bơi. Đi bộ và chạy đã nằm trong bước chân.</div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">Chỉ số TDEE (kcal/ngày) *</label>
@@ -2211,6 +2230,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <i class="fa-solid fa-calculator mr-1"></i>Tính TDEE
                         </button>
                     </div>
+                    <div id="cTdeeBox" class="mt-2 space-y-2"></div>
                 </div>
                 <div id="cSuggest" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs space-y-2"></div>
                 <div>
@@ -4856,59 +4876,226 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
            4. MỤC 1: QUẢN LÝ KHÁCH HÀNG & TDEE
            ========================================================================= */
         const ACTIVITY_NAMES = { 1.2: 'Ít', 1.375: 'Nhẹ (1–3 buổi/tuần)', 1.55: 'Vừa (3–5 buổi/tuần)', 1.725: 'Nặng (6–7 buổi/tuần)', 1.9: 'Rất nặng' };
-        /* BMR:
-           - Katch-McArdle = 370 + 21,6 × khối nạc (cần cân + bodyfat).
-           - Mifflin-St Jeor = 10×cân + 6,25×cao − 5×tuổi + 5 (nam) / −161 (nữ) / −78 (chưa chọn).
-           Có chiều cao + tuổi thì lấy trung bình 2 công thức (bodyfat đo bằng cân điện tử hay lệch vài %,
-           trung bình giúp sai số nhỏ hơn). Khách cũ chưa có chiều cao: giữ Katch-McArdle như cũ. */
+        /* =========================================================================
+           TDEE: BMR → sinh hoạt → bước chân → buổi tập → tiêu hóa, rồi sửa lại theo cân + kcal khách thật sự ghi
+           (theo tài liệu "Tổng hợp dinh dưỡng, phân bổ macro" người dùng gửi 22/12/2026). Muốn chỉnh số: sửa TDEE_K.
+           - BMR: BF đo bằng máy → theo khối nạc, trung bình Katch-McArdle (370 + 21,6×nạc) và Cunningham (500 + 22×nạc).
+                  BF ước lượng → Mifflin-St Jeor (cân, cao, tuổi, giới tính); thiếu chiều cao/tuổi thì dùng Katch.
+                  Khách cũ chưa lưu nguồn BF (bfSrc): giữ trung bình Katch + Mifflin như trước.
+           - base: sinh hoạt không kể đi bộ, × BMR. FAO/WHO/UNU 2001 bảng 5.1 (1,53) bỏ 1 giờ đi bộ + việc nhà ≈ 1,37 đã gồm tiêu hóa,
+                  tức ~1,25 chưa gồm tiêu hóa. Mức đứng nhiều / lao động nặng là ước tính từ cùng bảng.
+           - Bước chân: sải = 0,414 × cao; 0,5 kcal/kg/km phần thêm so với ngồi yên (ACSM: 0,1 ml O2/kg/m).
+           - Buổi tập: (MET − 1) × kg × giờ; MET theo 2024 Compendium (3,5 / 5,0 / 5,8; máy cardio vừa 5,0).
+           - Tiêu hóa (TEF): 10% tổng.
+           - low: bản thận trọng, chỉ tính 72% phần vận động (Careau 2021: cơ thể bù lại trung bình 28%).
+           ========================================================================= */
+        const TDEE_K = { base: { sit: 1.25, stand: 1.35, labor: 1.65 }, met: { std: 3.5, heavy: 5.0, dense: 5.8 }, metCardio: 5.0, stride: 0.414, walk: 0.5, tef: 0.10, comp: 0.72, err: 0.10, steps: 5000, kgKcal: 7700 };
         function bmrParts(client) {
-            const w = Number(client.weight) || 65, bf = Number(client.bodyfat) || 20;
-            const h = Number(client.height) || 0, a = Number(client.age) || 0;
-            const katch = 370 + 21.6 * w * (1 - bf / 100);
+            const w = Number(client.weight) || 65, bf = Number(client.bodyfat) || 20, src = client.bfSrc;
+            const h = Number(client.height) || 0, a = Number(client.age) || 0, lbm = w * (1 - bf / 100);
+            const katch = 370 + 21.6 * lbm, lean = (katch + 500 + 22 * lbm) / 2;
             const gAdj = client.gender === 'M' ? 5 : client.gender === 'F' ? -161 : -78;
             const mifflin = h >= 100 && a > 0 ? 10 * w + 6.25 * h - 5 * a + gAdj : 0;
-            const bmr = mifflin ? (katch + mifflin) / 2 : katch;
-            return { bmr: Math.round(bmr), katch: Math.round(katch), mifflin: Math.round(mifflin) };
+            const how = src === 'm' ? 'lean' : !mifflin ? 'katch' : src === 'e' ? 'mifflin' : 'avg';
+            const bmr = { lean, katch, mifflin, avg: (katch + mifflin) / 2 }[how];
+            return { bmr: Math.round(bmr), katch: Math.round(katch), mifflin: Math.round(mifflin), lean: Math.round(lean), how };
+        }
+        /* c: cân, bodyfat, cao, tuổi, giới tính, bfSrc, act { steps, job, ses, min, kind, cardio } → TDEE theo công thức + từng phần */
+        function tdeeEst(c) {
+            const w = Number(c.weight) || 0, bf = Number(c.bodyfat) || 0, act = c.act || {};
+            if (!w || (!bf && !(Number(c.height) >= 100 && Number(c.age) > 0))) return null;
+            const K = TDEE_K, b = bmrParts(c), hm = (Number(c.height) >= 100 ? Number(c.height) : c.gender === 'M' ? 168 : c.gender === 'F' ? 156 : 162) / 100;
+            const stepsKnown = act.steps != null && act.steps !== '', steps = stepsKnown ? Number(act.steps) || 0 : K.steps;
+            const life = b.bmr * ((K.base[act.job] || K.base.sit) - 1);
+            const walk = steps * K.stride * hm / 1000 * K.walk * w;
+            const lift = ((K.met[act.kind] || K.met.std) - 1) * w * (Number(act.ses) || 0) * (Number(act.min) || 0) / 60 / 7;
+            const cardio = (K.metCardio - 1) * w * (Number(act.cardio) || 0) / 60 / 7;
+            const train = lift + cardio, sum = b.bmr + life + walk + train, tdee = Math.round(sum / (1 - K.tef));
+            const low = Math.round((b.bmr + life + (walk + train) * K.comp) / (1 - K.tef));
+            const parts = { bmr: b.bmr, life: Math.round(life), walk: Math.round(walk), train: Math.round(train) };
+            parts.tef = tdee - parts.bmr - parts.life - parts.walk - parts.train;
+            return { tdee, low, min: Math.round(tdee * (1 - K.err)), max: Math.round(tdee * (1 + K.err)), b, parts, steps, stepsKnown, pal: Math.round(tdee / b.bmr * 100) / 100 };
+        }
+        /* Bước chân trung bình khách tự ghi ở check-in (14 ngày gần nhất, cần từ 4 ngày) */
+        function ckStepsAvg(cid) {
+            const from = localYMD(ckAddDays(new Date(), -14)), a = ckDocsOf(cid).filter(d => d.day >= from && d.logs && d.logs.steps > 0).map(d => Number(d.logs.steps));
+            return a.length >= 4 ? { avg: Math.round(a.reduce((x, v) => x + v, 0) / a.length / 100) * 100, n: a.length } : null;
+        }
+        /* TDEE thực từ check-in: kcal ăn trung bình − (tốc độ đổi cân mỗi ngày × 7.700). Cân giảm → TDEE cao hơn mức ăn.
+           - 28 ngày gần nhất, đường xu hướng qua mọi lần cân (đỡ nhiễu nước hơn lấy 2 lần cân trừ nhau). Cần ≥3 lần cân cách ≥13 ngày, ≥10 ngày ghi bữa.
+           - 14 ngày đầu mới check-in hay tụt nước/glycogen: đủ số sau đó thì bỏ đi, chưa đủ thì vẫn tính nhưng tin ít hơn (early).
+           - Gộp với công thức theo độ chắc: bên nào sai số nhỏ hơn được tính nặng hơn. */
+        function tdeeReal(client, est) {
+            if (!client || !est || !(ckFull[client.id] || ckProgFull[client.id])) return null;
+            const today = localYMD(new Date()), from = localYMD(ckAddDays(new Date(), -28));
+            const all = ckDocsOf(client.id); if (!all.length) return null;
+            const docs = all.filter(d => d.day >= from), num = ds => Math.round(ymdParse(ds).getTime() / 864e5);
+            let ws = docs.filter(d => Number(d.weight) > 0).map(d => ({ day: d.day, x: num(d.day), w: Number(d.weight) })).sort((a, b) => a.x - b.x);
+            const span = a => a.length ? a[a.length - 1].x - a[0].x : 0;
+            let early = false;
+            if (all.length < CK_PROG_N) {   /* đã thấy hết lịch sử → biết ngày check-in đầu tiên */
+                const x0 = num(all[all.length - 1].day) + 14, late = ws.filter(p => p.x >= x0);
+                if (late.length >= 3 && span(late) >= 13) ws = late; else early = ws.length > 0 && ws[0].x < x0;
+            }
+            const sp = span(ws), inWin = d => ws.length && d.day >= ws[0].day && d.day < ws[ws.length - 1].day && d.day !== today;
+            const eat = (sp >= 13 ? docs.filter(inWin) : docs).filter(d => d.kcal > 0 && !(d.planKcal > 0 && d.kcal < d.planKcal * 0.5));   /* ngày ghi dở (<50% plan) không tính */
+            const needEat = Math.max(10, Math.ceil(sp * 0.6));
+            if (ws.length < 3 || sp < 13 || eat.length < needEat) return { ok: false, nW: ws.length, sp, nE: eat.length, needEat };
+            const mean = (a) => a.reduce((x, v) => x + v, 0) / a.length;
+            const mx = mean(ws.map(p => p.x)), mw = mean(ws.map(p => p.w)), sxx = ws.reduce((t, p) => t + (p.x - mx) ** 2, 0);
+            const slope = ws.reduce((t, p) => t + (p.x - mx) * (p.w - mw), 0) / sxx;
+            const res = Math.sqrt(ws.reduce((t, p) => t + (p.w - mw - slope * (p.x - mx)) ** 2, 0) / Math.max(1, ws.length - 2));
+            const seSlope = Math.max(0.5, res) * (early ? 1.5 : 1) / Math.sqrt(sxx);
+            const ks = eat.map(d => Number(d.kcal)), kcal = mean(ks), sdK = Math.sqrt(mean(ks.map(v => (v - kcal) ** 2)));
+            const miss = Math.max(0, 1 - eat.length / sp);
+            const seEat = Math.hypot(sdK / Math.sqrt(ks.length), 0.05 * kcal, miss * 0.15 * kcal);
+            const data = kcal - slope * TDEE_K.kgKcal, sdD = Math.hypot(seSlope * TDEE_K.kgKcal, seEat), sdF = est.tdee * TDEE_K.err;
+            const wD = (1 / sdD ** 2) / (1 / sdD ** 2 + 1 / sdF ** 2), tdee = Math.round((data * wD + est.tdee * (1 - wD)) / 10) * 10;
+            const pl = eat.filter(d => d.planKcal > 0);
+            return { ok: true, data: Math.round(data), tdee, trust: Math.round(wD * 100), sd: Math.round(sdD), kcal: Math.round(kcal), slopeWk: slope * 7, seWk: seSlope * 7, w: mw + slope * (ws[ws.length - 1].x - mx),
+                nW: ws.length, sp, nE: eat.length, early, under: data < est.b.bmr * 1.1, plan: pl.length ? Math.round(mean(pl.map(d => Number(d.planKcal)))) : 0, adh: pl.length ? mean(pl.map(d => d.kcal / d.planKcal)) : null };
+        }
+        /* So tốc độ đổi cân thật (%/tuần) với mục tiêu → giữ nguyên hoặc chỉnh 1 bậc ±100–200 kcal, mỗi 2–3 tuần */
+        function tdeeStep(c, r) {
+            const gk = goalKeyOf(c.goal), th = BF_BANDS[c.gender === 'M' || c.gender === 'F' ? c.gender : 'U'], bf = Number(c.bodyfat) || 0;
+            const band = bf < th[0] ? 0 : bf < th[1] ? 1 : bf < th[2] ? 2 : 3, fast = [0.5, 0.75, 1, 1][band];
+            const [lo, hi] = gk === 'cut' ? [-fast, -fast / 2] : gk === 'bulk' ? [0.15, 0.5] : gk === 'recomp' && band > 1 ? [-0.5, 0] : [-0.25, 0.25];
+            const pct = r.slopeWk / r.w * 100, se = r.seWk / r.w * 100, gap = pct > hi ? pct - hi : pct < lo ? pct - lo : 0;
+            const out = { pct, lo, hi, kcal: 0, d: 0, why: 'ok' };
+            if (!gap) return out;
+            if (Math.abs(gap) < se) { out.why = 'wait'; return out; }
+            const down = gap > 0;
+            if (r.adh != null && (down ? r.adh > 1.08 : r.adh < 0.92)) { out.why = 'plan'; return out; }
+            const cur = Number(c.targetKcal) > 0 ? Number(c.targetKcal) : r.plan; if (!cur) return out;
+            const d = Math.min(200, Math.max(100, Math.round(Math.abs(gap) / 100 * r.w * TDEE_K.kgKcal / 7 / 50) * 50)) * (down ? -1 : 1);
+            const floor = Math.max(calcBMR(c), c.gender === 'M' ? 1500 : 1200);
+            if (down && cur + d < floor) { out.why = 'floor'; return out; }
+            return Object.assign(out, { why: down ? 'down' : 'up', d, kcal: cur + d });
         }
         function calcBMR(client) { return bmrParts(client).bmr; }
         function formBodyInfo() {
             const v = (id) => document.getElementById(id).value;
-            return { weight: v('cWeight'), bodyfat: v('cBf'), height: v('cHeight'), age: v('cAge'), gender: v('cGender') };
+            return { weight: v('cWeight'), bodyfat: v('cBf'), height: v('cHeight'), age: v('cAge'), gender: v('cGender'), bfSrc: v('cBfSrc') };
         }
-
-        function estimateTdee() {
-            const w = parseFloat(document.getElementById('cWeight').value) || 0;
-            const bf = parseFloat(document.getElementById('cBf').value) || 20;
-            if (!w) { showToast('Hãy nhập cân nặng trước!', 'error'); return; }
-            const mult = parseFloat(document.getElementById('cActivity').value) || 1.55;
-            const b = bmrParts(Object.assign(formBodyInfo(), { bodyfat: bf }));
-            const tdee = Math.round(b.bmr * mult);
-            document.getElementById('cTdee').value = tdee;
+        function formAct() {
+            const v = (id) => document.getElementById(id).value, n = (id) => Math.max(0, parseFloat(v(id)) || 0);
+            return { steps: v('cSteps') === '' ? null : n('cSteps'), job: v('cJob'), ses: n('cSes'), min: n('cMin'), kind: v('cKind'), cardio: n('cCardio') };
+        }
+        function setFormAct(a) {
+            const s = (id, v) => { document.getElementById(id).value = v; };
+            a = a || {};
+            s('cSteps', a.steps != null ? a.steps : ''); s('cJob', a.job || 'sit'); s('cSes', a.ses != null ? a.ses : 3); s('cMin', a.min != null ? a.min : 60); s('cKind', a.kind || 'std'); s('cCardio', a.cardio || '');
+            cActTouched = false;
+        }
+        let cActTouched = false;   /* chỉ lưu phần vận động khi HLV đã đụng tới, khách cũ mở ra xem thì giữ nguyên */
+        /* TDEE theo số đang có trên form; ô bước chân trống thì lấy trung bình khách tự ghi, không có nữa thì tạm 5.000 */
+        function formEst() {
+            const act = formAct(), ck = ckStepsAvg(document.getElementById('cId').value);
+            const auto = act.steps == null && ck; if (auto) act.steps = ck.avg;
+            const e = tdeeEst(Object.assign(formBodyInfo(), { act }));
+            if (e) e.ckSteps = auto ? ck : null;
+            document.getElementById('cSteps').placeholder = ck ? String(ck.avg) : String(TDEE_K.steps);
+            return e;
+        }
+        function estimateTdee(quiet) {
+            const e = formEst();
+            if (!e) { showToast('Hãy nhập cân nặng và bodyfat trước!', 'error'); return; }
+            cActTouched = true;
+            document.getElementById('cTdee').value = e.tdee;
             renderSuggest();
-            const how = b.mifflin ? `trung bình Katch ${b.katch} & Mifflin ${b.mifflin} → BMR ${b.bmr}` : `BMR ${b.bmr}, nhập chiều cao để chính xác hơn`;
-            showToast(`Ước tính TDEE: ${tdee} kcal/ngày (${how}, hệ số ${mult})`, 'info', 0, 'fa-fire-flame-curved ti-amber');
+            if (!quiet) showToast(`Ước tính TDEE: ${e.tdee} kcal/ngày`, 'info', 0, 'fa-fire-flame-curved ti-amber');
         }
-        // Đổi cường độ: nếu đã có cân nặng + bodyfat thì tính lại TDEE ngay
+        // Đổi vận động / nguồn bodyfat: đủ số thì tính lại TDEE ngay
         function onActivityChange() {
-            const w = parseFloat(document.getElementById('cWeight').value), bf = parseFloat(document.getElementById('cBf').value);
-            if (w > 0 && bf > 0) estimateTdee(); else renderSuggest();
+            cActTouched = true;
+            if (formEst()) estimateTdee(true); else renderSuggest();
         }
-        // Đổi chiều cao / giới tính: đã có TDEE thì tính lại theo số mới
+        // Đổi cân, bodyfat, tuổi, chiều cao, giới tính: khách mới hoặc vừa sửa phần vận động thì tính lại; khách đã lưu giữ TDEE cũ, chỉ hiện số mới để so
         function onBodyInfoChange() {
-            if (document.getElementById('cTdee').value) onActivityChange();
+            const id = document.getElementById('cId').value;
+            if (document.getElementById('cTdee').value && (cActTouched || !id)) onActivityChange(); else renderSuggest();
         }
+        function useTdee(v) {
+            cActTouched = true;
+            document.getElementById('cTdee').value = v; renderSuggest();
+            showToast('Đã đặt TDEE ' + v + ' kcal. Bấm Lưu để áp dụng cho khách.', 'info', 0, 'fa-fire-flame-curved ti-amber');
+        }
+        function useStepKcal(v) {
+            document.getElementById('cTarget').value = v;
+            showToast('Đã điền ' + v + ' kcal. Bấm Lưu để áp dụng cho khách.', 'info', 0, 'fa-bullseye ti-red');
+        }
+        const TDEE_SRC = [
+            ['BMR theo khối nạc ở người tập (Cunningham)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4183531/'],
+            ['So các công thức BMR ở người tập (tổng hợp 2023)', 'https://pubmed.ncbi.nlm.nih.gov/37632665/'],
+            ['Sinh hoạt hằng ngày (FAO/WHO/UNU)', 'https://www.fao.org/4/y5686e/y5686e07.htm'],
+            ['Mức đốt của buổi tập (Compendium 2024)', 'https://pacompendium.com/conditioning-exercise'],
+            ['Cơ thể bù bớt khi vận động nhiều (2021)', 'https://pubmed.ncbi.nlm.nih.gov/34453886/'],
+            ['Tính ngược kcal từ cân nặng (2015)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4515869']
+        ];
+        let tdeeOpen = false;
+        function renderTdeeBox() {
+            const el = document.getElementById('cTdeeBox'); if (!el) return;
+            const e = formEst(); if (!e) { el.innerHTML = ''; return; }
+            const f = n => Math.round(n).toLocaleString('vi-VN'), cur = parseInt(document.getElementById('cTdee').value, 10) || 0, P = e.parts;
+            const rows = [['Cơ thể nghỉ (BMR)', P.bmr, '#64748b'], ['Sinh hoạt, công việc', P.life, '#0ea5e9'], ['Bước chân', P.walk, '#22c55e'], ['Buổi tập', P.train, '#f59e0b'], ['Tiêu hóa thức ăn', P.tef, '#f43f5e']];
+            const how = { lean: 'BMR theo khối nạc: trung bình Katch-McArdle và Cunningham.', mifflin: 'BMR theo Mifflin-St Jeor: cân, chiều cao, tuổi, giới tính.', katch: 'BMR theo Katch-McArdle. Nhập chiều cao và tuổi để chính xác hơn.', avg: '' }[e.b.how];
+            const diff = e.b.mifflin ? Math.abs(e.b.lean - e.b.mifflin) / e.b.mifflin : 0, notes = [];
+            if (!e.stepsKnown) notes.push('Chưa có số bước chân, đang tạm tính 5.000 bước.');
+            if (e.ckSteps) notes.push(`Bước chân lấy từ check-in: trung bình ${f(e.ckSteps.avg)} bước (${e.ckSteps.n} ngày).`);
+            if (diff > 0.08 && e.b.how !== 'lean') notes.push('Cách tính theo khối nạc và theo chiều cao đang lệch nhau nhiều. Nên đo bodyfat bằng máy.');
+            if (Number(document.getElementById('cAge').value) > 0 && Number(document.getElementById('cAge').value) < 18) notes.push('Khách dưới 18 tuổi: công thức này làm cho người lớn, chỉ nên tham khảo.');
+            let h = `<div class="rounded-2xl border border-slate-200 p-3 text-xs space-y-2">
+                <div class="flex items-center justify-between gap-2"><div><div class="font-bold text-slate-600">TDEE theo công thức</div><div class="text-base font-extrabold text-indigo-700"><span>${f(e.tdee)}</span> kcal</div></div>
+                    ${cur !== e.tdee ? `<button type="button" onclick="useTdee(${e.tdee})" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px] cursor-pointer">Dùng số này</button>` : ''}</div>
+                <div class="flex h-2 rounded-full overflow-hidden">${rows.map(r => `<i style="background:${r[2]};width:${r[1] / e.tdee * 100}%"></i>`).join('')}</div>
+                <div class="space-y-0.5">${rows.map(r => `<div class="flex items-center justify-between gap-2 text-[11px]"><span class="flex items-center gap-1.5 text-slate-600"><i class="w-2 h-2 rounded-full" style="background:${r[2]}"></i><span>${r[0]}</span></span><b class="text-slate-800">${f(r[1])}</b></div>`).join('')}</div>
+                <div class="text-[11px] text-slate-600">Sai số ±10%: thật ra có thể từ ${f(e.min)} đến ${f(e.max)} kcal.</div>
+                ${notes.map(n => `<div class="text-[11px] text-amber-700 font-semibold">${n}</div>`).join('')}
+                <details ${tdeeOpen ? 'open' : ''} ontoggle="tdeeOpen=this.open"><summary class="text-[11px] font-bold text-slate-600 cursor-pointer">Cách tính và nguồn</summary><div class="mt-1.5 space-y-1.5 text-[11px] text-slate-600">
+                    <div>${how}</div>
+                    <div>Mức thận trọng: ${f(e.low)} kcal. Cơ thể có thể bù lại khoảng 28% phần vận động. Nên dùng khi khách khó giảm cân.</div>
+                    <div>${TDEE_SRC.map(s => `<a href="${s[1]}" target="_blank" rel="noopener" class="block text-indigo-700 underline py-0.5">${s[0]}</a>`).join('')}</div></div></details>
+            </div>`;
+            h += tdeeRealHtml(e, cur, f);
+            el.innerHTML = h;
+        }
+        function tdeeRealHtml(e, cur, f) {
+            const id = document.getElementById('cId').value, saved = id && appState.clients.find(c => c.id === id); if (!saved) return '';
+            const c = Object.assign({}, saved, formBodyInfo(), { goal: document.getElementById('cGoal').value, targetKcal: parseInt(document.getElementById('cTarget').value, 10) || 0 });
+            const r = tdeeReal(c, e); if (!r) return '';
+            const head = '<div class="font-bold text-slate-600"><i class="fa-solid fa-scale-balanced mr-1"></i>TDEE thật theo check-in</div>';
+            if (!r.ok) return `<div class="rounded-2xl border border-slate-200 p-3 text-xs space-y-1">${head}<div class="text-[11px] text-slate-600">Chưa đủ số để tính. Cần:</div>
+                <div class="text-[11px] text-slate-600">Cân ít nhất 3 lần, trải từ 2 tuần (đang có ${r.nW} lần trong ${r.sp} ngày)</div>
+                <div class="text-[11px] text-slate-600">Ghi đủ bữa ít nhất ${r.needEat} ngày (đang có ${r.nE} ngày)</div></div>`;
+            const kg = n => dmComma2(Math.abs(n)), dir = r.slopeWk < 0 ? 'giảm' : 'tăng', st = tdeeStep(c, r), p2 = n => String(Math.round(Math.abs(n) * 100) / 100).replace('.', ',');
+            const rng = goalKeyOf(c.goal) === 'cut' ? `giảm ${p2(st.hi)}–${p2(st.lo)}%/tuần` : goalKeyOf(c.goal) === 'bulk' ? `tăng ${p2(st.lo)}–${p2(st.hi)}%/tuần` : st.hi === 0 ? `giảm 0–${p2(st.lo)}%/tuần` : `giữ trong ±${p2(st.hi)}%/tuần`;
+            const act = { ok: 'Cân đang đi đúng mục tiêu. Giữ nguyên kcal.', wait: 'Cân lệch mục tiêu nhưng chưa đủ rõ. Giữ nguyên thêm 1–2 tuần.', plan: 'Khách chưa ăn sát plan. Cho ăn đúng plan trước, chưa cần đổi kcal.', floor: 'Kcal đã sát mức sàn. Tăng bước chân hoặc cardio, đừng ăn ít hơn.', down: `Nên bớt ${Math.abs(st.d)} kcal/ngày, xem lại sau 2–3 tuần.`, up: `Nên thêm ${st.d} kcal/ngày, xem lại sau 2–3 tuần.` }[r.under ? 'ok' : st.why];
+            return `<div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3 text-xs space-y-2">
+                <div class="flex items-center justify-between gap-2"><div>${head}<div class="text-base font-extrabold text-indigo-700"><span>${f(r.under ? r.data : r.tdee)}</span> kcal</div></div>
+                    ${!r.under && cur !== r.tdee ? `<button type="button" onclick="useTdee(${r.tdee})" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] cursor-pointer">Dùng số này</button>` : ''}</div>
+                <div class="text-[11px] text-slate-600">Ăn trung bình ${f(r.kcal)} kcal, cân ${dir} ${kg(r.slopeWk)} kg/tuần (${r.nW} lần cân, ${r.nE} ngày ghi bữa).</div>
+                ${r.under ? '<div class="text-[11px] text-amber-700 font-semibold">Số này thấp gần bằng BMR, thường do khách ghi thiếu món. Chưa nên dùng, hãy nhắc khách ghi đủ.</div>' : `
+                <div class="text-[11px] text-slate-600">Riêng check-in ra ${f(r.data)} kcal. Đã gộp với công thức, check-in chiếm ${r.trust}%.</div>
+                ${r.early ? '<div class="text-[11px] text-amber-700 font-semibold">Khách mới check-in: 2 tuần đầu cân hay đổi do nước, số này sẽ chuẩn dần.</div>' : ''}
+                <div class="border-t border-indigo-200 pt-2 space-y-1.5"><div class="text-[11px] text-slate-600">Mục tiêu: ${rng}. Thực tế: ${dir} ${p2(st.pct)}%/tuần.</div>
+                <div class="font-bold text-slate-800">${act}</div>
+                ${st.kcal ? `<button type="button" onclick="useStepKcal(${st.kcal})" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs cursor-pointer">Đặt mục tiêu ăn ${st.kcal} kcal</button>` : ''}</div>`}
+            </div>`;
+        }
+        function dmComma2(n) { return (Math.round(Number(n) * 100) / 100).toFixed(2).replace('.', ','); }
 
 
         /* ---- Gợi ý kcal mục tiêu & macro theo bodyfat + mục tiêu (tham khảo) ---- */
         // Ngưỡng bodyfat: [gầy, bình thường, cao] -> trên ngưỡng 3 là rất cao
         const BF_BANDS = { M: [12, 18, 25], F: [20, 26, 32], U: [16, 22, 29] };
         const BF_NAMES = ['Thấp', 'Trung bình', 'Cao', 'Rất cao'];
-        // % chênh so với TDEE theo 4 nhóm bodyfat (âm = thâm hụt)
+        // Mỗi mảng 4 số theo nhóm bodyfat Thấp → Rất cao. adj: % chênh so với TDEE (âm = thâm hụt); pLbm: đạm g/kg khối nạc; fat: % kcal từ béo.
+        // Cutting: người ít mỡ 2,3–3,1 g/kg nạc (ISSN 2017), người nhiều mỡ 2,0–2,4. Lean Bulk: dư ~5%, dư nhiều chủ yếu thêm mỡ (Helms 2023); người gầy 10%.
         const GOAL_RULES = {
-            cut:   { name: 'Cutting',     adj: [-12, -18, -22, -28], pLbm: 2.7, fat: 25 },
-            recomp:{ name: 'Body Recomp', adj: [0, 0, -8, -12],      pLbm: 2.5, fat: 28 },
-            bulk:  { name: 'Lean Bulk',   adj: [10, 8, 5, 0],        pLbm: 2.3, fat: 25 },
-            maint: { name: 'Duy trì',     adj: [0, 0, 0, 0],         pLbm: 2.0, fat: 30 }
+            cut:   { name: 'Cutting',     adj: [-12, -18, -22, -28], pLbm: [2.8, 2.6, 2.4, 2.3], fat: [25, 25, 22, 22] },
+            recomp:{ name: 'Body Recomp', adj: [0, 0, -8, -10],      pLbm: [2.5, 2.5, 2.5, 2.4], fat: [28, 28, 25, 25] },
+            bulk:  { name: 'Lean Bulk',   adj: [10, 5, 5, 0],        pLbm: [2.3, 2.3, 2.3, 2.3], fat: [25, 25, 25, 25] },
+            maint: { name: 'Duy trì',     adj: [0, 0, 0, 0],         pLbm: [2.0, 2.0, 2.0, 2.0], fat: [30, 30, 30, 30] }
         };
         function goalKeyOf(g) { g = String(g || ''); return /Cutting/i.test(g) ? 'cut' : /Recomp/i.test(g) ? 'recomp' : /Lean Bulk/i.test(g) ? 'bulk' : 'maint'; }
         function suggestTarget(c) {
@@ -4930,10 +5117,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             const effPct = Math.round((kcal / tdee - 1) * 1000) / 10;
             // Đạm theo g/kg khối lượng nạc, béo theo % kcal, bột đường là phần còn lại
-            let proG = rule.pLbm * lbm;
-            if (goalKeyOf(c.goal) !== 'cut') proG = Math.max(proG, 1.6 * w);   /* nghiên cứu: ≥1,6 g/kg cân nặng để tối đa tăng nạc */
+            let proG = rule.pLbm[band] * lbm;
+            if (goalKeyOf(c.goal) !== 'cut' && band < 3) proG = Math.max(proG, 1.6 * w);   /* nghiên cứu: ≥1,6 g/kg cân nặng để tối đa tăng nạc */
             proG = Math.min(proG, kcal * 0.40 / 4);
-            let fatG = Math.max(kcal * rule.fat / 100 / 9, 0.6 * w);
+            let fatG = Math.max(kcal * rule.fat[band] / 100 / 9, 0.6 * w);
             fatG = Math.min(fatG, kcal * 0.35 / 9);
             let carbG = (kcal - proG * 4 - fatG * 9) / 4;
             if (carbG < 100) { const need = (100 - carbG) * 4 / 4; proG = Math.max(proG - need, 2.0 * lbm); carbG = (kcal - proG * 4 - fatG * 9) / 4; }
@@ -4948,8 +5135,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         let cSuggestCache = null;
         function renderSuggest() {
+            renderTdeeBox();
             const el = document.getElementById('cSuggest'); if (!el) return;
-            const c = { weight: document.getElementById('cWeight').value, bodyfat: document.getElementById('cBf').value, height: document.getElementById('cHeight').value, age: document.getElementById('cAge').value, tdee: document.getElementById('cTdee').value, goal: document.getElementById('cGoal').value, gender: document.getElementById('cGender').value };
+            const c = { weight: document.getElementById('cWeight').value, bodyfat: document.getElementById('cBf').value, height: document.getElementById('cHeight').value, age: document.getElementById('cAge').value, tdee: document.getElementById('cTdee').value, goal: document.getElementById('cGoal').value, gender: document.getElementById('cGender').value, bfSrc: document.getElementById('cBfSrc').value };
             const r = cSuggestCache = suggestTarget(c);
             if (!r) { el.innerHTML = '<div class="font-bold text-emerald-900"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Gợi ý kcal mục tiêu</div><div class="text-slate-500">Nhập cân nặng, bodyfat và TDEE (bấm "Tính TDEE") để hiện số tham khảo.</div>'; return; }
             const sign = r.effPct > 0 ? '+' : r.effPct < 0 ? '−' : '';
@@ -4978,7 +5166,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('cHeight').value = '';
             document.getElementById('cTdee').value = '';
             document.getElementById('cTarget').value = '';
-            document.getElementById('cActivity').value = '1.55';
+            document.getElementById('cBfSrc').value = 'e'; setFormAct();
             document.getElementById('cGender').value = '';
             document.getElementById('cApplyRatio').checked = false;
             renderSuggest();
@@ -4995,9 +5183,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 height: parseFloat(document.getElementById('cHeight').value) || 0,
                 goal: document.getElementById('cGoal').value,
                 tdee: parseInt(document.getElementById('cTdee').value, 10) || 2000,
-                targetKcal: parseInt(document.getElementById('cTarget').value, 10) || 0,
-                activity: parseFloat(document.getElementById('cActivity').value) || 1.55
+                targetKcal: parseInt(document.getElementById('cTarget').value, 10) || 0
             };
+            if (cActTouched) { obj.act = formAct(); obj.bfSrc = document.getElementById('cBfSrc').value; }
+            else if (id) { const old = appState.clients.find(c => c.id === id); if (old && old.bfSrc) obj.bfSrc = old.bfSrc; }
             const gSel = document.getElementById('cGender').value;
             if (gSel) obj.gender = gSel;
             if (!obj.name) return;
@@ -5316,7 +5505,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('cGoal').value = c.goal;
             document.getElementById('cTdee').value = c.tdee;
             document.getElementById('cTarget').value = c.targetKcal || '';
-            document.getElementById('cActivity').value = String(c.activity || 1.55);
+            document.getElementById('cBfSrc').value = c.bfSrc || 'e';
+            { const sc = !c.self && appState.schedules[id], n = sc && sc.days ? Object.values(sc.days).filter(d => d && d.on).length : 0; setFormAct(c.act || (n ? { ses: n } : null)); }
+            if (ckShares()[id] && !ckFull[id] && !ckProgFull[id]) { ckProgFull[id] = true; ckSyncSoon(); }   /* tải 28 ngày check-in để tính TDEE thật */
             document.getElementById('cGender').value = c.gender === 'M' || c.gender === 'F' ? c.gender : '';
             document.getElementById('cApplyRatio').checked = false;
             renderSuggest();
@@ -5343,7 +5534,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg${c.height > 0 ? `<div class="text-[11px] font-semibold text-slate-500">${c.height} cm</div>` : ''}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
-                    <td class="p-3 text-slate-600">${esc(c.goal)}${c.activity ? `<div class="text-[11px] text-slate-500">Vận động: ${ACTIVITY_NAMES[c.activity] || 'x' + c.activity}</div>` : ''}</td>
+                    <td class="p-3 text-slate-600">${esc(c.goal)}${c.act ? `<div class="text-[11px] text-slate-500">${c.act.steps != null ? Number(c.act.steps).toLocaleString('vi-VN') + ' bước/ngày' + ' · ' : ''}${c.act.ses} buổi tạ/tuần</div>` : c.activity ? `<div class="text-[11px] text-slate-500">Vận động: ${ACTIVITY_NAMES[c.activity] || 'x' + c.activity}</div>` : ''}</td>
                     <td class="p-3 text-right font-extrabold text-indigo-700">${c.tdee} kcal${c.targetKcal > 0 && c.targetKcal !== c.tdee ? `<div class="text-[11px] text-emerald-700">ăn ${c.targetKcal} kcal</div>` : ''}</td>
                     <td class="p-3 text-center space-x-1 whitespace-nowrap">
                         <button type="button" onclick="editClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold cursor-pointer">Sửa</button>
@@ -11404,7 +11595,7 @@ service cloud.firestore {
                 if (ckWatch[t] && ckWatchN[t] === n) return;
                 if (ckWatch[t]) { try { ckWatch[t](); } catch (e) {} }
                 ckWatchN[t] = n;
-                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckNotifyNew(t, ckTok[t], docs); ckTok[t] = docs; wkImportAll(); ckUpdateBadge(); if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
+                ckWatch[t] = window.FB.watchCheckins(t, (docs) => { ckNotifyNew(t, ckTok[t], docs); ckTok[t] = docs; wkImportAll(); ckUpdateBadge(); { const fid = document.getElementById('cId').value; if (fid && ckTokensOf(fid).includes(t)) renderTdeeBox(); } if (!document.getElementById('tab7').classList.contains('hidden')) renderCheckins(); },
                     (err) => { if (err && err.code === 'permission-denied') showToast('Chưa đọc được check-in: cần thêm Rules cho khách.', 'error'); }, n);
             });
             if (!logged) { ckTok = {}; ckFull = {}; ckProgFull = {}; }
