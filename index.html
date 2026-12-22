@@ -8367,7 +8367,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const x = it.o.x, k = normVN(x.name), dz = it.kind === 'W' ? { sets: '2', reps: '10', rest: '30s', rir: '' } : wpaDose(cfg, it.kind, it.o.hv);
                     if (it.main) Object.assign(dz, { sets: String(it.main), reps: WPA_HEAVY_REPS, rir: '2RIR', rest: cfg.sex === 'F' ? '150s' : '180s' });
                     const id = (oldIds[k] && oldIds[k].length) ? oldIds[k].shift() : 'ex_' + t0 + '_' + di + '_' + i;
-                    return { id, code: '', noCode: it.kind === 'W', name: x.name, sets: dz.sets, reps: wpaSec(x) || dz.reps, rir: dz.rir, rest: dz.rest, note: it.main ? grow + (x.note ? ' • ' + x.note : '') : x.note || '', vid: x.vid || '', mk: it.mk, ...(it.main ? { heavy: true } : {}) }; // heavy = bài chính, không tự đổi số set
+                    return { id, code: '', noCode: it.kind === 'W', name: x.name, sets: dz.sets, reps: wpaSec(x) || dz.reps, rir: dz.rir, rest: dz.rest, note: it.main ? grow + (x.note ? ' • ' + x.note : '') : x.note || '', vid: x.vid || '', mk: it.mk, ...(it.main ? { heavy: true, ...(grow ? { grow } : {}) } : {}) }; // heavy = bài chính, không tự đổi số set
                 });
                 // bài đã khóa: thay vào chỗ bài cùng nhóm cơ, không có thì giữ đúng vị trí cũ
                 locked.forEach(e => {
@@ -8448,7 +8448,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (!wpaVolume(days, cfgN).some(v => v.n < v.lo)) break;
             }
             if (cfg.rec === 'low') wpaEase(days);
-            sess.forEach(L => wpaOrder(L.exs, L.d, prio));
+            sess.forEach(L => { wpaOrder(L.exs, L.d, prio); wpaMain(L.exs, cfg); });
             // ước tính buổi dài nhất (~2,7 phút/set gồm nghỉ, bài nặng ~3,7) để báo khi phải dài hơn thời lượng đã chọn mới đủ set
             const longMin = Math.max(0, ...sess.map(L => Math.round((setsOf(L) * 2.7 + L.exs.reduce((t, e) => t + (e.heavy ? parseInt(e.sets, 10) || 0 : 0), 0)) / 5) * 5));
             return { days, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio, balanced, filled, longMin };
@@ -8474,6 +8474,25 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const free = exs.filter(e => !e.locked).map((e, i) => ({ e, i, k: key(e) }));
             free.sort((a, b) => { for (let i = 0; i < Math.max(a.k.length, b.k.length); i++) { const x = (a.k[i] || 0) - (b.k[i] || 0); if (x) return x; } return a.i - b.i; });
             let n = 0; exs.forEach((e, i) => { if (!e.locked) exs[i] = free[n++].e; });
+        }
+        /* 8) Bài chính của buổi = 2 bài nhiều khớp nhóm lớn đầu tiên (sau khi đã xếp thứ tự):
+             - ghi luật tăng tạ vào ghi chú (ex.grow giữ câu này để nút Đổi bài không làm mất; bài chính của giáo án đã có luật riêng thì giữ)
+             - mục tiêu Sức mạnh mà buổi chưa có bài nặng (người mới, tập ở nhà; trừ giáo án có bài chính riêng): bài đầu tiên tăng được tạ và dễ tập thành 5 reps, nghỉ như bài nặng */
+        const WPA_GROW = { load: ['Đủ reps ở mọi set thì lần sau tăng 1 nấc tạ nhỏ nhất, chưa đủ thì giữ nguyên tạ', 'Hit all reps on every set, then go up by the smallest weight step; if not, keep the weight'],
+            body: ['Đủ reps ở mọi set thì lần sau đeo thêm tạ hoặc giảm trợ lực, chưa đủ thì giữ nguyên', 'Hit all reps on every set, then add weight or use less assistance; if not, stay at the same level'],
+            band: ['Đủ reps ở mọi set thì lần sau dùng dây nặng hơn, chưa đủ thì giữ nguyên dây', 'Hit all reps on every set, then use a stronger band; if not, keep the same band'] };
+        function wpaGrowTxt(x) { const n = normVN(x.name || ''); return WPA_GROW[/\bband\b/.test(n) ? 'band' : /pull-up|dips/.test(n) ? 'body' : 'load'][appLang() === 'en' ? 1 : 0]; }
+        function wpaMain(exs, cfg) {
+            const big = exs.filter(e => !e.locked && wpaIsComp(e) && /^(chest|chest_up|lats|midback|quad|ham|glute)$/.test(wpaExMk(e)));
+            if (cfg.goal === 'str' && !(wpaProg(cfg) || {}).grow && !exs.some(e => e.reps === WPA_HEAVY_REPS)) {
+                const e = big.find(e => !/\bband\b/.test(normVN(e.name)) && !(cfg.lvl === 'new' && wpaHard(e)) && !/lunge|split squat|step-up|single-leg/.test(normVN(e.name)));
+                if (e) { e.reps = WPA_HEAVY_REPS; e.rest = wpaDose(cfg, 'C', true).rest; }
+            }
+            big.slice(0, 2).forEach(e => {
+                if (e.grow) return;
+                e.grow = wpaGrowTxt(e);
+                e.note = e.grow + (e.note ? ' • ' + e.note : '');
+            });
         }
         // Phục hồi kém: giảm tổng set mỗi nhóm còn khoảng 75%, giảm bài 1 khớp trước để giữ tạ và set của bài chính
         function wpaEase(days) {
@@ -8706,14 +8725,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             let opts = wpaLibInfo().filter(o => o.mk === mk && (cfg.eq !== 'home' || o.home) && !o.inj.some(t => (cfg.inj || []).includes(t)));
             // còn bài cùng loại (nhiều khớp / 1 khớp) thì chỉ đổi trong loại đó: bài đẩy ngực không đổi thành bài khép ngực
             const same = opts.filter(o => o.c === wpaIsComp(ex)); if (same.some(o => !inDay.has(normVN(o.x.name)))) opts = same;
+            if (cfg.eq !== 'home') { const real = opts.filter(o => !o.sub); if (real.some(o => !inDay.has(normVN(o.x.name)))) opts = real; } // phòng gym: hết bài máy / tạ mới tới bài dây
             const cur = opts.findIndex(o => normVN(o.x.name) === normVN(ex.name));
             let nx = null;
             for (let i = 1; i <= opts.length; i++) { const o = opts[(Math.max(cur, 0) + i) % opts.length]; if (!inDay.has(normVN(o.x.name))) { nx = o; break; } }
             if (!nx) { showToast(`Thư viện chưa có bài ${(WPA_MUS[mk] || {}).n || ''} khác để đổi`, 'error'); return; }
             const old = ex.name;
             ex.id = 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 999); // bài mới → số tạ ghi riêng
-            if (pl.auto && !ex.heavy && String(ex.reps) === wpaReps(cfg, wpaHeavy(ex))) ex.reps = wpaReps(cfg, nx.hv); // HLV đã tự sửa reps thì giữ nguyên
-            ex.name = nx.x.name; ex.note = nx.x.note || ''; ex.vid = nx.x.vid || ''; ex.mk = mk;
+            // reps theo bài mới (bài chính 5 reps thì vẫn 5, trừ bài dây); HLV đã tự sửa reps thì giữ nguyên
+            if (pl.auto && !ex.heavy) {
+                const main5 = cfg.goal === 'str' && !!ex.grow && String(ex.reps) === WPA_HEAVY_REPS;
+                if (main5 || String(ex.reps) === wpaReps(cfg, wpaHeavy(ex))) ex.reps = main5 && !/\bband\b/.test(normVN(nx.x.name)) ? WPA_HEAVY_REPS : wpaReps(cfg, nx.hv);
+                if (ex.grow) ex.grow = wpaGrowTxt(nx.x);
+            }
+            ex.name = nx.x.name; ex.note = [ex.grow, nx.x.note].filter(Boolean).join(' • '); ex.vid = nx.x.vid || ''; ex.mk = mk;
             saveState(); renderWp();
             showToast(`Đã đổi ${old} → ${ex.name}`, 'success', 2500, 'fa-solid fa-shuffle');
         }
