@@ -44,6 +44,8 @@
         'Móc đùi, ưu tiên móc ngồi': 'Leg curls, seated first',
         'Nhón chân thẳng gối làm cơ này to hơn nhón chân ngồi': 'Straight-knee calf raises grow this muscle more than seated ones',
         'Nhón chân ngồi hay đứng đều vào cơ này gần như nhau': 'Seated and standing calf raises work this muscle about equally',
+        'Lên xuống': 'Up and down',
+        'Trái phải': 'Left and right',
         'Cả nhóm': 'Whole group',
         'Tập trung vào phần này': 'Focus on this part',
         'Bài khác cùng nhóm cơ': 'Other exercises for this muscle',

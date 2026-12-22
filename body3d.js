@@ -22,7 +22,9 @@
         'midback.cuff': { yaw: 160, d: 1.15 }, 'lats.teres': { yaw: 158, d: 1.15 }, 'abs.obl': { yaw: 48, d: 1.35 }, 'glute.med': { yaw: 125, d: 1.3 }, 'quad.vl': { yaw: 50, d: 1.6 }, 'quad.vm': { yaw: -8, d: 1.6 },
         'tri.lat': { yaw: 125, d: 1.05 }, 'tri.med': { yaw: 160, d: 0.95 }, 'bi.brach': { yaw: 70, d: 0.95 }, 'bi.short': { yaw: 5, d: 1.0 }, 'fore.ext': { yaw: 130, d: 1.1 }, 'fore.flex': { yaw: 15, d: 1.1 }, 'fore.brad': { yaw: 45, d: 1.1 }, 'calf.sol': { yaw: 110, d: 1.4 }
     };
-    const FOV = 28 * Math.PI / 180, HOME = { yaw: 0.35, pitch: 0.04, d: 4.0, x: 0, y: 0.87, z: 0 }, MIN_D = 0.7, MAX_D = 5.5;
+    const FOV = 28 * Math.PI / 180, HOME = { yaw: 0.35, pitch: 0.04, d: 4.0, x: 0, y: 0.87, z: 0, px: 0 }, MIN_D = 0.7, MAX_D = 5.5;
+    // Giới hạn dịch khung nhìn: y = độ cao đang nhìn (m), px = lệch ngang theo màn hình (m)
+    const PAN = { y: [0.05, 1.68], px: [-0.45, 0.45] };
     const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
 
     /* ---------- Giải nén dữ liệu hình ---------- */
@@ -99,7 +101,7 @@
         function basis() {
             const cp = Math.cos(cam.pitch), f = [Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp];
             const r = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)], u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
-            return { f, r, u, e: [cam.x + f[0] * cam.d, cam.y + f[1] * cam.d, cam.z + f[2] * cam.d] };
+            return { f, r, u, e: [cam.x + f[0] * cam.d + r[0] * cam.px, cam.y + f[1] * cam.d, cam.z + f[2] * cam.d + r[2] * cam.px] };
         }
         function matrix(B) {
             const t = 1 / Math.tan(FOV / 2), as = W / H, n = 0.1, f = 12, dt = v => -(v[0] * B.e[0] + v[1] * B.e[1] + v[2] * B.e[2]), A = (f + n) / (n - f), C = 2 * f * n / (n - f), X = t / as;
@@ -110,10 +112,10 @@
             raf = 0; if (dead) return;
             if (anim) {
                 const k = Math.min(1, (now - (anim.t0 = anim.t0 || now)) / anim.ms), s = 1 - Math.pow(1 - k, 3);
-                ['yaw', 'pitch', 'd', 'x', 'y', 'z'].forEach(q => { cam[q] = anim.a[q] + (anim.b[q] - anim.a[q]) * s; });
+                ['yaw', 'pitch', 'd', 'x', 'y', 'z', 'px'].forEach(q => { cam[q] = anim.a[q] + (anim.b[q] - anim.a[q]) * s; });
                 if (k < 1) ask(); else anim = null;
             } else if (Math.abs(vel) > 0.0004 && !drag) { cam.yaw += vel; vel *= 0.93; ask(); }
-            draw();
+            draw(); if (opt.onMove) opt.onMove(cam);
         }
         const inZ = (z, k) => z === k || z.startsWith(k + '.');
         function draw() {
@@ -150,7 +152,7 @@
             return h;
         }
         function go(b, ms) {
-            const a = {}; ['yaw', 'pitch', 'd', 'x', 'y', 'z'].forEach(q => { a[q] = cam[q]; });
+            const a = {}; ['yaw', 'pitch', 'd', 'x', 'y', 'z', 'px'].forEach(q => { a[q] = cam[q]; });
             const tau = Math.PI * 2; b.yaw = a.yaw + ((b.yaw - a.yaw) % tau + tau * 1.5) % tau - Math.PI; vel = 0;
             anim = { a, b, ms: RM && RM.matches ? 1 : ms }; ask();
         }
@@ -159,29 +161,35 @@
             const s = side || (Math.sin(cam.yaw) < -0.15 ? -1 : 1), asp = W / H, near = Math.max(1, 0.72 / asp);
             // nhóm nằm gần giữa người thì nhìn cả 2 bên, nhóm ở tay/vai thì nhìn 1 bên
             const wide = /^(chest|chest_up|abs|traps|midback|lats|lowback|glute|quad|ham|adduct|calf|tib)$/.test(g) && z !== 'midback.cuff' && z !== 'lats.teres';
-            go({ yaw: s * v.yaw * Math.PI / 180, pitch: 0.06, d: Math.min(v.d * near, homeD()), x: wide ? c[0] * 0.25 * s : c[0] * s, y: c[1], z: c[2] * 0.6 }, 650);
+            go({ yaw: s * v.yaw * Math.PI / 180, pitch: 0.06, d: Math.min(v.d * near, homeD()), x: wide ? c[0] * 0.25 * s : c[0] * s, y: c[1], z: c[2] * 0.6, px: 0 }, 650);
         }
         function reset() { sel = ''; go(Object.assign({}, HOME, { yaw: Math.cos(cam.yaw) < 0 ? Math.PI - 0.35 : 0.35, d: homeD() }), 550); }
 
-        /* ---------- Chuột / ngón tay: 1 ngón xoay, 2 ngón hoặc con lăn phóng to ---------- */
+        /* ---------- Chuột / ngón tay: 1 ngón xoay, 2 ngón phóng to + dịch, con lăn phóng to, chuột phải (hoặc giữ Shift) kéo để dịch ---------- */
         const pts = new Map(); let drag = null, pin = 0;
-        const zoom = k => { anim = null; cam.d = Math.min(MAX_D, Math.max(MIN_D, cam.d * k)); if (cam.d > homeD() * 0.8) { const t = 0.12; cam.x += (0 - cam.x) * t; cam.y += (HOME.y - cam.y) * t; cam.z += (0 - cam.z) * t; } ask(); };
+        // Dịch khung nhìn; px / y tính bằng mét, tự chặn ở giới hạn PAN
+        const pan = (px, y) => { anim = null; vel = 0; cam.px = Math.max(PAN.px[0], Math.min(PAN.px[1], px)); cam.y = Math.max(PAN.y[0], Math.min(PAN.y[1], y)); ask(); };
+        const drift = (dx, dy) => { const m = 2 * Math.tan(FOV / 2) * cam.d / H; pan(cam.px - dx * m, cam.y + dy * m); };
+        const zoom = k => { anim = null; cam.d = Math.min(MAX_D, Math.max(MIN_D, cam.d * k)); if (cam.d > homeD() * 0.8) { const t = 0.12; cam.x += (0 - cam.x) * t; cam.y += (HOME.y - cam.y) * t; cam.z += (0 - cam.z) * t; cam.px += (0 - cam.px) * t; } ask(); };
         const gap = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); };
         const on = (n, f, o) => cv.addEventListener(n, f, o);
-        on('pointerdown', e => { if (e.button) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null; vel = 0;
-            if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, mv: 0 }; else { pin = gap(); if (drag) drag.mv = 99; } });
+        on('pointerdown', e => { if (e.button === 1) return; try { cv.setPointerCapture(e.pointerId); } catch (x) {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null; vel = 0;
+            if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, mv: 0, pan: e.button === 2 || e.shiftKey }; else { pin = gap(); if (drag) drag.mv = 99; } });
         on('pointermove', e => { const p = pts.get(e.pointerId);
             if (!p) { if (e.pointerType === 'mouse') { const h = hit(e.clientX, e.clientY), z = h && h.z || ''; cv.style.cursor = z ? 'pointer' : 'grab'; if (z !== hov) { hov = z; if (opt.onHover) opt.onHover(z); ask(); } } return; }
             const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-            if (pts.size === 2) { const g = gap(), k = g > 0 ? pin / g : 1; pin = g; cam.y += dy * cam.d * 0.0006; zoom(k); return; }
+            if (pts.size === 2) { const g = gap(), k = g > 0 ? pin / g : 1; pin = g; drift(dx / 2, dy / 2); zoom(k); return; }
             if (!drag) return; drag.mv = Math.max(drag.mv, Math.hypot(e.clientX - drag.x, e.clientY - drag.y)); if (drag.mv < 7) return;
+            if (drag.pan) { drift(dx, dy); return; }
             const s = Math.min(0.009, 4.2 / W); vel = -dx * s; cam.yaw += vel; cam.pitch = Math.max(-0.7, Math.min(0.9, cam.pitch + dy * 0.005)); drag.t = performance.now(); cv.style.cursor = 'grabbing'; ask(); });
         const up = e => { if (!pts.delete(e.pointerId)) return; const d = drag; if (pts.size) return; drag = null; cv.style.cursor = 'grab';
             if (e.type === 'pointercancel' || !d) { vel = 0; return; }
+            if (d.pan) { vel = 0; return; }
             if (d.mv < 7) { vel = 0; const h = pick(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (h && h.z) { hov = ''; focus(h.z, h.side); if (opt.onPick) opt.onPick(h.z, h.name); } return; }
             if (performance.now() - (d.t || 0) > 60) vel = 0; ask(); };
         on('pointerup', up); on('pointercancel', up);
         on('pointerleave', () => { if (hov) { hov = ''; if (opt.onHover) opt.onHover(''); ask(); } });
+        on('contextmenu', e => e.preventDefault());
         on('wheel', e => { e.preventDefault(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.0022)); }, { passive: false });
         on('webglcontextlost', e => e.preventDefault()); on('webglcontextrestored', () => { setup(); ask(); });
         const ro = window.ResizeObserver ? new ResizeObserver(resize) : null; if (ro) ro.observe(cv); else window.addEventListener('resize', resize);
@@ -191,7 +199,7 @@
             sex(f) { fem = !!f; B0 = fem ? G.women : G.men; fill(); if (sel) focus(sel); else ask(); },
             select(z) { sel = z; ask(); },
             turn(deg) { go(Object.assign({}, cam, { yaw: cam.yaw + deg * Math.PI / 180 - (deg === 180 ? 0.001 : 0) }), 500); },
-            zoom, theme(dark) { T = dark ? THEME.dark : THEME.light; ask(); },
+            zoom, pan, PAN, theme(dark) { T = dark ? THEME.dark : THEME.light; ask(); },
             stop() { dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); else window.removeEventListener('resize', resize); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
         };
     }
