@@ -735,11 +735,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-seg.hdr-mode > button { min-height: 28px; padding: 4px 8px; font-size: 12px; border-radius: 9px; white-space: nowrap; }
         .lq-seg.hdr-mode .lq-thumb { top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; }
         .lq-seg.hdr-mode:not(.m2) .lq-thumb { background-color: rgba(56,189,248,0.35); }
-        /* 3 chế độ (trái qua phải): Đầy đủ | Đơn giản | Làm việc */
+        /* 3 chế độ (trái qua phải): Đầy đủ | Đơn giản | Ghi nhanh */
         .lq-seg.hdr-mode.seg3 { width: 252px; }
         .lq-seg.hdr-mode.seg3 .lq-thumb { width: calc((100% - 6px) / 3); }
         .lq-seg.hdr-mode.seg3.m3 .lq-thumb { transform: translateX(200%); }
-        /* Chế độ Làm việc: chỉ giữ Khách, Lịch tập, Tăng tạ, Check-in */
+        /* Chế độ Ghi nhanh: chỉ giữ Khách, Lịch tập, Tăng tạ, Check-in */
         /* Vào thẳng việc: bỏ các ô lớn trung gian + nút quay lại; thẻ Hôm nay luôn mở */
         html[data-work] .tab-panel > .cl-tiles, html[data-work] .tab-panel > .cl-back { display: none !important; }
         html[data-work][data-ui="simple"] #tab1[data-cv] > #todayCard { display: block; }
@@ -1970,12 +1970,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                 </div>
 
-                <!-- Chế độ giao diện (trái qua phải) Đầy Đủ / Đơn Giản / Làm việc (Làm việc: ẩn Meal, Plan tập, Thu nhập, Thư viện) -->
+                <!-- Chế độ giao diện (trái qua phải) Đầy Đủ / Đơn Giản / Ghi nhanh (Ghi nhanh: ẩn Meal, Plan tập, Thu nhập, Thư viện) -->
                 <div id="uiModeSeg" class="lq-seg hdr-mode seg3" role="group" aria-label="Chế độ giao diện">
                     <i id="uiModeThumb" class="lq-thumb" aria-hidden="true"></i>
                     <button type="button" id="btnUiFull" onclick="setUiMode('full')">Đầy đủ</button>
                     <button type="button" id="btnUiSimple" onclick="setUiMode('simple')">Đơn giản</button>
-                    <button type="button" id="btnUiWork" onclick="setUiMode('work')" title="Chỉ hiện mục cần khi đang dạy: Khách, Lịch tập, Tăng tạ, Check-in">Làm việc</button>
+                    <button type="button" id="btnUiWork" onclick="setUiMode('work')" title="Chỉ hiện mục cần khi đang dạy: Khách, Lịch tập, Tăng tạ, Check-in">Ghi nhanh</button>
                 </div>
 
                 <div class="hdr-actions flex flex-wrap items-center gap-1.5 text-xs">
@@ -2062,7 +2062,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-6">
 
-        <!-- Chế độ Làm việc: chọn khách 1 chỗ cho mọi mục (khách có buổi hôm nay đứng đầu) -->
+        <!-- Chế độ Ghi nhanh: chọn khách 1 chỗ cho mọi mục (khách có buổi hôm nay đứng đầu) -->
         <div id="workBar" role="toolbar" aria-label="Chọn khách đang dạy"></div>
 
         <!-- =========================================================================
@@ -4418,7 +4418,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* quay lại 1 tab (nút quay lại, vuốt back): cuộn về đúng chỗ trước khi rời tab */
         function tabScrollBack(t) { const y = tabScrollY[t] || 0; window.scrollTo({ top: y }); requestAnimationFrame(() => { if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo({ top: y }); }); }
         function switchTab(tabId) {
-            if (typeof uiWork !== 'undefined' && uiWork && UI_WORK_HIDE.includes(tabId)) tabId = 'tab1'; /* chế độ Làm việc: mục bị ẩn thì về Khách */
+            if (typeof uiWork !== 'undefined' && uiWork && UI_WORK_HIDE.includes(tabId)) tabId = 'tab1'; /* chế độ Ghi nhanh: mục bị ẩn thì về Khách */
             const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
             if (prevTab && prevTab !== tabId) tabScrollY[prevTab] = window.scrollY || 0; /* nhớ chỗ đang cuộn, quay lại thì về đúng chỗ */
             if (!switchTab.back && prevTab && prevTab !== tabId) navPush();
@@ -6131,7 +6131,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Lần đầu vào (chưa từng chọn): máy tính + tablet từ ~10 inch (cạnh ngắn màn hình >= 768px, vd iPad 10.2") = Đầy đủ;
            điện thoại + tablet nhỏ (iPad mini 744px, tablet 7-8 inch) = Đơn giản. Đã bấm chọn thì nhớ theo lựa chọn đó. */
         function uiModeDefault() { try { const sw = Math.min(screen.width || 0, screen.height || 0) || Math.min(innerWidth, innerHeight); return sw >= 768 ? 'full' : 'simple'; } catch (e) { return 'full'; } }
-        /* Chế độ Làm việc (uiWork): bố cục theo máy (điện thoại = Đơn giản, máy lớn = Đầy đủ) nhưng chỉ hiện
+        /* Chế độ Ghi nhanh (uiWork): bố cục theo máy (điện thoại = Đơn giản, máy lớn = Đầy đủ) nhưng chỉ hiện
            các mục cần khi đang dạy khách: Khách, Lịch tập, Tăng tạ, Check-in (ẩn Meal, Plan tập, Thu nhập, Thư viện) */
         var uiWork = (function () { try { return localStorage.getItem('pt_crm_ui_mode') === 'work'; } catch (e) { return false; } })();
         var uiMode = (function () { try { const v = localStorage.getItem('pt_crm_ui_mode'); return v === 'simple' || v === 'full' ? v : uiModeDefault(); } catch (e) { return uiModeDefault(); } })();
@@ -6146,7 +6146,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (uiWork) { const cur = document.querySelector('.tab-panel:not(.hidden)'); if (cur && UI_WORK_HIDE.includes(cur.id)) switchTab('tab1'); else if (cur) { workApplyCv(cur.id); try { if (cur.id === 'tab4') renderProgression(); else if (cur.id === 'tab7') renderCheckins(); else if (cur.id === 'tab5') renderSchedule(); } catch (e) {} } }
             try { renderWorkBar(); } catch (e) {}
         }
-        /* Làm việc: mỗi mục mở thẳng trang việc (Khách: Hôm nay + danh sách; Lịch: điểm danh khách đang chọn; Tăng tạ: bảng ghi tạ; Check-in: nhật ký) */
+        /* Ghi nhanh: mỗi mục mở thẳng trang việc (Khách: Hôm nay + danh sách; Lịch: điểm danh khách đang chọn; Tăng tạ: bảng ghi tạ; Check-in: nhật ký) */
         var WORK_CV = { tab1: 'list', tab4: 'log', tab5: 'cfg', tab7: 'cklog' };
         function workApplyCv(tabId) {
             if (!uiWork || !WORK_CV[tabId]) return; const t = document.getElementById(tabId); if (!t) return;
@@ -6181,15 +6181,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function setUiMode(m) {
             if (m !== 'simple' && m !== 'full' && m !== 'work') return;
             const w = m === 'work', base = w ? uiModeDefault() : m, ch = w !== uiWork || base !== uiMode, chBase = base !== uiMode;
-            /* rời Làm việc: các mục về lại màn ô lớn như Đơn giản */
+            /* rời Ghi nhanh: các mục về lại màn ô lớn như Đơn giản */
             if (uiWork && !w) Object.keys(WORK_CV).forEach(k => { const t = document.getElementById(k); if (t && t.dataset.cv === WORK_CV[k]) delete t.dataset.cv; });
             uiMode = base; uiWork = w;
             try { localStorage.setItem('pt_crm_ui_mode', m); } catch (e) {}
             if (uiMode !== 'simple' && document.getElementById('tab8') && !document.getElementById('tab8').classList.contains('hidden')) switchTab('tab1');
             uiModeRender(); if (chBase) { try { renderProgression(); } catch (e) {} }
-            /* số mục menu đổi (Đơn Giản có Thư viện, Làm việc ẩn 4 mục): tính lại vị trí vòng sáng của tab đang chọn */
+            /* số mục menu đổi (Đơn Giản có Thư viện, Ghi nhanh ẩn 4 mục): tính lại vị trí vòng sáng của tab đang chọn */
             requestAnimationFrame(() => navThumbUpdate(true)); setTimeout(() => navThumbUpdate(false), 350);
-            if (ch && typeof modeToast === 'function') modeToast(w ? 'Chế độ làm việc' : m === 'simple' ? 'Chế độ đơn giản' : 'Chế độ đầy đủ', w ? 'fa-briefcase' : m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
+            if (ch && typeof modeToast === 'function') modeToast(w ? 'Chế độ ghi nhanh' : m === 'simple' ? 'Chế độ đơn giản' : 'Chế độ đầy đủ', w ? 'fa-briefcase' : m === 'simple' ? 'fa-table-cells-large' : 'fa-table-list');
         }
         document.addEventListener('DOMContentLoaded', uiModeRender);
         function setMealMode(mode) {
