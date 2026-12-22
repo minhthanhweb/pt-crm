@@ -325,21 +325,29 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .bd-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; font-size: 13px; font-weight: 600; color: var(--bd-mut); }
         .bd-msg:empty { display: none; }
         .bd-msg button { padding: 9px 16px; border-radius: 999px; background: var(--bd-ink); color: var(--bd-bg); font-weight: 800; cursor: pointer; }
-        .bd-hint { position: absolute; left: 16px; right: 60px; top: 16px; font-size: 12px; font-weight: 600; color: var(--bd-mut); pointer-events: none; transition: opacity .3s; }
+        .bd-hint { position: absolute; left: 16px; right: 60px; top: 66px; max-width: 112px; line-height: 1.45; font-size: 12px; font-weight: 600; color: var(--bd-mut); pointer-events: none; transition: opacity .3s; }
         .bd-hint.off { opacity: 0; }
         .bd-tools { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; }
         .bd-tools button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--bd-bg); color: var(--bd-ink); border: 1px solid var(--bd-line); font-size: 12px; font-weight: 700; cursor: pointer; }
         .bd-tools button.hidden { display: none; }
+        .bd-sex { position: absolute; left: 12px; top: 12px; display: flex; padding: 3px; border-radius: 999px; background: var(--bd-bg); border: 1px solid var(--bd-line); }
+        .bd-sex button { min-width: 52px; padding: 0 12px; min-height: 34px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--bd-mut); cursor: pointer; }
+        .bd-sex button.on { background: var(--bd-ink); color: var(--bd-bg); }
         .bd-x { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border-radius: 999px; background: var(--bd-soft); color: var(--bd-ink); cursor: pointer; z-index: 2; }
         .bd-side { min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-left: 1px solid var(--bd-line); padding: 18px 18px 14px; display: flex; flex-direction: column; }
         .bd-side h3 { font-size: 26px; line-height: 1.1; font-weight: 900; letter-spacing: -.01em; padding-right: 44px; }
         .bd-sub { font-size: 12.5px; color: var(--bd-mut); font-weight: 600; margin-top: 4px; padding-right: 44px; }
         .bd-back { align-self: flex-start; font-size: 12px; font-weight: 700; color: var(--bd-mut); padding: 6px 0; margin: -6px 0 6px; cursor: pointer; }
         .bd-grp { font-size: 12px; font-weight: 700; color: var(--bd-mut); margin: 16px 0 4px; }
-        .bd-zs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
-        .bd-z { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 40px; padding: 9px 0; border-bottom: 1px solid var(--bd-line); text-align: left; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .bd-g { border-bottom: 1px solid var(--bd-line); padding: 4px 0 10px; }
+        .bd-z { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 36px; padding: 8px 0 4px; text-align: left; font-size: 15px; font-weight: 800; cursor: pointer; }
         .bd-z:hover { color: var(--bd-red); }
         .bd-z small { font-size: 11.5px; font-weight: 600; color: var(--bd-mut); }
+        .bd-ps { display: flex; flex-wrap: wrap; gap: 6px; }
+        .bd-side h3 ~ .bd-ps { margin-top: 12px; }
+        .bd-p { min-height: 34px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--bd-line); font-size: 12.5px; font-weight: 600; text-align: left; cursor: pointer; }
+        .bd-p:hover { border-color: var(--bd-ink); }
+        .bd-p.on { background: var(--bd-red); border-color: var(--bd-red); color: #fff; } html.dark .bd-p.on { color: #111; }
         .bd-why { font-size: 12.5px; line-height: 1.5; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--bd-soft); }
         .bd-why small { display: block; color: var(--bd-mut); font-size: 11.5px; margin-top: 2px; }
         .bd-to { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 12.5px; font-weight: 600; color: var(--bd-mut); white-space: nowrap; }
@@ -354,9 +362,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .bd-src { margin-top: auto; padding-top: 16px; font-size: 10.5px; line-height: 1.5; color: var(--bd-mut); } .bd-src a { text-decoration: underline; }
         .bd-panel :is(button, a, select):focus-visible { outline: 2px solid var(--bd-red); outline-offset: 2px; }
         /* điện thoại, máy tính bảng dọc: mô hình ở trên, bài tập ở dưới; xoay ngang: 2 cột */
-        @media (max-width: 1023px), (max-height: 500px) { .bd-panel { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; grid-template-columns: minmax(0, 1fr) min(46vw, 380px); } .bd-side { padding-right: calc(16px + var(--sar)); } .bd-x { right: calc(12px + var(--sar)); } .bd-tools, .bd-hint { margin-left: var(--sal); } }
-        @media (max-width: 1023px) and (orientation: portrait) { .bd-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: 54fr 46fr; } .bd-side { border-left: 0; border-top: 1px solid var(--bd-line); padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); } .bd-side h3, .bd-sub { padding-right: 0; } .bd-side h3 { font-size: 22px; } .bd-x { top: calc(12px + var(--sat)); background: var(--bd-bg); } .bd-hint { top: calc(16px + var(--sat)); } }
-        @media (max-width: 1023px) { .bd-hint { max-width: 112px; line-height: 1.45; } }
+        @media (max-width: 1023px), (max-height: 500px) { .bd-panel { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; grid-template-columns: minmax(0, 1fr) min(46vw, 380px); } .bd-side { padding-right: calc(16px + var(--sar)); } .bd-x { right: calc(12px + var(--sar)); } .bd-tools, .bd-hint, .bd-sex { margin-left: var(--sal); } }
+        @media (max-width: 1023px) and (orientation: portrait) { .bd-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: 54fr 46fr; } .bd-side { border-left: 0; border-top: 1px solid var(--bd-line); padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); } .bd-side h3, .bd-sub { padding-right: 0; } .bd-side h3 { font-size: 22px; } .bd-x { top: calc(12px + var(--sat)); background: var(--bd-bg); } .bd-sex { top: calc(12px + var(--sat)); } .bd-hint { top: calc(66px + var(--sat)); } }
         /* Tự động xếp plan tập */
         .wpa-go { background: var(--acc-btn, var(--acc, #059669)); color: var(--acc-ink, #fff); }
         .wpa-go:hover { filter: brightness(1.08); }
@@ -3153,6 +3160,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <canvas id="bdCanvas" aria-label="Mô hình cơ thể 3D, kéo để xoay, bấm vào cơ để chọn"></canvas>
                 <div id="bdMsg" class="bd-msg"></div>
                 <div id="bdHint" class="bd-hint">Kéo để xoay, bấm vào cơ để xem bài tập</div>
+                <div class="bd-sex" role="group" aria-label="Thân hình"><button type="button" id="bdM" onclick="bdSex(false)">Nam</button><button type="button" id="bdF" onclick="bdSex(true)">Nữ</button></div>
                 <div class="bd-tools">
                     <button type="button" onclick="bdTurn()"><i class="fa-solid fa-rotate"></i>Xoay ra sau</button>
                     <button type="button" id="bdWhole" onclick="bdAll()" class="hidden"><i class="fa-solid fa-person"></i>Toàn thân</button>
@@ -8875,21 +8883,66 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
            - Chỉ tải body3d.js + body3d-data.js khi bấm lần đầu. Không mở được 3D thì vẫn chọn nhóm cơ bằng danh sách bên cạnh.
            - Bài của từng vùng lấy từ Thư viện (wpaMuscle), xếp theo WPA_ZONE: bài nên làm trước ở trên.
            ===================================================================== */
-        const BD_GROUPS = [['Thân trên', ['chest_up', 'chest', 'delt_f', 'delt_s', 'delt_r', 'traps', 'midback', 'lats', 'bi', 'tri', 'fore']], ['Thân giữa', ['abs', 'lowback']], ['Thân dưới', ['glute', 'quad', 'ham', 'adduct', 'calf']]];
-        const BD_TRAPS = /upper trap|^(?!.*kelso).*shrug/; // cơ thang trên: tách riêng trên mô hình, trong plan vẫn thuộc nhóm Lưng giữa
+        const BD_GROUPS = [['Thân trên', ['chest_up', 'chest', 'delt_f', 'delt_s', 'delt_r', 'traps', 'midback', 'lats', 'bi', 'tri', 'fore']], ['Thân giữa', ['abs', 'lowback']], ['Thân dưới', ['glute', 'quad', 'ham', 'adduct', 'calf', 'tib']]];
+        /* PHẦN NHỎ của từng nhóm cơ. Mã 'nhóm.phần' trùng mã vùng trong body3d-data.js.
+           en / vi = tên; r = bài tập trung vào phần này (so theo tên bài); any = tìm trong cả Thư viện, không chỉ nhóm cơ đó;
+           t = câu giải thích (nhớ thêm dòng dịch ở lang-en.js); ev = mức bằng chứng (WPA_EVI).
+           Nguồn: tay sau PubMed 35819335; đùi trước PubMed 34743671; đùi sau PubMed 27660368; bắp chân PMC10753835; ngực PMC7579505; cơ thang PubMed 12774999. */
+        const BD_SUB = {
+            'chest.mid': { en: 'Mid Chest', vi: 'Ngực giữa', r: /^(?!.*(decline|incline|dips|lower|crossover)).*(bench|press|fly|pec deck|push-up)/, ev: 'S', t: 'Đẩy và ép ngực trên ghế phẳng' },
+            'chest.low': { en: 'Lower Chest', vi: 'Ngực dưới', r: /decline|dips|crossover|lower chest/, ev: 'S', t: 'Dips, đẩy ghế dốc xuống, kéo cáp từ trên xuống' },
+            'lats.lat': { en: 'Latissimus Dorsi', vi: 'Cơ xô', r: /pulldown|pull-up|lat pull|\brows?\b/, ev: 'K', t: 'Kéo từ trên xuống, kéo khuỷu tay về hông' },
+            'lats.teres': { en: 'Teres Major', vi: 'Cơ tròn lớn', r: /pulldown|pull-up|pullover|lat pull/, ev: 'K', t: 'Làm cùng cơ xô khi kéo tay từ trên xuống, không cần bài riêng' },
+            'midback.mid': { en: 'Mid Traps & Rhomboids', vi: 'Cầu vai giữa, cơ trám', r: /\brows?\b|kelso|pull-apart/, any: 1, not: ['lats', 'warm'], ev: 'S', t: 'Kéo ngang và ép 2 bả vai vào nhau' },
+            'midback.low': { en: 'Lower Traps', vi: 'Cầu vai dưới', r: /y-t|y raise|y-raise/, any: 1, ev: 'S', t: 'Nằm sấp nâng tay theo hình chữ Y' },
+            'midback.cuff': { en: 'Rotator Cuff', vi: 'Chóp xoay (sau vai)', r: /external rotation|face pull|rear delt|reverse pec/, any: 1, ev: 'K', t: 'Xoay cánh tay ra ngoài, face pull' },
+            'bi.long': { en: 'Biceps Long Head', vi: 'Đầu dài tay trước', r: /incline|bayesian|drag/, ev: 'K', t: 'Curl khi khuỷu tay ở sau thân người, đầu dài được kéo giãn' },
+            'bi.short': { en: 'Biceps Short Head', vi: 'Đầu ngắn tay trước', r: /preacher|ez bar|concentration|spider/, ev: 'K', t: 'Curl khi khuỷu tay ở trước thân người, như preacher curl' },
+            'bi.brach': { en: 'Brachialis', vi: 'Cơ cánh tay (dưới tay trước)', r: /hammer|reverse.*curl/, any: 1, not: ['lats', 'midback'], ev: 'K', t: 'Hammer curl hoặc curl úp bàn tay' },
+            'tri.long': { en: 'Triceps Long Head', vi: 'Đầu dài tay sau', r: /overhead|skull|french|floor tri/, ev: 'V', t: 'Duỗi tay qua đầu làm đầu dài to hơn đẩy cáp xuống' },
+            'tri.lat': { en: 'Triceps Lateral Head', vi: 'Đầu ngoài tay sau', r: /pushdown|close-grip|\bdips\b|kickback/, ev: 'K', t: 'Đẩy cáp xuống, đẩy ngực tay hẹp' },
+            'tri.med': { en: 'Triceps Medial Head', vi: 'Đầu trong tay sau', r: /pushdown|close-grip|kickback/, ev: 'K', t: 'Làm việc trong mọi bài duỗi khuỷu tay, không cần bài riêng' },
+            'fore.brad': { en: 'Brachioradialis', vi: 'Cơ cánh tay quay', r: /hammer.*curl|reverse.*curl/, any: 1, ev: 'K', t: 'Hammer curl hoặc curl úp bàn tay' },
+            'fore.flex': { en: 'Wrist Flexors', vi: 'Cẳng tay trong', r: /^(?!.*reverse).*wrist curl|dead hang|farmer/, any: 1, ev: 'K', t: 'Cuộn cổ tay, treo xà, xách tạ đi bộ' },
+            'fore.ext': { en: 'Wrist Extensors', vi: 'Cẳng tay ngoài', r: /reverse.*curl|wrist extension/, any: 1, not: ['ham', 'abs'], ev: 'K', t: 'Curl úp bàn tay, ngửa cổ tay lên' },
+            'abs.up': { en: 'Upper Abs', vi: 'Bụng trên', r: /^(?!.*(reverse|side)).*(crunch|sit-up)|wheel/, ev: 'K', t: 'Gập thân trên về phía hông. Bụng trên và dưới là 1 cơ nên chỉ khác nhau ít' },
+            'abs.low': { en: 'Lower Abs', vi: 'Bụng dưới', r: /leg raise|knee raise|reverse crunch|hollow|dead bug/, ev: 'K', t: 'Cuộn hông, nâng chân. Bụng trên và dưới là 1 cơ nên chỉ khác nhau ít' },
+            'abs.obl': { en: 'Obliques', vi: 'Liên sườn', r: /side|twist|pallof|oblique|woodchop/, ev: 'K', t: 'Nghiêng, xoay hoặc chống xoay thân người' },
+            'glute.up': { en: 'Upper Glutes', vi: 'Mông trên', r: /abduction|kickback|step-up/, ev: 'K', t: 'Mở hông, đá chân ra sau, bước lên bục' },
+            'glute.low': { en: 'Lower Glutes', vi: 'Mông dưới', r: /hip thrust|squat|lunge|bridge/, any: 1, not: ['warm'], ev: 'S', t: 'Hip thrust, squat sâu, lunge' },
+            'glute.med': { en: 'Gluteus Medius', vi: 'Mông nhỡ (bên hông)', r: /abduction|step-up|single-leg/, ev: 'S', t: 'Mở hông và các bài đứng 1 chân' },
+            'quad.rf': { en: 'Rectus Femoris', vi: 'Cơ thẳng đùi (giữa)', r: /leg extension|straight-leg/, ev: 'V', t: 'Đá đùi làm cơ này to hơn squat' },
+            'quad.vl': { en: 'Vastus Lateralis', vi: 'Đùi ngoài', r: /squat|leg press|lunge/, ev: 'V', t: 'Squat làm phần dưới của cơ này to hơn đá đùi' },
+            'quad.vm': { en: 'Vastus Medialis', vi: 'Đùi trong gần gối (giọt nước)', r: /squat|leg press|extension/, ev: 'K', t: 'Squat sâu, đạp đùi, đá đùi duỗi hết gối' },
+            'ham.bf': { en: 'Biceps Femoris', vi: 'Đùi sau ngoài', r: /deadlift|romanian|\brdl\b/, ev: 'V', t: 'Bài gập hông làm đầu dài to hơn Nordic curl' },
+            'ham.semi': { en: 'Semitendinosus & Semimembranosus', vi: 'Đùi sau trong', r: /curl/, ev: 'S', t: 'Móc đùi, ưu tiên móc ngồi' },
+            'calf.gas': { en: 'Gastrocnemius', vi: 'Bắp chân ngoài', r: /^(?!.*seated)/, ev: 'V', t: 'Nhón chân thẳng gối làm cơ này to hơn nhón chân ngồi' },
+            'calf.sol': { en: 'Soleus', vi: 'Cơ dép (dưới bắp chân)', r: /seated|standing/, ev: 'V', t: 'Nhón chân ngồi hay đứng đều vào cơ này gần như nhau' }
+        };
+        const BD_NAME = { traps: ['Upper Traps', 'Cầu vai trên'], tib: ['Tibialis Anterior', 'Cơ chày trước (ống chân)'] }; // vùng chỉ có trên mô hình; trong plan: traps thuộc Lưng giữa, tib thuộc Bắp chân
+        const BD_PICK = { traps: ['midback', /upper trap|^(?!.*kelso).*shrug/], tib: ['calf', /tibialis|dorsiflex|toe raise/] };
         // Bài của nhóm cơ khác nhưng cũng dùng tới vùng này nhiều (hiện ở cuối danh sách)
         const BD_ALSO = { lowback: /deadlift|romanian|\brdl\b|good morning/, traps: /upright row|farmer|barbell deadlift/, glute: /squat|leg press|lunge|romanian|\brdl\b|deadlift/, adduct: /squat|leg press|lunge/, fore: /hammer.*curl|dead hang|farmer|pull-up|barbell deadlift/, bi: /pull-up|\bchin|pulldown|\brow\b/, tri: /bench press|\bdips\b|shoulder press|push-up/, delt_f: /incline.*press|bench press/ };
         const BD_TIER = ['Làm trước', 'Làm tiếp', 'Làm sau'];
         let bdView = null, bdZone = '', bdMus = '', bdDay = '', bdRun = 0;
-        const bdEn = z => z === 'traps' ? 'Traps' : WPA_EN[z], bdVi = z => z === 'traps' ? 'Cầu vai' : WPA_MUS[z].n;
+        let bdFem = false;
+        const bdG = z => z.split('.')[0], bdN = x => normVN(x.name || '').replace(/pull up/, 'pull-up').replace(/push up/, 'push-up');
+        const bdEn = z => BD_SUB[z] ? BD_SUB[z].en : BD_NAME[z] ? BD_NAME[z][0] : WPA_EN[z], bdVi = z => BD_SUB[z] ? BD_SUB[z].vi : BD_NAME[z] ? BD_NAME[z][1] : WPA_MUS[z].n;
+        const bdParts = g => Object.keys(BD_SUB).filter(k => bdG(k) === g);
+        // Bài của cả nhóm cơ, bài nên làm trước ở trên
         function bdList(z) {
-            const mk = z === 'traps' ? 'midback' : z;
-            return (appState.exLibrary || []).filter(x => wpaMuscle(x) === mk && (mk !== 'midback' || BD_TRAPS.test(normVN(x.name)) === (z === 'traps')))
-                .map((x, i) => ({ x, i, r: z === 'traps' ? 0 : wpaZone(x, z), c: wpaIsComp(x) ? 0 : 1 })).sort((a, b) => a.r - b.r || a.c - b.c || a.i - b.i);
+            const own = BD_PICK[z], mk = own ? own[0] : z, not = Object.values(BD_PICK).filter(p => p !== own && p[0] === mk);
+            return (appState.exLibrary || []).filter(x => wpaMuscle(x) === mk && (!own || own[1].test(bdN(x))) && !not.some(p => p[1].test(bdN(x))))
+                .map((x, i) => ({ x, i, r: own ? 0 : wpaZone(x, z), c: wpaIsComp(x) ? 0 : 1 })).sort((a, b) => a.r - b.r || a.c - b.c || a.i - b.i);
+        }
+        // Bài tập trung vào 1 phần nhỏ
+        function bdFocus(z) {
+            const s = BD_SUB[z], own = bdList(bdG(z)).map(o => o.x), all = s.any ? own.concat(appState.exLibrary.filter(x => !own.includes(x) && !['warm'].concat(s.not || []).includes(wpaMuscle(x)))) : own;
+            return all.filter(x => s.r.test(bdN(x)));
         }
         function bdAlso(z) {
             const re = BD_ALSO[z]; if (!re) return [];
-            const own = new Set(bdList(z).map(o => o.x)); return appState.exLibrary.filter(x => !own.has(x) && wpaMuscle(x) !== 'warm' && re.test(normVN(x.name).replace(/pull up/, 'pull-up'))).slice(0, 6);
+            const own = new Set(bdList(z).map(o => o.x)); return appState.exLibrary.filter(x => !own.has(x) && wpaMuscle(x) !== 'warm' && re.test(bdN(x))).slice(0, 6);
         }
         function bdLoad() {
             const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
@@ -8897,8 +8950,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function bdOpen() {
             const m = document.getElementById('bodyModal'); m.classList.replace('hidden', 'flex');
+            const c = appState.clients.find(x => x.id === selectedWpClientId); bdFem = !!c && c.gender === 'F'; bdSexUi(); // mở đúng giới tính của khách đang chọn
             bdZone = bdMus = ''; bdSide(); bdStart();
         }
+        function bdSexUi() { document.getElementById('bdM').classList.toggle('on', !bdFem); document.getElementById('bdF').classList.toggle('on', bdFem); }
+        function bdSex(f) { if (f === bdFem) return; bdFem = f; bdSexUi(); if (bdView) bdView.sex(f); }
         async function bdStart() {
             const msg = document.getElementById('bdMsg'), run = ++bdRun; msg.textContent = 'Đang tải mô hình...';
             document.getElementById('bdHint').classList.add('off');
@@ -8906,7 +8962,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 await bdLoad(); if (run !== bdRun) return;
                 // canvas mới mỗi lần mở: đóng hộp là trả hết bộ nhớ đồ họa
                 const old = document.getElementById('bdCanvas'), cv = old.cloneNode(false); old.replaceWith(cv);
-                bdView = Body3D.create(cv, { onPick: (z, name) => bdPick(z, name, true) });
+                bdView = Body3D.create(cv, { female: bdFem, onPick: (z, name) => bdPick(z, name, true), onHover: z => { cv.title = z ? bdEn(z) : ''; } });
                 bdView.theme(document.documentElement.classList.contains('dark'));
                 cv.addEventListener('pointerdown', () => document.getElementById('bdHint').classList.add('off'), { once: true });
                 msg.textContent = ''; document.getElementById('bdHint').classList.remove('off');
@@ -8936,24 +8992,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function bdSide() {
             const box = document.getElementById('bdSide'), z = bdZone; document.getElementById('bdWhole').classList.toggle('hidden', !z);
-            const src = '<div class="bd-src">Mô hình: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), BodyParts3D © DBCLS (CC BY 4.0), đã chỉnh sửa.</div>';
+            const src = '<div class="bd-src">Mô hình: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>), BodyParts3D © DBCLS (CC BY 4.0), đầu nữ MakeHuman (CC0), đã chỉnh sửa.</div>';
+            const chip = (k, n) => `<button type="button" class="bd-p ${k === z ? 'on' : ''}" aria-pressed="${k === z}" onclick="bdPick('${k}')">${n}</button>`;
             if (!z) {
-                box.innerHTML = '<h3>Chọn nhóm cơ</h3><div class="bd-sub">Bấm trên mô hình hoặc chọn trong danh sách.</div>' + BD_GROUPS.map(g => `<div class="bd-grp">${g[0]}</div><div class="bd-zs">${g[1].map(k => `<button type="button" class="bd-z" onclick="bdPick('${k}')"><span>${bdEn(k)}</span><small>${bdList(k).length}</small></button>`).join('')}</div>`).join('') + src;
+                box.innerHTML = '<h3>Chọn nhóm cơ</h3><div class="bd-sub">Bấm trên mô hình hoặc chọn trong danh sách.</div>' + BD_GROUPS.map(g => `<div class="bd-grp">${g[0]}</div>${g[1].map(k => { const ps = bdParts(k); return `<div class="bd-g"><button type="button" class="bd-z" onclick="bdPick('${k}')"><span>${bdEn(k)}</span><small>${bdList(k).length}</small></button>${ps.length ? `<div class="bd-ps">${ps.map(p => chip(p, bdEn(p))).join('')}</div>` : ''}</div>`; }).join('')}`).join('') + src;
                 box.scrollTop = 0; return;
             }
-            const list = bdList(z), zn = WPA_ZONE[z], pl = getWpPlan(selectedWpClientId), two = wpShowShifts(pl);
+            const g = bdG(z), sub = BD_SUB[z], ps = bdParts(g), foc = sub ? bdFocus(z) : [], list = bdList(g).filter(o => !foc.includes(o.x)), zn = WPA_ZONE[g], pl = getWpPlan(selectedWpClientId), two = wpShowShifts(pl);
             const days = pl.days.flatMap((d, i) => (two && d.hasShift2 ? [1, 2] : [1]).map(s => [d.id + '|' + s, `DAY ${i + 1}${two && d.hasShift2 ? ' · Ca ' + s : ''}${d.dayTitle ? ' · ' + d.dayTitle : ''}`]));
             if (!days.some(d => d[0] === bdDay)) bdDay = days.length ? days[0][0] : '';
             const tiers = [...new Set(list.map(o => o.r))], last = zn ? zn.r.length : 0;
             const tier = r => !zn ? '' : r >= last ? 'Bài khác' : r === 0 ? BD_TIER[0] : r === last - 1 ? BD_TIER[2] : BD_TIER[1];
-            const mus = bdMus ? bdMus.replace(/_muscle\b|_muscle$/g, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : '';
-            const also = bdAlso(z); let was = null;
+            const mus = bdMus && !sub ? bdMus.replace(/_muscle\b|_muscle$/g, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : '';
+            const also = sub ? [] : bdAlso(z); let was = null;
             const row = x => { const v = normVidUrl(x.vid); return `<div class="bd-ex"><div><b>${esc(x.name)}</b><small>${esc(x.sets || '2')} × ${esc(x.reps || '10')} • ${esc(x.rest || '90s')}</small>${x.note ? `<small>${esc(x.note)}</small>` : ''}</div>${v ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer" aria-label="Video ${esc(x.name)}">vid</a>` : ''}${days.length ? `<button type="button" onclick="bdAdd(this,'${esc(x.id)}')" aria-label="Thêm vào plan" title="Thêm vào plan"><i class="fa-solid fa-plus"></i></button>` : ''}</div>`; };
             box.innerHTML = `<button type="button" class="bd-back" onclick="bdAll()"><i class="fa-solid fa-chevron-left mr-1"></i>Tất cả nhóm cơ</button><h3 translate="no">${bdEn(z)}</h3>
                 <div class="bd-sub">${document.documentElement.lang === 'en' ? '' : `<span>${bdVi(z)}</span>`}${mus ? `${document.documentElement.lang === 'en' ? '' : ' · '}<span translate="no">${esc(mus)}</span>` : ''}</div>
-                ${zn ? `<div class="bd-why"><span>${zn.t}</span><small>${WPA_EVI[zn.ev]}</small></div>` : ''}
-                ${(list.length || also.length) && days.length ? `<label class="bd-to"><span>Thêm vào</span><select onchange="bdDay=this.value">${days.map(d => `<option value="${esc(d[0])}" ${d[0] === bdDay ? 'selected' : ''}>${esc(d[1])}</option>`).join('')}</select></label>` : ''}
-                ${list.map(o => { const t = tier(o.r), h = tiers.length > 1 && t !== was ? `<div class="bd-grp">${was = t}</div>` : ''; return h + row(o.x); }).join('') || '<div class="bd-why">Thư viện chưa có bài cho nhóm cơ này. Thêm bài ở nút Chỉnh sửa của Thư viện.</div>'}${also.length ? `<div class="bd-grp">Bài khác cũng tập tới vùng này</div>${also.map(row).join('')}` : ''}${src}`;
+                ${ps.length ? `<div class="bd-ps">${chip(g, 'Cả nhóm')}${ps.map(p => chip(p, bdEn(p))).join('')}</div>` : ''}
+                ${sub || zn ? `<div class="bd-why"><span>${(sub || zn).t}</span><small>${WPA_EVI[(sub || zn).ev]}</small></div>` : ''}
+                ${(foc.length || list.length || also.length) && days.length ? `<label class="bd-to"><span>Thêm vào</span><select onchange="bdDay=this.value">${days.map(d => `<option value="${esc(d[0])}" ${d[0] === bdDay ? 'selected' : ''}>${esc(d[1])}</option>`).join('')}</select></label>` : ''}
+                ${sub ? (foc.length ? `<div class="bd-grp">Tập trung vào phần này</div>${foc.map(row).join('')}` : '<div class="bd-why">Thư viện chưa có bài riêng cho phần này.</div>') + (list.length ? `<div class="bd-grp">Bài khác cùng nhóm cơ</div>${list.map(o => row(o.x)).join('')}` : '') : list.map(o => { const t = tier(o.r), h = tiers.length > 1 && t !== was ? `<div class="bd-grp">${was = t}</div>` : ''; return h + row(o.x); }).join('') || '<div class="bd-why">Thư viện chưa có bài cho nhóm cơ này. Thêm bài ở nút Chỉnh sửa của Thư viện.</div>'}${also.length ? `<div class="bd-grp">Bài khác cũng tập tới vùng này</div>${also.map(row).join('')}` : ''}${src}`;
             box.scrollTop = 0;
         }
         document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('bodyModal').classList.contains('hidden')) bdBack(); });

@@ -1,5 +1,5 @@
-/* Dựng dữ liệu mô hình cơ thể 3D cho app: đọc GLB Z-Anatomy → chọn cơ + gán vùng → giảm lưới → tính bóng (AO) + bỏ mặt khuất → nén → body3d-data.js
-   Chạy: node gen.mjs <thư mục releases/1.2.0> <file ra> */
+/* Dựng dữ liệu mô hình cơ thể 3D cho app: đọc GLB Z-Anatomy → chọn cơ + gán vùng → giảm lưới → tính bóng (AO) + bỏ mặt khuất → parts.json
+   Bước 1. Chạy: node body3d-build.mjs <thư mục releases/1.2.0 của gói svitylo> <parts.json> ; bước 2 là body3d-pack.mjs
 import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {MeshoptDecoder,MeshoptSimplifier,MeshoptEncoder} from 'meshoptimizer';
 import * as THREE from 'three';import {MeshBVH} from 'three-mesh-bvh';import fs from 'fs';
 const [,,SRC,OUT]=process.argv,Q=process.env.Q||'standard',ERR=+(process.env.ERR||0.0006);
@@ -7,19 +7,23 @@ await MeshoptDecoder.ready;await MeshoptSimplifier.ready;await MeshoptEncoder.re
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
 const man=JSON.parse(fs.readFileSync(SRC+'/manifest.json'));
 // ----- vùng: [mã vùng, mẫu tên] ; '' = phần nền xám (không bấm)
+// Mã 'nhóm.phần': nhóm trùng WPA_MUS trong index.html, phần = chỗ chia nhỏ (tên hiện ở BD_SUB trong index.html)
 const RULES=[
- ['chest_up',/clavicular_head_of_pectoralis_major/],['chest',/(sternocostal_head|abdominal_part)_of_pectoralis_major/],
- ['lats',/latissimus_dorsi|teres_major_muscle_l/],['traps',/\.descending_part_of_trapezius/],
- ['midback',/(\.ascending|transverse)_part_of_trapezius|rhomboid|infraspinatus_muscle_l|teres_minor/],
+ ['chest_up',/clavicular_head_of_pectoralis_major/],['chest.mid',/sternocostal_head_of_pectoralis_major/],['chest.low',/abdominal_part_of_pectoralis_major/],
+ ['lats.teres',/teres_major_muscle_l/],['lats.lat',/latissimus_dorsi/],['traps',/\.descending_part_of_trapezius/],
+ ['midback.mid',/transverse_part_of_trapezius|rhomboid/],['midback.low',/\.ascending_part_of_trapezius/],['midback.cuff',/infraspinatus_muscle_l|teres_minor/],
  ['lowback',/posterior_layer_of_thoracolumbar|iliocostalis_lumborum|longissimus_thoracis|multifidus_lumborum|spinalis_thoracis_muscle_l/],
  ['delt_f',/clavicular_part_of_deltoid/],['delt_s',/acromial_part_of_deltoid/],['delt_r',/spinal_part_of_deltoid/],
- ['bi',/head_of_biceps_brachii|brachialis_muscle_l$/],['tri',/head_of_triceps|anconeus/],
- ['fore',/muscular\.(brachioradialis|extensor_carpi|extensor_digitorum_l$|extensor_digiti|flexor_carpi_radialis|palmaris_longus|pronator_quadratus|abductor_pollicis_longus|extensor_pollicis|extensor_indicis|flexor_digitorum_(profundus|superf)|flexor_pollicis_longus|supinator)|head_of_(extensor|flexor)_(carpi|digitorum_superf)|head_of_pronator/],
- ['abs',/rectus_abdominis|external_abdominal_oblique|pyramidalis/],
- ['glute',/gluteus_(maximus|medius)_muscle_l$/],['quad',/rectus_femoris_muscle|vastus_/],
- ['ham',/head_of_biceps_femoris|semimembranosus_muscle|semitendinosus/],['adduct',/muscular\.(adductor_(longus|magnus|brevis|minimus)|gracilis|pectineus)/],
- ['calf',/head_of_gastrocnemius|soleus_muscle/],
- ['',/muscular\.(serratus_anterior|sartorius|tensor_fasciae|iliotibial|tibialis_anterior|fibularis_(longus|brevis|tertius)|extensor_(digitorum|hallucis)_longus_l$|tendon_of_extensor_digitorum_longus|flexor_digitorum_longus|flexor_hallucis_longus|calcaneal_tendon|sternocleido|sternohyoid|sternothyroid|omohyoid|levator_scapulae|scalenus|splenius|semispinalis_c|linea_alba|coracobrachialis_muscle|popliteus|plantaris|lateral_patellar|medial_patellar|supraspinatus|longissimus_c|gluteus_minimus|inguinal_lig|thyrohyoid|posterior_belly|anterior_belly|mylohyoid|flexor_retinaculum_of_wrist|extensor_retinaculum_of_wrist|external_intercostal)/],
+ ['bi.long',/\.long_head_of_biceps_brachii/],['bi.short',/\.short_head_of_biceps_brachii/],['bi.brach',/\.brachialis_muscle_l$/],
+ ['tri.long',/\.long_head_of_triceps/],['tri.lat',/\.lateral_head_of_triceps/],['tri.med',/\.medial_head_of_triceps|anconeus/],
+ ['fore.brad',/\.brachioradialis/],['fore.ext',/muscular\.(extensor_carpi|extensor_digitorum_l$|extensor_digiti|abductor_pollicis_longus|extensor_pollicis|extensor_indicis|supinator)|head_of_extensor_carpi/],
+ ['fore.flex',/muscular\.(flexor_carpi_radialis|palmaris_longus|pronator_quadratus|flexor_digitorum_(profundus|superf)|flexor_pollicis_longus)|head_of_flexor_(carpi|digitorum_superf)|head_of_pronator/],
+ ['abs.up',/rectus_abdominis|pyramidalis/],['abs.obl',/external_abdominal_oblique/],
+ ['glute.up',/gluteus_maximus_muscle_l$/],['glute.med',/gluteus_medius_muscle_l$/],
+ ['quad.rf',/rectus_femoris_muscle/],['quad.vl',/vastus_lateralis/],['quad.vm',/vastus_medialis/],['quad.vl',/vastus_intermedius/],
+ ['ham.bf',/head_of_biceps_femoris/],['ham.semi',/semimembranosus_muscle|semitendinosus/],['adduct',/muscular\.(adductor_(longus|magnus|brevis|minimus)|gracilis|pectineus)/],
+ ['calf.gas',/head_of_gastrocnemius/],['calf.sol',/soleus_muscle/],['tib',/tibialis_anterior/],
+ ['',/muscular\.(serratus_anterior|sartorius|tensor_fasciae|iliotibial|fibularis_(longus|brevis|tertius)|extensor_(digitorum|hallucis)_longus_l$|tendon_of_extensor_digitorum_longus|flexor_digitorum_longus|flexor_hallucis_longus|calcaneal_tendon|sternocleido|sternohyoid|sternothyroid|omohyoid|levator_scapulae|scalenus|splenius|semispinalis_c|linea_alba|coracobrachialis_muscle|popliteus|plantaris|lateral_patellar|medial_patellar|supraspinatus|longissimus_c|gluteus_minimus|inguinal_lig|thyrohyoid|posterior_belly|anterior_belly|mylohyoid|flexor_retinaculum_of_wrist|extensor_retinaculum_of_wrist|external_intercostal)/],
 ];
 const SKIN=/regions\..*(auric|helix|tragus|concha|scapha|triangular_fossa|fossa_antihelica|eminentia|lobule|intertragic|frontal_region|eyebrow_l$|mastoid|occipital_region|parietal|temporal_region|buccal|infra_orbital|mental|mentolabial|nasal|nasolabial|(?<!ect)oral_region|mouth|labial|philtrum|upper_lip|orbital_region|parotideo|zygomatic_region|_foot|heel|sole|metatarsal|hallucial|malle|ankle|_hand|palm|nail|perionyx)/,NOSKIN=/hairs|eyelash|arch_of_foot|_thigh|palmar_apon/,BONE=/^skeletal/;
 const NOBONE=/tooth|incisor|canine|molar|cartilage_of_lar|ossicle|stapes|incus|malleus|hyoid/;
@@ -42,13 +46,13 @@ for(const c of man.chunks){ if(![...want.keys()].some(m=>m>=c.meshStart&&m<c.mes
     for(const [k,t] of by){const map=new Map(),P=[],I=[];for(const a of t){pos.getElement(a,e);v.fromArray(e).applyMatrix4(M);const key=v.toArray().map(x=>Math.round(x*2e4)).join();let j=map.get(key);if(j===undefined){map.set(key,j=P.length/3);P.push(v.x,v.y,v.z)}I.push(j)}
       const J=[];for(let i=0;i<I.length;i+=3)if(I[i]!==I[i+1]&&I[i+1]!==I[i+2]&&I[i]!==I[i+2])J.push(I[i],I[i+2],I[i+1]);
       const w=want.get(k);
-      // Lưng dưới: phần gân (cân ngực - thắt lưng) của cơ xô phủ lên cơ dựng sống → tách ra thành vùng lowback để bấm được
-      if(/latissimus_dorsi/.test(w.id)){const A=[],B=[],f=i=>Math.abs(P[i*3])-loW(P[i*3+1]),cut=new Map();
+      // Cắt 1 cơ thành 2 vùng theo đường f(x,y)=0 (f<0 thành vùng mới). Cơ xô: phần gân thắt lưng phủ lên cơ dựng sống → lowback
+      const CUT=[[/latissimus_dorsi/,'lowback',(x,y)=>x-loW(y)],[/sternocostal_head/,'chest.low',(x,y)=>y-1.262-(x-.02)*.45],[/rectus_abdominis/,'abs.low',(x,y)=>y-1.065],[/gluteus_maximus/,'glute.low',(x,y)=>y-.935+.57*x]].find(c=>c[0].test(w.id));
+      if(CUT){const A=[],B=[],f=i=>CUT[2](Math.abs(P[i*3]),P[i*3+1]),cut=new Map();
         const mid=(a,b)=>{const k=a<b?a+'_'+b:b+'_'+a;if(cut.has(k))return cut.get(k);const t=f(a)/(f(a)-f(b)),n=P.length/3;for(let q=0;q<3;q++)P.push(P[a*3+q]+(P[b*3+q]-P[a*3+q])*t);cut.set(k,n);return n};
         for(let i=0;i<J.length;i+=3){const v=[J[i],J[i+1],J[i+2]],sg=v.map(x=>f(x)<0),c=sg.filter(Boolean).length;if(c===3){B.push(...v);continue}if(!c){A.push(...v);continue}
           const o=sg.indexOf(c===1),[a,b,d]=[v[o],v[(o+1)%3],v[(o+2)%3]],m=mid(a,b),n=mid(a,d);(c===1?B:A).push(a,m,n);(c===1?A:B).push(m,b,d,m,d,n)}
-        w.lock=1;
-        parts.push({...w,P:new Float32Array(P),I:new Uint32Array(A)},{...w,id:'muscular.erector_spinae_l',z:'lowback',P:new Float32Array(P),I:new Uint32Array(B)});continue}
+        w.lock=1;parts.push({...w,P:new Float32Array(P),I:new Uint32Array(A)},{...w,id:CUT[1]==='lowback'?'muscular.erector_spinae_l':w.id,z:CUT[1],P:new Float32Array(P),I:new Uint32Array(B)});continue}
       parts.push({...w,P:new Float32Array(P),I:new Uint32Array(J)})}
   }}
 let t0=0,t1=0;
@@ -74,26 +78,5 @@ console.log('phần',parts.length,'tam giác',t0,'→',t1);
    if(m>=.03||/linea_alba|sternum|manubrium|xiphoid/.test(p.id))K.push(x,y,z)}
   p.I=new Uint32Array(K);keep+=K.length/3}
  console.log('còn sau khi bỏ mặt khuất',keep)}
-// ----- gộp theo vùng, nén: vị trí 16 bit (hiệu số, tách byte), chỉ số (hiệu số), AO 8 bit
-const ZN=['',...RULES.map(r=>r[0]).filter(Boolean)];
-const list=parts.filter(p=>p.I.length).sort((x,y)=>ZN.indexOf(x.z)-ZN.indexOf(y.z)||x.mid-y.mid);
-const P=[],A=[],I=[],R=[];let lo=[9,9,9],hi=[-9,-9,-9];
-for(const p of list){const im=new Map(),J=new Uint32Array(p.I);const [rm,cnt]=(()=>{MeshoptEncoder.reorderMesh;return MeshoptEncoder.reorderMesh(J,true,true)})();
- const inv=new Uint32Array(cnt);rm.forEach((nw,old)=>{if(nw!==0xffffffff)inv[nw]=old});const b=P.length/3;
- for(const o of inv){for(let k=0;k<3;k++){const v=p.P[o*3+k];P.push(v);lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v)}A.push(Math.round(p.ao[o]*255))}
- for(const i of J)I.push(b+i);R.push([ZN.indexOf(p.z),p.mid?1:0,p.sys==='regions'?1:p.sys==='skeletal'?2:0,J.length,p.id.split('.').pop().replace(/_l$/,'')])}
-const nv=A.length,nt=I.length/3;if(nv>65535)console.warn('quá 65535 đỉnh');
-const sc=Math.max(...hi.map((h,k)=>h-lo[k])),bytes=[];
-const planes=[[],[],[],[],[],[]];for(let k=0;k<3;k++){let pr=0;for(let i=0;i<nv;i++){const q=Math.round((P[i*3+k]-lo[k])/sc*16383),d=q-pr;pr=q;const z=(d<<1)^(d>>31);planes[k*2].push(z&255);planes[k*2+1].push(z>>8&255)}}
-let pa=0;const ap=A.map(a=>{const d=(a-pa)&255;pa=a;return d});
-let nx=0;const i0=[],i1=[];for(const i of I){const d=nx-i;if(i===nx)nx++;i0.push(d&255);i1.push(d>>8&255)}
-const bin=Buffer.concat([...planes,ap,i0,i1].map(x=>Buffer.from(x)));
-const js=`/* Dữ liệu mô hình cơ thể 3D (tự sinh, đừng sửa tay; dựng lại bằng tools/body3d-build.mjs).
-   Nguồn: Z-Anatomy - The libre 3D atlas of anatomy (CC BY-SA 4.0), dựa trên BodyParts3D, (c) The Database Center for Life Science (CC BY 4.0),
-   qua gói @authorod/svitylo-3d-anatomy-data 1.2.0. Đã sửa: chọn cơ, gộp vùng, giảm lưới, bỏ mặt khuất, tính bóng.
-   File này phát hành theo CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/ */
-window.BODY3D_DATA=${JSON.stringify({nv,ni:I.length,lo:lo.map(x=>+x.toFixed(5)),sc:+(sc/16383).toExponential(6),zones:ZN,parts:R})};
-window.BODY3D_DATA.bin="${bin.toString('base64')}";
-`;
-fs.writeFileSync(OUT,js);const zlib=await import('zlib');
-console.log({nv,nt,js:js.length,gz:zlib.gzipSync(js).length,lo,hi});
+// ----- lưu tạm cho bước 2 (body3d-pack.mjs)
+fs.writeFileSync(OUT,JSON.stringify(parts.filter(p=>p.I.length).map(p=>({id:p.id,z:p.z,mid:p.mid,sys:p.sys,P:[...p.P].map(v=>+v.toFixed(5)),I:[...p.I],ao:[...p.ao].map(v=>+v.toFixed(3))}))));
