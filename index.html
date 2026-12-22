@@ -339,9 +339,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .bd-tools { position: absolute; left: 12px; bottom: 44px; display: flex; gap: 8px; }
         .bd-tools button { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--bd-bg); color: var(--bd-ink); border: 1px solid var(--bd-line); font-size: 12px; font-weight: 700; cursor: pointer; }
         .bd-tools button.hidden { display: none; }
-        .bd-sex { position: absolute; left: 12px; top: 12px; display: flex; padding: 3px; border-radius: 999px; background: var(--bd-bg); border: 1px solid var(--bd-line); }
-        .bd-sex button { min-width: 52px; padding: 0 12px; min-height: 34px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--bd-mut); cursor: pointer; }
-        .bd-sex button.on { background: var(--bd-ink); color: var(--bd-bg); }
+        /* Thanh gạt Nam / Nữ: dùng chung cách kéo của .lq-seg, ô đen trượt theo tay */
+        .bd-sex { left: 12px; top: 12px; }
+        .bd-panel .bd-sex.lq-seg { position: absolute; width: 148px; padding: 4px; border-radius: 999px; background: var(--bd-bg); border: 1px solid var(--bd-line); box-shadow: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+        .bd-panel #bdSeg.lq-seg .lq-thumb { border-radius: 999px; background: var(--bd-ink) !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+        .bd-panel .bd-sex.lq-seg .lq-thumb::after { display: none; }
+        .bd-panel .bd-sex.lq-seg > button { padding: 0; min-height: 36px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--bd-mut); text-shadow: none; }
+        .bd-panel .bd-sex.lq-seg > button.on { color: var(--bd-bg); }
+        .bd-panel .bd-sex.lq-seg:has(.lq-hov) > button:not(.lq-hov) { color: var(--bd-mut); } .bd-panel .bd-sex.lq-seg > button.lq-hov { color: var(--bd-bg); } /* đang kéo: chữ dưới ô trượt đổi màu */
         .bd-x { position: absolute; right: 12px; top: 12px; width: 40px; height: 40px; border-radius: 999px; background: var(--bd-soft); color: var(--bd-ink); cursor: pointer; z-index: 2; }
         .bd-side { min-width: 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-left: 1px solid var(--bd-line); padding: 18px 18px 14px; display: flex; flex-direction: column; }
         .bd-side h3 { font-size: 26px; line-height: 1.1; font-weight: 900; letter-spacing: -.01em; padding-right: 44px; }
@@ -3172,7 +3177,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div id="bdHint" class="bd-hint">Kéo để xoay, bấm vào cơ để xem bài tập</div>
                 <div id="bdBarY" class="bd-bar bd-bar-y" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Lên xuống" title="Lên xuống"><i></i></div>
                 <div id="bdBarX" class="bd-bar bd-bar-x" role="slider" tabindex="0" aria-orientation="horizontal" aria-label="Trái phải" title="Trái phải"><i></i></div>
-                <div class="bd-sex" role="group" aria-label="Thân hình"><button type="button" id="bdM" onclick="bdSex(false)">Nam</button><button type="button" id="bdF" onclick="bdSex(true)">Nữ</button></div>
+                <div class="bd-sex lq-seg" id="bdSeg" role="group" aria-label="Thân hình"><i class="lq-thumb" id="bdThumb" aria-hidden="true"></i><button type="button" id="bdM" onclick="bdSex(false)">Nam</button><button type="button" id="bdF" onclick="bdSex(true)">Nữ</button></div>
                 <div class="bd-tools">
                     <button type="button" onclick="bdTurn()"><i class="fa-solid fa-rotate"></i>Xoay ra sau</button>
                     <button type="button" id="bdWhole" onclick="bdAll()" class="hidden"><i class="fa-solid fa-person"></i>Toàn thân</button>
@@ -8965,8 +8970,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const c = appState.clients.find(x => x.id === selectedWpClientId); bdFem = !!c && c.gender === 'F'; bdSexUi(); // mở đúng giới tính của khách đang chọn
             bdZone = bdMus = ''; bdSide(); bdStart();
         }
-        function bdSexUi() { document.getElementById('bdM').classList.toggle('on', !bdFem); document.getElementById('bdF').classList.toggle('on', bdFem); }
-        function bdSex(f) { if (f === bdFem) return; bdFem = f; bdSexUi(); if (bdView) bdView.sex(f); }
+        function bdSexUi() {
+            lqSegUpdate('bdSeg', 'bdThumb', bdFem ? 'F' : 'M', bdFem);
+            [['bdM', !bdFem], ['bdF', bdFem]].forEach(([id, on]) => { const b = document.getElementById(id); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        }
+        // Cho ô trượt chạy trước rồi mới đổi thân (lần đầu đổi phải dựng hình) để thanh gạt không khựng
+        function bdSex(f) { if (f === bdFem) return; bdFem = f; bdSexUi(); requestAnimationFrame(() => requestAnimationFrame(() => { if (bdView) bdView.sex(bdFem); })); }
         async function bdStart() {
             const msg = document.getElementById('bdMsg'), run = ++bdRun; msg.textContent = 'Đang tải mô hình...';
             document.getElementById('bdHint').classList.add('off');
