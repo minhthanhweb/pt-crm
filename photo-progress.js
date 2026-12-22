@@ -2,8 +2,8 @@
    ẢNH TIẾN ĐỘ TRƯỚC / SAU (dùng chung cho app HLV index.html và trang khách client.html)
    - Ảnh nằm trong Firestore (gói miễn phí 1 GB, khoảng 6.000 ảnh, dùng chung với dữ liệu app). Xem khối "Kho ảnh" bên dưới.
      Check-in của ngày giữ đường dẫn ảnh trong logs.photos để HLV được báo có ảnh mới.
-   - PTPhotos.ON = false: ẩn toàn bộ tính năng. Chỉ đổi thành true SAU KHI đã dán Rules mới và Publish
-     (Quản lý người dùng → Sao chép Rules, dán ở Firestore Database > Rules).
+   - PTPhotos.ON = false: ẩn toàn bộ tính năng. Rules phải có khối photos / photoData thì mới gửi được ảnh
+     (đã Publish 22/12/2026; dự án Firebase khác: Quản lý người dùng → Sao chép Rules).
    - Chữ mới: nhớ thêm dòng dịch vào lang-en.js.
    ========================================================================= */
 (function () {
@@ -288,7 +288,7 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
     const PTPhotos = window.PTPhotos = {
-        ON: false,
+        ON: true,
         db: null,   /* Firestore, trang nạp module gán vào */
         SLOTS, slotName, dayLabel, upload, url, remove, list, group, errText, compress, thumb, fill, open, close,
         isOpen: () => !!V

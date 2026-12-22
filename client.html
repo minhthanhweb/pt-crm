@@ -307,6 +307,7 @@ html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 @media (min-width:600px){.rm-ov{align-items:center;padding:16px}.rm-sheet{border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.rm-ov,.rm-sheet{animation:none}}
 .rm-sheet>*{flex:none}
+.ph-ask{margin:0;font-size:15px;line-height:1.5}
 .rm-h{display:flex;align-items:center;justify-content:space-between}.rm-h h2{margin:0;font-size:18px;font-weight:800}
 .rm-h button{width:36px;height:36px;border:0;border-radius:50%;background:#f1f5f9;color:#475569;font-size:20px;line-height:1}
 .rm-r{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);min-height:62px}.rm-r:first-child{border-top:0}
@@ -525,6 +526,7 @@ function applyDoc(d) {
     S.others = Array.isArray(d.others) ? d.others : [];
     S.mode = d.mode === 'cardio' ? 'cardio' : 'main';
     if (d.logs && d.logs.photos) S.logs.photos = Object.assign({}, d.logs.photos);
+    if (d.logs && d.logs.phOk) S.logs.phOk = d.logs.phOk;
     if (d.submitted) {
         const m = (d.meas && typeof d.meas === 'object') ? d.meas : null;
         S.sent = { submitted: true, submittedAt: d.submittedAt || d.updatedAt || 0, weight: d.weight == null ? null : d.weight, meas: m, energy: d.energy == null ? null : d.energy, sleep: d.sleep == null ? null : d.sleep, hunger: d.hunger == null ? null : d.hunger, note: d.note || '' };
@@ -967,8 +969,36 @@ function photoHtml() {
 }
 function photoPaint() { const c = $('phCard'); if (!c) return; c.classList.toggle('fd-on', photoOpen()); c.innerHTML = photoHtml(); PH.fill(c); }
 
+/* Hỏi 1 lần trước ảnh đầu tiên: ai xem được ảnh. Đồng ý thì nhớ trên máy + ghi mốc giờ vào logs.phOk để HLV có bằng chứng.
+   Khi trang có bảng đồng ý chung (consentNeed) thì dùng bảng đó. Trang của chính HLV (EMB) không hỏi. */
+const phOkKey = () => 'pt_k_phok_' + S.token;
+let phAsk = null;
+function photoConsent() {
+    if (typeof consentNeed === 'function') return consentNeed();
+    let at = 0; try { at = +localStorage.getItem(phOkKey()) || 0; } catch (e) {}
+    at = at || S.logs.phOk || 0;
+    if (at) S.logs.phOk = at;
+    if (EMB || at) return Promise.resolve(true);
+    if (phAsk) return phAsk;
+    return phAsk = new Promise((done) => {
+        const back = document.activeElement, ov = document.createElement('div'); ov.id = 'phAsk'; ov.className = 'rm-ov';
+        ov.innerHTML = '<div class="rm-sheet" role="dialog" aria-modal="true" aria-labelledby="phAskT"><div class="rm-h"><h2 id="phAskT">Gửi ảnh cho HLV?</h2></div>' +
+            '<p class="ph-ask">Ảnh chỉ dùng để theo dõi tiến độ. HLV và người có link riêng của bạn xem được. Ảnh được lưu trên máy chủ Google.</p>' +
+            '<p class="ph-ask">Bạn có thể xóa ảnh bất cứ lúc nào ở mục Xem ảnh trước và sau.</p>' +
+            '<p class="ph-ask">Nếu bạn dưới 18 tuổi, hãy nhờ cha mẹ hoặc người giám hộ xem và đồng ý.</p>' +
+            '<button type="button" class="btn block" data-ok="1">Đồng ý</button><button type="button" class="btn ghost block" data-ok="0">Để sau</button></div>';
+        const end = (ok) => {
+            if (ok) { S.logs.phOk = Date.now(); try { localStorage.setItem(phOkKey(), String(S.logs.phOk)); } catch (e) {} }
+            removeEventListener('keydown', key); ov.remove(); phAsk = null; if (back && back.focus) back.focus({ preventScroll: true }); done(ok);
+        };
+        const key = (e) => { if (e.key === 'Escape') end(false); };
+        ov.addEventListener('click', (e) => { const b = e.target.closest('[data-ok]'); if (b) end(b.dataset.ok === '1'); });
+        addEventListener('keydown', key);
+        document.body.appendChild(ov); ov.querySelector('[data-ok="1"]').focus({ preventScroll: true });
+    });
+}
 async function photoPick(slot, file) {
-    if (typeof consentNeed === 'function' && !await consentNeed()) return photoPaint(); /* khách đồng ý chính sách bảo mật trước khi gửi ảnh */
+    if (!await photoConsent()) return photoPaint();
     S.phMsg = '';
     const up = S.phUp[slot] = { state: 'busy', src: '', blob: null, msg: '' }; photoPaint();
     try { up.blob = await PH.compress(file); }
