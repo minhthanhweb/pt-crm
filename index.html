@@ -10376,35 +10376,25 @@ service cloud.firestore {
         allow delete: if isApproved()
                     && get(/databases/$(database)/documents/shares/$(token)).data.ownerUid == request.auth.uid;
       }
-    }
-  }
-}
-`;
-        }
-        /* Rules cho Firebase Storage (kho ảnh). Cả app dùng chung 1 bộ: thêm loại ảnh mới thì thêm khối match vào đây */
-        function buildStorageRulesText(uid) {
-            return `rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
 
-    function share(t) { return firestore.get(/databases/(default)/documents/shares/$(t)).data; }
-    function isOwner(t) { return request.auth != null && share(t).ownerUid == request.auth.uid; }
-    function canOpen(t) { return share(t).active == true || isOwner(t); }
-    // Tài khoản HLV đã được duyệt và còn hạn
-    function coachOk(u) { return u == '${uid}' || firestore.get(/databases/(default)/documents/approved/$(u)).data.get('expiresAt', 0) == 0
-                    || firestore.get(/databases/(default)/documents/approved/$(u)).data.get('expiresAt', 0) > request.time.toMillis(); }
-
-    // ẢNH TIẾN ĐỘ: khách (có link đang bật) và HLV của khách đó
-    match /progress/{token}/{file} {
-      allow get: if canOpen(token);
-      allow create: if resource == null && share(token).active == true && coachOk(share(token).ownerUid)
-                    && request.resource.size < 1024 * 1024
-                    && request.resource.contentType == 'image/jpeg'
-                    && file.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_(front|side|back)_[a-z0-9]+[.]jpg$');
-      allow delete: if canOpen(token);
-    }
-    match /progress/{token}/{rest=**} {
-      allow list: if canOpen(token);
+      // ẢNH TIẾN ĐỘ: khách (có link đang bật) và HLV của khách đó. photos = danh sách, photoData = ảnh
+      function share() { return get(/databases/$(database)/documents/shares/$(token)).data; }
+      function canOpen() { return share().active == true || (isApproved() && share().ownerUid == request.auth.uid); }
+      function canSend(id) { return share().active == true && approvedUid(share().ownerUid)
+                    && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_(front|side|back)_[a-z0-9]{1,12}$'); }
+      match /photos/{id} {
+        allow read: if canOpen();
+        allow create: if canSend(id) && existsAfter(/databases/$(database)/documents/shares/$(token)/photoData/$(id))
+                    && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+        allow delete: if canOpen();
+      }
+      match /photoData/{id} {
+        allow get: if canOpen();
+        allow create: if canSend(id) && existsAfter(/databases/$(database)/documents/shares/$(token)/photos/$(id))
+                    && request.resource.data.keys().hasOnly(['jpg'])
+                    && request.resource.data.jpg is bytes && request.resource.data.jpg.size() < 300 * 1024;
+        allow delete: if canOpen();
+      }
     }
   }
 }
@@ -10596,12 +10586,6 @@ service firebase.storage {
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => { const a = document.getElementById('adminRulesTxt'); if (a) { a.select(); document.execCommand('copy'); done(); } });
             else { const a = document.getElementById('adminRulesTxt'); if (a) { a.select(); try { document.execCommand('copy'); } catch (e) {} done(); } }
         }
-        function adminCopyStorageRules() {
-            const u = window.FB && window.FB.rawUser && window.FB.rawUser(), a = document.getElementById('adminStRulesTxt'); if (!u || !a) return;
-            const done = () => showToast('Đã chép Rules ảnh. Dán vào Firebase > Storage > Rules rồi bấm Publish.');
-            const byHand = () => { a.classList.remove('hidden'); a.select(); try { document.execCommand('copy'); } catch (e) {} done(); };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(a.value).then(done, byHand); else byHand();
-        }
         function renderAdmin() {
             const body = document.getElementById('adminBody'); if (!body) return;
             const u = window.FB && window.FB.rawUser && window.FB.rawUser();
@@ -10619,7 +10603,6 @@ service firebase.storage {
                     <textarea id="adminRulesTxt" readonly rows="4" class="w-full text-[10px] font-mono p-2 rounded-lg border border-amber-300 bg-white text-slate-800">${esc(u ? buildRulesText(u.uid) : '')}</textarea>
                     <div class="text-[11px]">${adminData.errs.requests || adminData.errs.approved ? 'Cho tới khi bạn Publish, mọi tài khoản cũ vẫn dùng như trước (chưa có chặn thật).' : 'Cho tới khi bạn Publish: hạn dùng chỉ được kiểm tra trong app (chưa chặn thật trên Cloud), coach chưa gửi được thông báo đã chuyển khoản và bạn chưa lưu được giá gói.'}</div></div>`;
             } else h += `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900"><b><i class="fa-solid fa-shield-halved mr-1"></i>Quyền truy cập đang được bảo vệ bởi Rules.</b> Tài khoản chưa duyệt hoặc đã hết hạn không đọc/ghi được dữ liệu. <button type="button" onclick="adminCopyRules()" class="underline font-bold cursor-pointer">Chép lại Rules</button><textarea id="adminRulesTxt" readonly class="hidden">${esc(u ? buildRulesText(u.uid) : '')}</textarea></div>`;
-            h += `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700"><b><i class="fa-solid fa-camera mr-1"></i>Kho ảnh (Storage)</b> ${ckPhotosOn() ? 'Rules ảnh dán ở Firebase > Storage > Rules.' : 'Ảnh tiến độ đang tắt. Bật Storage trong Firebase rồi dán Rules ảnh để dùng.'} <button type="button" onclick="adminCopyStorageRules()" class="underline font-bold cursor-pointer">Sao chép Rules ảnh</button><textarea id="adminStRulesTxt" readonly rows="4" class="hidden w-full text-[10px] font-mono p-2 mt-2 rounded-lg border border-slate-300 bg-white text-slate-800">${esc(u ? buildStorageRulesText(u.uid) : '')}</textarea></div>`;
             const pays = (adminData.payments || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
             if (pays.length) h += `<div class="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3"><div class="font-extrabold text-sm mb-1 text-emerald-900"><i class="fa-solid fa-money-bill-transfer mr-1"></i>Báo đã chuyển khoản (${pays.length})</div>${pays.map(p => `<div class="py-2 border-b border-emerald-200 last:border-0"><div class="font-bold text-sm break-all">${esc(p.email || p.uid)}</div><div class="text-[11px] text-slate-700">Gói <b>${+p.months} tháng</b> · <b>${fmtVND(p.amount)}</b> · nội dung <b>${esc(p.content || '')}</b> · ${fmtDT(p.at)}</div><div class="text-[11px] text-slate-500 mb-1.5">Kiểm tra app ngân hàng thấy tiền về đúng nội dung rồi mới bấm xác nhận.</div><div class="flex gap-2">${btn('Đã nhận tiền, gia hạn ' + (+p.months) + ' tháng', 'bg-emerald-600 text-white', `adminPay('ok','${p.uid}')`)}${btn('Bỏ qua', 'bg-slate-200 text-slate-700', `adminPay('no','${p.uid}')`)}</div></div>`).join('')}</div>`;
             const pend = adminData.requests.filter(r => r.status === 'pending').sort((a, b) => (b.requestedAt || 0) - (a.requestedAt || 0));
@@ -11329,7 +11312,7 @@ service firebase.storage {
         /* ---- Ảnh tiến độ: danh sách lấy thẳng từ Storage (đủ cả ảnh cũ hơn 60 ngày), chỉ tải khi đang mở khách đó ---- */
         let ckPh = {};   // cid -> { sig, items, loading, err }
         function ckPhotosOn() { return !!(window.PTPhotos && PTPhotos.ON); }
-        function photosOff() { /* chưa bật kho ảnh: ẩn hết chỗ có ảnh */
+        function photosOff() { /* ảnh đang tắt: ẩn hết chỗ có ảnh */
             document.documentElement.classList.add('no-photo');
             const t = document.querySelector('.cl-tile[data-kind="ckphoto"]'); if (t) t.remove();
             const m = document.querySelector('.cl-tile[data-kind="ckme"]'); if (m) m.classList.add('cl-tile-wide');
@@ -12039,7 +12022,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 auth.languageCode = 'vi';
 const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
-if (window.PTPhotos) { PTPhotos.app = app; if (!PTPhotos.ON) PT.photosOff(); } /* ảnh tiến độ: photo-progress.js */
+if (window.PTPhotos) { PTPhotos.db = db; if (!PTPhotos.ON) PT.photosOff(); } /* ảnh tiến độ: photo-progress.js */
 const stateRef = (uid) => doc(db, 'users', uid, 'data', 'state');
 
 let unsub = null;

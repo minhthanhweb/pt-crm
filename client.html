@@ -349,7 +349,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 const PH = window.PTPhotos && PTPhotos.ON ? PTPhotos : null; /* ảnh tiến độ (photo-progress.js); null = đang tắt */
-if (PH) PH.app = app;
+if (PH) PH.db = db;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -987,7 +987,7 @@ async function photoSend(slot) {
         if (old) PH.remove(old).catch(() => {}); /* còn sót thì danh sách vẫn lấy ảnh gửi sau cùng */
     } catch (e) {
         console.warn('photo upload failed', e);
-        up.state = 'err'; up.msg = e && e.code === 'storage/unauthorized' ? 'Kho ảnh chưa nhận ảnh. Hãy báo HLV kiểm tra link và Rules ảnh.' : e && e.code === 'storage/unknown' ? 'Kho ảnh chưa bật. Hãy báo HLV.' : 'Chưa gửi được ảnh. Kiểm tra mạng rồi bấm Gửi lại.';
+        up.state = 'err'; up.msg = e && e.code === 'permission-denied' ? 'Chưa có quyền gửi ảnh. Hãy báo HLV kiểm tra link và Rules.' : e && e.code === 'resource-exhausted' ? 'Hôm nay đã hết lượt miễn phí của Firebase. Mai thử lại nhé.' : 'Chưa gửi được ảnh. Kiểm tra mạng rồi bấm Gửi lại.';
     }
     photoPaint();
 }

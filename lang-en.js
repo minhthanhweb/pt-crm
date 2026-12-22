@@ -2510,10 +2510,9 @@
         'Chưa có ảnh nào.': 'No photos yet.',
         'Chưa có ảnh nào. Thêm ảnh đầu tiên ở trên nhé.': 'No photos yet. Add your first one above.',
         'Chưa có ảnh nào. Thêm ảnh ở mục Ảnh tiến độ trong Check-in hôm nay.': 'No photos yet. Add some under Progress photos in Today\'s check-in.',
-        'Kho ảnh chưa cho quyền xem. HLV cần dán Rules ảnh, hoặc link đã tắt.': 'Photo storage denied access. The coach needs to paste the photo Rules, or the link is off.',
-        'Kho ảnh chưa bật. HLV cần bật Storage trong Firebase.': 'Photo storage is not on yet. The coach needs to enable Storage in Firebase.',
-        'Kho ảnh chưa bật. Hãy báo HLV.': 'Photo storage is not on yet. Please tell your coach.',
-        'Kho ảnh chưa nhận ảnh. Hãy báo HLV kiểm tra link và Rules ảnh.': 'Photo storage did not accept the photo. Ask your coach to check the link and the photo Rules.',
+        'Chưa có quyền xem ảnh. HLV cần cập nhật Rules, hoặc link đã tắt.': 'No access to the photos. The coach needs to update the Rules, or the link is off.',
+        'Chưa có quyền gửi ảnh. Hãy báo HLV kiểm tra link và Rules.': 'Not allowed to send photos. Ask your coach to check the link and the Rules.',
+        'Hôm nay đã hết lượt miễn phí của Firebase. Mai thử lại nhé.': 'Today\'s free Firebase quota is used up. Please try again tomorrow.',
         'Không tải được ảnh. Kiểm tra mạng rồi thử lại.': 'Could not load the photos. Check your connection and try again.',
         'Không đọc được ảnh này. Hãy chọn ảnh khác (JPG hoặc PNG).': 'This photo could not be read. Choose another one (JPG or PNG).',
         'Chưa gửi được ảnh. Kiểm tra mạng rồi bấm Gửi lại.': 'The photo was not sent. Check your connection, then tap Send again.',
@@ -2542,11 +2541,6 @@
         'Xem ảnh': 'View photos',
         '{s} vừa gửi ảnh tiến độ': '{s} just sent progress photos',
         'gửi ảnh tiến độ': 'sent progress photos',
-        'Kho ảnh (Storage)': 'Photo storage',
-        'Rules ảnh dán ở Firebase > Storage > Rules.': 'Paste the photo Rules in Firebase > Storage > Rules.',
-        'Ảnh tiến độ đang tắt. Bật Storage trong Firebase rồi dán Rules ảnh để dùng.': 'Progress photos are off. Enable Storage in Firebase, then paste the photo Rules.',
-        'Sao chép Rules ảnh': 'Copy photo Rules',
-        'Đã chép Rules ảnh. Dán vào Firebase > Storage > Rules rồi bấm Publish.': 'Photo Rules copied. Paste them in Firebase > Storage > Rules, then click Publish.',
     };
 
     function viCount(x) { var m = x.match(/[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/gi); return m ? m.length : 0; }
