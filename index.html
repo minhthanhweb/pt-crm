@@ -8249,6 +8249,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         const WPA_SESS_MAX_PT = 14; // giáo án dồn 1–2 nhóm cơ mỗi buổi (Bro, Arnold...): giữ đúng tinh thần giáo án nên cho cao hơn
         const WPA_LOW_REC = 0.75;   // phục hồi kém: mục tiêu 75% số set, thực tế giảm 20–25%
         const WPA_RECS = [['ok', 'Bình thường'], ['low', 'Kém: mệt, ngủ ít, lực giảm']];
+        /* Số set (23/12, người dùng chốt): Chuẩn = như trước; Ít set = mọi bài 2 set, tập sát sức hơn, set/tuần ít hơn khoảng một phần ba (nhóm lớn khoảng 4–10).
+             sets = số set mỗi bài; lo / hi = nhân mức set tối thiểu / tối đa mỗi tuần; big = tối thiểu cho nhóm lớn. Bài chính của giáo án có sẵn số set (5x5, PHUL...) thì giữ nguyên. */
+        const WPA_LESS = { sets: 2, lo: 0.4, hi: 0.5, big: 4 };
+        const WPA_SETS = [['std', 'Chuẩn'], ['less', 'Ít set: 2 set/bài']];
+        function wpaLess(cfg) { return cfg.sets === 'less'; }
         /* Nhóm tuổi (22/12, tài liệu "Phục hồi và tăng cơ theo tuổi, nam và nữ"). Dùng chung cho nam và nữ, vì tỉ lệ tăng cơ theo % của 2 giới gần như nhau.
              lo / hi = nhân mức set tối thiểu / tối đa mỗi tuần (WPA_VOL, WPA_VOL_F); maxSet = tối đa set mỗi bài; minRest = nghỉ ít nhất giữa set (giây)
              easy = ưu tiên bài dễ giữ tư thế, không tập nặng 5 reps, chừa 3 rep; maxN = số buổi/tuần nên dừng ở đó
@@ -8270,16 +8275,21 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaEasy(cfg) { return cfg.lvl === 'new' || wpaAge(cfg).easy; } // chọn bài dễ giữ tư thế trước
         // Vì sao xếp như vậy: [mức bằng chứng, câu giải thích]. V = có nghiên cứu, S = suy ra từ nghiên cứu, K = kinh nghiệm thực hành
         const WPA_EVI = { V: 'Có nghiên cứu', S: 'Suy từ nghiên cứu', K: 'Kinh nghiệm' };
-        const WPA_WHY = [
+        const WPA_WHY_LESS = [ // chỉ hiện khi chọn Ít set
+            ['V', 'Từ khoảng 4 set mỗi nhóm mỗi tuần đã tăng cơ thấy được; 5–10 set là mức lời nhất so với công bỏ ra.'],
+            ['V', 'Nhiều set hơn vẫn có thể tăng cơ thêm nhưng chậm dần. Muốn tăng cơ nhiều nhất thì chọn Chuẩn.'],
+            ['S', 'Ít set thì mỗi set cần gần hết sức hơn, nên app để 0–1 rep dự trữ (người mới, từ 40 tuổi, phục hồi kém: 2; dưới 18 và từ 60 tuổi: 3).']
+        ];
+        const WPA_WHY = [ // dấu true ở cuối: ẩn khi chọn Ít set
             ['V', 'Cơ to lên theo tổng số set mỗi tuần, chắc chắn nhất ở mức tới khoảng 10 set mỗi nhóm.'],
-            ['S', 'Mức 10–20 set mỗi nhóm mỗi tuần.'],
+            ['S', 'Mức 10–20 set mỗi nhóm mỗi tuần.', true],
             ['V', 'Tổng set bằng nhau thì tập 1 hay 2 lần/tuần khác nhau ít. App chọn 2 lần khi đủ buổi cho an toàn.'],
             ['V', 'Tạ nặng tốt hơn cho sức mạnh; tăng cơ thì nhiều mức tạ cho kết quả gần như nhau.'],
             ['V', 'Bài tập trước hay sau gần như không đổi mức to cơ, nhưng bài làm đầu buổi tăng sức nhiều hơn. Chọn đúng bài cho từng vùng quan trọng hơn.'],
             ['K', 'Bài nặng nhiều khớp trước, bài máy và bài 1 khớp sau; vai giữa, vai sau gần cuối; bắp chân, bụng, cẳng tay cuối buổi.'],
             ['K', 'Tay trước không tập trước lưng, tay sau không tập trước ngực, kể cả khi là nhóm ưu tiên.'],
             ['K', 'Mỗi buổi tối đa khoảng 10 set cho 1 nhóm cơ; chỉ tăng set cho 2 nhóm yếu một lúc.'],
-            ['K', 'Dừng khi còn 1–3 rep; nghỉ 2–3 phút ở bài nặng, 60–90 giây ở bài 1 khớp.'],
+            ['K', 'Dừng khi còn 1–3 rep; nghỉ 2–3 phút ở bài nặng, 60–90 giây ở bài 1 khớp.', true],
             ['K', 'Đủ reps ở mọi set thì tăng tạ. Lực giảm nhiều tuần liền thì chọn Phục hồi: Kém rồi xếp lại.']
         ];
         // Nhóm gộp để đếm set/tuần: [tên, tối thiểu, tối đa]
@@ -8521,9 +8531,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ? ({ str: ['150s', '120s', '75s'] }[cfg.goal] || ['120s', '90s', '60s'])
                 : ({ str: ['180s', '150s', '90s'], hyp: ['150s', '120s', '75s'], cut: ['150s', '120s', '60s'], rec: ['150s', '120s', '75s'], fit: ['120s', '90s', '60s'] }[cfg.goal] || ['150s', '120s', '75s']);
             const c = kind === 'C', low = cfg.rec === 'low', age = wpaAge(cfg);
-            const sets = Math.min(age.maxSet, cfg.lvl === 'new' ? (c ? 3 : 2) : cfg.lvl === 'adv' ? (c ? 4 : 3) : 3);
+            const less = wpaLess(cfg), sets = less ? WPA_LESS.sets : Math.min(age.maxSet, cfg.lvl === 'new' ? (c ? 3 : 2) : cfg.lvl === 'adv' ? (c ? 4 : 3) : 3);
             // giảm mỡ / phục hồi kém: không tập sát thất bại (RIR 2–3)
-            const rir = wpaEasy(cfg) || low ? '3RIR' : cfg.lvl === 'adv' && !c && cfg.goal !== 'cut' && cfg.age !== 'm' ? '1RIR' : '2RIR';
+            // ít set: chừa ít rep hơn (bài nhiều khớp 1, bài 1 khớp 0); người mới, từ 40 tuổi, phục hồi kém vẫn chừa 2; dưới 18 và từ 60 vẫn chừa 3
+            const rir = less ? (age.easy ? '3RIR' : cfg.lvl === 'new' || cfg.age === 'm' || low ? '2RIR' : c ? '1RIR' : '0RIR')
+                : wpaEasy(cfg) || low ? '3RIR' : cfg.lvl === 'adv' && !c && cfg.goal !== 'cut' && cfg.age !== 'm' ? '1RIR' : '2RIR';
             return { sets: String(sets), reps: wpaReps(cfg, heavy), rest: Math.max(age.minRest, parseInt(heavy ? R[0] : c ? R[1] : R[2], 10)) + 's', rir };
         }
 
@@ -8807,6 +8819,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const setsG = (L, g) => L.exs.reduce((t, e) => t + (gOfE(e) === g ? parseInt(e.sets, 10) || 0 : 0), 0); // set của 1 nhóm trong 1 buổi
             const maxG = L => (WPA_PROG_DAYS[L.d.k] || {}).pt ? WPA_SESS_MAX_PT : WPA_SESS_MAX;
             const setsOf = L => L.exs.reduce((t, e) => t + (gOfE(e) ? parseInt(e.sets, 10) || 0 : 0), 0);
+            const maxSet = wpaLess(cfg) ? WPA_LESS.sets : wpaAge(cfg).maxSet;
             let filled = false, addN = 0;
             // Giới hạn set 1 nhóm trong 1 buổi: buổi vượt mức thì giảm set (bài 1 khớp trước), nhưng không để tổng tuần xuống dưới mức tối thiểu
             const sessCap = () => {
@@ -8826,7 +8839,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const low = wpaVolume(days, cfgN).filter(v => v.n < v.lo && !skip.has(v.g)).sort((a, b) => a.n / a.lo - b.n / b.lo)[0];
                     if (!low) break;
                     const mine = []; sess.forEach(L => L.exs.forEach(e => { if (gOfE(e) === low.g) mine.push({ L, e }); }));
-                    const canSet = mine.filter(x => !x.e.locked && !x.e.heavy && (parseInt(x.e.sets, 10) || 0) < wpaAge(cfg).maxSet)
+                    const canSet = mine.filter(x => !x.e.locked && !x.e.heavy && (parseInt(x.e.sets, 10) || 0) < maxSet)
                         .sort((a, b) => (setsG(a.L, low.g) >= maxG(a.L)) - (setsG(b.L, low.g) >= maxG(b.L)) || (parseInt(a.e.sets, 10) || 0) - (parseInt(b.e.sets, 10) || 0) || setsOf(a.L) - setsOf(b.L));
                     // ưu tiên thêm set (đỡ tốn thời gian); chỉ thêm bài khi nhóm chưa có bài, hoặc mới 1 bài mà tuần có ≥2 ca (để tập nhóm đó ≥2 lần/tuần)
                     const needEx = !mine.length || (mine.length < 2 && sess.length >= 2) || !canSet.length;
@@ -8860,7 +8873,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 sessCap();
                 if (!wpaVolume(days, cfgN).some(v => v.n < v.lo)) break;
             }
-            if (cfg.rec === 'low') wpaEase(days);
+            if (cfg.rec === 'low' && !wpaLess(cfg)) wpaEase(days); // ít set thì đã giảm đủ, không giảm thêm
             sess.forEach(L => { wpaOrder(L.exs, L.d, prio); wpaMain(L.exs, cfg); });
             // ước tính buổi dài nhất (~2,7 phút/set gồm nghỉ, bài nặng ~3,7) để báo khi phải dài hơn thời lượng đã chọn mới đủ set
             const longMin = Math.max(0, ...sess.map(L => Math.round((setsOf(L) * 2.7 + L.exs.reduce((t, e) => t + (e.heavy ? parseInt(e.sets, 10) || 0 : 0), 0)) / 5) * 5));
@@ -8950,11 +8963,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const VOL = cfg.sex === 'F' ? WPA_VOL_F : WPA_VOL;
             const sum = {}; VOL.forEach(v => { sum[v[0]] = 0; });
             days.forEach(d => [...(d.exercises || []), ...(d.exercisesShift2 || [])].forEach(e => { const mk = wpaExMk(e), g = WPA_MUS[mk] && WPA_MUS[mk].g; if (g && g in sum) sum[g] += parseInt(e.sets, 10) || 0; }));
-            const pr0 = wpaPrio(cfg), pg = new Set(pr0.map(p => WPA_MUS[p].g)), up = new Set(pr0.slice(0, WPA_BOOST).map(p => WPA_MUS[p].g)), ease = cfg.rec === 'low' ? WPA_LOW_REC : 1;
-            const pr = wpaProg(cfg), age = wpaAge(cfg), f = Math.min(cfg.lvl === 'new' ? 0.7 : 1, (pr && pr.lo) || 1, age.lo);
+            const pr0 = wpaPrio(cfg), pg = new Set(pr0.map(p => WPA_MUS[p].g)), up = new Set(pr0.slice(0, WPA_BOOST).map(p => WPA_MUS[p].g)), less = wpaLess(cfg), ease = cfg.rec === 'low' && !less ? WPA_LOW_REC : 1;
+            const pr = wpaProg(cfg), age = wpaAge(cfg), f = Math.min(cfg.lvl === 'new' ? 0.7 : 1, (pr && pr.lo) || 1, age.lo, less ? WPA_LESS.lo : 1);
+            const fh = Math.min(age.hi, less && !(pr && pr.grow) ? WPA_LESS.hi : 1); // giáo án có bài chính riêng: giữ mức tối đa cũ vì số set bài chính cố định
             // chỉ tính nhóm thuộc phần đã chọn (đùi trong không tính là đã chọn Mông)
             const al = wpaAllow(cfg), on = al && new Set([...al].filter(m => m !== 'adduct' && m !== 'lowback').map(m => WPA_MUS[m].g));
-            return VOL.filter(v => !on || on.has(v[0])).map(v => { const lo = Math.floor((Math.round(v[1] * f) + (up.has(v[0]) ? WPA_BOOST_LO : 0)) * ease), hi = Math.round(v[2] * age.hi) + (up.has(v[0]) ? WPA_BOOST_HI : 0); return { g: v[0], n: sum[v[0]], lo, hi, prio: pg.has(v[0]) }; });
+            return VOL.filter(v => !on || on.has(v[0])).map(v => { const lo = Math.floor((Math.max(Math.round(v[1] * f), less && /^(Ngực|Lưng|Đùi trước|Đùi sau|Mông)$/.test(v[0]) ? WPA_LESS.big : 0) + (up.has(v[0]) ? WPA_BOOST_LO : 0)) * ease), hi = (less ? Math.ceil(v[2] * fh / 2) * 2 : Math.round(v[2] * fh)) + (up.has(v[0]) ? WPA_BOOST_HI : 0); return { g: v[0], n: sum[v[0]], lo, hi, prio: pg.has(v[0]) }; });
         }
 
         // ----- Bảng nhập + xem trước -----
@@ -8976,6 +8990,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!cfg.parts.length) cfg.parts = ['N', 'L', 'C'];
             if (!Array.isArray(cfg.faces) || !cfg.faces.length) cfg.faces = ['XA', 'XP', 'QA', 'QP'];
             if (cfg.rec !== 'low') cfg.rec = 'ok';
+            if (cfg.sets !== 'less') cfg.sets = 'std';
             if (cfg.ca !== 1 && cfg.ca !== 2) cfg.ca = pl && pl.shiftMode === 2 ? 2 : 1;
             cfg.n = Math.max(wpaMinN(cfg), Math.min(6, cfg.n || 3));
             const pg = wpaProg(cfg);
@@ -9382,7 +9397,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ${row('Giới tính', WPA_SEXES.map(g => wpaChip(cfg.sex === g[0], `wpaSet('sex','${g[0]}')`, `<i class="fa-solid ${g[2]} mr-1"></i>${g[1]}`)).join(''), cfg.sex === 'F' ? 'thiên mông, đùi sau, lưng, vai; nghỉ ngắn hơn' : '')}
                     ${row('Nhóm tuổi', Object.keys(WPA_AGES).map(k => wpaChip(cfg.age === k, `wpaSet('age','${k}')`, WPA_AGES[k].n)).join(''), wpaAge(cfg).hint)}
                     ${row('Mục tiêu', WPA_GOALS.map(g => wpaChip(cfg.goal === g[0], `wpaSet('goal','${g[0]}')`, g[1])).join(''), cfg.goal === 'str' && !wpaAge(cfg).easy && !(wpaProg(cfg) || {}).grow ? `bài nặng nhiều khớp ${WPA_HEAVY_REPS} reps, bài khác 10 reps` : '')}
-                    ${row('Phục hồi', WPA_RECS.map(g => wpaChip(cfg.rec === g[0], `wpaSet('rec','${g[0]}')`, g[1])).join(''), cfg.rec === 'low' ? 'giảm khoảng 20–25% số set, giữ bài chính, còn 3 rep thì dừng' : '')}
+                    ${row('Phục hồi', WPA_RECS.map(g => wpaChip(cfg.rec === g[0], `wpaSet('rec','${g[0]}')`, g[1])).join(''), cfg.rec !== 'low' ? '' : wpaLess(cfg) ? 'đã chọn Ít set nên không giảm thêm, chừa 2–3 rep' : 'giảm khoảng 20–25% số set, giữ bài chính, còn 3 rep thì dừng')}
+                    ${row('Số set', WPA_SETS.map(g => wpaChip((cfg.sets || 'std') === g[0], `wpaSet('sets','${g[0]}')`, g[1])).join(''), wpaLess(cfg) ? 'buổi tập ngắn hơn, mỗi set phải gắng sức hơn; hợp khách bận hoặc phục hồi chậm' : 'hợp khách muốn tăng cơ nhiều nhất')}
                     ${row('Trình độ', WPA_LVLS.map(g => wpaChip(cfg.lvl === g[0], `wpaSet('lvl','${g[0]}')`, g[1])).join(''))}
                     ${row('Kiểu chia buổi', wpaSplits(cfg).map(x => wpaChip(cfg.split === x[0], `wpaSet('split','${x[0]}')`, `<i class="fa-solid ${x[2]} mr-1"></i>${x[1]}${wpaFitIc(cfg, x[0])}`)).join(''), cfg.split === 'part' ? (cfg.sex === 'F' ? 'ngực, lưng, vai, tay gộp 1 buổi; chân chia 2 buổi để mông tập 2 lần/tuần' : 'giống giáo án PPL; vai trước + tay sau đi cùng Ngực, vai sau + tay trước đi cùng Lưng') : cfg.split === 'face' ? 'mỗi mặt 1 ca riêng' : '')}
                     ${wpaProgHtml(cfg)}
@@ -9434,8 +9450,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${cfg.n <= 2 && cfg.ca !== 2 ? '<div class="wpa-note">Tập 2 buổi/tuần nên mỗi nhóm cơ có ít set, đây là bình thường.</div>' : ''}
                 ${wpaAge(cfg).easy && cfg.n * cfg.ca > wpaAge(cfg).maxN ? `<div class="wpa-note"><i class="fa-solid fa-calendar-day mr-1"></i>Nhóm tuổi này nên tập tạ 2–3 buổi/tuần, cách ngày. App vẫn xếp theo số buổi đã chọn.</div>` : ''}
                 ${wpaAge(cfg).easy && (wpaProg(cfg) || {}).grow ? '<div class="wpa-note"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Giáo án này có bài chính tập nặng 5 reps, chưa hợp nhóm tuổi đã chọn. Nên đổi sang Full body.</div>' : ''}
-                ${cfg.rec === 'low' ? '<div class="wpa-note"><i class="fa-solid fa-bed mr-1"></i>Phục hồi kém: đã giảm khoảng 20–25% số set, bớt ở bài phụ trước. Khi khỏe lại thì chọn Bình thường rồi xếp lại.</div>' : ''}
-                <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${(wpaAge(cfg).why ? [wpaAge(cfg).why] : []).concat(WPA_WHY, cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details>
+                ${wpaLess(cfg) ? `<div class="wpa-note"><i class="fa-solid fa-stopwatch mr-1"></i>Ít set: mỗi bài 2 set, tổng set mỗi tuần ít hơn mức Chuẩn khoảng một phần ba. Mỗi set cần tập gần hết sức, theo đúng cột RIR.${(wpaProg(cfg) || {}).grow ? ' Bài chính của giáo án vẫn giữ số set gốc.' : ''}</div>` : ''}
+                ${cfg.rec === 'low' && !wpaLess(cfg) ? '<div class="wpa-note"><i class="fa-solid fa-bed mr-1"></i>Phục hồi kém: đã giảm khoảng 20–25% số set, bớt ở bài phụ trước. Khi khỏe lại thì chọn Bình thường rồi xếp lại.</div>' : ''}
+                <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${(wpaAge(cfg).why ? [wpaAge(cfg).why] : []).concat(wpaLess(cfg) ? WPA_WHY_LESS : [], WPA_WHY.filter(w => !wpaLess(cfg) || !w[2]), cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details>
                 <details class="wpa-why"><summary><i class="fa-solid fa-list-ol mr-1"></i>Thứ tự bài từng vùng cơ</summary>${Object.keys(WPA_ZONE).map(m => `<div><span class="wpa-evi">${WPA_MUS[m].n}</span><span>${WPA_ZONE[m].t} <small>(<span>${WPA_EVI[WPA_ZONE[m].ev]}</span>)</small></span></div>`).join('')}</details></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
