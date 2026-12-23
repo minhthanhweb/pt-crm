@@ -878,7 +878,7 @@ function wkHtml() {
         const noNum = !Array.from({ length: n }, (_, i) => i + 1).some((i) => wkVal(e.id, i) || wkLast(e, i));
         h += '<div class="wt-ex' + (wkExDone(e) ? ' done' : '') + '" data-ex="' + esc(e.id) + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + esc(String(e.c || '').slice(0, 3)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div></div>' +
             (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>';
-        if (e.note) h += '<div class="wt-note"><b>HLV dặn:</b> <span data-no-tr>' + esc(e.note) + '</span></div>';
+        if (e.note) h += '<div class="wt-note"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></div>';
         h += '<div class="wt-g hd"><span>Set</span><span>Lần trước</span><span>Kg</span><span>Reps</span><span>Xong</span></div>';
         for (let i = 1; i <= n; i++) h += wkRow(e, i);
         if (noNum) h += '<button class="wt-bw" data-act="wkbw" data-id="' + esc(e.id) + '">Bài này không dùng tạ</button>';

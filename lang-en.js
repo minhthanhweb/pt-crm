@@ -6,7 +6,8 @@
      + {w}  = thứ trong tuần (Thứ 2 / T2 ...), tự đổi thành Monday / Mon ...
      + {s}  = đoạn chữ bất kỳ (tên khách, tên món...), giữ nguyên
    - Câu nào chưa có trong bảng thì vẫn hiện tiếng Việt (không lỗi).
-   - Không dịch: dữ liệu người dùng nhập (tên khách, tên món, ghi chú bài tập).
+   - Chữ người dùng tự gõ: không phân biệt hoa thường khi tra bảng EN; ghi chú bài tập và tên món thì ghép thêm từ bảng GLOSS. Tên người không dịch.
+   - Ô nhập có data-tr-val (tên bữa, ghi chú, nhóm cơ...) cũng hiện tiếng Anh, dữ liệu lưu vẫn là chữ gốc cho tới khi người dùng sửa ô đó.
    ========================================================================= */
 (function () {
     'use strict';
@@ -201,6 +202,15 @@
         'Chạm để tiếp tục': 'Tap to continue',
         'Chạm để kết thúc': 'Tap to finish',
         'Chưa tải được hướng dẫn, kiểm tra mạng rồi thử lại.': 'Couldn\'t load the tour. Check your connection and try again.',
+        /* ---- Chỗ còn sót tiếng Việt (23/12) ---- */
+        '{s}, {n}/{n} · còn {n} buổi chưa dạy': '{s}, {n}/{n} · {n} sessions left to teach',
+        'Đạt {n}% {s}': '{n}% of {s}',
+        'Ngực, Eo, Mông': 'Chest, waist, hips',
+        'Ngực, Bụng, Bắp tay, Đùi': 'Chest, belly, arms, thighs',
+        'Siết bụng, xuống qua song song, gối theo hướng mũi chân': 'Brace the core, go below parallel, knees track over the toes',
+        'Ép bả vai, hạ thanh chạm giữa ngực, chân đạp sàn': 'Squeeze the shoulder blades, lower the bar to mid chest, drive the feet into the floor',
+        'Thanh sát ống chân, lưng thẳng, đạp sàn đứng lên': 'Bar close to the shins, back straight, push the floor away to stand up',
+        'Siết mông và bụng, đẩy thẳng qua đầu': 'Brace the glutes and abs, press straight overhead',
         /* ---- Mô hình cơ thể 3D ---- */
         'Mô hình 3D': '3D body',
         'Vùng cơ trên mô hình 3D': 'Muscle on the 3D body',
@@ -3093,9 +3103,55 @@
     /* sắp: mẫu dài trước để khớp sát nhất */
     PATS.sort(function (a, b) { return b[2].length - a[2].length; });
 
+
+    /* ---- Chữ HLV tự gõ (ghi chú bài tập, tên món): ghép từ các cụm hay dùng dưới đây ----
+       Chỉ đổi khi dịch được TRỌN câu, còn sót 1 từ tiếng Việt thì giữ nguyên câu gốc (không nửa Việt nửa Anh).
+       Viết chữ thường. Đừng thêm từ đơn hay dùng làm tên người (hạ, tạ, hồng, đào, lê...). */
+    var GLOSS = {
+        /* ghi chú bài tập */
+        'chậm': 'slow', 'thật chậm': 'very slow', 'chậm rãi': 'slowly', 'nhanh': 'fast', 'kiểm soát': 'controlled', 'có kiểm soát': 'controlled', 'kiểm soát tạ': 'control the weight', 'kiểm soát tốt': 'good control', 'kiểm soát nhịp': 'control the tempo',
+        'hạ chậm': 'lower slowly', 'hạ tạ chậm': 'lower the weight slowly', 'hạ tạ': 'lower the weight', 'xuống chậm': 'slow on the way down', 'lên chậm': 'slow on the way up', 'lên nhanh': 'fast on the way up', 'đẩy nhanh': 'push fast', 'đẩy lên': 'push up', 'kéo xuống': 'pull down', 'kéo lên': 'pull up', 'kéo về': 'pull back to', 'nâng chậm': 'lift slowly', 'nâng tạ': 'lift the weight', 'đẩy tạ': 'press the weight', 'kéo tạ': 'pull the weight', 'nâng kiểm soát': 'controlled lift',
+        'siết': 'squeeze', 'siết chặt': 'squeeze hard', 'siết cơ': 'squeeze the muscle', 'siết ngực': 'squeeze the chest', 'siết mông': 'squeeze the glutes', 'siết bụng': 'brace the abs', 'siết lưng': 'squeeze the back', 'siết vai': 'squeeze the shoulders', 'gồng bụng': 'brace the core', 'gồng': 'brace', 'căng cơ': 'stretch the muscle', 'giãn cơ': 'stretch', 'cảm nhận cơ': 'feel the muscle', 'cảm nhận': 'feel it', 'tập trung': 'focus on', 'tập trung vào': 'focus on',
+        'giữ': 'hold', 'giữ lưng thẳng': 'keep the back straight', 'giữ thẳng lưng': 'keep the back straight', 'lưng thẳng': 'back straight', 'thẳng lưng': 'back straight', 'ưỡn ngực': 'chest up', 'mở ngực': 'open the chest', 'hạ vai': 'shoulders down', 'khóa vai': 'lock the shoulders', 'khóa khuỷu': 'lock the elbows', 'không khóa khớp': 'do not lock the joint', 'khép khuỷu': 'elbows in', 'khép khuỷu tay': 'elbows in', 'khuỷu tay': 'elbows', 'cố định': 'keep still', 'cố định khuỷu tay': 'keep the elbows still', 'cố định vai': 'keep the shoulders still',
+        'không nhún': 'no bouncing', 'không vung': 'no swinging', 'không vung tạ': 'do not swing the weight', 'không đung đưa': 'no swinging', 'không giật': 'no jerking', 'không giật tạ': 'do not jerk the weight', 'không nhún vai': 'do not shrug', 'không cong lưng': 'do not round the back', 'không gù lưng': 'do not round the back', 'không khóa gối': 'do not lock the knees', 'không gian lận': 'no cheating',
+        'hết biên độ': 'full range', 'full biên độ': 'full range', 'đủ biên độ': 'full range', 'đúng biên độ': 'full range', 'đúng kỹ thuật': 'good form', 'đúng form': 'good form', 'chuẩn form': 'good form', 'kỹ thuật': 'form', 'dừng': 'pause', 'nghỉ': 'rest', 'giây': 'sec', 'phút': 'min', 'ở dưới': 'at the bottom', 'ở trên': 'at the top', 'ở đỉnh': 'at the top', 'ở cuối': 'at the end', 'điểm cuối': 'end point', 'cuối': 'end', 'phía trước': 'in front', 'phía sau': 'behind',
+        'hít vào': 'breathe in', 'thở ra': 'breathe out', 'hít thở': 'breathe', 'hít thở đều': 'breathe steadily', 'thở đều': 'breathe steadily',
+        'tạ nhẹ': 'light weight', 'tạ nặng': 'heavy weight', 'tạ vừa': 'moderate weight', 'tạ đơn': 'dumbbells', 'tạ đòn': 'barbell', 'dây cáp': 'cable', 'dây kháng lực': 'band', 'máy': 'machine', 'ghế dốc': 'incline bench', 'ghế phẳng': 'flat bench', 'nhẹ': 'light', 'nặng': 'heavy', 'vừa sức': 'manageable', 'tăng tạ': 'add weight', 'giảm tạ': 'reduce weight', 'tăng dần': 'build up gradually', 'khởi động': 'warm up', 'khởi động kỹ': 'warm up well', 'set cuối': 'last set', 'hiệp': 'set', 'hiệp cuối': 'last set', 'tới thất bại': 'to failure', 'đến thất bại': 'to failure', 'từng bên': 'each side', 'mỗi bên': 'each side', 'từng tay': 'each arm', 'mỗi tay': 'each arm', 'từng chân': 'each leg', 'mỗi chân': 'each leg', 'hai tay': 'both arms', 'hai chân': 'both legs', 'một tay': 'one arm', 'một chân': 'one leg', 'tay rộng': 'wide grip', 'tay hẹp': 'close grip', 'nắm rộng': 'wide grip', 'nắm hẹp': 'close grip', 'chân rộng': 'wide stance', 'chân hẹp': 'narrow stance', 'rộng bằng vai': 'shoulder width',
+        'và': 'and', 'hoặc': 'or', 'rồi': 'then', 'khi': 'when', 'không': 'no', 'có': 'with', 'với': 'with', 'đều': 'evenly', 'đau thì dừng': 'stop if it hurts', 'nếu đau thì dừng': 'stop if it hurts',
+        /* nhóm cơ */
+        'ngực': 'chest', 'ngực trên': 'upper chest', 'ngực giữa': 'mid chest', 'ngực dưới': 'lower chest', 'lưng': 'back', 'lưng xô': 'lats', 'lưng trên': 'upper back', 'lưng giữa': 'mid back', 'lưng dưới': 'lower back', 'xô': 'lats', 'vai': 'shoulders', 'vai trước': 'front delts', 'vai giữa': 'side delts', 'vai sau': 'rear delts', 'tay trước': 'biceps', 'tay sau': 'triceps', 'cẳng tay': 'forearms', 'cổ tay': 'wrists', 'bụng': 'abs', 'bụng trên': 'upper abs', 'bụng dưới': 'lower abs', 'bụng chéo': 'obliques', 'liên sườn': 'obliques', 'chân': 'legs', 'đùi': 'thighs', 'đùi trước': 'quads', 'đùi sau': 'hamstrings', 'đùi trong': 'inner thighs', 'mông': 'glutes', 'mông đùi': 'glutes and thighs', 'bắp chân': 'calves', 'bắp chuối': 'calves', 'cầu vai': 'traps', 'cổ': 'neck', 'gối': 'knees', 'cơ lõi': 'core', 'toàn thân': 'full body', 'thân trên': 'upper body', 'thân dưới': 'lower body',
+        /* món ăn */
+        'sữa chua': 'yogurt', 'sữa chua vinamilk': 'Vinamilk yogurt', 'sữa chua không đường': 'unsweetened yogurt', 'sữa chua vinamilk không đường': 'Vinamilk unsweetened yogurt', 'sữa chua có đường': 'sweetened yogurt', 'sữa chua ít đường': 'low-sugar yogurt', 'sữa chua hy lạp': 'Greek yogurt', 'sữa tươi': 'fresh milk', 'sữa tươi không đường': 'unsweetened fresh milk', 'sữa tươi vinamilk không đường': 'Vinamilk unsweetened milk', 'sữa tách béo': 'skim milk', 'sữa đặc': 'condensed milk', 'sữa đậu nành': 'soy milk', 'sữa hạnh nhân': 'almond milk', 'sữa': 'milk', 'không đường': 'unsweetened', 'ít đường': 'low sugar', 'có đường': 'sweetened', 'không béo': 'fat-free', 'ít béo': 'low-fat', 'nguyên kem': 'full-fat',
+        'hộp': 'box', 'hũ': 'jar', 'gói': 'pack', 'lon': 'can', 'chai': 'bottle', 'ly': 'glass', 'cốc': 'cup', 'chén': 'bowl', 'bát': 'bowl', 'tô': 'bowl', 'muỗng': 'spoon', 'thìa': 'spoon', 'lát': 'slice', 'miếng': 'piece', 'quả': 'pc', 'trái': 'pc', 'củ': 'pc', 'con': 'pc', 'cái': 'pc', 'viên': 'pc', 'muỗng cà phê': 'tsp', 'muỗng canh': 'tbsp', 'sống': 'raw', 'chín': 'cooked', 'đã nấu': 'cooked', 'đã nấu chín': 'cooked', 'luộc': 'boiled', 'hấp': 'steamed', 'nướng': 'grilled', 'chiên': 'fried', 'rán': 'fried', 'xào': 'stir-fried', 'áp chảo': 'pan-seared', 'không da': 'skinless', 'không xương': 'boneless', 'bỏ da': 'skinless', 'có da': 'skin on', 'tươi': 'fresh', 'khô': 'dried', 'đông lạnh': 'frozen',
+        'cơm': 'rice', 'cơm trắng': 'white rice', 'cơm gạo lứt': 'brown rice', 'gạo lứt': 'brown rice', 'gạo': 'rice', 'xôi': 'sticky rice', 'cháo': 'rice porridge', 'bánh mì': 'bread', 'bánh mì đen': 'rye bread', 'bánh mì nguyên cám': 'whole-wheat bread', 'bánh mì sandwich': 'sandwich bread', 'bún': 'rice vermicelli', 'bún tươi': 'fresh rice vermicelli', 'phở': 'pho', 'bánh phở': 'pho noodles', 'miến': 'glass noodles', 'mì': 'noodles', 'mì tôm': 'instant noodles', 'mì gói': 'instant noodles', 'nui': 'macaroni', 'yến mạch': 'oats', 'khoai lang': 'sweet potato', 'khoai tây': 'potato', 'khoai môn': 'taro', 'ngô': 'corn', 'bắp': 'corn', 'bí đỏ': 'pumpkin', 'ngũ cốc': 'cereal', 'bột yến mạch': 'oat flour',
+        'thịt': 'meat', 'thịt gà': 'chicken', 'ức gà': 'chicken breast', 'đùi gà': 'chicken thigh', 'cánh gà': 'chicken wings', 'gà': 'chicken', 'thịt bò': 'beef', 'bò': 'beef', 'bắp bò': 'beef shank', 'thăn bò': 'beef tenderloin', 'bò xay': 'ground beef', 'thịt heo': 'pork', 'thịt lợn': 'pork', 'thịt heo nạc': 'lean pork', 'thịt lợn nạc': 'lean pork', 'thịt nạc': 'lean meat', 'thịt nạc heo': 'lean pork', 'heo nạc': 'lean pork', 'thăn heo': 'pork tenderloin', 'thăn lợn': 'pork tenderloin', 'ba chỉ': 'pork belly', 'thịt vịt': 'duck', 'giò lụa': 'Vietnamese pork roll', 'chả lụa': 'Vietnamese pork roll', 'xúc xích': 'sausage', 'thịt xay': 'ground meat',
+        'cá': 'fish', 'cá hồi': 'salmon', 'cá ngừ': 'tuna', 'cá thu': 'mackerel', 'cá basa': 'basa fish', 'cá lóc': 'snakehead fish', 'cá rô phi': 'tilapia', 'tôm': 'shrimp', 'mực': 'squid', 'cua': 'crab', 'nghêu': 'clams', 'hàu': 'oysters', 'trứng': 'egg', 'trứng gà': 'egg', 'trứng vịt': 'duck egg', 'trứng cút': 'quail egg', 'lòng trắng trứng': 'egg whites', 'lòng đỏ trứng': 'egg yolks', 'đậu phụ': 'tofu', 'đậu hũ': 'tofu', 'đậu nành': 'soybeans', 'đậu đen': 'black beans', 'đậu đỏ': 'red beans', 'đậu xanh': 'mung beans', 'đậu phộng': 'peanuts', 'lạc': 'peanuts', 'bơ đậu phộng': 'peanut butter', 'bơ lạc': 'peanut butter', 'hạnh nhân': 'almonds', 'hạt điều': 'cashews', 'óc chó': 'walnuts', 'hạt óc chó': 'walnuts', 'hạt chia': 'chia seeds', 'hạt': 'nuts', 'phô mai': 'cheese', 'phô mai con bò cười': 'Laughing Cow cheese', 'dầu ăn': 'cooking oil', 'dầu ô liu': 'olive oil', 'dầu dừa': 'coconut oil', 'dầu cá': 'fish oil', 'mật ong': 'honey', 'đường': 'sugar', 'muối': 'salt', 'nước mắm': 'fish sauce',
+        'rau': 'vegetables', 'rau xanh': 'green vegetables', 'rau củ': 'vegetables', 'rau luộc': 'boiled vegetables', 'rau muống': 'water spinach', 'rau cải': 'greens', 'cải thìa': 'bok choy', 'cải xanh': 'mustard greens', 'cải bó xôi': 'spinach', 'rau chân vịt': 'spinach', 'cải xoăn': 'kale', 'bắp cải': 'cabbage', 'súp lơ': 'cauliflower', 'súp lơ xanh': 'broccoli', 'bông cải xanh': 'broccoli', 'xà lách': 'lettuce', 'dưa leo': 'cucumber', 'dưa chuột': 'cucumber', 'cà chua': 'tomato', 'cà rốt': 'carrot', 'măng tây': 'asparagus', 'nấm': 'mushrooms', 'đậu que': 'green beans', 'đậu cô ve': 'green beans', 'giá đỗ': 'bean sprouts', 'bí xanh': 'winter melon', 'bầu': 'bottle gourd', 'mướp': 'luffa', 'hành tây': 'onion', 'ớt chuông': 'bell pepper', 'trái cây': 'fruit', 'hoa quả': 'fruit',
+        'chuối': 'banana', 'táo': 'apple', 'cam': 'orange', 'bưởi': 'pomelo', 'dưa hấu': 'watermelon', 'dưa lưới': 'cantaloupe', 'dâu tây': 'strawberries', 'việt quất': 'blueberries', 'xoài': 'mango', 'ổi': 'guava', 'đu đủ': 'papaya', 'thanh long': 'dragon fruit', 'dứa': 'pineapple', 'thơm': 'pineapple', 'nho': 'grapes', 'quả bơ': 'avocado', 'trái bơ': 'avocado', 'bơ': 'avocado', 'nước dừa': 'coconut water', 'nước ép': 'juice', 'nước cam': 'orange juice', 'cà phê': 'coffee', 'cà phê đen': 'black coffee', 'cà phê sữa': 'milk coffee', 'trà': 'tea', 'nước': 'water', 'nước lọc': 'water',
+        /* bữa ăn */
+        'bữa sáng': 'breakfast', 'bữa trưa': 'lunch', 'bữa tối': 'dinner', 'bữa chiều': 'afternoon meal', 'bữa phụ': 'snack', 'bữa phụ sáng': 'morning snack', 'bữa phụ chiều': 'afternoon snack', 'bữa phụ tối': 'evening snack', 'bữa khuya': 'late snack', 'bữa': 'meal', 'trước tập': 'pre-workout', 'sau tập': 'post-workout', 'trước khi tập': 'before training', 'sau khi tập': 'after training', 'trước khi ngủ': 'before bed'
+    };
+    var GL_RE = null;
+    function gloss(t) {
+        /* chữ nào cũng viết hoa đầu (kiểu tên người) thì thôi */
+        if (!VI_RE.test(t) || t.length > 160 || !/(^|[^\p{L}])\p{Ll}/u.test(t) && /\s/.test(t)) return null;
+        if (!GL_RE) GL_RE = new RegExp('(?<![\\p{L}])(' + Object.keys(GLOSS).sort(function (a, b) { return b.length - a.length; }).join('|') + ')(?![\\p{L}])', 'gu');
+        var out = t.toLowerCase().replace(GL_RE, function (m) { return GLOSS[m]; });
+        if (VI_RE.test(out)) return null;
+        return /^\p{Lu}/u.test(t) ? out.charAt(0).toUpperCase() + out.slice(1) : out;
+    }
+
+    /* Khóa viết thường: 'ngực', 'NGỰC' cũng khớp 'Ngực' */
+    var LOW = {}; Object.keys(EN).forEach(function (k) { var l = k.toLowerCase(); if (k.indexOf('{') < 0 && VI_RE.test(k) && !LOW.hasOwnProperty(l)) LOW[l] = EN[k]; });
+    function lowCase(t) {
+        var l = t.toLowerCase(), e = GLOSS.hasOwnProperty(l) && t === l ? GLOSS[l] : LOW.hasOwnProperty(l) ? LOW[l] : null; if (e == null) return null;
+        return t === l && !/^[A-Z][A-Z]/.test(e) ? e.charAt(0).toLowerCase() + e.slice(1) : t === t.toUpperCase() ? e.toUpperCase() : e;
+    }
+
     var cache = new Map();
     function trCore(t) {
         if (EN.hasOwnProperty(t)) return EN[t];
+        var lc = lowCase(t); if (lc != null) return lc;
         var vals = [], key = keyOf(t, vals);
         if (key !== t && EN.hasOwnProperty(key)) return fill(EN[key], vals);
         /* "3 gói sắp hết" → số + câu đã có trong bảng */
@@ -3125,6 +3181,7 @@
         /* thay cụm trong cả câu; nếu còn sót thì thử tách theo dấu chấm, lấy bản ít tiếng Việt hơn */
         var ph = phrases(t);
         if (ph != null && !VI_RE.test(ph)) return ph;
+        var gl = gloss(t); if (gl != null) return gl;
         if (/[.!?]\s+\S/.test(t)) {
             var ss = t.split(/(?<=[.!?])\s+/), chg = false;
             ss = ss.map(function (x) { var y = tr(x); if (y != null && y !== x) { chg = true; return y; } return x; });
@@ -3181,7 +3238,7 @@
         if (!s) return null;
         var c = cache.get(s);
         if (c !== undefined) return c;
-        var lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0], t = s.trim().replace(/\s+/g, ' ');
+        var lead = s.match(/^\s*/)[0], tail = s.match(/\s*$/)[0], t = s.trim().replace(/\s+/g, ' ').normalize('NFC');
         var out = t ? trCore(t) : null;
         out = out == null ? null : lead + out + tail;
         if (cache.size > 5000) cache.clear();
@@ -3201,11 +3258,17 @@
         if (!/[^\s\d.,:%/+\-•·()×]/.test(v)) { var u = v.replace(/\d+(?:[.,]\d+)*/g, usNum); if (u !== v) n.nodeValue = u; return; }
         var o = tr(v); if (o != null && o !== v) n.nodeValue = o;
     }
+    /* Ô nhập có data-tr-val: hiện bản dịch, nhớ chữ gốc ở data-vi (index.html đọc lại bằng rawVal) */
+    function doVal(el) {
+        if (el === document.activeElement || !el.value || el.value === el.dataset.en) return;
+        var o = tr(el.value); if (o != null && o !== el.value) { el.dataset.vi = el.value; el.value = el.dataset.en = o; }
+    }
     function doAttrs(el) {
         for (var i = 0; i < ATTRS.length; i++) {
             var a = ATTRS[i], v = el.getAttribute(a);
             if (v) { var o = a === 'data-short' && SHORT[v] ? SHORT[v] : tr(v); if (o != null && o !== v) el.setAttribute(a, o); }
         }
+        if (el.nodeName === 'INPUT' && el.hasAttribute('data-tr-val')) doVal(el);
         if (el.nodeName === 'INPUT' && (el.type === 'button' || el.type === 'submit') && el.value) { var o2 = tr(el.value); if (o2 != null && o2 !== el.value) el.value = o2; }
     }
     function walk(root) {
@@ -3262,5 +3325,5 @@
             });
         });
     }
-    window.PT_LANG = { tr: tr, dict: EN, trRows: trRows };
+    window.PT_LANG = { tr: tr, val: doVal, dict: EN, trRows: trRows };
 })();
