@@ -612,7 +612,6 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* chấm vàng trên ô Nhật ký check-in */
         .cl-tile-dot { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #facc15; color: #713f12; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(255,255,255,.6), 0 4px 10px rgba(202,138,4,.45); animation: ckDotPop 1.6s ease-in-out infinite; }
         .cl-tile-dot.hidden { display: none; }
-        html .cl-tile .cl-tile-dot.cl-tile-dot { color: #422006 !important; text-shadow: none; }   /* số luôn đậm trên nền vàng, cả giao diện tối */
         @keyframes ckDotPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
         .td-body { display: grid; gap: 14px; margin-top: 12px; }
         @media (min-width: 900px) { .td-body { grid-template-columns: 1fr 1fr; } }
@@ -1960,6 +1959,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] { background: var(--flat-card) !important; color: var(--flat-ink) !important; border: 1px solid var(--flat-line) !important; box-shadow: none !important; }
         html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] * { color: inherit !important; }
         html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] .cl-tile-sub, html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] small { color: var(--flat-mute) !important; }
+        html[data-pal="gs"][data-pal] .cl-tile[class*="cl-tile-"] .cl-tile-dot { color: #422006 !important; text-shadow: none; }   /* số thông báo: chữ đậm trên nền vàng, cả giao diện tối */
         html[data-pal="gs"][data-pal] .ck-me-btn { background: var(--flat-ink) !important; color: var(--flat-bg) !important; box-shadow: none !important; border-radius: 6px !important; }
         html[data-pal="gs"][data-pal] .ck-me-btn * { color: inherit !important; }
         html[data-pal="gs"][data-pal] .lib-head-ico, html[data-pal="gs"][data-pal] .lib-ic { background: var(--flat-ink) !important; color: var(--flat-bg) !important; box-shadow: none !important; border-radius: 6px !important; }
