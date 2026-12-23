@@ -876,8 +876,24 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-work] .td-card.td-min .td-body { display: block; }
         html[data-work] .td-card .td-chev { display: none; }
         html[data-work] .td-card .td-head { cursor: default; }
+        /* Khách: chỉ hiện thông tin khách đang chọn (trong thẻ Hôm nay) thay cho bảng tất cả khách; bấm Sửa thì chỉ còn hồ sơ + nút quay lại */
+        html[data-work] #tab1 > #clientListCard, html[data-work]:not([data-ui="simple"]) #tab1 > #clientForm:not(.cf-open) { display: none !important; }
+        html[data-work] #tab1 > #clientForm { scroll-margin-top: 90px; }
+        html[data-work]:not([data-ui="simple"]) #tab1 #cfCloseBtn { display: inline-flex !important; align-items: center; }
+        html[data-work][data-ui="simple"] #tab1[data-cv="form"] > #todayCard { display: none; }
+        html[data-work][data-ui="simple"] #tab1[data-cv="form"] > .cl-back { display: flex !important; }
+        .td-cl { padding: 10px; border-radius: 14px; background: #f8fafc; } html.dark .td-cl { background: rgba(255,255,255,.04); }
+        .td-cl-h { display: flex; align-items: center; gap: 10px; }
+        .td-cl-g { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+        html.dark .td-cl-g { border-color: rgba(255,255,255,.08); }
+        .td-cl-g span { display: block; font-size: 11px; font-weight: 600; color: #64748b; } html.dark .td-cl-g span { color: #94a3b8; }
+        .td-cl-g b { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        @media (min-width: 900px) { .td-sec-cl { grid-column: 1 / -1; order: 1; } .td-cl-g { justify-content: start; gap: 8px 48px; } }
         /* Thanh chọn khách */
         #workBar { display: none; }
+        #wbChips { display: contents; }
+        #workBar .wb-q { order: 1; } #workBar .wb-q:not(:placeholder-shown) { order: -1; }
+        .wb-none { flex: none; align-self: center; font-size: 13px; font-weight: 600; color: #64748b; padding: 0 6px; } html.dark .wb-none { color: #94a3b8; }
         /* chọn khách 1 chỗ: ẩn ô chọn khách riêng của Tăng tạ, Check-in */
         html[data-work] div:has(> #progOwnerSel), html[data-work] #ckClientSel, html[data-work] #ckHeadLbl { display: none !important; }
         html[data-work] #workBar { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -4622,6 +4638,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function renderToday() {
             const el = document.getElementById('todayCard'); if (!el) return;
+            if (uiWork) workAutoPick();
             const ses = todaySessions(), al = todayAlerts(); TD_GO = al.map(a => a.go);
             const now = new Date(), DOWN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
             const nCk = al.filter(a => a.k === 'ck').length, nPkg = al.filter(a => a.k === 'pkg').length, nDue = al.filter(a => a.k === 'due').length, left = ses.filter(x => x.st === 'scheduled').length;
@@ -4662,7 +4679,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 (ckList.length === 1 ? '<div class="td-ck-h"><i class="fa-solid fa-heart-pulse"></i><b>Check-in</b></div>' + ckRow(ckList[0])
                     : '<div class="td-ck-h td-ck-tg" onclick="event.stopPropagation(); todayCkToggle()"><i class="fa-solid fa-heart-pulse"></i><b>Check-in</b><span>' + ckList.length + ' khách vừa check-in</span><i class="fa-solid fa-chevron-down td-ck-chev"></i></div><div class="td-ck-list">' + ckList.map(ckRow).join('') + '</div>') + '</div>';
             el.innerHTML = '<div class="td-head" onclick="todayToggle()"><i class="fa-solid fa-chevron-down td-chev"></i><div><h2>Hôm nay</h2><div class="td-date">' + DOWN[now.getDay()] + ', ' + ckDM(now) + (ses.length ? ' · còn ' + left + ' buổi chưa dạy' : '') + '</div></div><div class="td-chips">' + chips + '</div></div>' +
-                ckHtml + '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div><div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
+                ckHtml + '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div>' + (uiWork ? todayClientHtml() : '') + '<div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
+            if (uiWork) renderWorkBar();
+        }
+        /* Ghi nhanh: thông tin của riêng khách đang chọn ở thanh khách */
+        function todayClientHtml() {
+            const c = appState.clients.find(x => x.id === selectedSchedClientId); if (!c) return '';
+            const cell = (t, v) => '<div><span>' + t + '</span><b>' + v + '</b></div>';
+            const act = c.act ? (c.act.steps != null ? Number(c.act.steps).toLocaleString('vi-VN') + ' bước/ngày · ' : '') + c.act.ses + ' buổi tạ/tuần' : c.activity ? 'Vận động: ' + (ACTIVITY_NAMES[c.activity] || 'x' + c.activity) : '';
+            return '<div class="td-sec td-sec-cl"><h3>Khách đang chọn</h3><div class="td-cl"><div class="td-cl-h"><span class="td-dot" style="background:' + clientColor(c.id) + '"></span><div class="td-main"><b>' + esc(c.name) + '</b><span>' + esc(c.goal || '') + '</span>' + (act ? '<br><span>' + act + '</span>' : '') + '</div>' +
+                '<button type="button" class="td-btn" onclick="editClient(\'' + c.id + '\')">Sửa</button></div>' +
+                '<div class="td-cl-g">' + cell('Tuổi', c.age || '–') + cell('Cân nặng', c.weight ? c.weight + ' kg' : '–') + cell('Bodyfat', c.bodyfat ? c.bodyfat + '%' : '–') +
+                (c.targetKcal > 0 && c.targetKcal !== c.tdee ? cell('Mục tiêu ăn', c.targetKcal + ' kcal') : cell('TDEE', c.tdee ? c.tdee + ' kcal' : '–')) + '</div></div></div>';
         }
         let selectedSchedClientId = appState.clients[0]?.id || '';
 
@@ -4712,7 +4740,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (tabId === 'tab7') renderCheckins();
             if (tabId === 'tab8') renderLib();
             if (prevTab !== tabId && typeof libClearFrom === 'function') libClearFrom();
-            if (uiWork) renderWorkBar();
+            if (uiWork) renderToday();
             if (typeof selSave === 'function' && selRestored) selSave();
         }
 
@@ -5363,7 +5391,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!keep) resetClientForm();
             const f = document.getElementById('clientForm'); if (!f) return;
             f.classList.add('cf-open');
-            if (window.matchMedia('(max-height: 500px) and (orientation: landscape), (orientation: portrait) and (max-width: 1199px)').matches) setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+            if (uiWork || window.matchMedia('(max-height: 500px) and (orientation: landscape), (orientation: portrait) and (max-width: 1199px)').matches) setTimeout(() => f.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
         }
         function closeClientForm() { const f = document.getElementById('clientForm'); if (f) f.classList.remove('cf-open'); }
         /* Nhấn giữ ô ở tab Khách ~0,45s (kiểu iOS): xổ khung xem trước + menu thao tác; chạm ra ngoài để đóng */
@@ -6589,7 +6617,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             lqSegUpdate('uiModeSeg', 'uiModeThumb', uiWork ? 'work' : uiMode, !uiWork && uiMode === 'simple', false);
             const seg = document.getElementById('uiModeSeg'); if (seg) seg.classList.toggle('m3', uiWork);
             if (uiWork) { const cur = document.querySelector('.tab-panel:not(.hidden)'); if (cur && UI_WORK_HIDE.includes(cur.id)) switchTab('tab1'); else if (cur) { workApplyCv(cur.id); try { if (cur.id === 'tab4') renderProgression(); else if (cur.id === 'tab7') renderCheckins(); else if (cur.id === 'tab5') renderSchedule(); } catch (e) {} } }
-            try { renderWorkBar(); } catch (e) {}
+            try { renderToday(); } catch (e) {}
         }
         /* Ghi nhanh: mỗi mục mở thẳng trang việc (Khách: Hôm nay + danh sách; Lịch: điểm danh khách đang chọn; Tăng tạ: bảng ghi tạ; Check-in: nhật ký) */
         var WORK_CV = { tab1: 'list', tab4: 'log', tab5: 'cfg', tab7: 'cklog' };
@@ -6603,25 +6631,45 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return id === 'tab4' ? selectedProgOwnerId : id === 'tab7' ? selectedCkClientId : selectedSchedClientId;
         }
         var workQ = '';
+        /* Mỗi ngày 1 lần (và mỗi lần bật Ghi nhanh): nếu khách đang chọn không có lịch hôm nay thì chuyển sang khách có lịch, ưu tiên buổi chưa dạy */
+        function workAutoPick() {
+            const today = localYMD(new Date());
+            if (!selRestored || safeGet('pt_crm_work_day') === today) return;
+            const ses = todaySessions().filter(x => !x.c.self); if (!ses.length) return;
+            safeSet('pt_crm_work_day', today);
+            if (ses.some(x => x.c.id === selectedSchedClientId)) return;
+            pickClient((ses.find(x => x.st === 'scheduled') || ses[0]).c.id);
+            workRenderTab();
+        }
+        function workRenderTab() {
+            const t = document.querySelector('.tab-panel:not(.hidden)')?.id;
+            if (t === 'tab4') renderProgression(); else if (t === 'tab5') renderSchedule(); else if (t === 'tab7') renderCheckins();
+        }
+        /* Thanh khách: chỉ khách có lịch hôm nay (+ khách đang chọn nếu mở từ chỗ khác). Dạy bù ngoài lịch thì gõ ô Tìm khách */
         function renderWorkBar() {
             const el = document.getElementById('workBar'); if (!el || !uiWork) return;
             const cl = realClients(); if (!cl.length) { el.innerHTML = ''; return; }
             let ses = []; try { ses = todaySessions().filter(x => !x.c.self); } catch (e) {}
-            const tIds = ses.map(x => x.c.id), cur = workCurSel(), q = normVN(workQ);
+            const cur = workCurSel(), q = normVN(workQ), curC = appState.clients.find(c => c.id === cur);
             const chip = (c, x) => '<button type="button" class="wb-chip' + (c.id === cur ? ' on' : '') + (x ? ' wb-today' : '') + '" data-wb="' + c.id + '" onclick="workPick(\'' + c.id + '\')">' +
                 '<span class="wb-dot" style="background:' + clientColor(c.id) + '"></span>' + esc(c.name) +
                 (x ? ' <small>' + (x.st === 'done' ? '<i class="fa-solid fa-check"></i>' : x.st === 'absent' ? '<i class="fa-solid fa-xmark"></i>' : esc(x.slot || 'Hôm nay')) + '</small>' : '') + '</button>';
-            const rest = cl.filter(c => !tIds.includes(c.id) && (!q || normVN(c.name).includes(q)));
-            const todays = ses.filter(x => !q || normVN(x.c.name).includes(q));
-            const search = cl.length > 8 ? '<input type="search" class="wb-q" placeholder="Tìm khách" value="' + esc(workQ) + '" oninput="workQ = this.value; renderWorkBar(); const i = document.querySelector(\'#workBar .wb-q\'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }">' : '';
-            el.innerHTML = search + todays.map(x => chip(x.c, x)).join('') + (todays.length && rest.length ? '<span class="wb-sep"></span>' : '') + rest.map(c => chip(c)).join('');
+            const sesOf = id => ses.find(x => x.c.id === id);
+            let html;
+            if (q) html = cl.filter(c => normVN(c.name).includes(q)).map(c => chip(c, sesOf(c.id))).join('') || '<span class="wb-none">Không tìm thấy khách</span>';
+            else html = (ses.length ? ses.map(x => chip(x.c, x)).join('') : '<span class="wb-none">Hôm nay không có khách có lịch</span>') +
+                (curC && !sesOf(cur) ? '<span class="wb-sep"></span>' + chip(curC) : '');
+            /* giữ nguyên ô tìm khi vẽ lại, để gõ tiếng Việt có dấu không bị ngắt */
+            if (!document.getElementById('wbChips')) el.innerHTML = '<span id="wbChips"></span><input type="search" class="wb-q" placeholder="Tìm khách" aria-label="Tìm khách" oninput="workQ = this.value; renderWorkBar()">';
+            document.getElementById('wbChips').innerHTML = html;
+            const inp = el.querySelector('.wb-q'); if (inp.value !== workQ) inp.value = workQ;
+            if (q) { el.scrollLeft = 0; return; }
             const on = el.querySelector('.wb-chip.on'); if (on && (on.offsetLeft < el.scrollLeft || on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollLeft = Math.max(0, on.offsetLeft - 8);
         }
         function workPick(id) {
-            pickClient(id);
-            const t = document.querySelector('.tab-panel:not(.hidden)')?.id;
-            if (t === 'tab4') renderProgression(); else if (t === 'tab5') renderSchedule(); else if (t === 'tab7') renderCheckins();
-            renderWorkBar();
+            pickClient(id); workQ = '';
+            workRenderTab();
+            renderToday(); /* vẽ lại thông tin khách đang chọn + thanh khách */
         }
         function setUiMode(m) {
             if (m !== 'simple' && m !== 'full' && m !== 'work') return;
@@ -6629,6 +6677,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             /* rời Ghi nhanh: các mục về lại màn ô lớn như Đơn giản */
             if (uiWork && !w) Object.keys(WORK_CV).forEach(k => { const t = document.getElementById(k); if (t && t.dataset.cv === WORK_CV[k]) delete t.dataset.cv; });
             uiMode = base; uiWork = w;
+            if (w) safeSet('pt_crm_work_day', ''); /* bật Ghi nhanh: chọn lại khách có lịch hôm nay */
             try { localStorage.setItem('pt_crm_ui_mode', m); } catch (e) {}
             if (uiMode !== 'simple' && document.getElementById('tab8') && !document.getElementById('tab8').classList.contains('hidden')) switchTab('tab1');
             uiModeRender(); if (chBase) { try { renderProgression(); } catch (e) {} }
@@ -12686,7 +12735,6 @@ service cloud.firestore {
             ensureReps10();
             updateHeaderStats();
             renderToday();
-            renderWorkBar();
             renderClients();
             renderSuggest();
             renderFoodLibrary();
@@ -12698,7 +12746,7 @@ service cloud.firestore {
             if (window.ckSync) ckSync();
             payRcSync();
             ckUpdateBadge();
-            if (!selRestored) { selRestore(); if (selRestored) { renderProgression(); renderMealPlan(); renderWp(); renderSchedule(); } }
+            if (!selRestored) { selRestore(); if (selRestored) { if (uiWork) renderToday(); renderProgression(); renderMealPlan(); renderWp(); renderSchedule(); } }
         }
 
 
