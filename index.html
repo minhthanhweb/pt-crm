@@ -478,6 +478,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .wpa-vlo .wpa-vtag { background: rgba(245,158,11,.18); color: #fcd34d; }
         html.dark .wpa-vhi .wpa-vtag { background: rgba(244,63,94,.18); color: #fda4af; }
         html.dark .wpa-v0 .wpa-vtag { background: rgba(255,255,255,.06); }
+        /* Xem trước plan: thanh chuyển trái / phải + điểm /100 */
+        .wpa-nav { padding: 10px 16px; border-bottom: 1px solid #e2e8f0; } .wpa-nav.hidden { display: none; }
+        .wpa-navr { display: grid; grid-template-columns: 40px 1fr auto 40px; gap: 8px; align-items: center; }
+        .wpa-arr { width: 40px; height: 40px; border-radius: 12px; background: #f1f5f9; color: #0f172a; font-size: 14px; cursor: pointer; }
+        .wpa-navt > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* luôn 3 dòng để chuyển plan không bị nhảy */
+        .wpa-navt { min-width: 0; font-size: 12.5px; font-weight: 800; color: #0f172a; line-height: 1.3; } .wpa-navt small { display: block; font-size: 10.5px; font-weight: 600; color: #64748b; }
+        .wpa-score { background: #059669; color: #fff; border-radius: 12px; padding: 5px 10px; font-size: 17px; font-weight: 900; line-height: 1.1; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums; } .wpa-score small { font-size: 10px; font-weight: 700; opacity: .9; } .wpa-score i { font-size: 9px; margin-left: 4px; }
+        .wpa-tabs { display: flex; gap: 6px; margin-top: 8px; overflow-x: auto; scrollbar-width: none; } .wpa-tabs::-webkit-scrollbar { display: none; }
+        .wpa-tab { flex: 1 0 auto; min-width: 42px; min-height: 30px; padding: 3px 8px; border-radius: 9px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 800; color: #047857; cursor: pointer; font-variant-numeric: tabular-nums; }
+        .wpa-tab.on { background: #059669; border-color: #059669; color: #fff; } .wpa-tab i { font-size: 9px; margin-right: 3px; }
+        .wpa-bar { border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 12px; } .wpa-bar.hidden { display: none; }
+        .wpa-brow { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 0; border-top: 1px solid rgba(100,116,139,.2); font-size: 12px; color: #1e293b; } .wpa-brow b { color: #047857; font-variant-numeric: tabular-nums; }
+        .wpa-brow em { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: #e2e8f0; overflow: hidden; } .wpa-brow em i { display: block; height: 100%; background: #10b981; } .wpa-brow small { grid-column: 1 / -1; color: #64748b; font-size: 11px; }
+        .wpa-slL { animation: wpaSlL .2s ease-out; } .wpa-slR { animation: wpaSlR .2s ease-out; }
+        @keyframes wpaSlL { from { transform: translateX(28px); opacity: .3; } } @keyframes wpaSlR { from { transform: translateX(-28px); opacity: .3; } }
+        @media (prefers-reduced-motion: reduce) { .wpa-slL, .wpa-slR { animation: none; } }
+        @media (max-height: 480px) { .wpa-nav { padding: 6px 16px; } .wpa-tabs { margin-top: 5px; } .wpa-arr { height: 34px; } }
+        html.dark .wpa-nav { border-color: rgba(255,255,255,.12); } html.dark .wpa-arr { background: rgba(255,255,255,.1); color: #f1f5f9; } html.dark .wpa-navt { color: #f1f5f9; } html.dark .wpa-navt small, html.dark .wpa-brow small { color: #94a3b8; }
+        html.dark .wpa-tab { border-color: rgba(255,255,255,.18); color: #6ee7b7; } html.dark .wpa-tab.on { color: #fff; }
+        html.dark .wpa-bar { border-color: rgba(16,185,129,.4); } html.dark .wpa-brow { color: #e2e8f0; } html.dark .wpa-brow b { color: #6ee7b7; } html.dark .wpa-brow em { background: rgba(255,255,255,.12); }
         .wpo-mv { min-width: 34px; text-align: right; } .wpo-mv i { font-size: 9px; margin-right: 3px; } .wpo-mv .wpo-dn { opacity: .45; } .wpo-star { color: #f59e0b; } .wpo-no { margin-right: 5px; }
         html.dark .wpa-day { border-color: rgba(255,255,255,.12); }
         html.dark .wpa-dayh { background: rgba(255,255,255,.08); }
@@ -2615,8 +2635,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <i class="fa-solid fa-arrow-down-wide-short"></i><span>Sắp thứ tự</span>
                         </button>
                         <!-- Nút chỉ có icon (rê chuột / giữ để xem tên) -->
-                        <button type="button" id="wpBtnRedo" onclick="wpaRedo()" title="Xếp lại: bộ bài khác theo nhu cầu đã lưu, giữ các bài đã khóa" aria-label="Xếp lại" class="hidden flex w-10 h-10 bg-white text-slate-700 border border-slate-300 text-sm rounded-xl items-center justify-center cursor-pointer">
-                            <i class="fa-solid fa-shuffle"></i>
+                        <button type="button" id="wpBtnRedo" onclick="wpaRedo()" title="So sánh các plan khác theo nhu cầu đã lưu, giữ các bài đã khóa" aria-label="So sánh plan khác" class="hidden flex w-10 h-10 bg-white text-slate-700 border border-slate-300 text-sm rounded-xl items-center justify-center cursor-pointer">
+                            <i class="fa-solid fa-right-left"></i>
                         </button>
                         <button type="button" id="wpBtnReset" onclick="wpOpenResetModal()" title="Làm lại plan: xóa toàn bộ plan tập của khách đang chọn" aria-label="Làm lại plan" class="w-10 h-10 bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 text-sm rounded-xl flex items-center justify-center cursor-pointer">
                             <i class="fa-solid fa-rotate-left"></i>
@@ -3253,6 +3273,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </div>
                 <button type="button" onclick="wpaClose()" aria-label="Đóng" class="w-8 h-8 shrink-0 rounded-lg bg-slate-100 text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <div id="wpaNav" class="wpa-nav hidden"></div>
             <div id="wpaBody" class="px-4 sm:px-5 py-4 overflow-y-auto flex-1"></div>
             <div id="wpaFoot" class="px-4 sm:px-5 py-3 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2"></div>
         </div>
@@ -8754,7 +8775,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 d.s = d.s.map((s, i) => ({ s, i })).sort((a, b) => (b.s.lift ? 1 : 0) - (a.s.lift ? 1 : 0) || (a.s.lift ? a.i - b.i : 0) || (b.s.p > 0) - (a.s.p > 0) || (a.s.p > 0 ? (b.s.p - a.s.p) || ((a.s.kind === 'C' ? 0 : 1) - (b.s.kind === 'C' ? 0 : 1)) : 0) || a.i - b.i).map(o => o.s);
             });
             // 4) Chọn bài trong Thư viện: đúng loại (nhiều khớp / 1 khớp) → vừa sức (người mới) → khác kiểu động tác với bài cùng nhóm trong buổi
-            //    → bài chính của phòng gym trước bài dây / tập sàn → kiểu động tác, bài ít dùng nhất tuần → bài nặng cho chỗ đầu tiên của nhóm → thứ tự bài của vùng cơ (WPA_ZONE) → ngẫu nhiên theo "Đổi bộ bài khác"
+            //    → bài chính của phòng gym trước bài dây / tập sàn → kiểu động tác, bài ít dùng nhất tuần → bài nặng cho chỗ đầu tiên của nhóm → thứ tự bài của vùng cơ (WPA_ZONE) → ngẫu nhiên theo cfg.seed (các plan "Bộ bài khác" khi xem trước)
             const patWeek = {}; // số lần mỗi kiểu động tác đã dùng trong tuần
             const patOf = o => WPA_MUS[o.mk].g + ':' + wpaPat(o.x, o.mk);
             const note = o => { used.set(o.x.id, (used.get(o.x.id) || 0) + 1); if (o.mk !== 'warm') { const p = patOf(o); patWeek[p] = (patWeek[p] || 0) + 1; } };
@@ -8972,6 +8993,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpoToggle(g) { const i = wpoPrio.indexOf(g); if (i >= 0) wpoPrio.splice(i, 1); else wpoPrio.push(g); wpoRender(); }
         function wpoRender() {
             const pl = getWpPlan(selectedWpClientId), c = appState.clients.find(x => x.id === selectedWpClientId);
+            document.getElementById('wpaNav').classList.add('hidden'); wpaStep = 'order';
             document.getElementById('wpaTitle').textContent = 'Sắp thứ tự bài tập';
             document.getElementById('wpaSub').textContent = c ? c.name : '';
             let moved = 0;
@@ -9462,7 +9484,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ${p.grow && cfg.eq === 'home' ? '<div><i class="fa-solid fa-house"></i><span>Giáo án này vốn dùng tạ đòn, app sẽ thay bằng bài tạ đơn gần giống</span></div>' : ''}</div>` : ''}</div>`;
         }
         function wpaRender() {
-            const cfg = wpaCfg, body = document.getElementById('wpaBody'), foot = document.getElementById('wpaFoot');
+            const cfg = wpaStep === 'preview' && wpaOpts.length ? wpaOpts[wpaOi].c : wpaCfg, body = document.getElementById('wpaBody'), foot = document.getElementById('wpaFoot');
+            wpaNavRender();
             const c = appState.clients.find(x => x.id === selectedWpClientId);
             document.getElementById('wpaTitle').textContent = wpaStep === 'form' ? 'Tự động xếp plan tập' : 'Xem trước plan';
             document.getElementById('wpaSub').textContent = c ? c.name : '';
@@ -9512,6 +9535,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ? `<div class="wpa-cah">Ca 1 · ${esc(d.shift1Title)}</div>${exHtml(d.exercises)}<div class="wpa-cah wpa-cah2">Ca 2 · ${esc(d.shift2Title)}</div>${exHtml(d.exercisesShift2 || [])}`
                 : exHtml(d.exercises)}</div>`).join('');
             body.innerHTML = `<div class="space-y-3">
+                ${wpaBarHtml()}
                 <div class="wpa-sum"><b>${esc(r.split)}</b> • ${cfg.sex === 'F' ? 'Nữ' : 'Nam'} • ${wpaAge(cfg).n} tuổi • ${r.days.length} ${cfg.ca === 2 ? 'ngày × 2 ca' : 'buổi'} • ${WPA_DURS.find(d => d[0] === cfg.dur)[1]}/${cfg.ca === 2 ? 'ca' : 'buổi'}${cfg.prio.length ? ' • ưu tiên ' + cfg.prio.map(p => WPA_MUS[p].n).join(', ') : ''}</div>
                 ${r.outPrio && r.outPrio.length ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Nhóm ưu tiên <b>${esc(r.outPrio.join(', '))}</b> không thuộc phần tập đã chọn nên chưa xếp. Thêm phần tương ứng nếu muốn tập.</div>` : ''}
                 ${r.swapped.length || r.miss.length ? `<div class="wpa-note"><i class="fa-solid fa-shield-heart mr-1"></i>${cfg.inj.length ? 'Tránh chấn thương' : 'Theo dụng cụ đã chọn'}: bài ${esc([...r.swapped, ...r.miss].join(', '))} được thay bằng bài an toàn cùng vùng cơ.</div>` : ''}
@@ -9536,15 +9560,130 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
             </div>`;
             foot.innerHTML = `<button type="button" onclick="wpaStep='form';wpaRender()" class="px-3 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"><i class="fa-solid fa-chevron-left mr-1"></i>Sửa nhu cầu</button>
-                <button type="button" onclick="wpaReroll()" class="px-3 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold cursor-pointer"><i class="fa-solid fa-shuffle mr-1"></i>Đổi bộ bài khác</button>
                 <button type="button" onclick="wpaApply()" class="flex-1 px-4 py-2.5 rounded-xl wpa-go text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Dùng plan này</button>`;
-            body.scrollTop = 0;
         }
-        function wpaPreview() { wpaRes = wpaBuild(wpaCfg, getWpPlan(selectedWpClientId)); wpaStep = 'preview'; wpaRender(); }
-        function wpaReroll() { wpaCfg.seed = (wpaCfg.seed || 1) + 1; wpaPreview(); }
+        function wpaPreview() {
+            wpaOpts = wpaOptions(wpaCfg, getWpPlan(selectedWpClientId)); wpaOi = 0; wpaBar = false;
+            wpaRes = wpaOpts[0].r; wpaStep = 'preview'; wpaRender(); document.getElementById('wpaBody').scrollTop = 0;
+        }
+        /* ----- Các plan để so sánh (23/12, thay nút xáo bài) -----
+           Plan 1 luôn đúng nhu cầu HLV chọn; các plan sau chỉ đổi 1 thứ (bộ bài / mức số set / kiểu chia hợp khách), xếp điểm cao trước. */
+        const WPA_OPT_SPLIT = 2; // tối đa mấy plan kiểu chia khác
+        let wpaOpts = [], wpaOi = 0, wpaBar = false;
+        function wpaOptions(cfg, pl) {
+            const mk = (t, ch) => { const c = wpaFix(Object.assign(JSON.parse(JSON.stringify(cfg)), ch || {}), pl), r = wpaBuild(c, pl); return { t, c, r, s: wpaScore(c, r) }; };
+            const first = mk('Theo lựa chọn của bạn'), sd = cfg.seed || 1;
+            const L = [mk('Bộ bài khác', { seed: sd + 1 }), mk('Bộ bài khác', { seed: sd + 2 })].concat(WPA_SETS.filter(g => g[0] !== first.c.sets).map(g => mk(g[1], { sets: g[0] })));
+            const al = wpaAllow(cfg), all = !al || wpaParts(cfg).length === (cfg.split === 'face' ? 4 : 3); // chỉ chọn vài phần thì không gợi ý kiểu chia khác
+            if (all) L.push(...['part', 'face', 'full', ...Object.keys(WPA_PROGS)].filter(k => k !== cfg.split && wpaFits(cfg, k)).map(k => mk((wpaSplits(cfg).find(x => x[0] === k) || [0, (WPA_PROGS[k] || {}).n])[1], { split: k, parts: [], faces: [] }))
+                .filter(o => o.c.n === first.c.n && o.c.ca === first.c.ca).sort((a, b) => b.s.total - a.s.total).slice(0, WPA_OPT_SPLIT));
+            const key = o => o.r.days.map(d => [...d.exercises, ...(d.exercisesShift2 || [])].map(e => e.name + e.sets).join()).join('|'), seen = new Set([key(first)]);
+            return [first].concat(L.filter(o => { const k = key(o); return !seen.has(k) && seen.add(k); }).sort((a, b) => b.s.total - a.s.total));
+        }
+        function wpaGo(i) {
+            const n = wpaOpts.length, j = (i + n) % n; if (wpaStep !== 'preview' || j === wpaOi) return;
+            const dir = i > wpaOi ? 'L' : 'R'; wpaOi = j; wpaRes = wpaOpts[j].r; wpaRender(); // giữ nguyên chỗ đang cuộn để so cùng 1 phần
+            const b = document.getElementById('wpaBody').firstElementChild; if (b) b.classList.add('wpa-sl' + dir);
+        }
+        function wpaBarToggle() { wpaBar = !wpaBar; wpaRender(); if (wpaBar) document.getElementById('wpaBody').scrollTop = 0; }
+        function wpaNavRender() {
+            const el = document.getElementById('wpaNav'), on = wpaStep === 'preview' && wpaOpts.length > 0; el.classList.toggle('hidden', !on); if (!on) return;
+            const o = wpaOpts[wpaOi], top = Math.max(...wpaOpts.map(x => x.s.total)), sets = o.r.days.reduce((t, d) => t + [...d.exercises, ...(d.exercisesShift2 || [])].reduce((q, e) => q + (wpaExMk(e) === 'warm' ? 0 : parseInt(e.sets, 10) || 0), 0), 0);
+            const arr = (d, ic, lb) => `<button type="button" class="wpa-arr" aria-label="${lb}" onclick="wpaGo(${wpaOi + d})" ${wpaOpts.length < 2 ? 'disabled' : ''}><i class="fa-solid ${ic}"></i></button>`;
+            el.innerHTML = `<div class="wpa-navr">${arr(-1, 'fa-chevron-left', 'Plan trước')}
+                <div class="wpa-navt"><span>${o.t}</span><small>Plan ${wpaOi + 1}/${wpaOpts.length} • ${sets} set/tuần</small><small>Buổi dài nhất ~${o.r.longMin} phút</small></div>
+                <button type="button" class="wpa-score" onclick="wpaBarToggle()" aria-expanded="${wpaBar}" title="Bấm để xem barem điểm">${o.s.total}<small>/100</small><i class="fa-solid fa-chevron-${wpaBar ? 'up' : 'down'}"></i></button>
+                ${arr(1, 'fa-chevron-right', 'Plan sau')}</div>
+                ${wpaOpts.length > 1 ? `<div class="wpa-tabs">${wpaOpts.map((x, i) => `<button type="button" class="wpa-tab ${i === wpaOi ? 'on' : ''}" onclick="wpaGo(${i})" aria-label="Plan ${i + 1}">${x.s.total === top ? '<i class="fa-solid fa-crown"></i>' : ''}${x.s.total}</button>`).join('')}</div>` : ''}`;
+            const t = el.querySelector('.wpa-tab.on'), w = el.querySelector('.wpa-tabs'); if (t) w.scrollLeft = t.offsetLeft - w.clientWidth / 2;
+        }
+        function wpaBarHtml() {
+            const o = wpaOpts[wpaOi]; if (!o || !wpaBar) return '';
+            return `<div class="wpa-bar"><div class="wpa-lbl">Barem điểm<span>để so các plan với nhau; app tự đặt theo nghiên cứu và kinh nghiệm</span></div>${o.s.rows.map(w => `<div class="wpa-brow"><span>${w.n}</span><b>${wpaPt(w.got)}/${w.max}</b><em><i style="width:${Math.round(w.got / w.max * 100)}%"></i></em><small>${w.why.map(x => `<span>${x}</span>`).join(' ')}</small></div>`).join('')}</div>`;
+        }
+        function wpaPt(x) { return String(Math.round(x * 10) / 10).replace('.', appLang() === 'en' ? '.' : ','); }
+        /* Vuốt trái / phải (điện thoại) và phím mũi tên (máy tính) để chuyển plan */
+        (function () {
+            let x0 = null, y0 = 0; const m = document.getElementById('wpaBody');
+            m.addEventListener('touchstart', e => { x0 = wpaStep === 'preview' && e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+            m.addEventListener('touchend', e => { if (x0 === null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2) wpaGo(wpaOi + (dx < 0 ? 1 : -1)); }, { passive: true });
+            document.addEventListener('keydown', e => { if (wpaStep !== 'preview' || document.getElementById('wpaModal').classList.contains('hidden')) return; if (e.key === 'ArrowRight') wpaGo(wpaOi + 1); else if (e.key === 'ArrowLeft') wpaGo(wpaOi - 1); });
+        })();
+        /* ----- Chấm điểm plan /100 -----
+           WPA_BAREM = [mã, tên, điểm tối đa]. Mỗi mục trong f trả [tỉ lệ 0–1, các câu giải thích]. Chỉ chấm các nhóm cơ thuộc phần tập đã chọn.
+           Set/tuần tính cả bài phụ trợ = 0,5 set (cách đếm trong nghiên cứu), nên có thể lớn hơn bảng "Tổng set / tuần". */
+        const WPA_BAREM = [['vol', 'Đủ set mỗi tuần', 20], ['inten', 'Độ gắng sức và số reps', 15], ['freq', 'Số ngày tập mỗi nhóm cơ', 10], ['ord', 'Thứ tự bài', 10], ['pick', 'Chọn bài đa dạng, an toàn', 10],
+            ['bal', 'Cân bằng đẩy / kéo, đùi trước / sau', 10], ['prog', 'Cách tăng tạ', 10], ['rec', 'Hồi phục và thời lượng', 10], ['fit', 'Hợp với khách', 5]];
+        const WPA_WEEK = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] }; // ngày tập giả định trong tuần
+        function wpaScore(c, r) {
+            const info = new Map(wpaLibInfo().map(o => [normVN(o.x.name), o])), mc = new Map(), cl = x => Math.max(0, Math.min(1, x));
+            const mk = e => { if (!mc.has(e)) mc.set(e, wpaExMk(e)); return mc.get(e); }, g = e => (WPA_MUS[mk(e)] || {}).g || '', C = e => wpaIsComp(e), N = e => parseInt(e.sets, 10) || 0;
+            const VOL = wpaVolume(r.days, c).map(v => v.g), BIG = ['Ngực', 'Lưng', 'Vai', 'Đùi trước', 'Đùi sau', 'Mông'].filter(x => VOL.includes(x)), has = x => VOL.includes(x);
+            const S = []; r.days.forEach((d, i) => { const day = (WPA_WEEK[r.days.length] || [])[i] ?? i;[d.exercises, d.hasShift2 ? d.exercisesShift2 : []].forEach(l => { const L = (l || []).filter(e => g(e)); if (L.length) S.push({ day, L }); }); });
+            const all = S.flatMap(s => s.L), prio = wpaPrio(c), part = (a, b) => b ? a / b : 1, names = a => a.map(x => `<b>${x}</b>`).join(', ');
+            const f = {
+                vol() {
+                    const V = {}; VOL.forEach(x => { V[x] = 0; }); const add = (x, n) => { if (x in V) V[x] += n; };
+                    all.forEach(e => { const n = N(e), q = g(e); add(q, n); if (C(e)) { if (q === 'Ngực') { add('Tay sau', n / 2); add('Vai', n / 2); } else if (mk(e) === 'delt_f') add('Tay sau', n / 2); else if (q === 'Lưng') add('Tay trước', n / 2); else if (q === 'Đùi trước' || q === 'Đùi sau') add('Mông', n / 2); } });
+                    const k = Math.min(c.lvl === 'new' ? 0.7 : 1, wpaAge(c).lo) * (c.rec === 'low' ? WPA_LOW_REC : 1), lack = [], over = [];
+                    const sc = VOL.map(x => { const f0 = c.sex === 'F' ? WPA_VOL_F.find(v => v[0] === x)[1] : BIG.includes(x) ? 10 : 6, lo = f0 * k, hi = 20 * wpaAge(c).hi + (c.sex === 'F' && x === 'Mông' ? 6 : 0), v = V[x];
+                        if (v < lo) { if (v / lo < 0.95) lack.push(x); return v / lo; } if (v > hi) { over.push(x); return cl(1 - (v - hi) / 10); } return 1; });
+                    return [part(sc.reduce((a, b) => a + b, 0), sc.length), lack.length || over.length ? [...(lack.length ? ['Chưa tới mức tốt nhất:', names(lack) + '.'] : []), ...(over.length ? ['Hơi nhiều:', names(over) + '.'] : [])] : ['Mọi nhóm cơ nằm trong mức tốt.']];
+                },
+                inten() {
+                    const rep = all.filter(e => /^\d+$/.test(e.reps)), rir = part(rep.filter(e => /^[0-3]RIR$/.test(e.rir)).length, rep.length);
+                    let ro; if (c.goal === 'str') { const M = S.filter(s => s.L.some(e => C(e) && BIG.includes(g(e)))); ro = part(M.filter(s => s.L.some(e => C(e) && +e.reps <= 6)).length, M.length); } else ro = part(rep.filter(e => +e.reps >= 6 && +e.reps <= 30).length, rep.length);
+                    return [0.5 * rir + 0.5 * ro, [ro < 1 && c.goal === 'str' ? 'Có buổi chưa có bài nặng 5 reps.' : ro < 1 ? 'Có bài reps thấp, hợp tăng sức hơn tăng cơ.' : 'RIR và reps hợp mục tiêu.']];
+                },
+                freq() {
+                    let fr = 0, ok = 0, n = 0; const one = [];
+                    BIG.forEach(x => { const ds = [...new Set(S.filter(s => s.L.some(e => g(e) === x)).map(s => s.day))]; fr += ds.length >= 2 ? 1 : ds.length ? 0.5 : 0; if (ds.length < 2) one.push(x); else ds.forEach((d, i) => { n++; if ((i + 1 < ds.length ? ds[i + 1] : ds[0] + 7) - d >= 2) ok++; }); });
+                    return [0.7 * part(fr, BIG.length) + 0.3 * part(ok, n), [...(one.length ? ['Mới tập 1 ngày/tuần:', names(one) + '.'] : ['Mỗi nhóm lớn tập từ 2 ngày/tuần.']), ...(ok < n ? ['Có nhóm tập 2 ngày liền nhau.'] : [])]];
+                },
+                ord() {
+                    let ok = 0, n = 0; const ck = b => { n++; if (b) ok++; }, P = e => prio.includes(mk(e)) && !WPA_WAIT.test(mk(e));
+                    S.forEach(({ L }) => {
+                        const ix = t => L.map((e, i) => t(e) ? i : -1).filter(i => i >= 0), mx = a => Math.max(...a), mn = a => Math.min(...a), aft = (a, b) => { if (a.length && b.length) ck(mn(a) > mx(b)); };
+                        BIG.forEach(x => { if (x !== 'Vai') aft(ix(e => g(e) === x && !C(e) && !P(e)), ix(e => g(e) === x && C(e))); });
+                        aft(ix(e => mk(e) === 'bi' && !P(e)), ix(e => g(e) === 'Lưng' && C(e))); aft(ix(e => mk(e) === 'tri' && !P(e)), ix(e => g(e) === 'Ngực' && C(e)));
+                        aft(ix(e => /^(calf|abs|fore)$/.test(mk(e)) && !prio.includes(mk(e))), ix(e => !/^(calf|abs|fore)$/.test(mk(e))));
+                        const p = ix(P), np = ix(e => !P(e) && !e.heavy); if (p.length && np.length) ck(mn(p) < mn(np));
+                    });
+                    return [part(ok, n), [ok < n ? 'Có bài chưa đúng thứ tự tốt nhất.' : prio.length ? 'Nhóm ưu tiên lên đầu buổi, bài nặng trước bài nhẹ.' : 'Bài nặng nhiều khớp trước, bài nhỏ sau.']];
+                },
+                pick() {
+                    let n = 0, ok = 0; S.forEach(({ L }) => { const G = {}; L.forEach(e => { const o = info.get(normVN(e.name)); (G[mk(e)] = G[mk(e)] || []).push(wpaPat(o ? o.x : e, mk(e))); }); Object.values(G).forEach(a => { if (a.length > 1) { n++; ok += (new Set(a).size - 1) / (a.length - 1); } }); });
+                    return [0.6 * part(ok, n) + 0.4 * safe, [ok < n - 0.01 ? 'Có buổi trùng kiểu động tác.' : 'Các bài cùng nhóm khác kiểu động tác.', safe < 1 ? 'Có bài cần xem lại với chấn thương hoặc dụng cụ của khách.' : 'Bài hợp chấn thương và dụng cụ đã chọn.']];
+                },
+                bal() {
+                    const sm = t => all.filter(t).reduce((q, e) => q + N(e), 0), ra = (a, b) => !a && !b ? 0 : cl(Math.min(a, b) / Math.max(a, b) / 0.8), W = [], why = [];
+                    if (has('Ngực') && has('Lưng')) { const v = ra(sm(e => g(e) === 'Ngực' || mk(e) === 'delt_f'), sm(e => g(e) === 'Lưng' || mk(e) === 'delt_r')); W.push([0.4, v]); if (v < 0.95) why.push('Set đẩy và kéo còn lệch.'); }
+                    if (has('Đùi trước') && has('Đùi sau')) { const v = ra(sm(e => mk(e) === 'quad'), sm(e => mk(e) === 'ham')); W.push([0.4, v]); if (v < 0.95) why.push('Set đùi trước và đùi sau còn lệch.'); }
+                    if (has('Vai') && has('Lưng')) { const v = all.some(e => mk(e) === 'delt_r') ? 1 : 0; W.push([0.2, v]); if (!v) why.push('Chưa có bài vai sau.'); }
+                    const t = W.reduce((q, x) => q + x[0], 0); return [part(W.reduce((q, x) => q + x[0] * x[1], 0), t), why.length ? why : ['Các nhóm đối nhau có số set gần bằng nhau.']];
+                },
+                prog() {
+                    const M = S.filter(s => s.L.some(e => C(e) && BIG.includes(g(e)) && mk(e) !== 'delt_f')), v = part(M.filter(s => s.L.some(e => e.grow && String(e.note || '').startsWith(e.grow))).length, M.length);
+                    return [0.8 + 0.2 * v, [v < 1 ? 'Có buổi chưa ghi luật tăng tạ ở bài chính.' : 'Bài chính có ghi luật tăng tạ; bảng Tăng tạ nhắc tuần giảm tải.']];
+                },
+                rec() {
+                    let a = 0, z = 0; S.forEach(({ L }) => { const G = {}; L.forEach(e => { G[g(e)] = (G[g(e)] || 0) + N(e); }); Object.values(G).forEach(v => { z++; a += v <= 10 ? 1 : cl(1 - (v - 10) / 6); }); });
+                    const tm = cl(1 - Math.max(0, r.longMin - c.dur - 10) / 40), rs = part(all.filter(e => { const s = parseInt(e.rest, 10); return wpaHeavy(e) ? s >= 120 : C(e) ? s >= 90 : s >= 60 && s <= 90; }).length, all.length);
+                    return [0.4 * part(a, z) + 0.3 * tm + 0.3 * rs, [...(tm < 1 ? [`Buổi dài nhất ~${r.longMin} phút, dài hơn ${c.dur} phút đã chọn.`] : []), ...(a < z ? ['Có buổi dồn hơn 10 set cho 1 nhóm cơ.'] : []), ...(rs < 1 ? ['Có bài nghỉ hơi ngắn hoặc hơi dài.'] : []), ...(tm === 1 && a === z && rs === 1 ? ['Thời lượng và thời gian nghỉ hợp lý.'] : [])]];
+                },
+                fit() {
+                    const ft = wpaFits(c, c.split), ez = c.lvl !== 'new' || (WPA_PROGS[c.split] || {}).lo ? 1 : part(all.filter(e => !wpaHard(e)).length, all.length);
+                    return [(ft ? 0.4 : 0) + 0.2 * ez + 0.2 * safe + 0.2, [ft ? 'Kiểu chia hợp mục tiêu và trình độ.' : 'Kiểu chia chưa phải loại hợp nhất với mục tiêu và trình độ.', ...(ez < 1 ? ['Có bài hơi khó cho người mới.'] : [])]];
+                }
+            };
+            const safe = part(all.filter(e => { const o = info.get(normVN(e.name)); return !o || (!o.inj.some(t => (c.inj || []).includes(t)) && (c.eq !== 'home' || o.home)); }).length, all.length);
+            const rows = WPA_BAREM.map(b => { const [v, why] = f[b[0]](); return { k: b[0], n: b[1], max: b[2], got: b[2] * v, why }; });
+            return { rows, total: Math.round(rows.reduce((t, w) => t + w.got, 0)) };
+        }
         function wpaApply() {
             const pl = getWpPlan(selectedWpClientId);
             const days = wpaRes ? wpaRes.days : wpaBuild(wpaCfg, pl).days;
+            if (wpaOpts[wpaOi]) wpaCfg = wpaOpts[wpaOi].c; // lưu đúng nhu cầu của plan đang xem
             pl.shiftMode = wpaCfg.ca === 2 ? 2 : 1; pl.isShiftModeLocked = false;
             days.forEach(d => { d.hasShift2 = pl.shiftMode === 2; wpRelabel(d.exercises); if (d.hasShift2) wpRelabel(d.exercisesShift2); });
             pl.days = days;
@@ -9552,14 +9691,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             saveState(); renderWp(); wpaClose();
             showToast(`Đã xếp ${days.length} ${pl.shiftMode === 2 ? 'ngày × 2 ca' : 'buổi tập'}. Kéo thả để chỉnh, bấm 🔒 để giữ bài khi xếp lại.`, 'success', 4500, 'fa-solid fa-wand-magic-sparkles');
         }
-        // Xếp lại nhanh với nhu cầu đã lưu, giữ bài đã khóa, đổi bộ bài
+        // Mở lại phần so sánh plan với nhu cầu đã lưu, giữ bài đã khóa
         function wpaRedo() {
             const pl = getWpPlan(selectedWpClientId);
             if (!pl.auto) { wpaOpen(); return; }
             wpaCfg = wpaFix(Object.assign({ prio: [], inj: [], warm: true, seed: 1 }, JSON.parse(JSON.stringify(pl.auto))), pl);
             wpaWant = { n: wpaCfg.n, ca: wpaCfg.ca };
-            wpaCfg.seed = (wpaCfg.seed || 1) + 1;
-            wpaRes = wpaBuild(wpaCfg, pl); wpaStep = 'preview'; wpaRender();
+            wpaPreview();
             document.getElementById('wpaModal').classList.replace('hidden', 'flex');
         }
         // Khóa / mở khóa 1 bài (chỉ ảnh hưởng khi Xếp lại)
