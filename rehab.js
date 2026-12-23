@@ -143,10 +143,12 @@
         return h + '<button type="button" class="rh-btn pri wide" data-a="make"' + (ready ? '' : ' disabled') + '>' + ic('fa-check') + '<span>' + H('Tạo kế hoạch phục hồi|Create the recovery plan') + '</span></button>' + disc();
     }
 
+    /* Bài có mã video thì mở thẳng video, không có thì mở trang tìm kiếm */
+    function vidUrl(e) { return e[4] ? 'https://www.youtube.com/watch?v=' + e[4] : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e[3]); }
     function exHtml(code) {
         var e = D.EX[code]; if (!e) return '';
         return '<li class="rh-ex"><div><b>' + H(e[0]) + '</b><p>' + H(e[1]) + '</p><p class="rh-dose">' + H(D.DOSE[e[2]]) + '</p></div>' +
-            '<a class="rh-vid" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=' + encodeURIComponent(e[3]) + '" aria-label="' + H('Tìm video|Find a video') + ': ' + H(e[0]) + '">' + ic('fa-play') + '<span>' + H('Tìm video|Video') + '</span></a></li>';
+            '<a class="rh-vid" target="_blank" rel="noopener" href="' + vidUrl(e) + '" aria-label="' + H(e[4] ? 'Xem video|Watch video' : 'Tìm video|Find a video') + ': ' + H(e[0]) + '">' + ic('fa-play') + '<span>' + H(e[4] ? 'Xem video|Video' : 'Tìm video|Search') + '</span></a></li>';
     }
     function vPlan() {
         var it = cur(), x = it && BY[it.id]; if (!x) { V.v = 'home'; return vHome(); }
@@ -185,7 +187,7 @@
         side += '<section class="rh-box"><h4>' + H('Ghi chú|Notes') + '</h4><textarea id="rhNote" rows="3" placeholder="' + H('Lời dặn của bác sĩ, mức tạ, cách tập riêng...|Doctor’s advice, loads, personal tweaks...') + '" aria-label="' + H('Ghi chú|Notes') + '">' + esc(it.note || '') + '</textarea></section>';
         side += '<details class="rh-box"><summary>' + H('Nguồn khoa học|Scientific sources') + '</summary><p class="rh-ev">' + H(EV[x.ev]) + '. ' + H('Cách chia giai đoạn và chọn bài do app sắp xếp dựa trên các nguồn này.|The phases and exercise choices were arranged by the app based on these sources.') + '</p><ul class="rh-src">' + words(x.src).map(function (s) { return '<li><a target="_blank" rel="noopener" href="' + esc(D.SRC[s][1]) + '">' + H(D.SRC[s][0]) + '</a></li>'; }).join('') + '</ul></details>';
         h += '<div class="rh-cols"><div>' + main + '</div><div>' + side + '</div></div>';
-        h += '<div class="rh-foot">' + btn('copy', 'Chép gửi khách|Copy for client', '', 'fa-copy') + (it.done ? btn('reopen', 'Bị lại, mở lại kế hoạch|It came back, reopen', '', 'fa-rotate-left') : it.ph > 0 ? btn('stepback', 'Lùi một giai đoạn|Step back one phase', '', 'fa-arrow-left') : '') + btn('del', 'Xóa kế hoạch|Delete plan', 'bad', 'fa-trash') + '</div>';
+        h += '<div class="rh-foot">' + btn('file', 'Xuất PDF gửi khách|PDF for client', 'pri', 'fa-file-pdf') + btn('copy', 'Chép dạng chữ|Copy as text', '', 'fa-copy') + (it.done ? btn('reopen', 'Bị lại, mở lại kế hoạch|It came back, reopen', '', 'fa-rotate-left') : it.ph > 0 ? btn('stepback', 'Lùi một giai đoạn|Step back one phase', '', 'fa-arrow-left') : '') + btn('del', 'Xóa kế hoạch|Delete plan', 'bad', 'fa-trash') + '</div>';
         return h + disc();
     }
     function logHtml(it, x) {
@@ -195,8 +197,8 @@
 
     function render() {
         var el = document.getElementById('rhCard'); if (!el) return;
-        if (V.v === 'plan' && !cur()) V.v = 'home';
-        el.innerHTML = '<div class="rh rh-v-' + V.v + '" data-no-tr>' + ({ home: vHome, pick: vPick, safe: vSafe, plan: vPlan }[V.v])() + '</div>';
+        if ((V.v === 'plan' || V.v === 'file') && !cur()) V.v = 'home';
+        el.innerHTML = '<div class="rh rh-v-' + V.v + '" data-no-tr>' + ({ home: vHome, pick: vPick, safe: vSafe, plan: vPlan, file: vFile }[V.v])() + '</div>';
         tile();
     }
     function go(v, keep) {
@@ -250,6 +252,10 @@
         reopen: function () { var it = cur(); edit(function () { delete it.done; it.ph = 0; it.ok = {}; it.at = today(); V.see = -1; }, T('mở lại kế hoạch|reopened the plan'), en() ? ' ' : 'Đã '); },
         del: function () { var it = cur(); edit(function () { var m = appState.rehabPlans[cid()]; m.list = m.list.filter(function (i) { return i.k !== it.k; }); V.v = 'home'; }, T('kế hoạch phục hồi|the recovery plan'), en() ? 'Deleted ' : 'Đã xóa '); },
         wpa: function () { wpView('plan'); wpaOpen(); },
+        file: function () { F.all = false; F.note = false; go('file'); makeFile(); },
+        fall: function (x) { F.all = x === '1'; makeFile(); },
+        share: function () { navigator.share({ files: [F.f] }).catch(function (e) { if (!e || e.name !== 'AbortError') saveFile(); }); },
+        save: saveFile,
         copy: function () {
             var t = textFor(cur()), ok = function () { showToast(T('Đã chép, dán vào Zalo hoặc Messenger cho khách.|Copied. Paste it into a message to the client.'), 'info'); }, bad = function () { prompt(T('Chép kế hoạch:|Copy the plan:'), t); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, bad); else bad();
@@ -265,10 +271,63 @@
             T(x.sym ? 'Triệu chứng tăng thêm cho phép: tối đa|Allowed rise in symptoms: up to' : 'Mức đau cho phép khi tập: tối đa|Allowed pain while exercising: up to') + ' ' + limOf(x)[0] + '/10. ' + T('Sáng hôm sau nặng hơn thì báo lại.|Tell me if the next morning is worse.'),
             it.note ? T('Ghi chú|Notes') + ': ' + it.note : '', '', T(DISC)].filter(function (s, i, a) { return s !== '' || a[i - 1] !== ''; }).join('\n');
     }
+    /* ---------- File PDF gửi khách (vẽ ở rehab-pdf.js) ---------- */
+    var F = { all: false, note: false, f: null, pages: null, err: false, run: 0 };
+    function fileDoc(it) {
+        var x = BY[it.id], c = appState.clients.find(function (k) { return k.id === cid(); }) || {}, m = limOf(x), sym = x.sym, d = fmtDMY(today()), sh = [it.ph];
+        if (en()) d = d.slice(3, 6) + d.slice(0, 3) + d.slice(6);
+        if (F.all) sh = [0, 1, 2, 3];
+        var lv = function (a, b) { return (sym ? T('Tăng thêm|Rise of') : T('Đau|Pain')) + ' ' + (a === b ? a : a + '–' + b); };
+        return {
+            title: T('KẾ HOẠCH PHỤC HỒI VẬN ĐỘNG|MOVEMENT RECOVERY PLAN'), sub: T(x.n) + (it.side ? ' (' + T(SIDE[it.side]) + ')' : ''),
+            meta: [T('Khách|Client') + ': ' + (c.name || '') + '   •   ' + T('Ngày|Date') + ': ' + d, T('Thời gian thường gặp|Usual time') + ': ' + T(x.t)],
+            phases: sh.map(function (i) {
+                return { n: T('Giai đoạn|Phase') + ' ' + (i + 1), name: T(D.PHASE[i][0]) + (F.all && i === it.ph && !it.done ? ' (' + T('đang tập|current') + ')' : ''), goal: T(D.PHASE[i][1]), now: i === it.ph,
+                    ex: words(x.ph[i][0]).map(function (k) { var e = D.EX[k]; return { n: T(e[0]), how: T(e[1]), dose: T(D.DOSE[e[2]]), vid: vidUrl(e), vt: T(e[4] ? 'Xem video|Video' : 'Tìm video|Search') }; }),
+                    okh: T(i < 3 ? 'Đạt đủ các mốc này thì sang giai đoạn sau|Meet all of these to move on' : 'Đạt đủ các mốc này là hồi phục|Meet all of these to finish'), ok: okList(x, i).map(function (k) { return T(D.OK[k]); }) };
+            }),
+            pain: { h: T(sym ? 'Sau khi tập, triệu chứng tăng thêm bao nhiêu (0–10)?|After exercise, how much did symptoms rise (0–10)?' : 'Đau bao nhiêu khi tập (0–10)?|How much did it hurt (0–10)?'), rows: [
+                ['g', lv(0, m[0]), T('Ổn. Sáng hôm sau không nặng hơn thì có thể tăng nhẹ.|Fine. If the next morning is no worse, you can add a little.')],
+                ['y', lv(m[0] + 1, m[1]), T('Giữ nguyên mức này, chưa tăng.|Hold this level, do not add yet.')],
+                ['r', (sym ? T('Tăng trên|Rise above') : T('Đau trên|Pain above')) + ' ' + m[1], T('Giảm tải 1–2 ngày và báo cho huấn luyện viên.|Ease off for 1–2 days and tell your coach.')]] },
+            boxes: [{ h: T('Tạm tránh|Avoid for now'), t: T(x.no) }, { h: T('Vẫn tập được|Still fine to train'), t: T(x.keep) }]
+                .concat(F.note && it.note ? [{ h: T('Lời dặn thêm|Extra notes'), t: it.note }] : [], [{ h: T('Ngừng và đi khám ngay nếu có|Stop and get checked if you have'), t: T(x.red) + '. ' + D.RED.map(T).join('. ') + '.', red: 1 }]),
+            disc: T('Đây là hướng dẫn tham khảo, không thay cho khám và chỉ định của bác sĩ hoặc kỹ thuật viên vật lý trị liệu.|This is reference guidance. It does not replace assessment or advice from a doctor or physiotherapist.'),
+            foot: (c.name || '') + ' • ' + T(x.n), L: { ex: T('Bài tập|Exercises'), page: T('Trang|Page') }
+        };
+    }
+    async function makeFile() {
+        var run = ++F.run, it = cur(); F.f = F.pages = null; F.err = false; render();
+        try {
+            if (!window.RHPdf) await new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'rehab-pdf.js'; s.onload = ok; s.onerror = function () { s.remove(); no(); }; document.head.appendChild(s); });
+            var o = await RHPdf.make(fileDoc(it)), c = appState.clients.find(function (k) { return k.id === cid(); }) || {};
+            if (run !== F.run) return;
+            F.f = new File([o.blob], 'Phuc_hoi_' + (normVN(c.name).replace(/[^a-z0-9]+/g, '_') || 'khach') + '_' + today() + '.pdf', { type: 'application/pdf' }); F.pages = o.pages;
+        } catch (e) { if (run !== F.run) return; F.err = true; }
+        render();
+    }
+    function saveFile() {
+        if (!F.f) return;
+        if (window.PT_SAVE) { window.PT_SAVE(F.f, F.pages); return; } /* bản giả lập: đưa file sang ngăn Báo cáo */
+        var a = document.createElement('a'); a.href = URL.createObjectURL(F.f); a.download = F.f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+        showToast(T('Đã lưu file PDF vào máy|PDF saved to your device'));
+    }
+    function canSend() { try { return !!F.f && !window.PT_SAVE && matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [F.f] }); } catch (e) { return false; } }
+    function vFile() {
+        var it = cur(), x = BY[it.id], send = canSend();
+        return top(H('File PDF gửi khách|PDF for client'), nameOf(it, x)) +
+            '<div class="rh-chips">' + chip('fall', 0, 'Giai đoạn đang tập|Current phase', !F.all) + chip('fall', 1, 'Cả 4 giai đoạn|All 4 phases', F.all) + '</div>' +
+            (it.note ? '<label class="rh-ck"><input type="checkbox" id="rhFNote"' + (F.note ? ' checked' : '') + '><span>' + H('Kèm phần Ghi chú của bạn|Include your notes') + '</span></label>' : '') +
+            (F.err ? '<div class="rh-empty"><b>' + H('Chưa tạo được file|Could not create the file') + '</b><p>' + H('Kiểm tra mạng rồi thử lại.|Check your connection and try again.') + '</p></div>' :
+                '<div class="rh-foot">' + (send ? btn('share', 'Gửi qua Zalo, Messenger...|Send via your apps', 'pri', 'fa-paper-plane') : '') +
+                '<button type="button" class="rh-btn ' + (send ? '' : 'pri') + '" data-a="save"' + (F.f ? '' : ' disabled') + '>' + ic('fa-download') + '<span>' + H(F.f ? 'Lưu file PDF|Save PDF' : 'Đang tạo file...|Creating...') + '</span></button></div>' +
+                '<div class="rh-pages">' + (F.pages || []).map(function (u, i) { return '<img src="' + u + '" alt="' + H('Trang|Page') + ' ' + (i + 1) + '">'; }).join('') + '</div>');
+    }
+
     /* Lùi một bước, trả về true nếu còn bước để lùi trong mục này */
     function back() {
         if (V.v === 'home') return false;
-        V.v = V.v === 'safe' ? 'pick' : 'home'; render(); window.scrollTo({ top: 0 }); return true;
+        V.v = V.v === 'safe' ? 'pick' : V.v === 'file' ? 'plan' : 'home'; F.run++; render(); window.scrollTo({ top: 0 }); return true;
     }
 
     var card = document.getElementById('rhCard');
@@ -282,6 +341,7 @@
         var t = e.target, it;
         if (t.id === 'rhClient') { pickClient(t.value); V.v = 'home'; renderWp(); render(); }
         else if (t.id === 'rhDoc') { V.doc = t.checked; render(); }
+        else if (t.id === 'rhFNote') { F.note = t.checked; makeFile(); }
         else if (t.id === 'rhNote') { it = cur(); if (it) { it.note = t.value.trim().slice(0, 2000); saveState(); } }
         else if (t.dataset.ok) { it = cur(); if (it) { if (t.checked) it.ok[it.ph + '.' + t.dataset.ok] = 1; else delete it.ok[it.ph + '.' + t.dataset.ok]; saveState(); render(); } }
     });
@@ -291,7 +351,7 @@
         '#rhCard { --rg: #047857; --rgb: #ECFDF5; --ry: #92400E; --ryb: #FFFBEB; --rr: #B91C1C; --rrb: #FEF2F2; color: var(--flat-ink); }',
         'html.dark #rhCard { --rg: #6EE7B7; --rgb: #0B2A20; --ry: #FCD34D; --ryb: #2A2008; --rr: #FCA5A5; --rrb: #2D1212; }',
         '.rh { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 1100px; margin: 0 auto; font-size: 14px; line-height: 1.5; }',
-        '.rh-v-pick, .rh-v-safe { max-width: 760px; }',
+        '.rh-v-pick, .rh-v-safe, .rh-v-file { max-width: 760px; }',
         '.rh p { margin: 0; } .rh h3 { font-size: 19px; font-weight: 800; line-height: 1.25; } .rh h3 small { font-size: 13px; font-weight: 600; color: var(--flat-mute); }',
         '.rh h4 { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 7px; margin: 0; }',
         '.rh button { cursor: pointer; } .rh :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }',
@@ -328,6 +388,7 @@
         '.rh-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--flat-mute); margin-top: -4px; }',
         '.rh-log { display: flex; flex-wrap: wrap; gap: 6px; } .rh-log span { text-align: center; } .rh-log i { font-style: normal; display: flex; align-items: center; justify-content: center; min-width: 36px; height: 30px; padding: 0 5px; border-radius: 8px; font-weight: 800; font-size: 13px; } .rh-log small { font-size: 10.5px; color: var(--flat-mute); } .rh-hint { font-size: 12px; color: var(--flat-mute); }',
         '.rh summary { cursor: pointer; font-size: 13px; font-weight: 800; min-height: 28px; } .rh-ev { font-size: 13px; color: var(--flat-mute); margin: 6px 0 8px !important; } .rh-src { display: flex; flex-direction: column; gap: 7px; font-size: 13px; } .rh-src a { text-decoration: underline; }',
+        '.rh-pages { display: flex; flex-direction: column; gap: 12px; } .rh-pages img { width: 100%; border: 1px solid var(--flat-line); border-radius: 6px; background: #fff; }',
         '.rh-foot { display: flex; flex-wrap: wrap; gap: 8px; } .rh-disc { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--flat-mute); } .rh-disc i { margin-top: 3px; }',
         '@media (max-width: 420px) { .rh-ph button { font-size: 11.5px; } .rh-vid span { display: none; } .rh-vid { width: 42px; justify-content: center; padding: 0; } .rh-foot .rh-btn { flex: 1 1 auto; } .rh-nums { gap: 3px; } .rh-nums button { font-size: 13px; } }'
     ].join('\n');
