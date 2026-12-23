@@ -2698,7 +2698,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <form id="wpLibForm" onsubmit="wpSaveLib(event)" class="hidden p-3 bg-slate-50 border-b border-slate-200 space-y-2">
                         <div class="grid grid-cols-12 gap-1.5">
                             <input id="wpLibName" oninput="zpType('new')" required placeholder="Tên bài tập *" class="col-span-8 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
-                            <input id="wpLibGroup" oninput="zpType('new')" placeholder="Nhóm cơ" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                            <input data-tr-val id="wpLibGroup" oninput="zpType('new')" placeholder="Nhóm cơ" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
                             <div id="zp_new" class="zp col-span-12"></div>
                             <select id="wpLibCat" class="col-span-12 px-1.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
                             <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Sets
@@ -6450,7 +6450,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <td class="p-1.5 text-center w-8"><button type="button" onclick="spDelItem('${pt}','${m.id}','${x.id}')" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></td></tr>`;
                 }).join('');
                 return `<tr class="bg-amber-100 border-t-2 border-slate-300 font-extrabold text-amber-950">
-                        <td class="p-1.5" colspan="2"><div class="flex items-center gap-1.5"><span class="text-[11px] opacity-70">${mi + 1}.</span><input value="${esc(m.name)}" onchange="spRenameMeal('${pt}','${m.id}',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-md bg-white/70 border border-amber-300 text-xs font-extrabold"></div></td>
+                        <td class="p-1.5" colspan="2"><div class="flex items-center gap-1.5"><span class="text-[11px] opacity-70">${mi + 1}.</span><input data-tr-val value="${esc(m.name)}" onchange="spRenameMeal('${pt}','${m.id}',this.value)" class="flex-1 min-w-0 px-2 py-1 rounded-md bg-white/70 border border-amber-300 text-xs font-extrabold"></div></td>
                         <td class="p-1.5 text-right text-blue-700">${fmtNum(P)}</td><td class="p-1.5 text-right text-amber-700">${fmtNum(C)}</td><td class="p-1.5 text-right text-rose-700">${fmtNum(F)}</td><td class="p-1.5 text-right text-emerald-700">${fmtNum(K)}</td>
                         <td class="p-1.5 text-center"><button type="button" onclick="spDelMeal('${pt}','${m.id}')" title="Xóa bữa" class="text-rose-700 hover:text-rose-500 cursor-pointer"><i class="fa-solid fa-trash-can text-[11px]"></i></button></td></tr>
                     ${rows}
@@ -7604,7 +7604,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const sel = document.getElementById(`wpSel_${dayId}_s${sNum}`);
             if (!sel) return;
             delete sel.dataset.lazy;
-            const matched = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
+            const matched = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw) || (window.PT_LANG && normVN(PT_LANG.tr(x.group) || '').includes(kw)));
             sel.innerHTML = matched.length
                 ? matched.map(wpLibOptHtml).join('')
                 : '<option value="">-- Không tìm thấy bài --</option>';
@@ -7984,7 +7984,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (!name) return;
             const item = {
                 id: 'l_' + Date.now(), name,
-                group: document.getElementById('wpLibGroup').value.trim() || 'Chung',
+                group: rawVal(document.getElementById('wpLibGroup')).trim() || 'Chung',
                 sets: document.getElementById('wpLibSets').value.trim() || '2',
                 reps: document.getElementById('wpLibReps').value.trim() || '10',
                 rest: document.getElementById('wpLibRest').value.trim() || '90s',
@@ -8012,6 +8012,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             showToast('Đã xóa bài khỏi Thư viện (các bài đã thêm vào plan không bị ảnh hưởng)', 'info', 0, 'fa-trash-can ti-red');
         }
 
+        /* Bản tiếng Anh: ô có data-tr-val hiện chữ đã dịch (lang-en.js). Chưa sửa ô thì trả về đúng chữ gốc đang lưu */
+        function rawVal(el) { return !el ? '' : el.dataset.vi && el.value === el.dataset.en ? el.dataset.vi : el.value; }
         function wpLibStartEdit(id) {
             wpLibEditingId = id;
             wpLibAddingCat = null;
@@ -8024,7 +8026,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpLibEditCancel() { wpLibEditingId = null; wpRenderLib(); }
 
         function wpLibEditSave(id) {
-            const g = k => (document.getElementById(`wpLE_${k}_${id}`)?.value || '').trim();
+            const g = k => rawVal(document.getElementById(`wpLE_${k}_${id}`)).trim();
             const name = g('name');
             if (!name) { showToast('Tên bài tập không được để trống!', 'error'); return; }
             const it = appState.exLibrary.find(x => x.id === id);
@@ -8056,7 +8058,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const name = (document.getElementById('wpQA_name')?.value || '').trim();
             if (!name) { showToast('Nhập tên bài tập trước!', 'error'); return; }
             const cat = WP_CATS.find(c => c.id === catId);
-            const group = (document.getElementById('wpQA_group')?.value || '').trim() || (cat ? cat.label : 'Chung');
+            const group = rawVal(document.getElementById('wpQA_group')).trim() || (cat ? cat.label : 'Chung');
             const sets = (document.getElementById('wpQA_sets')?.value || '').trim() || '2';
             const reps = (document.getElementById('wpQA_reps')?.value || '').trim() || '10';
             const item = { id: 'l_' + Date.now(), name, group, cat: catId, sets, reps, rest: '90s', vid: '', note: '' };
@@ -8075,7 +8077,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="p-2.5 bg-indigo-50 space-y-1.5">
                     <div class="grid grid-cols-12 gap-1.5">
                         <input id="wpLE_name_${id}" oninput="zpType('${id}')" value="${esc(x.name)}" placeholder="Tên bài tập *" class="col-span-12 ${f}">
-                        <input id="wpLE_group_${id}" oninput="zpType('${id}')" value="${esc(x.group)}" placeholder="Nhóm cơ" class="col-span-7 ${f}">
+                        <input data-tr-val id="wpLE_group_${id}" oninput="zpType('${id}')" value="${esc(x.group)}" placeholder="Nhóm cơ" class="col-span-7 ${f}">
                         <select id="wpLE_cat_${id}" class="col-span-5 ${f}">${wpLibCatOptions(x.cat || '')}</select>
                         <div id="zp_${id}" class="zp col-span-12">${zpHtml(id)}</div>
                         <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Sets
@@ -8085,7 +8087,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Rest
                             <input id="wpLE_rest_${id}" value="${esc(x.rest || '90s')}" placeholder="90s" class="mt-0.5 w-full text-center font-bold normal-case ${f}"></label>
                         <input id="wpLE_vid_${id}" value="${esc(x.vid || '')}" placeholder="Link video" class="col-span-12 ${f}">
-                        <input id="wpLE_note_${id}" value="${esc(x.note || '')}" placeholder="Ghi chú kỹ thuật..." class="col-span-12 ${f}">
+                        <input data-tr-val id="wpLE_note_${id}" value="${esc(x.note || '')}" placeholder="Ghi chú kỹ thuật..." class="col-span-12 ${f}">
                     </div>
                     <div class="flex justify-end gap-1.5">
                         <button type="button" onclick="wpLibEditCancel()" class="px-3 py-1 rounded-lg bg-slate-200 text-slate-700 font-bold text-[11px] cursor-pointer">Hủy</button>
@@ -8162,7 +8164,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         ${adding ? `
                             <div class="p-1.5 bg-indigo-50 border-b border-indigo-200 space-y-1">
                                 <input id="wpQA_name" oninput="zpType('qa')" placeholder="Tên bài tập *" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] font-semibold rounded border border-slate-300 bg-white">
-                                <input id="wpQA_group" oninput="zpType('qa')" placeholder="Nhóm nhỏ (VD: ${c.label} trên)" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white">
+                                <input data-tr-val id="wpQA_group" oninput="zpType('qa')" placeholder="Nhóm nhỏ (VD: ${c.label} trên)" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white">
                                 <div id="zp_qa" class="zp zp-sm">${zpHtml('qa')}</div>
                                 <div class="grid grid-cols-2 gap-1">
                                     <input id="wpQA_sets" value="2" inputmode="numeric" title="Số set" placeholder="Sets" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="px-2 py-1 text-[11px] text-center font-bold rounded border border-slate-300 bg-white">
@@ -8184,7 +8186,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (phoneLand && wpLibEdit) { wpLibEdit = false; wpLibEditingId = null; wpLibAddingCat = null; }
             const view = phoneLand ? 'board' : wpLibView;
             const kw = normVN(document.getElementById('wpLibSearch')?.value || '');
-            const filtered = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw));
+            const filtered = appState.exLibrary.filter(x => !kw || normVN(x.name).includes(kw) || normVN(x.group).includes(kw) || (window.PT_LANG && normVN(PT_LANG.tr(x.group) || '').includes(kw)));
             document.getElementById('wpLibCount').textContent = appState.exLibrary.length; { const n = document.getElementById('wpTileLib'); if (n) n.textContent = appState.exLibrary.length; }
 
             const on = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-indigo-600 text-white shadow cursor-pointer';
@@ -8250,7 +8252,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <input value="${esc(ex.rest)}" onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','rest',this.value)" class="w-12 text-center wpt-in wpt-num rounded py-0.5 text-xs">
                         </td>
                         <td class="py-1.5 px-2 min-w-[130px] wpt-sub">
-                            <input value="${esc(ex.note)}" placeholder="Ghi chú..." onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','note',this.value)" class="w-full wpt-in rounded px-2 py-0.5 text-xs">
+                            <input data-tr-val value="${esc(ex.note)}" placeholder="Ghi chú..." onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','note',this.value)" class="w-full wpt-in rounded px-2 py-0.5 text-xs">
                         </td>
                         <td class="py-1.5 px-1.5 text-center min-w-[95px] wpt-sub">
                             ${vUrl ? `
@@ -8277,7 +8279,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     ${single ? '' : `<div class="wpt-shift ${isS2 ? 'wpt-shift2' : ''} px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
                             <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-black uppercase wpt-shift-tag">CA ${sNum}</span>
-                            <input value="${esc(isS2 ? (day.shift2Title || 'Ca 2') : (day.shift1Title || 'Ca 1'))}"
+                            <input data-tr-val value="${esc(isS2 ? (day.shift2Title || 'Ca 2') : (day.shift1Title || 'Ca 1'))}"
                                 onchange="wpUpdateDayMeta('${day.id}','${isS2 ? 'shift2Title' : 'shift1Title'}',this.value)"
                                 class="wpt-in text-xs font-bold px-2.5 py-1 rounded-lg w-44">
                         </div>
@@ -9369,7 +9371,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             zpDraw(key);
         }
-        function zpType(key) { const [n, g] = zpEls(key); if (!n || !zpSt[key]) return; zpRead(key, n.value, g.value); zpDraw(key); }
+        function zpType(key) { const [n, g] = zpEls(key); if (!n || !zpSt[key]) return; zpRead(key, n.value, rawVal(g)); zpDraw(key); }
         function zpFam(key, f) { const st = zpSt[key]; st.fam = f; st.only = ZP_FAM.find(q => q[0] === f)[2]; st.warm = false; zpDraw(key); }
         function zpTap(key, z) {
             const st = zpSt[key], i = st.z.indexOf(z);
@@ -9381,7 +9383,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 st.z.push(z);
             }
             st.by = 'me';
-            const g = zpEls(key)[1]; if (g && st.z.length) g.value = zpGroupName(st.z[0]);
+            const g = zpEls(key)[1]; if (g && st.z.length) { g.value = zpGroupName(st.z[0]); if (window.PT_LANG) PT_LANG.val(g); }
             zpDraw(key);
         }
         function zpDraw(key) { const el = document.getElementById('zp_' + key); if (el) el.innerHTML = zpHtml(key); }
@@ -9976,7 +9978,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <div class="wpt-day px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2.5">
                                 <span class="px-2.5 py-1 rounded-lg wpt-daytag font-black text-xs">DAY ${dn}</span>
-                                <input value="${esc(day.dayTitle)}" onchange="wpUpdateDayMeta('${day.id}','dayTitle',this.value)" placeholder="Tên buổi tập (VD: Upper Anterior #1)..." class="wpt-dayin font-bold text-xs sm:text-sm px-3 py-1 rounded-lg w-52 sm:w-64">
+                                <input data-tr-val value="${esc(day.dayTitle)}" onchange="wpUpdateDayMeta('${day.id}','dayTitle',this.value)" placeholder="Tên buổi tập (VD: Upper Anterior #1)..." class="wpt-dayin font-bold text-xs sm:text-sm px-3 py-1 rounded-lg w-52 sm:w-64">
                                 ${showShifts ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${day.hasShift2 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-indigo-500/20 text-indigo-300'}">${day.hasShift2 ? '2 Ca' : '1 Ca'}</span>` : ''}
                             </div>
                             <div class="flex items-center gap-1.5">
