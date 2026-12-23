@@ -1097,6 +1097,16 @@
         'Bài nặng nhiều khớp trước, bài máy và bài {n} khớp sau; vai giữa, vai sau gần cuối; bắp chân, bụng, cẳng tay cuối buổi.': 'Heavy compound lifts first, machines and isolation after; side and rear delts near the end; calves, abs and forearms last.',
         'Nhóm ưu tiên lên đầu buổi, chọn trước thì tập trước. Không ưu tiên tay thì tay trước tập sau lưng, tay sau tập sau ngực.': 'Priority muscles go first, in the order you pick them. If arms are not a priority, biceps come after back and triceps after chest.',
         'Ưu tiên tay thì tay được tập lúc còn khỏe, đổi lại bài đẩy ngực, kéo lưng trong buổi đó có thể yếu hơn.': 'With arms first, they are trained fresh, but chest presses and back pulls in that session may be weaker.',
+        /* Bấm Xong: khóa plan + chấm điểm */
+        'Xong, chấm điểm': 'Done, score it', 'Khóa plan lại và chấm điểm /100': 'Lock the plan and score it /100', 'Sửa lại': 'Edit again', 'Giữ plan này': 'Keep this plan', 'Chấm điểm plan': 'Plan score',
+        'Plan đã xong và đang khóa. Bấm "Sửa lại" để chỉnh.': 'This plan is done and locked. Tap "Edit again" to change it.', '(bấm Sửa lại trước)': '(tap Edit again first)',
+        'Đã xong, đang khóa': 'Done and locked', 'Bấm điểm để xem barem': 'Tap the score for details', 'Có tính thêm nửa set từ bài nhiều khớp.': 'Compound lifts also add half sets.', 'Plan chưa có bài nào để chấm.': 'The plan has no exercises to score.',
+        'Đã mở khóa, bạn sửa plan được rồi. Sửa xong bấm Xong để chấm lại.': 'Unlocked, you can edit the plan. Tap Done again to rescore.',
+        '{n} buổi tập • {n} set/tuần': '{n} sessions • {n} sets/week', 'Nên thêm mỗi tuần:': 'Add per week:', 'Nên bớt mỗi tuần:': 'Cut per week:', 'Số set mọi nhóm cơ đều ổn.': 'Sets are fine for every muscle.',
+        'App chưa nhận ra nhóm cơ của các bài này nên không tính vào điểm:': 'The app does not know the muscle for these exercises, so they are not scored:', 'Vào Thư viện sửa bài và chọn vùng cơ để được tính.': 'Edit them in the Library and pick a muscle region to count them.',
+        'Số set từng buổi': 'Sets per session', '{n} set • ~{n} phút': '{n} sets • ~{n} min', 'Chấm theo mục tiêu': 'Score for goal', 'đổi nếu chưa đúng với khách': 'change if it does not match the client',
+        'Số buổi mỗi tuần hợp với nhóm tuổi.': 'Sessions per week suit the age group.', 'Số buổi mỗi tuần chưa hợp với nhóm tuổi.': 'Sessions per week do not suit the age group.',
+        'Có bài chưa ghi RIR, hoặc RIR ngoài mức {n}–{n}.': 'Some exercises have no RIR, or RIR outside {n}–{n}.', 'Reps hợp mục tiêu.': 'Reps match the goal.', 'Mới có {n} trong {n} nhóm cơ được tập, nên chỉ tính một phần điểm.': 'Only {n} of {n} muscle groups are trained, so points are partial.',
         /* So sánh plan + barem điểm */
         'So sánh các plan khác theo nhu cầu đã lưu, giữ các bài đã khóa': 'Compare other plans for the saved needs, keeping locked exercises', 'So sánh plan khác': 'Compare plans',
         'Theo lựa chọn của bạn': 'Your choices', 'Bộ bài khác': 'Other exercises', 'Plan trước': 'Previous plan', 'Plan sau': 'Next plan',

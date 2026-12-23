@@ -491,6 +491,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wpa-bar { border: 1px solid #a7f3d0; border-radius: 12px; padding: 10px 12px; } .wpa-bar.hidden { display: none; }
         .wpa-brow { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 6px 0; border-top: 1px solid rgba(100,116,139,.2); font-size: 12px; color: #1e293b; } .wpa-brow b { color: #047857; font-variant-numeric: tabular-nums; }
         .wpa-brow em { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: #e2e8f0; overflow: hidden; } .wpa-brow em i { display: block; height: 100%; background: #10b981; } .wpa-brow small { grid-column: 1 / -1; color: #64748b; font-size: 11px; }
+        /* Plan đã bấm Xong: thanh điểm + bảng chấm */
+        .wp-donebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid #a7f3d0; background: #ecfdf5; } .wp-donebar.hidden { display: none; }
+        .wp-donebar p { flex: 1 1 100px; min-width: 0; font-size: 12.5px; font-weight: 800; color: #065f46; line-height: 1.35; } .wp-donebar p small { display: block; font-size: 11px; font-weight: 600; color: #047857; }
+        .wp-reopen { min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .wp-finish { background: #059669; color: #fff; font-weight: 800; cursor: pointer; } .wp-finish:hover { background: #047857; }
+        .wpg-top { display: flex; align-items: center; gap: 12px; } .wpg-top b { font-size: 34px; font-weight: 900; line-height: 1; color: #059669; font-variant-numeric: tabular-nums; } .wpg-top b small { font-size: 13px; } .wpg-top p { font-size: 12px; color: #475569; font-weight: 600; }
+        .wpg-day { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(100,116,139,.2); font-size: 12px; color: #1e293b; } .wpg-day span:last-child { white-space: nowrap; font-weight: 700; }
+        html.dark .wp-donebar { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.4); } html.dark .wp-donebar p { color: #a7f3d0; } html.dark .wp-donebar p small { color: #6ee7b7; }
+        html.dark .wp-reopen { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.2); color: #f1f5f9; }
+        html.dark .wpg-top b { color: #34d399; } html.dark .wpg-top p { color: #cbd5e1; } html.dark .wpg-day { color: #e2e8f0; }
         .wpa-slL { animation: wpaSlL .2s ease-out; } .wpa-slR { animation: wpaSlR .2s ease-out; }
         @keyframes wpaSlL { from { transform: translateX(28px); opacity: .3; } } @keyframes wpaSlR { from { transform: translateX(-28px); opacity: .3; } }
         @media (prefers-reduced-motion: reduce) { .wpa-slL, .wpa-slR { animation: none; } }
@@ -1495,7 +1505,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wp-locked input, .wp-locked textarea { cursor: default; caret-color: transparent; }
         .wp-locked .dnd-handle, .wp-locked .wp-add-bar,
         .wp-locked [onclick^="wpMoveEx"], .wp-locked [onclick^="wpRemoveEx"], .wp-locked [onclick^="wpRemoveDay"],
-        .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"] { display: none !important; }
+        .wp-locked [onclick^="wpRemoveShift2"], .wp-locked [onclick^="wpRestoreShift2"], .wp-locked [onclick^="wpToggleVidEdit"],
+        .wp-locked .wp-copy, .wp-locked .wpa-rb, .wp-done .wp-edit { display: none !important; }
         /* chỉ bật khi kéo bằng chuột (xem dndBodyOn): cảm ứng không cần, đỡ tính lại kiểu cả trang */
         body.wp-dragging, body.wp-dragging * { cursor: grabbing !important; user-select: none !important; -webkit-user-select: none !important; }
         /* Bảng lớn ở xa màn hình: trình duyệt bỏ qua vẽ cho tới khi cuộn tới (mượt hơn khi đổi tab/cuộn) */
@@ -2610,7 +2621,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <select id="wpClientSelect" onchange="pickClient(this.value); renderWp();" class="w-full sm:w-96 max-w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" id="wpBtnAddDay" onclick="wpAddDay()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <button type="button" id="wpBtnAddDay" onclick="wpAddDay()" class="wp-edit px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                             <i class="fa-solid fa-circle-plus"></i>
                             <span>Thêm ngày tập (<span id="wpDayCount">0</span>/7)</span>
                         </button>
@@ -2624,27 +2635,30 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </button>
                         <!-- Chế độ 1 ca / 2 ca (nằm cùng hàng nút) -->
                         <span id="wpShiftLockBadge" class="hidden"></span>
-                        <div id="wpShiftSeg" class="lq-seg lq-light mode-seg">
+                        <div id="wpShiftSeg" class="wp-edit lq-seg lq-light mode-seg">
                             <i id="wpShiftThumb" class="lq-thumb" aria-hidden="true"></i>
                             <button type="button" id="wpBtnShift1" onclick="wpSetShiftMode(1)">1 ca</button>
                             <button type="button" id="wpBtnShift2" onclick="wpSetShiftMode(2)">2 ca</button>
                         </div>
-                        <button type="button" onclick="wpaOpen()" title="Nhập nhu cầu khách, app tự chọn kiểu chia buổi và xếp bài" class="px-4 py-2.5 wpa-go font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <button type="button" onclick="wpaOpen()" title="Nhập nhu cầu khách, app tự chọn kiểu chia buổi và xếp bài" class="wp-edit px-4 py-2.5 wpa-go font-bold text-xs sm:text-sm rounded-xl shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
                             <i class="fa-solid fa-wand-magic-sparkles"></i><span>Tự động xếp</span>
                         </button>
-                        <button type="button" id="wpBtnOrder" onclick="wpoOpen()" title="Sắp thứ tự bài trong từng buổi theo nhóm cơ ưu tiên, không đổi bài và số set" class="hidden flex px-3 h-10 bg-white text-slate-700 border border-slate-300 font-bold text-xs sm:text-sm rounded-xl items-center gap-1.5 cursor-pointer whitespace-nowrap">
+                        <button type="button" id="wpBtnOrder" onclick="wpoOpen()" title="Sắp thứ tự bài trong từng buổi theo nhóm cơ ưu tiên, không đổi bài và số set" class="wp-edit hidden flex px-3 h-10 bg-white text-slate-700 border border-slate-300 font-bold text-xs sm:text-sm rounded-xl items-center gap-1.5 cursor-pointer whitespace-nowrap">
                             <i class="fa-solid fa-arrow-down-wide-short"></i><span>Sắp thứ tự</span>
                         </button>
                         <!-- Nút chỉ có icon (rê chuột / giữ để xem tên) -->
-                        <button type="button" id="wpBtnRedo" onclick="wpaRedo()" title="So sánh các plan khác theo nhu cầu đã lưu, giữ các bài đã khóa" aria-label="So sánh plan khác" class="hidden flex w-10 h-10 bg-white text-slate-700 border border-slate-300 text-sm rounded-xl items-center justify-center cursor-pointer">
+                        <button type="button" id="wpBtnRedo" onclick="wpaRedo()" title="So sánh các plan khác theo nhu cầu đã lưu, giữ các bài đã khóa" aria-label="So sánh plan khác" class="wp-edit hidden flex w-10 h-10 bg-white text-slate-700 border border-slate-300 text-sm rounded-xl items-center justify-center cursor-pointer">
                             <i class="fa-solid fa-right-left"></i>
                         </button>
-                        <button type="button" id="wpBtnReset" onclick="wpOpenResetModal()" title="Làm lại plan: xóa toàn bộ plan tập của khách đang chọn" aria-label="Làm lại plan" class="w-10 h-10 bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 text-sm rounded-xl flex items-center justify-center cursor-pointer">
+                        <button type="button" id="wpBtnReset" onclick="wpOpenResetModal()" title="Làm lại plan: xóa toàn bộ plan tập của khách đang chọn" aria-label="Làm lại plan" class="wp-edit w-10 h-10 bg-white hover:bg-rose-50 text-rose-600 border border-rose-300 text-sm rounded-xl flex items-center justify-center cursor-pointer">
                             <i class="fa-solid fa-rotate-left"></i>
+                        </button>
+                        <button type="button" id="wpBtnDone" onclick="wpFinish()" title="Khóa plan lại và chấm điểm /100" class="wp-edit wp-finish hidden flex px-4 h-10 text-xs sm:text-sm rounded-xl items-center gap-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-circle-check"></i><span>Xong, chấm điểm</span>
                         </button>
                     </div>
                 </div>
-
+                <div id="wpDoneBar" class="wp-donebar hidden"></div>
             </div>
 
             <div id="wpLayout" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -7395,11 +7409,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             });
             return pl;
         }
-        /* Khóa toàn bộ Plan Tập của khách đang chọn: chỉ xem, không sửa / xóa / thêm / kéo thả */
-        function wpIsLocked() { return false; }
+        /* Plan đã bấm "Xong, chấm điểm" (pl.done = lúc bấm): chỉ xem, không sửa / xóa / thêm / kéo thả. Bấm "Sửa lại" để mở. */
+        function wpIsLocked() { return !!getWpPlan(selectedWpClientId).done; }
         function wpBlocked() {
             if (!wpIsLocked()) return false;
-            showToast('Plan đang khóa — bấm "Mở khóa Plan" để chỉnh sửa.', 'error');
+            showToast('Plan đã xong và đang khóa. Bấm "Sửa lại" để chỉnh.', 'error');
             return true;
         }
         /* Reset Plan Tập của khách đang chọn (có hộp xác nhận; bị chặn khi Plan đang khóa) */
@@ -9177,6 +9191,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function wpaOpen() {
             if (!selectedWpClientId) { showToast('Chọn khách trước đã!', 'error'); return; }
+            if (wpBlocked()) return;
             wpaCfg = wpaDefaults(); wpaWant = { n: wpaCfg.n, ca: wpaCfg.ca }; wpaStep = 'form'; wpaRes = null;
             wpaRender();
             const m = document.getElementById('wpaModal'); m.classList.replace('hidden', 'flex');
@@ -9592,10 +9607,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const nOld = pl.days.reduce((t, d) => t + (d.exercises || []).length + (d.exercisesShift2 || []).length, 0);
             const nLock = pl.days.reduce((t, d) => t + (d.exercises || []).filter(e => e.locked).length, 0);
             const vol = wpaVolume(r.days, cfg);
-            const volHtml = vol.map(v => {
-                const st = v.n === 0 ? ['wpa-v0', 'Chưa có'] : v.n < v.lo ? ['wpa-vlo', 'Hơi ít'] : v.n > v.hi ? ['wpa-vhi', 'Nhiều'] : ['wpa-vok', 'Đủ'];
-                return `<div class="wpa-vrow ${st[0]}"><span class="wpa-vname">${v.prio ? '<i class="fa-solid fa-star"></i> ' : ''}${v.g}</span><span class="wpa-vbar"><i style="width:${Math.min(100, Math.round(v.n / v.hi * 100))}%"></i><b style="left:${Math.round(v.lo / v.hi * 100)}%"></b></span><span class="wpa-vnum">${v.n} set</span><span class="wpa-vtag">${st[1]}</span></div>`;
-            }).join('');
+            const volHtml = vol.map(wpaVolRow).join('');
             const exHtml = list => list.map(e => {
                 const mk = wpaExMk(e), w = mk === 'warm';
                 return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${esc((WPA_MUS[mk] || {}).n || '')}${w ? '' : `<i>${wpaIsComp(e) ? 'nhiều khớp' : '1 khớp'}</i>`}</span><span class="wpa-exs">${esc(e.sets)}×${esc(e.reps)}</span></div>`;
@@ -9630,6 +9642,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             </div>`;
             foot.innerHTML = `<button type="button" onclick="wpaStep='form';wpaRender()" class="px-3 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"><i class="fa-solid fa-chevron-left mr-1"></i>Sửa nhu cầu</button>
                 <button type="button" onclick="wpaApply()" class="flex-1 px-4 py-2.5 rounded-xl wpa-go text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Dùng plan này</button>`;
+        }
+        // 1 dòng số set / tuần của 1 nhóm cơ (dùng ở Xem trước plan và Chấm điểm plan)
+        function wpaVolRow(v) {
+            const st = v.n === 0 ? ['wpa-v0', 'Chưa có'] : v.n < v.lo ? ['wpa-vlo', 'Hơi ít'] : v.n > v.hi ? ['wpa-vhi', 'Nhiều'] : ['wpa-vok', 'Đủ'];
+            return `<div class="wpa-vrow ${st[0]}"><span class="wpa-vname">${v.prio ? '<i class="fa-solid fa-star"></i> ' : ''}${v.g}</span><span class="wpa-vbar"><i style="width:${Math.min(100, Math.round(v.n / v.hi * 100))}%"></i><b style="left:${Math.round(v.lo / v.hi * 100)}%"></b></span><span class="wpa-vnum">${v.n} set</span><span class="wpa-vtag">${st[1]}</span></div>`;
         }
         function wpaPreview() {
             wpaOpts = wpaOptions(wpaCfg, getWpPlan(selectedWpClientId)); wpaOi = 0; wpaBar = false;
@@ -9668,7 +9685,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function wpaBarHtml() {
             const o = wpaOpts[wpaOi]; if (!o || !wpaBar) return '';
-            return `<div class="wpa-bar"><div class="wpa-lbl">Barem điểm<span>để so các plan với nhau; app tự đặt theo nghiên cứu và kinh nghiệm</span></div>${o.s.rows.map(w => `<div class="wpa-brow"><span>${w.n}</span><b>${wpaPt(w.got)}/${w.max}</b><em><i style="width:${Math.round(w.got / w.max * 100)}%"></i></em><small>${w.why.map(x => `<span>${x}</span>`).join(' ')}</small></div>`).join('')}</div>`;
+            return wpaBarBox(o.s);
+        }
+        function wpaBarBox(sc) {
+            return `<div class="wpa-bar"><div class="wpa-lbl">Barem điểm<span>để so các plan với nhau; app tự đặt theo nghiên cứu và kinh nghiệm</span></div>${sc.rows.map(w => `<div class="wpa-brow"><span>${w.n}</span><b>${wpaPt(w.got)}/${w.max}</b><em><i style="width:${Math.round(w.got / w.max * 100)}%"></i></em><small>${w.why.map(x => `<span>${x}</span>`).join(' ')}</small></div>`).join('')}</div>`;
         }
         function wpaPt(x) { return String(Math.round(x * 10) / 10).replace('.', appLang() === 'en' ? '.' : ','); }
         /* Vuốt trái / phải (điện thoại) và phím mũi tên (máy tính) để chuyển plan */
@@ -9690,19 +9710,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const VOL = wpaVolume(r.days, c).map(v => v.g), BIG = ['Ngực', 'Lưng', 'Vai', 'Đùi trước', 'Đùi sau', 'Mông'].filter(x => VOL.includes(x)), has = x => VOL.includes(x);
             const S = []; r.days.forEach((d, i) => { const day = (WPA_WEEK[r.days.length] || [])[i] ?? i;[d.exercises, d.hasShift2 ? d.exercisesShift2 : []].forEach(l => { const L = (l || []).filter(e => g(e)); if (L.length) S.push({ day, L }); }); });
             const all = S.flatMap(s => s.L), prio = wpaPrio(c), part = (a, b) => b ? a / b : 1, names = a => a.map(x => `<b>${x}</b>`).join(', ');
+            const V = {}; // set/tuần từng nhóm, tính cả nửa set từ bài nhiều khớp (mục vol điền)
             const f = {
                 vol() {
-                    const V = {}; VOL.forEach(x => { V[x] = 0; }); const add = (x, n) => { if (x in V) V[x] += n; };
+                    VOL.forEach(x => { V[x] = 0; }); const add = (x, n) => { if (x in V) V[x] += n; };
                     all.forEach(e => { const n = N(e), q = g(e); add(q, n); if (C(e)) { if (q === 'Ngực') { add('Tay sau', n / 2); add('Vai', n / 2); } else if (mk(e) === 'delt_f') add('Tay sau', n / 2); else if (q === 'Lưng') add('Tay trước', n / 2); else if (q === 'Đùi trước' || q === 'Đùi sau') add('Mông', n / 2); } });
                     const k = Math.min(c.lvl === 'new' ? 0.7 : 1, wpaAge(c).lo) * (c.rec === 'low' ? WPA_LOW_REC : 1), lack = [], over = [];
                     const sc = VOL.map(x => { const f0 = c.sex === 'F' ? WPA_VOL_F.find(v => v[0] === x)[1] : BIG.includes(x) ? 10 : 6, lo = f0 * k, hi = 20 * wpaAge(c).hi + (c.sex === 'F' && x === 'Mông' ? 6 : 0), v = V[x];
                         if (v < lo) { if (v / lo < 0.95) lack.push(x); return v / lo; } if (v > hi) { over.push(x); return cl(1 - (v - hi) / 10); } return 1; });
-                    return [part(sc.reduce((a, b) => a + b, 0), sc.length), lack.length || over.length ? [...(lack.length ? ['Chưa tới mức tốt nhất:', names(lack) + '.'] : []), ...(over.length ? ['Hơi nhiều:', names(over) + '.'] : [])] : ['Mọi nhóm cơ nằm trong mức tốt.']];
+                    return [part(sc.reduce((a, b) => a + b, 0), sc.length), lack.length || over.length ? [...(lack.length ? ['Chưa tới mức tốt nhất:', names(lack) + '.'] : []), ...(over.length ? ['Hơi nhiều:', names(over) + '.'] : []), 'Có tính thêm nửa set từ bài nhiều khớp.'] : ['Mọi nhóm cơ nằm trong mức tốt.']];
                 },
                 inten() {
                     const rep = all.filter(e => /^\d+$/.test(e.reps)), rir = part(rep.filter(e => /^[0-3]RIR$/.test(e.rir)).length, rep.length);
                     let ro; if (c.goal === 'str') { const M = S.filter(s => s.L.some(e => C(e) && BIG.includes(g(e)))); ro = part(M.filter(s => s.L.some(e => C(e) && +e.reps <= 6)).length, M.length); } else ro = part(rep.filter(e => +e.reps >= 6 && +e.reps <= 30).length, rep.length);
-                    return [0.5 * rir + 0.5 * ro, [ro < 1 && c.goal === 'str' ? 'Có buổi chưa có bài nặng 5 reps.' : ro < 1 ? 'Có bài reps thấp, hợp tăng sức hơn tăng cơ.' : 'RIR và reps hợp mục tiêu.']];
+                    return [0.5 * rir + 0.5 * ro, [...(rir < 1 ? ['Có bài chưa ghi RIR, hoặc RIR ngoài mức 0–3.'] : []), ro < 1 && c.goal === 'str' ? 'Có buổi chưa có bài nặng 5 reps.' : ro < 1 ? 'Có bài reps thấp, hợp tăng sức hơn tăng cơ.' : rir < 1 ? 'Reps hợp mục tiêu.' : 'RIR và reps hợp mục tiêu.']];
                 },
                 freq() {
                     let fr = 0, ok = 0, n = 0; const one = [];
@@ -9741,15 +9762,77 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     return [0.4 * part(a, z) + 0.3 * tm + 0.3 * rs, [...(tm < 1 ? [`Buổi dài nhất ~${r.longMin} phút, dài hơn ${c.dur} phút đã chọn.`] : []), ...(a < z ? ['Có buổi dồn hơn 10 set cho 1 nhóm cơ.'] : []), ...(rs < 1 ? ['Có bài nghỉ hơi ngắn hoặc hơi dài.'] : []), ...(tm === 1 && a === z && rs === 1 ? ['Thời lượng và thời gian nghỉ hợp lý.'] : [])]];
                 },
                 fit() {
-                    const ft = wpaFits(c, c.split), ez = c.lvl !== 'new' || (WPA_PROGS[c.split] || {}).lo ? 1 : part(all.filter(e => !wpaHard(e)).length, all.length);
-                    return [(ft ? 0.4 : 0) + 0.2 * ez + 0.2 * safe + 0.2, [ft ? 'Kiểu chia hợp mục tiêu và trình độ.' : 'Kiểu chia chưa phải loại hợp nhất với mục tiêu và trình độ.', ...(ez < 1 ? ['Có bài hơi khó cho người mới.'] : [])]];
+                    const ft = c.hand ? r.days.length >= 2 && r.days.length <= wpaAge(c).maxN : wpaFits(c, c.split), ez = c.lvl !== 'new' || (WPA_PROGS[c.split] || {}).lo ? 1 : part(all.filter(e => !wpaHard(e)).length, all.length);
+                    return [(ft ? 0.4 : 0) + 0.2 * ez + 0.2 * safe + 0.2, [c.hand ? (ft ? 'Số buổi mỗi tuần hợp với nhóm tuổi.' : 'Số buổi mỗi tuần chưa hợp với nhóm tuổi.') : ft ? 'Kiểu chia hợp mục tiêu và trình độ.' : 'Kiểu chia chưa phải loại hợp nhất với mục tiêu và trình độ.', ...(ez < 1 ? ['Có bài hơi khó cho người mới.'] : [])]];
                 }
             };
             const safe = part(all.filter(e => { const o = info.get(normVN(e.name)); return !o || (!o.inj.some(t => (c.inj || []).includes(t)) && (c.eq !== 'home' || o.home)); }).length, all.length);
-            const rows = WPA_BAREM.map(b => { const [v, why] = f[b[0]](); return { k: b[0], n: b[1], max: b[2], got: b[2] * v, why }; });
+            const sv = f.vol(), on = VOL.filter(x => V[x] > 0).length, cov = part(on, VOL.length); // plan bỏ sót nhóm cơ: các mục về chất lượng chỉ được điểm theo phần đã tập
+            const rows = WPA_BAREM.map(b => { const x = b[0] === 'vol' ? sv : f[b[0]](), part0 = cov < 1 && /^(inten|ord|pick|prog|rec|fit)$/.test(b[0]), v = part0 ? x[0] * cov : x[0], why = part0 ? [`Mới có ${on} trong ${VOL.length} nhóm cơ được tập, nên chỉ tính một phần điểm.`, ...x[1]] : x[1]; return { k: b[0], n: b[1], max: b[2], got: b[2] * v, why }; });
             return { rows, total: Math.round(rows.reduce((t, w) => t + w.got, 0)) };
         }
+        /* ----- Chấm điểm plan đang có (tự xếp tay hoặc đã sửa) sau khi bấm "Xong" -----
+           Dùng chung wpaScore + WPA_BAREM với plan tự xếp. pl.done = đã khóa; pl.grade = { goal, lvl } nếu HLV đổi cách chấm. */
+        function wpgLists(pl) { return pl.days.map(d => ({ d, L: [...(d.exercises || []), ...(pl.shiftMode === 2 && d.hasShift2 ? d.exercisesShift2 || [] : [])].filter(e => String(e.name || '').trim()) })); }
+        function wpgHasEx(pl) { return wpgLists(pl).some(x => x.L.length); }
+        // Đọc số HLV gõ tay: "8-12" → 10, "1-2 RIR" → 2, "2 phút" / "2'" / "1:30" → giây
+        function wpgNums(v) { return (String(v == null ? '' : v).match(/\d+([.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.'))); }
+        function wpgRest(v) { const t = String(v || '').toLowerCase(), m = t.match(/(\d+):(\d\d)/), n = wpgNums(t); if (m) return +m[1] * 60 + +m[2]; if (!n.length) return 0; const a = n.reduce((x, y) => x + y, 0) / n.length; return Math.round(/p|m|'/.test(t) || a <= 10 ? a * 60 : a); }
+        function wpgNorm(e) {
+            const o = Object.assign({}, e), rp = wpgNums(e.reps), ri = wpgNums(e.rir), sec = /\d\s*(s|giây|p|m)/i.test(String(e.reps || ''));
+            if (rp.length && !sec) o.reps = String(Math.round(rp.reduce((a, b) => a + b, 0) / rp.length));
+            o.rir = ri.length ? Math.round(Math.max(...ri)) + 'RIR' : '';
+            o.rest = wpgRest(e.rest) + 's'; o.sets = String(Math.round(wpgNums(e.sets)[0] || 0));
+            if (o.heavy === undefined) o.heavy = wpaHeavy(o);
+            if (!o.grow && /tăng|progress|overload|\+\s*\d/i.test(o.note || '')) o.grow = o.note; // HLV tự ghi cách tăng tạ
+            return o;
+        }
+        function wpaGrade(pl) {
+            const c = wpaDefaults(), hand = !pl.auto; Object.assign(c, pl.grade || {});
+            if (hand) { c.hand = true; c.split = 'full'; c.dur = 80; } // tự xếp tay: chấm đủ mọi nhóm cơ, buổi tới ~90 phút vẫn tính là hợp lý
+            if (pl.ordPrio) c.prio = Object.keys(WPA_MUS).filter(k => pl.ordPrio.includes(WPA_MUS[k].g)); // nhóm ưu tiên đã chọn ở "Sắp thứ tự"
+            const two = pl.shiftMode === 2, days = pl.days.map(d => ({ dayTitle: d.dayTitle, exercises: (d.exercises || []).map(wpgNorm), hasShift2: two && !!d.hasShift2, exercisesShift2: two && d.hasShift2 ? (d.exercisesShift2 || []).map(wpgNorm) : [] }));
+            const sum = L => ({ sets: L.reduce((t, e) => t + (parseInt(e.sets, 10) || 0), 0), min: Math.round(L.reduce((t, e) => t + (parseInt(e.sets, 10) || 0) * (e.heavy ? 3.7 : 2.7), 0) / 5) * 5 });
+            const sess = []; days.forEach((d, i) => [d.exercises, d.exercisesShift2].forEach((L, k) => { if (L.length) sess.push(Object.assign({ n: i + 1, ca: two ? k + 1 : 0, t: d.dayTitle || '' }, sum(L))); }));
+            const r = { days: days.filter(d => d.exercises.length || d.exercisesShift2.length), longMin: Math.max(0, ...sess.map(x => x.min)) };
+            const all = r.days.flatMap(d => [...d.exercises, ...d.exercisesShift2]), un = [...new Set(all.filter(e => String(e.name || '').trim() && !wpaExMk(e)).map(e => e.name.trim()))];
+            return { c, r, sess, un, vol: wpaVolume(r.days, c), s: wpaScore(c, r) };
+        }
+        function wpFinish() {
+            if (!selectedWpClientId) { showToast('Chọn khách trước đã!', 'error'); return; }
+            const pl = getWpPlan(selectedWpClientId); if (pl.done) { wpgOpen(); return; }
+            if (!wpgHasEx(pl)) { showToast('Plan chưa có bài nào để chấm.', 'error'); return; }
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // lưu ô đang gõ dở
+            pl.done = Date.now(); saveState(); renderWp(); wpgOpen();
+        }
+        function wpReopen() { const pl = getWpPlan(selectedWpClientId); delete pl.done; saveState(); wpaClose(); renderWp(); showToast('Đã mở khóa, bạn sửa plan được rồi. Sửa xong bấm Xong để chấm lại.', 'success', 3500, 'fa-solid fa-lock-open'); }
+        function wpgSet(k, v) { const pl = getWpPlan(selectedWpClientId); pl.grade = Object.assign({}, pl.grade, { [k]: v }); saveState(); wpgBar(pl); wpgRender(); }
+        function wpgBar(pl) {
+            const el = document.getElementById('wpDoneBar'), on = !!pl.done; el.classList.toggle('hidden', !on);
+            document.getElementById('wpHeadCard').classList.toggle('wp-done', on); document.getElementById('wpBtnDone').classList.toggle('hidden', !wpgHasEx(pl));
+            el.innerHTML = on ? `<p><span>Đã xong, đang khóa</span><small>Bấm điểm để xem barem</small></p><button type="button" class="wpa-score" onclick="wpgOpen()" title="Bấm để xem barem điểm">${wpaGrade(pl).s.total}<small>/100</small><i class="fa-solid fa-chevron-right"></i></button><button type="button" class="wp-reopen" onclick="wpReopen()"><i class="fa-solid fa-lock-open mr-1"></i>Sửa lại</button>` : '';
+        }
+        function wpgOpen() { wpgRender(); document.getElementById('wpaModal').classList.replace('hidden', 'flex'); document.getElementById('wpaBody').scrollTop = 0; }
+        function wpgRender() {
+            wpaStep = 'grade'; wpaNavRender();
+            const pl = getWpPlan(selectedWpClientId), g = wpaGrade(pl), cl = appState.clients.find(x => x.id === selectedWpClientId), lo = g.vol.filter(v => v.n < v.lo), hi = g.vol.filter(v => v.n > v.hi);
+            document.getElementById('wpaTitle').textContent = 'Chấm điểm plan'; document.getElementById('wpaSub').textContent = cl ? cl.name : '';
+            const li = (a, f, sg) => a.map(v => `<span><b>${v.g}</b> <span>${sg}${f(v)} set</span></span>`).join(', ');
+            const chips = (k, L) => `<div class="flex flex-wrap gap-1.5">${L.map(x => wpaChip(g.c[k] === x[0], `wpgSet('${k}','${x[0]}')`, x[1])).join('')}</div>`;
+            document.getElementById('wpaBody').innerHTML = `<div class="space-y-4">
+                <div class="wpg-top"><b>${g.s.total}<small>/100</small></b><p>${g.sess.length} buổi tập • ${g.sess.reduce((t, x) => t + x.sets, 0)} set/tuần</p></div>
+                <div class="wpa-sum">${lo.length ? `<div><span>Nên thêm mỗi tuần:</span> ${li(lo, v => v.lo - v.n, '+')}</div>` : ''}${hi.length ? `<div><span>Nên bớt mỗi tuần:</span> ${li(hi, v => v.n - v.hi, '−')}</div>` : ''}${!lo.length && !hi.length ? '<b>Số set mọi nhóm cơ đều ổn.</b>' : ''}</div>
+                ${g.un.length ? `<div class="wpa-note"><i class="fa-solid fa-circle-question mr-1"></i><span>App chưa nhận ra nhóm cơ của các bài này nên không tính vào điểm:</span> <b>${g.un.map(esc).join(', ')}</b>. <span>Vào Thư viện sửa bài và chọn vùng cơ để được tính.</span></div>` : ''}
+                <div><div class="wpa-lbl mb-1.5">Tổng set / tuần theo nhóm cơ<span>vạch = mức tối thiểu nên có</span></div><div class="wpa-vol">${g.vol.map(wpaVolRow).join('')}</div></div>
+                <div><div class="wpa-lbl mb-1.5">Số set từng buổi</div>${g.sess.map(x => `<div class="wpg-day"><span><b>DAY ${x.n}</b>${x.ca ? ` <span>Ca ${x.ca}</span>` : ''} <span>${esc(x.t)}</span></span><span>${x.sets} set • ~${x.min} phút</span></div>`).join('')}</div>
+                ${wpaBarBox(g.s)}
+                <div class="space-y-1.5"><div class="wpa-lbl">Chấm theo mục tiêu<span>đổi nếu chưa đúng với khách</span></div>${chips('goal', WPA_GOALS)}${chips('lvl', WPA_LVLS)}</div>
+            </div>`;
+            document.getElementById('wpaFoot').innerHTML = `<button type="button" onclick="wpReopen()" class="px-3 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"><i class="fa-solid fa-lock-open mr-1"></i>Sửa lại</button>
+                <button type="button" onclick="wpaClose()" class="flex-1 px-4 py-2.5 rounded-xl wpa-go text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Giữ plan này</button>`;
+        }
         function wpaApply() {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             const days = wpaRes ? wpaRes.days : wpaBuild(wpaCfg, pl).days;
             if (wpaOpts[wpaOi]) wpaCfg = wpaOpts[wpaOi].c; // lưu đúng nhu cầu của plan đang xem
@@ -9762,6 +9845,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         // Mở lại phần so sánh plan với nhu cầu đã lưu, giữ bài đã khóa
         function wpaRedo() {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
             if (!pl.auto) { wpaOpen(); return; }
             wpaCfg = wpaFix(Object.assign({ prio: [], inj: [], warm: true, seed: 1 }, JSON.parse(JSON.stringify(pl.auto))), pl);
@@ -9771,6 +9855,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         // Khóa / mở khóa 1 bài (chỉ ảnh hưởng khi Xếp lại)
         function wpaLock(dayId, sNum, exId) {
+            if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId); if (!day) return;
             const ex = wpGetExList(day, sNum).find(e => e.id === exId); if (!ex) return;
             ex.locked = !ex.locked; saveState(); renderWp();
@@ -9778,6 +9863,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         // Đổi sang bài khác cùng nhóm cơ (lần lượt qua các bài trong Thư viện), giữ sets/reps/RIR/rest
         function wpaSwap(dayId, sNum, exId) {
+            if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId), day = pl.days.find(d => d.id === dayId); if (!day) return;
             const list = wpGetExList(day, sNum), ex = list.find(e => e.id === exId); if (!ex) return;
             if (ex.locked) { showToast('Bài đang khóa, mở khóa trước khi đổi', 'error'); return; }
@@ -9813,7 +9899,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const pl = getWpPlan(selectedWpClientId);
             const isM2 = pl.shiftMode === 2, isL = false;
             { const n = document.getElementById('wpTileClient'), c = appState.clients.find(x => x.id === selectedWpClientId); if (n) n.innerHTML = c ? `<b>${esc(c.name)}</b> • ${pl.days.length} ngày tập • ${pl.shiftMode} ca` : 'Ngày tập, ca tập, bài tập'; }
-            const planL = false; pl.planLocked = false;
+            pl.planLocked = false; if (pl.done && !wpgHasEx(pl)) delete pl.done;
+            const planL = !!pl.done; wpgBar(pl);
             document.getElementById('wpDayCount').textContent = pl.days.length; { const c2 = document.getElementById('wpDayCount2'); if (c2) c2.textContent = pl.days.length; }
             updateShareDot();
             { const rd = document.getElementById('wpBtnRedo'); if (rd) rd.classList.toggle('hidden', !pl.auto); const od = document.getElementById('wpBtnOrder'); if (od) od.classList.toggle('hidden', !pl.days.some(d => (d.exercises || []).length > 1)); }
@@ -9833,7 +9920,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const showShifts = wpShowShifts(pl);
             document.getElementById('wpShiftLockBadge').textContent = isL ? `ĐÃ KHÓA (${pl.shiftMode} CA)` : `Đang mở chọn (${pl.shiftMode} Ca)`;
             const libHint = document.getElementById('wpLibHint');
-            if (libHint) libHint.textContent = planL ? '(Plan đang khóa — mở khóa để thêm bài)' : (showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày');
+            if (libHint) libHint.textContent = planL ? '(bấm Sửa lại trước)' : (showShifts ? 'thả vào Ca 1 / Ca 2' : 'thả vào bảng bài tập của ngày');
 
             wpRenderLib();
             /* Ô chọn bài dưới mỗi ca: chỉ dựng sẵn 1 dòng (bài đầu thư viện); cả thư viện được đổ vào khi chạm/mở ô (lazySelFill) → vẽ lại plan nhanh hơn nhiều */
@@ -9867,6 +9954,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                 `;
             }).join('');
+            if (!planL && wpgHasEx(pl)) wrap.insertAdjacentHTML('beforeend', '<button type="button" onclick="wpFinish()" class="wp-finish w-full h-12 rounded-2xl text-sm"><i class="fa-solid fa-circle-check mr-1.5"></i>Xong, chấm điểm</button>');
             if (planL) wrap.querySelectorAll('input,textarea').forEach(el => { el.readOnly = true; el.tabIndex = -1; });
         }
 
