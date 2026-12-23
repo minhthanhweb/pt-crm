@@ -612,6 +612,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* chấm vàng trên ô Nhật ký check-in */
         .cl-tile-dot { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #facc15; color: #713f12; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(255,255,255,.6), 0 4px 10px rgba(202,138,4,.45); animation: ckDotPop 1.6s ease-in-out infinite; }
         .cl-tile-dot.hidden { display: none; }
+        html .cl-tile .cl-tile-dot.cl-tile-dot { color: #422006 !important; text-shadow: none; }   /* số luôn đậm trên nền vàng, cả giao diện tối */
         @keyframes ckDotPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
         .td-body { display: grid; gap: 14px; margin-top: 12px; }
         @media (min-width: 900px) { .td-body { grid-template-columns: 1fr 1fr; } }
@@ -2866,9 +2867,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <span class="cl-tile-sub" id="revTileYear">Biểu đồ thực thu từng tháng trong năm qua</span>
                 </button>
                 <button type="button" class="cl-tile cl-tile-q" data-kind="pay" onclick="revView('pay')">
+                    <span class="cl-tile-dot hidden" id="payTileDot" title="Khách sắp hết gói hoặc tới hẹn đóng tiền">0</span>
                     <span class="cl-tile-ico"><i class="fa-solid fa-hand-holding-dollar"></i></span>
                     <span class="cl-tile-name">Khách đóng tiền</span>
                     <span class="cl-tile-sub" id="revTilePay">Ai đã đóng, ai còn thiếu, ai sắp hết gói</span>
+                    <span class="cl-tile-sub hidden" id="payTileWhy" style="font-weight:800;opacity:1"></span>
                 </button>
             </div>
             <div class="cl-back">
@@ -10867,10 +10870,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
         }
         function payRows() { return realClients().map(c => Object.assign({ id: c.id, name: c.name }, payInfo(c.id))); }
+        /* Số thông báo: trên nút menu Thu nhập và trên ô Khách đóng tiền (cùng 1 số), kèm dòng nói rõ là việc gì */
         function payUpdateBadge() {
-            const b = document.getElementById('payBadge'); if (!b) return;
-            const n = payRows().filter(r => r.on && (r.low || r.late)).length;
-            b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hidden', !n);
+            const al = payRows().filter(r => r.on && (r.low || r.late)), n = al.length;
+            ['payBadge', 'payTileDot'].forEach(id => {
+                const b = document.getElementById(id); if (!b) return;
+                b.textContent = n > 99 ? '99+' : String(n); b.classList.toggle('hidden', !n);
+            });
+            const box = document.getElementById('payTileWhy'); if (!box) return;
+            const end = al.filter(r => r.low && !r.left).length, low = al.filter(r => r.low && r.left).length, late = al.filter(r => !r.low).length;   // mỗi khách 1 lý do, cộng lại đúng bằng số thông báo
+            box.innerHTML = [[end, 'khách đã hết gói'], [low, 'khách sắp hết gói'], [late, 'khách tới hẹn đóng tiền']]
+                .filter(x => x[0]).map(x => `<span class="block">${x[0]} ${x[1]}</span>`).join('');
+            box.classList.toggle('hidden', !n);
         }
         function payPill(r) {
             return r.st === 'ok' ? '<span class="pay-pill ok"><i class="fa-solid fa-check"></i>Đã đóng đủ</span>'
