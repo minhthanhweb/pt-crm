@@ -8570,7 +8570,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (/mong|glute/.test(g)) return 'glute';
             if (/bung|core|abs/.test(g)) return 'abs';
             // nhóm cơ ghi lạ → đoán theo tên bài
-            if (/calf/.test(n)) return 'calf';
+            if (/calf|tibialis/.test(n)) return 'calf';
+            if (/adduction/.test(n)) return 'adduct';
+            if (/shrug|kelso|upper trap/.test(n)) return 'midback'; // trước "chest": Chest Supported Kelso Shrug là bài lưng
             if (/ (leg curl|rdl|romanian|deadlift|hamstring) /.test(n) || /leg curl|romanian|deadlift/.test(n)) return 'ham';
             if (/hip thrust|glute|kickback|abduction/.test(n)) return 'glute';
             if (/squat|leg press|lunge|leg extension/.test(n)) return 'quad';
@@ -8579,16 +8581,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (/shoulder press|overhead/.test(n)) return 'delt_f';
             if (/incline.*(press|fly)/.test(n)) return 'chest_up';
             if (/bench|chest|fly|push-up/.test(n)) return 'chest';
-            if (/pulldown|pull-up|\bchin/.test(n)) return 'lats';
+            if (/pulldown|pull[- ]?up|\bchin/.test(n)) return 'lats';
             if (/\brows?\b/.test(n)) return 'midback';
             if (/pushdown|tricep|skull/.test(n)) return 'tri';
             if (/curl/.test(n)) return 'bi';
-            if (/crunch|plank|leg raise|\bab\b/.test(n)) return 'abs';
+            if (/crunch|plank|leg raise|twist|\bab\b/.test(n)) return 'abs';
+            if (/\bdips\b/.test(n)) return 'chest';
             return '';
         }
         function wpaIsComp(x) {
             const n = ' ' + normVN(x.name || '') + ' ';
-            return /press|squat|\brows?\b|pull-up|pulldown|lat pull\b|deadlift|lunge|step-up|hip thrust|\bdips\b|\bchin/.test(n) && !/calf|pallof|straight-arm/.test(n);
+            return /press|squat|\brows?\b|pull[- ]?up|pulldown|lat pull\b|deadlift|lunge|step-up|hip thrust|\bdips\b|\bchin/.test(n) && !/calf|pallof|straight[- ]arm/.test(n);
         }
         // Dùng được khi chỉ có tạ đơn, dây kháng lực, ghế, xà đơn
         function wpaHomeOk(x) {
