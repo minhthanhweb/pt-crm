@@ -137,7 +137,7 @@
         if (!uiWork) document.querySelectorAll('.tab-panel[data-cv]').forEach(p => { back.cv.push([p, p.dataset.cv, p.dataset.mev]); delete p.dataset.cv; delete p.dataset.mev; });
         nav.classList.remove('nav-open');
         steps = STEPS.filter(s => !s.el || shown($(s.el)));
-        ov = document.createElement('div'); ov.id = 'tourOv';
+        ov = document.createElement('div'); ov.id = 'tourOv'; ov.className = 'fixed inset-0';   /* 2 lớp này báo cho app biết đang có lớp phủ: chặn chạm 2 lần mở đồng hồ và vuốt đổi mục */
         ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Hướng dẫn nhanh'); ov.tabIndex = -1;
         ov.innerHTML = '<div class="tour-hole off"></div><div class="tour-card" aria-live="polite"></div>';
         ov.addEventListener('click', onClick);
