@@ -2108,6 +2108,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             html[data-pal][data-pal] #appLogo > i { font-size: 16px !important; }
             html[data-pal][data-pal] #appLogo::after { width: 10px; height: 10px; right: -2px; bottom: -2px; box-shadow: 0 0 0 2px var(--page-bg); }
         }
+        /* Nút Hướng dẫn thao tác trong từng mục */
+        #tourHere { display: flex; justify-content: flex-end; }
+        #tourHere button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 10px; color: #525252; font-size: 13px; font-weight: 700; cursor: pointer; }
+        #tourHere button:hover { background: rgba(0,0,0,.05); }
+        html.dark #tourHere button { color: #a3a3a3; } html.dark #tourHere button:hover { background: rgba(255,255,255,.07); }
+        #tourHere ~ .tab-panel { margin-top: 6px; }
         /* ===== Cài đặt (chạm 1 lần logo) ===== */
         .set-sec { display: flex; flex-direction: column; gap: 6px; }
         .set-cap { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; padding: 0 2px; }
@@ -2211,7 +2217,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <i class="fa-solid fa-palette"></i>
                     </button>
 
-                    <!-- Nút Hướng dẫn nhanh: chỉ lần lượt từng mục lớn, chạm màn hình để qua bước (tour.js) -->
+                    <!-- Nút Hướng dẫn: xem nhanh cả app hoặc chỉ từng bước trong 1 mục (tour.js) -->
                     <button type="button" id="tourBtn" onclick="tourStart()" title="Hướng dẫn dùng app" aria-label="Hướng dẫn dùng app"
                         class="hdr-btn hdr-ico inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
                         <i class="fa-solid fa-circle-question"></i>
@@ -2271,6 +2277,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
     <div id="expBanner" class="hidden"></div>
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-6">
+
+        <!-- Hướng dẫn thao tác của mục đang mở (tour.js) -->
+        <div id="tourHere"><button type="button" onclick="tourStart('here')"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>Hướng dẫn thao tác</button></div>
 
         <!-- Chế độ Ghi nhanh: chọn khách 1 chỗ cho mọi mục (khách có buổi hôm nay đứng đầu) -->
         <div id="workBar" role="toolbar" aria-label="Chọn khách đang dạy"></div>
@@ -12201,13 +12210,13 @@ service cloud.firestore {
             settingsFill(); langSegFill('gateLang', 'Tiếng Việt', 'English');
             setTimeout(() => location.reload(), 350);
         }
-        /* Hướng dẫn nhanh: tour.js chỉ tải khi bấm nút dấu hỏi trên đầu trang */
-        function tourStart() {
-            if (window.PTTour) { PTTour.start(); return; }
+        /* Hướng dẫn: tour.js chỉ tải khi bấm nút dấu hỏi trên đầu trang hoặc nút Hướng dẫn thao tác trong mục */
+        function tourStart(where) { /* where = 'here': chỉ thao tác của mục đang mở; trống: bảng chọn */
+            if (window.PTTour) { PTTour.start(where); return; }
             if (tourStart.busy) return; tourStart.busy = true;
             const s = document.createElement('script'); s.src = 'tour.js';
             s.onload = s.onerror = () => { /* mất mạng: sw.js có thể trả nhầm file khác nên phải kiểm PTTour */
-                tourStart.busy = false; if (window.PTTour) { PTTour.start(); return; }
+                tourStart.busy = false; if (window.PTTour) { PTTour.start(where); return; }
                 s.remove(); showToast('Chưa tải được hướng dẫn, kiểm tra mạng rồi thử lại.', 'info');
             };
             document.head.appendChild(s);
@@ -12844,7 +12853,7 @@ service cloud.firestore {
             // đánh dấu đã xem
             const maxU = docs.reduce((a, d) => Math.max(a, d.updatedAt || 0), 0);
             if (ckSeenSnap[cid] == null) ckSeenSnap[cid] = sh.seenAt || 0;
-            if (maxU > (sh.seenAt || 0) && !(window.PTTour && PTTour.on)) { /* đang xem hướng dẫn thì không tính là đã xem */ sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
+            if (maxU > (sh.seenAt || 0) && !(window.PTTour && PTTour.peek)) { /* đang xem nhanh cả app thì không tính là đã xem */ sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
         }
 
         /* ---- Ảnh tiến độ: danh sách lấy thẳng từ Storage (đủ cả ảnh cũ hơn 60 ngày), chỉ tải khi đang mở khách đó ---- */
