@@ -342,7 +342,7 @@
     /* Dòng báo kế hoạch này đã lên link khách chưa */
     var LINK = { ok: ['fa-circle-check', 'Đã lên link của khách, sửa ở đây là link tự cập nhật|On the client link. Edits here update it automatically'], busy: ['fa-cloud-arrow-up', 'Đang cập nhật lên link của khách...|Updating the client link...'],
         err: ['fa-triangle-exclamation', 'Chưa lên được link, app sẽ tự thử lại|Could not update the link, the app will retry'], login: ['fa-triangle-exclamation', 'Đăng nhập Cloud để cập nhật lên link của khách|Sign in to Cloud to update the client link'],
-        off: ['fa-link-slash', 'Link của khách đang tắt|The client link is off', 'Mở cài đặt link|Link settings'], '': ['fa-link', 'Khách chưa có link riêng để xem kế hoạch này|This client has no link yet', 'Tạo link|Create link'] };
+        off: ['fa-link-slash', 'Link của khách đang tắt|The client link is off', 'Mở cài đặt link|Link settings'], '': ['fa-mobile-screen', 'Khách chưa có link riêng để xem kế hoạch này|This client has no link yet', 'Tạo link|Create link'] };
     function linkHtml() { var s = rehabLinkState(cid()), a = LINK[s]; return '<span class="rh-c-' + (s === 'ok' ? 'g' : s === 'err' || s === 'login' ? 'y' : 'n') + '">' + ic(a[0]) + H(a[1]) + '</span>' + (a[2] ? '<button type="button" data-a="link">' + H(a[2]) + '</button>' : ''); }
     function link() { var el = document.getElementById('rhLink'); if (el) el.innerHTML = linkHtml(); }
 
