@@ -115,7 +115,7 @@
         hinge: ['Gập hông lưng thẳng|Hip hinge', 'Đẩy mông ra sau với gậy dọc lưng, sau đó thêm tạ.|Push the hips back with a stick along the spine, then add weight.', 'tai', 'hip hinge drill', 'ctMrDzw8LYQ'],
         deadlift: ['Kéo tạ từ cao xuống thấp|Deadlift build-up', 'Kéo từ bục cao trước, hạ bục dần rồi mới tăng tạ.|Pull from high blocks first, lower the blocks, then add load.', 'tai', 'rack pull to deadlift progression back pain', 'l7SMjhjywbA'],
         xach: ['Xách tạ đi bộ|Loaded carry', 'Xách tạ một hoặc hai bên, đi thẳng người.|Carry a weight in one or both hands and walk tall.', 'tai', 'farmer carry suitcase carry', '8OtwXwrJizk'],
-        tkchan: ['Trượt thần kinh chân|Leg nerve glide', 'Ngồi, duỗi gối đồng thời ngửa đầu, rồi gập gối cúi đầu. Không làm tê tăng.|Seated, straighten the knee as you look up, then bend it as you look down. No extra tingling.', 'nhe', 'sciatic nerve glide slider', 'dEysTOAJJQA'],
+        tkchan: ['Trượt thần kinh chân|Leg nerve glide', 'Ngồi, duỗi gối đồng thời ngửa đầu, rồi gập gối cúi đầu. Không làm tê tăng.|Seated, straighten the knee as you look up, then bend it as you look down. No extra tingling.', 'nhe', 'sciatic nerve glide slider', 'A42tSJ_7-CM'],
         gapnguoi: ['Ngồi gập người ra trước|Seated forward bend', 'Ngồi ghế, cúi người chậm giữa hai gối để mở cột sống.|Sit and fold slowly between the knees to open the spine.', 'nhe', 'seated flexion stretch spinal stenosis', 'OHqkGEEoo28'],
         thosuon: ['Thở mở sườn|Rib expansion breathing', 'Đặt tay lên vùng sườn đau, hít sâu cho sườn nở, thở ra chậm. Ôm gối khi ho.|Hand on the sore ribs, breathe in to widen them, out slowly. Hug a pillow to cough.', 'tho', 'rib fracture breathing exercise', 'DDIXwdgD9Ws'],
         /* ---- Hông ---- */
