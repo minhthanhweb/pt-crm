@@ -3956,9 +3956,37 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             appState.exPack4 = true;
             return n;
         }
+        /* ===== GÓI 5 (23/12): bài mông / đùi sau hay dùng khi tập cho nữ. Cờ exPack5.
+           Tự động xếp plan chỉ lấy các bài này cho nữ (WPA_F_NEW), plan nam không đổi. ===== */
+        const EX_PACK_5 = [
+            ['Smith Machine Hip Thrust', 'Mông', 'leg', 3, '10', '120s', 'Lưng trên tì ghế, siết mông trên đỉnh'],
+            ['Hip Thrust Machine', 'Mông', 'leg', 3, '10', '120s', 'Đệm ngang hông, đẩy hết hông rồi siết mông'],
+            ['Dumbbell Sumo Squat', 'Mông', 'leg', 3, '10', '90s', 'Chân rộng, mũi chân mở ra, gối theo hướng mũi chân'],
+            ['Glute-focused Bulgarian Split Squat', 'Mông', 'leg', 3, '10', '90s', 'Bước dài, người hơi nghiêng về trước, đạp bằng gót'],
+            ['Dumbbell Reverse Lunge', 'Mông', 'leg', 3, '10', '90s', 'Bước lùi dài, người hơi nghiêng về trước, từng chân'],
+            ['Dumbbell Curtsy Lunge', 'Mông', 'leg', 3, '10', '90s', 'Chân sau bước chéo ra sau, giữ hông thẳng'],
+            ['Cable Pull-through', 'Mông', 'leg', 3, '10', '60s', 'Đẩy hông ra sau, đứng lên bằng mông, tay chỉ giữ dây'],
+            ['Glute-focused 45° Back Extension', 'Mông', 'leg', 3, '10', '60s', 'Hơi cong lưng trên, đệm dưới hông, siết mông khi lên'],
+            ['Cable Hip Abduction', 'Mông', 'leg', 3, '10', '60s', 'Đứng thẳng, đưa chân ra ngoài, không nghiêng người'],
+            ['Frog Pump', 'Mông', 'leg', 3, '10', '45s', 'Nằm ngửa, hai lòng bàn chân chạm nhau, đẩy hông lên'],
+            ['Band Lateral Walk', 'Mông', 'leg', 3, '10', '45s', 'Dây trên gối, hơi khuỵu gối, bước ngang'],
+            ['B-stance Dumbbell Romanian Deadlift', 'Đùi sau', 'leg', 3, '10', '90s', 'Dồn sức vào chân trước, chân sau chỉ chạm mũi chân']
+        ];
+        function ensureExPack5() {
+            if (appState.exPack5) return 0;
+            const have = new Set(appState.exLibrary.map(x => normVN(x.name || '')));
+            let n = 0;
+            EX_PACK_5.forEach((r, i) => {
+                if (have.has(normVN(r[0]))) return;
+                appState.exLibrary.push({ id: 'lp5_' + (i + 1), name: r[0], group: r[1], cat: r[2], sets: String(r[3]), reps: r[4], rest: r[5], note: r[6], vid: exVidUrl(r[0]) });
+                n++;
+            });
+            appState.exPack5 = true;
+            return n;
+        }
         function ensureExPack() {
             if (!Array.isArray(appState.exLibrary)) appState.exLibrary = [];
-            if (appState.exPack2) return ensureExPack3() + ensureExPack4();
+            if (appState.exPack2) return ensureExPack3() + ensureExPack4() + ensureExPack5();
             const have = new Set(appState.exLibrary.map(x => normVN(x.name || '')));
             let n = 0;
             EX_PACK_2.forEach((r, i) => {
@@ -3969,7 +3997,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 n++;
             });
             appState.exPack2 = true;
-            return n + ensureExPack3() + ensureExPack4();
+            return n + ensureExPack3() + ensureExPack4() + ensureExPack5();
         }
         /* Link video hướng dẫn (20/12): mỗi bài có sẵn 1 video YouTube hướng dẫn thật (đã kiểm còn xem được ngày 20/12/2026).
            Bấm "vid" mở thẳng video trên YouTube. Bài không có trong bảng thì dùng link tìm Shorts như cũ.
@@ -8387,7 +8415,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaProg(cfg) { return WPA_PROGS[cfg.split] || null; }
         // Kiểu chia hợp mục tiêu + trình độ đang chọn → gắn dấu ngón cái trên nút
         const WPA_BASE_FIT = { full: [['hyp', 'cut', 'rec', 'str', 'fit'], ['new']], part: [['hyp', 'cut', 'rec'], ['mid', 'adv']], face: [['hyp', 'rec'], ['mid', 'adv']] };
-        function wpaFits(cfg, k) { const p = WPA_PROGS[k], f = p ? [p.fit, p.lv] : WPA_BASE_FIT[k]; return !!f && !(p && wpaAge(cfg).easy && (p.grow || Math.min(...Object.keys(p.days)) > wpaAge(cfg).maxN)) && /* dưới 18, từ 60: không gợi ý giáo án nặng / quá nhiều buổi */ f[0].includes(cfg.goal) && f[1].includes(cfg.lvl); }
+        function wpaFits(cfg, k) { const p = WPA_PROGS[k], f = p ? [p.fit, p.lv] : WPA_BASE_FIT[k]; if (cfg.sex === 'F' && p && p.grow && cfg.goal !== 'str') return false; /* nữ: giáo án tạ đòn nặng chỉ gợi ý khi mục tiêu là Sức mạnh */ return !!f && !(p && wpaAge(cfg).easy && (p.grow || Math.min(...Object.keys(p.days)) > wpaAge(cfg).maxN)) && /* dưới 18, từ 60: không gợi ý giáo án nặng / quá nhiều buổi */ f[0].includes(cfg.goal) && f[1].includes(cfg.lvl); }
         // ----- Plan cho NỮ (cfg.sex = 'F') -----
         // Theo nghiên cứu: nữ tăng cơ tương đối như nam, hồi phục giữa set nhanh hơn, chịu volume tốt hơn (nhất là thân dưới)
         //   → mông + đùi sau nhiều set hơn, mông tập ≥ 2–3 lần/tuần; thân trên thiên lưng + vai (dáng), ngực vừa phải; nghỉ ngắn hơn.
@@ -8406,12 +8434,49 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             // Kiểu "Thân trên / Mông / Đùi" (thay Ngực / Lưng / Chân khi là nữ)
             FU: { t: 'Upper Body (Back, Shoulders & Arms)', r: 'U', s: [['lats', 'C', 9], ['midback', 'C', 9], ['chest', 'C', 7], ['delt_s', 'I', 7], ['delt_r', 'I', 6], ['tri', 'I', 5], ['bi', 'I', 5], ['abs', 'I', 3]] },
             FG: { t: 'Glutes & Hamstrings', r: 'L', s: [['glute', 'C', 9], ['ham', 'C', 9], ['glute', 'I', 7], ['ham', 'I', 6], ['glute', 'I', 5], ['abs', 'I', 3]] },
-            FQ: { t: 'Quads & Glutes', r: 'L', s: [['quad', 'C', 9], ['glute', 'C', 9], ['quad', 'I', 7], ['glute', 'I', 6], ['adduct', 'I', 4], ['calf', 'I', 4]] }
+            FQ: { t: 'Quads & Glutes', r: 'L', s: [['quad', 'C', 9], ['glute', 'C', 9], ['quad', 'I', 7], ['glute', 'I', 6], ['adduct', 'I', 4], ['calf', 'I', 4]] },
+            // Giáo án nổi tiếng, bản cho nữ (ghi đè WPA_DAYS / WPA_PROG_DAYS cùng mã): lưng, vai, mông trước; ngực và tay ít bài hơn. Bài chính tập nặng (5x5, PHUL...) giữ nguyên
+            PU: { t: 'Push', r: 'U', s: [['chest', 'C', 9], ['delt_s', 'I', 8], ['delt_f', 'C', 7], ['tri', 'I', 6], ['chest_up', 'C', 5], ['abs', 'I', 3]] },
+            PL: { t: 'Pull', r: 'U', s: [['lats', 'C', 9], ['midback', 'C', 9], ['delt_r', 'I', 7], ['lats', 'I', 5], ['bi', 'I', 5], ['abs', 'I', 3]] },
+            LG: { t: 'Legs (Glute Focus)', r: 'L', s: [['glute', 'C', 9], ['quad', 'C', 9], ['ham', 'C', 8], ['glute', 'I', 7], ['ham', 'I', 6], ['quad', 'I', 5], ['calf', 'I', 3]] },
+            AC: { t: 'Back & Chest', r: 'U', s: [['lats', 'C', 9], ['midback', 'C', 9], ['chest', 'C', 8], ['lats', 'I', 6], ['chest_up', 'C', 5]] },
+            AS: { t: 'Shoulders & Arms', r: 'U', s: [['delt_s', 'I', 9], ['delt_f', 'C', 8], ['delt_r', 'I', 8], ['tri', 'I', 7], ['bi', 'I', 6], ['delt_s', 'I', 5]] },
+            BC: { t: 'Glute Day', r: 'L', s: [['glute', 'C', 9], ['glute', 'C', 8], ['glute', 'I', 7], ['glute', 'I', 6], ['abs', 'I', 5]] },
+            BS: { t: 'Shoulder & Chest Day', r: 'U', s: [['delt_s', 'I', 9], ['chest', 'C', 8], ['delt_f', 'C', 8], ['delt_r', 'I', 8], ['delt_s', 'I', 5]] },
+            BA: { t: 'Arm & Abs Day', r: 'U', s: [['bi', 'I', 9], ['tri', 'I', 9], ['abs', 'I', 8], ['tri', 'I', 6], ['bi', 'I', 5]] },
+            HY: { t: 'Upper Hypertrophy', r: 'U', s: [['midback', 'C', 9], ['lats', 'C', 8], ['delt_s', 'I', 8], ['chest_up', 'C', 7], ['delt_r', 'I', 6], ['tri', 'I', 5], ['bi', 'I', 4]] },
+            HZ: { t: 'Lower Hypertrophy', r: 'L', s: [['glute', 'C', 9], ['quad', 'C', 9], ['glute', 'I', 7], ['ham', 'I', 7], ['calf', 'I', 4], ['abs', 'I', 4]] },
+            TC: { t: 'Chest & Arms Hypertrophy', r: 'U', s: [['chest_up', 'C', 9], ['tri', 'I', 7], ['bi', 'I', 7], ['chest', 'I', 6], ['abs', 'I', 5]] }
         };
+        /* CHỌN BÀI CHO NỮ (23/12, người dùng báo plan nữ toàn bài hay dùng cho nam). So theo tên bài, từng nhóm cơ:
+             no  = tránh: chỉ lấy khi không còn bài nào khác (tạ đòn nặng thân trên, hít xà, dips, skull crusher...)
+             yes = lấy trước khi các bài khác ngang nhau
+           Đây là lựa chọn theo mục tiêu, sở thích và sức thân trên thường gặp, không phải vì cơ thể nữ không tập được các bài kia.
+           Căn cứ: PubMed 36696264 (chênh sức nam nữ rõ nhất ở thân trên; nữ chuộng bài thân dưới), PMC12018462 (nhiều kiểu bài đều làm mông to, hip thrust nên ưu tiên khi nhắm mông).
+           Bài chính tập nặng của giáo án sức mạnh (WPA_LIFTS) không bị luật này chặn. Muốn đổi: sửa ở đây. */
+        const WPA_PICK_F = {
+            chest: { no: /barbell|^bench press|dips|decline|floor press/, yes: /machine.*press|dumbb?ell.*press|pec deck/ },
+            chest_up: { no: /barbell/, yes: /dumbb?ell.*press|machine press/ },
+            lats: { no: /^(?!.*band).*(pull-up|\bchin)/, yes: /pulldown|dumbbell row/ },
+            midback: { no: /barbell|bent.?over|t-bar|shrug/, yes: /cable row|seated row|supported dumbbell row/ },
+            delt_f: { no: /barbell|military|front raise/, yes: /dumbbell shoulder press|machine shoulder press/ },
+            delt_s: { no: /upright|lu's/, yes: /^(dumbbell|cable|machine) lateral/ },
+            delt_r: { no: /barbell/, yes: /face pull|reverse pec/ },
+            bi: { no: /barbell|ez bar|preacher/, yes: /incline|hammer|cable/ },
+            tri: { no: /skull|close-grip|dips|french/, yes: /rope|overhead cable|kickback/ },
+            fore: { no: /wrist|reverse/, yes: /farmer|dead hang/ },
+            quad: { no: /sissy/, yes: /leg press|smith|split squat|goblet/ },
+            ham: { no: /barbell deadlift|nordic|stiff leg|good morning/, yes: /romanian|leg curl/ },
+            glute: { no: /good morning/, yes: /(barbell|smith machine) hip thrust|kickback|abduction|sumo|bulgarian|reverse lunge/ },
+            abs: { no: /hanging|ab wheel|decline|side bend/, yes: /plank|dead bug|reverse crunch|cable crunch|pallof/ }
+        };
+        const WPA_F_NEW = new Set(EX_PACK_5.map(r => normVN(r[0])));
+        // 0 = lấy trước, 1 = bình thường, 2 = tránh
+        function wpaRankF(x, mk) { const f = WPA_PICK_F[mk], n = normVN(x.name || ''); return !f ? 1 : f.no.test(n) ? 2 : f.yes.test(n) ? 0 : 1; }
         // Nữ: cùng mã N/L/C (giữ lựa chọn khi đổi Nam ↔ Nữ) nhưng là Thân trên / Mông & đùi sau / Đùi trước & mông
         const WPA_PARTS_F = { part: [['N', 'Thân trên', 'FU'], ['L', 'Mông & Đùi sau', 'FG'], ['C', 'Đùi trước & Mông', 'FQ']], face: WPA_PARTS.face };
-        // Set/tuần cho nữ: mông, đùi sau cao hơn; ngực, tay thấp hơn
-        const WPA_VOL_F = [['Ngực', 6, 14], ['Lưng', 10, 20], ['Vai', 8, 18], ['Tay trước', 3, 10], ['Tay sau', 4, 12],
+        // Set/tuần cho nữ: mông, đùi sau cao hơn; ngực, tay thấp hơn (vẫn từ 3–4 set/tuần, mức thấp nhất còn lên cơ)
+        const WPA_VOL_F = [['Ngực', 4, 14], ['Lưng', 8, 20], ['Vai', 8, 18], ['Tay trước', 3, 10], ['Tay sau', 3, 12],
             ['Đùi trước', 8, 18], ['Đùi sau', 8, 18], ['Mông', 12, 24], ['Bắp chân', 3, 10], ['Bụng', 4, 12]];
         // Thứ tự chip nhóm ưu tiên cho nữ (thân dưới lên trước)
         const WPA_PRIO_F = ['glute', 'ham', 'quad', 'delt_s', 'lats', 'midback', 'delt_r', 'tri', 'abs', 'chest_up', 'chest', 'delt_f', 'bi', 'calf'];
@@ -8573,7 +8638,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         // Dùng được khi chỉ có tạ đơn, dây kháng lực, ghế, xà đơn
         function wpaHomeOk(x) {
-            return !/cable|machine|smith|barbell|ez bar|hack|leg press|pec deck|t-bar|pulldown|hammer strength|leg curl|leg extension|rope|preacher|close-grip bench|^seated calf raise/.test(normVN(x.name || ''));
+            return !/cable|machine|smith|barbell|ez bar|hack|leg press|pec deck|t-bar|pulldown|hammer strength|leg curl|leg extension|rope|glute-focused 45|preacher|close-grip bench|^seated calf raise/.test(normVN(x.name || ''));
         }
         // Kiểu động tác: 2 bài cùng nhóm trong 1 buổi nên khác kiểu (ép rồi khép, gập hông rồi móc đùi, đẩy cáp rồi duỗi qua đầu...)
         const WPA_PATS = {
@@ -8584,14 +8649,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             tri: [[/overhead|skull|french|floor tri/, 'over'], [/press|dips/, 'press'], [/./, 'push']],
             quad: [[/extension|leg raise|wall sit/, 'ext'], [/leg press/, 'legpress'], [/lunge|split|step-up/, 'lunge'], [/./, 'squat']],
             ham: [[/curl/, 'curl'], [/./, 'hinge']],
-            glute: [[/thrust/, 'thrust'], [/bridge/, 'bridge'], [/abduction/, 'abd'], [/kickback/, 'kick'], [/./, 'lunge']],
+            glute: [[/thrust/, 'thrust'], [/bridge/, 'bridge'], [/frog/, 'bridge'], [/abduction|lateral walk/, 'abd'], [/kickback/, 'kick'], [/pull-through|back extension/, 'hinge'], [/sumo/, 'squat'], [/./, 'lunge']],
             calf: [[/seated/, 'bent'], [/./, 'straight']], // gối cong / gối thẳng
             abs: [[/plank|hollow|dead bug|bird dog|pallof|wheel/, 'hold'], [/./, 'flex']]
         };
         WPA_PATS.chest_up = WPA_PATS.chest; WPA_PATS.midback = WPA_PATS.lats;
         function wpaPat(x, mk) { const n = normVN(x.name || ''), L = WPA_PATS[mk]; return L ? L.find(r => r[0].test(n))[1] : mk; }
         // Bài nặng: chịu được nhiều tạ → làm đầu buổi, nghỉ 2–3 phút
-        function wpaHeavy(x) { const n = normVN(x.name || ''); return wpaIsComp(x) && /barbell|smith|squat|leg press|deadlift|hip thrust|t-bar|pull-up|dips/.test(n) && !/goblet|bodyweight|split|single-leg|dumbb?ell hip/.test(n); }
+        function wpaHeavy(x) { const n = normVN(x.name || ''); return wpaIsComp(x) && /barbell|smith|squat|leg press|deadlift|hip thrust|t-bar|pull-up|dips/.test(n) && !/goblet|bodyweight|split|single-leg|b-stance|dumbb?ell (hip|sumo)/.test(n); }
         // Độ khó kỹ thuật khi xếp thứ tự: 0 tạ đòn, 1 tạ đơn / thân người, 2 máy / cáp / dây
         function wpaTech(x) { const n = normVN(x.name || ''); return /machine|smith|cable|hack|leg press|pulldown|hammer strength|pec deck|rope|band|t-bar/.test(n) ? 2 : /barbell|ez bar|deadlift/.test(n) && !/dumb/.test(n) ? 0 : 1; }
         // Bài thay thế (dây kháng lực, tập sàn, phục hồi): phòng gym đầy đủ thì chỉ dùng khi hết bài chính
@@ -8643,7 +8708,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             tri: { r: [/overhead|skull|french|floor tri/, /pushdown/, /kickback/], ev: 'V', t: 'Duỗi tay qua đầu (đầu dài to hơn) → đẩy cáp xuống → kickback' },
             quad: { r: [/squat/, /leg press/, /lunge|step-up/, /extension/], ev: 'S', t: 'Squat → đạp đùi → lunge → đá đùi, ngả lưng ra sau để vào phần giữa đùi trước' },
             ham: { r: [/deadlift|romanian|\brdl\b/, /seated.*curl/, /curl/], ev: 'V', t: 'RDL → móc đùi ngồi → móc đùi nằm: móc ngồi làm đùi sau to hơn' },
-            glute: { r: [/hip thrust|squat/, /step-up|lunge/, /bridge|kickback/, /abduction/], ev: 'S', t: 'Hip thrust hoặc squat (mông lớn to như nhau) → step-up → đá chân sau → mở hông' },
+            glute: { r: [/hip thrust|squat/, /step-up|lunge/, /bridge|kickback|pull-through|back extension|frog/, /abduction|lateral walk/], ev: 'S', t: 'Hip thrust hoặc squat (mông lớn to như nhau) → step-up → đá chân sau → mở hông' },
             calf: { r: [/standing|leg press|single-leg/, /seated/], ev: 'V', t: 'Nhón chân thẳng gối → nhón chân ngồi' }
         };
         // Hạng của bài trong vùng cơ: 0 = làm trước. split squat tính là lunge
@@ -8729,11 +8794,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const patWeek = {}; // số lần mỗi kiểu động tác đã dùng trong tuần
             const patOf = o => WPA_MUS[o.mk].g + ':' + wpaPat(o.x, o.mk);
             const note = o => { used.set(o.x.id, (used.get(o.x.id) || 0) + 1); if (o.mk !== 'warm') { const p = patOf(o); patWeek[p] = (patWeek[p] || 0) + 1; } };
+            const isF = cfg.sex === 'F', noHv = m => isF && WPA_MUS[m].r === 'U'; // nữ: thân trên không ưu tiên bài tạ nặng
             const pick = (mk, kind, dayUsed) => {
                 const today = info.filter(o => dayUsed.has(o.x.id) && o.mk && o.mk !== 'warm'), pats = new Set(today.map(patOf));
                 const first = kind === 'C' && !today.some(o => WPA_MUS[o.mk].g === WPA_MUS[mk].g);
                 const tryMk = m => info.filter(o => o.mk === m && ok(o) && !dayUsed.has(o.x.id) && !/^barbell deadlift/.test(normVN(o.x.name))) /* deadlift nặng chỉ dùng làm bài chính */
-                    .map(o => ({ o, k: [o.c === (kind === 'C') ? 0 : 1, wpaEasy(cfg) && o.hard ? 1 : 0, pats.has(patOf(o)) ? 1 : 0, cfg.eq !== 'home' && o.sub ? 1 : 0, patWeek[patOf(o)] || 0, used.get(o.x.id) || 0, first && !wpaEasy(cfg) && !o.hv ? 1 : 0, wpaZone(o.x, m), jit.get(o)] }))
+                    .map(o => ({ o, k: [!isF && WPA_F_NEW.has(normVN(o.x.name)) ? 1 : 0, o.c === (kind === 'C') ? 0 : 1, isF && wpaRankF(o.x, m) === 2 ? 1 : 0, wpaEasy(cfg) && o.hard ? 1 : 0, pats.has(patOf(o)) ? 1 : 0, cfg.eq !== 'home' && o.sub ? 1 : 0, patWeek[patOf(o)] || 0, used.get(o.x.id) || 0, first && !noHv(m) && !wpaEasy(cfg) && !o.hv ? 1 : 0, isF ? wpaRankF(o.x, m) : 0, wpaZone(o.x, m), jit.get(o)] }))
                     .sort((a, b) => { for (let i = 0; i < a.k.length; i++) if (a.k[i] !== b.k[i]) return a.k[i] - b.k[i]; return 0; }).map(z => z.o)[0];
                 const o = tryMk(mk) || (WPA_ALT[mk] && can(WPA_ALT[mk]) && tryMk(WPA_ALT[mk]));
                 if (o) return o;
@@ -8829,7 +8895,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const canSet = mine.filter(x => !x.e.locked && !x.e.heavy && (parseInt(x.e.sets, 10) || 0) < wpaAge(cfg).maxSet)
                         .sort((a, b) => (setsG(a.L, low.g) >= maxG(a.L)) - (setsG(b.L, low.g) >= maxG(b.L)) || (parseInt(a.e.sets, 10) || 0) - (parseInt(b.e.sets, 10) || 0) || setsOf(a.L) - setsOf(b.L));
                     // ưu tiên thêm set (đỡ tốn thời gian); chỉ thêm bài khi nhóm chưa có bài, hoặc mới 1 bài mà tuần có ≥2 ca (để tập nhóm đó ≥2 lần/tuần)
-                    const needEx = !mine.length || (mine.length < 2 && sess.length >= 2) || !canSet.length;
+                    const needEx = !mine.length || (mine.length < 2 && sess.length >= 2 && !(isF && /^(Ngực|Tay trước|Tay sau)$/.test(low.g))) || /* nữ: ngực, tay chỉ cần 1 bài/tuần, thiếu thì thêm set */ !canSet.length;
                     if (!needEx && canSet.length) { canSet[0].e.sets = String((parseInt(canSet[0].e.sets, 10) || 0) + 1); filled = true; continue; }
                     // thêm bài: ca hợp vùng (buổi theo phần: ưu tiên phần có nhóm này), chưa có nhóm này, ít bài nhất
                     const mks = (GMK[low.g] || []).filter(can), reg = WPA_MUS[mks[0]] ? WPA_MUS[mks[0]].r : 'U';
@@ -9032,8 +9098,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             'abs.low': { en: 'Lower Abs', vi: 'Bụng dưới', r: /leg raise|knee raise|reverse crunch|hollow|dead bug/, ev: 'K', t: 'Cuộn hông, nâng chân. Bụng trên và dưới là 1 cơ nên chỉ khác nhau ít' },
             'abs.obl': { en: 'Obliques', vi: 'Liên sườn', r: /side|twist|pallof|oblique|woodchop/, ev: 'K', t: 'Nghiêng, xoay hoặc chống xoay thân người' },
             'glute.up': { en: 'Upper Glutes', vi: 'Mông trên', r: /abduction|kickback|step-up/, ev: 'K', t: 'Mở hông, đá chân ra sau, bước lên bục' },
-            'glute.low': { en: 'Lower Glutes', vi: 'Mông dưới', r: /hip thrust|squat|lunge|bridge/, any: 1, not: ['warm'], ev: 'S', t: 'Hip thrust, squat sâu, lunge' },
-            'glute.med': { en: 'Gluteus Medius', vi: 'Mông nhỡ (bên hông)', r: /abduction|step-up|single-leg/, ev: 'S', t: 'Mở hông và các bài đứng 1 chân' },
+            'glute.low': { en: 'Lower Glutes', vi: 'Mông dưới', r: /hip thrust|squat|lunge|bridge|pull-through|frog/, any: 1, not: ['warm'], ev: 'S', t: 'Hip thrust, squat sâu, lunge' },
+            'glute.med': { en: 'Gluteus Medius', vi: 'Mông nhỡ (bên hông)', r: /abduction|step-up|single-leg|lateral walk/, ev: 'S', t: 'Mở hông và các bài đứng 1 chân' },
             'quad.rf': { en: 'Rectus Femoris', vi: 'Cơ thẳng đùi (giữa)', r: /leg extension|straight-leg/, ev: 'V', t: 'Đá đùi làm cơ này to hơn squat' },
             'quad.vl': { en: 'Vastus Lateralis', vi: 'Đùi ngoài', r: /squat|leg press|lunge/, ev: 'V', t: 'Squat làm phần dưới của cơ này to hơn đá đùi' },
             'quad.vm': { en: 'Vastus Medialis', vi: 'Đùi trong gần gối (giọt nước)', r: /squat|leg press|extension/, ev: 'K', t: 'Squat sâu, đạp đùi, đá đùi duỗi hết gối' },
@@ -9435,7 +9501,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ${wpaAge(cfg).easy && cfg.n * cfg.ca > wpaAge(cfg).maxN ? `<div class="wpa-note"><i class="fa-solid fa-calendar-day mr-1"></i>Nhóm tuổi này nên tập tạ 2–3 buổi/tuần, cách ngày. App vẫn xếp theo số buổi đã chọn.</div>` : ''}
                 ${wpaAge(cfg).easy && (wpaProg(cfg) || {}).grow ? '<div class="wpa-note"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Giáo án này có bài chính tập nặng 5 reps, chưa hợp nhóm tuổi đã chọn. Nên đổi sang Full body.</div>' : ''}
                 ${cfg.rec === 'low' ? '<div class="wpa-note"><i class="fa-solid fa-bed mr-1"></i>Phục hồi kém: đã giảm khoảng 20–25% số set, bớt ở bài phụ trước. Khi khỏe lại thì chọn Bình thường rồi xếp lại.</div>' : ''}
-                <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${(wpaAge(cfg).why ? [wpaAge(cfg).why] : []).concat(WPA_WHY, cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details>
+                <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${(wpaAge(cfg).why ? [wpaAge(cfg).why] : []).concat(WPA_WHY, cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.'], ['S', 'Nữ thường chênh sức với nam nhiều nhất ở thân trên và chuộng bài thân dưới, nên app chọn máy, cáp, tạ đơn trước; hít xà, dips, tạ đòn nặng thân trên chỉ dùng khi hết bài khác.'], ['V', 'Hip thrust, squat và bài 1 khớp đều làm mông to lên, nên trong tuần app đổi nhiều kiểu bài mông.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details>
                 <details class="wpa-why"><summary><i class="fa-solid fa-list-ol mr-1"></i>Thứ tự bài từng vùng cơ</summary>${Object.keys(WPA_ZONE).map(m => `<div><span class="wpa-evi">${WPA_MUS[m].n}</span><span>${WPA_ZONE[m].t} <small>(<span>${WPA_EVI[WPA_ZONE[m].ev]}</span>)</small></span></div>`).join('')}</details></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
                 ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
@@ -9485,6 +9551,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             // còn bài cùng loại (nhiều khớp / 1 khớp) thì chỉ đổi trong loại đó: bài đẩy ngực không đổi thành bài khép ngực
             const same = opts.filter(o => o.c === wpaIsComp(ex)); if (same.some(o => !inDay.has(normVN(o.x.name)))) opts = same;
             if (cfg.eq !== 'home') { const real = opts.filter(o => !o.sub); if (real.some(o => !inDay.has(normVN(o.x.name)))) opts = real; } // phòng gym: hết bài máy / tạ mới tới bài dây
+            if (cfg.sex === 'F') { const fit = opts.filter(o => wpaRankF(o.x, mk) < 2); if (fit.some(o => !inDay.has(normVN(o.x.name)))) opts = fit; } // nữ: hết bài hợp mới tới bài nên tránh
             const cur = opts.findIndex(o => normVN(o.x.name) === normVN(ex.name));
             let nx = null;
             for (let i = 1; i <= opts.length; i++) { const o = opts[(Math.max(cur, 0) + i) % opts.length]; if (!inDay.has(normVN(o.x.name))) { nx = o; break; } }
