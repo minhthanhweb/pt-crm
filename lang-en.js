@@ -13,6 +13,15 @@
     var EN = {
         /* ---- Mô hình cơ thể 3D ---- */
         'Mô hình 3D': '3D body',
+        'Vùng cơ trên mô hình 3D': 'Muscle on the 3D body',
+        'Xem vị trí': 'Show on body',
+        'Toàn bộ': 'Whole muscle',
+        'Tay': 'Arms',
+        'Bài khởi động không gắn vùng cơ.': 'Warm-up exercises are not linked to a muscle.',
+        'Gõ tên bài hoặc nhóm cơ (vd: vai), hoặc chọn 1 nhóm ở trên để hiện từng vùng.': 'Type an exercise or muscle (e.g. shoulder), or pick a group above to see its parts.',
+        'App đoán theo tên bài, bấm vùng khác để đổi.': 'Suggested from the exercise name. Tap another part to change it.',
+        'Chọn được tối đa 3 vùng, vùng chọn đầu tiên là chính.': 'Pick up to 3 parts. The first one is the main muscle.',
+        'Chọn tối đa 3 vùng cơ': 'Pick up to 3 parts',
         'Mô hình cơ thể 3D': '3D body model',
         'Mô hình cơ thể 3D: bấm vào cơ để xem bài tập': '3D body model: tap a muscle to see its exercises',
         'Mô hình cơ thể 3D, kéo để xoay, bấm vào cơ để chọn': '3D body model, drag to rotate, tap a muscle to select',

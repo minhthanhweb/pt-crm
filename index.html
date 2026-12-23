@@ -392,6 +392,23 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @media (max-width: 1023px), (max-height: 500px) { .bd-panel { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; grid-template-columns: minmax(0, 1fr) min(46vw, 380px); } .bd-side { padding-right: calc(16px + var(--sar)); } .bd-x { right: calc(12px + var(--sar)); } .bd-tools, .bd-hint, .bd-sex { margin-left: var(--sal); } }
         @media (max-height: 500px) { .bd-bar-x { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); } .bd-tools { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); } .bd-bar-x { left: calc(16px + var(--sal)); } }
         @media (max-width: 1023px) and (orientation: portrait) { .bd-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: 54fr 46fr; } .bd-side { border-left: 0; border-top: 1px solid var(--bd-line); padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); } .bd-side h3, .bd-sub { padding-right: 0; } .bd-panel .bd-tab.lq-seg { margin-right: 0; } .bd-side h3 { font-size: 22px; } .bd-x { top: calc(12px + var(--sat)); background: var(--bd-bg); } .bd-sex { top: calc(12px + var(--sat)); } .bd-hint { top: calc(66px + var(--sat)); } }
+        /* Ô chọn vùng cơ khi thêm / sửa bài tập (zp*). Màu đỏ trùng màu cơ đang chọn trên mô hình 3D */
+        .zp { --zp-red: #c8102e; --zp-on: #fff; --zp-ink: #111; --zp-mut: #5f6368; --zp-line: #d4d4d4; --zp-bg: #fff; padding: 10px; border: 1px solid var(--zp-line); border-radius: 10px; background: var(--zp-bg); color: var(--zp-ink); }
+        html.dark .zp { --zp-red: #ff4d61; --zp-on: #111; --zp-ink: #f5f5f5; --zp-mut: #a3a3a3; --zp-line: #333; --zp-bg: #111; }
+        .zp-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; font-size: 12px; font-weight: 700; }
+        .zp-see { font-size: 12px; font-weight: 700; color: var(--zp-red); min-height: 32px; cursor: pointer; white-space: nowrap; }
+        .zp-fam { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+        .zp-fam button { min-height: 34px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--zp-mut); border: 1px solid var(--zp-line); cursor: pointer; overflow: hidden; text-overflow: ellipsis; }
+        .zp-fam button.on { color: var(--zp-ink); border-color: var(--zp-ink); }
+        .zp-sm .zp-fam, html:lang(en) .zp-fam { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .zp-grp { margin: 10px 0 4px; font-size: 11px; font-weight: 700; color: var(--zp-mut); }
+        .zp-zs { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; margin-top: 8px; }
+        .zp-grp + .zp-zs { margin-top: 0; }
+        .zp-z { min-height: 42px; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--zp-line); text-align: left; font-size: 12.5px; line-height: 1.25; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+        .zp-z small { display: block; font-size: 10.5px; font-weight: 600; color: var(--zp-mut); }
+        .zp-z.on { background: var(--zp-red); border-color: var(--zp-red); color: var(--zp-on); } .zp-z.on small { color: inherit; }
+        .zp-sub { margin-top: 8px; font-size: 11.5px; line-height: 1.45; color: var(--zp-mut); }
+        .zp button:focus-visible { outline: 2px solid var(--zp-red); outline-offset: 2px; }
         /* Tự động xếp plan tập */
         .wpa-go { background: var(--acc-btn, var(--acc, #059669)); color: var(--acc-ink, #fff); }
         .wpa-go:hover { filter: brightness(1.08); }
@@ -2625,8 +2642,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     </div>
                     <form id="wpLibForm" onsubmit="wpSaveLib(event)" class="hidden p-3 bg-slate-50 border-b border-slate-200 space-y-2">
                         <div class="grid grid-cols-12 gap-1.5">
-                            <input id="wpLibName" required placeholder="Tên bài tập *" class="col-span-8 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
-                            <input id="wpLibGroup" placeholder="Nhóm cơ" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                            <input id="wpLibName" oninput="zpType('new')" required placeholder="Tên bài tập *" class="col-span-8 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white">
+                            <input id="wpLibGroup" oninput="zpType('new')" placeholder="Nhóm cơ" class="col-span-4 px-2 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                            <div id="zp_new" class="zp col-span-12"></div>
                             <select id="wpLibCat" class="col-span-12 px-1.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white"></select>
                             <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Sets
                                 <input id="wpLibSets" value="2" inputmode="numeric" placeholder="2" class="mt-0.5 w-full px-2 py-1.5 text-xs text-center font-bold rounded-lg border border-slate-300 bg-white normal-case"></label>
@@ -7830,6 +7848,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         function wpLibCat(x) {
             if (x.cat && WP_CATS.some(c => c.id === x.cat)) return x.cat;
+            const zf = zpFamOf(bdZs(x)[0]); if (zf) return zf;
             const g = normVN(x.group);
             const hit = WP_CATS.find(c => c.kw && c.kw.test(g));
             return hit ? hit.id : 'other';
@@ -7869,6 +7888,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
             const cat = document.getElementById('wpLibCat').value;
             if (cat) item.cat = cat;
+            zpSave('new', item); zpInit('new');
             appState.exLibrary.unshift(item);
             e.target.reset();
             document.getElementById('wpLibRest').value = '90s';
@@ -7890,6 +7910,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpLibStartEdit(id) {
             wpLibEditingId = id;
             wpLibAddingCat = null;
+            zpInit(id, appState.exLibrary.find(x => x.id === id));
             wpRenderLib();
             const n = document.getElementById('wpLE_name_' + id);
             if (n) { n.scrollIntoView({ block: 'nearest' }); n.focus(); }
@@ -7912,6 +7933,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             it.note = g('note');
             const cat = g('cat');
             if (cat) it.cat = cat; else delete it.cat;
+            zpSave(id, it);
             wpLibEditingId = null;
             saveState();
             renderWp();
@@ -7921,6 +7943,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpLibToggleQuickAdd(catId) {
             wpLibAddingCat = wpLibAddingCat === catId ? null : catId;
             wpLibEditingId = null;
+            zpInit('qa', null, catId);
             wpRenderLib(true);
         }
 
@@ -7931,7 +7954,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const group = (document.getElementById('wpQA_group')?.value || '').trim() || (cat ? cat.label : 'Chung');
             const sets = (document.getElementById('wpQA_sets')?.value || '').trim() || '2';
             const reps = (document.getElementById('wpQA_reps')?.value || '').trim() || '10';
-            appState.exLibrary.unshift({ id: 'l_' + Date.now(), name, group, cat: catId, sets, reps, rest: '90s', vid: '', note: '' });
+            const item = { id: 'l_' + Date.now(), name, group, cat: catId, sets, reps, rest: '90s', vid: '', note: '' };
+            zpSave('qa', item); zpInit('qa', null, catId);
+            appState.exLibrary.unshift(item);
             saveState();
             renderWp();
             wpRenderLib(true);
@@ -7944,9 +7969,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return `
                 <div class="p-2.5 bg-indigo-50 space-y-1.5">
                     <div class="grid grid-cols-12 gap-1.5">
-                        <input id="wpLE_name_${id}" value="${esc(x.name)}" placeholder="Tên bài tập *" class="col-span-12 ${f}">
-                        <input id="wpLE_group_${id}" value="${esc(x.group)}" placeholder="Nhóm cơ" class="col-span-7 ${f}">
+                        <input id="wpLE_name_${id}" oninput="zpType('${id}')" value="${esc(x.name)}" placeholder="Tên bài tập *" class="col-span-12 ${f}">
+                        <input id="wpLE_group_${id}" oninput="zpType('${id}')" value="${esc(x.group)}" placeholder="Nhóm cơ" class="col-span-7 ${f}">
                         <select id="wpLE_cat_${id}" class="col-span-5 ${f}">${wpLibCatOptions(x.cat || '')}</select>
+                        <div id="zp_${id}" class="zp col-span-12">${zpHtml(id)}</div>
                         <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Sets
                             <input id="wpLE_sets_${id}" value="${esc(x.sets || '2')}" inputmode="numeric" placeholder="2" class="mt-0.5 w-full text-center font-bold normal-case ${f}"></label>
                         <label class="col-span-4 text-[9px] font-bold uppercase text-slate-500">Reps
@@ -8030,8 +8056,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </div>
                         ${adding ? `
                             <div class="p-1.5 bg-indigo-50 border-b border-indigo-200 space-y-1">
-                                <input id="wpQA_name" placeholder="Tên bài tập *" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] font-semibold rounded border border-slate-300 bg-white">
-                                <input id="wpQA_group" placeholder="Nhóm nhỏ (VD: ${c.label} trên)" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white">
+                                <input id="wpQA_name" oninput="zpType('qa')" placeholder="Tên bài tập *" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] font-semibold rounded border border-slate-300 bg-white">
+                                <input id="wpQA_group" oninput="zpType('qa')" placeholder="Nhóm nhỏ (VD: ${c.label} trên)" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white">
+                                <div id="zp_qa" class="zp zp-sm">${zpHtml('qa')}</div>
                                 <div class="grid grid-cols-2 gap-1">
                                     <input id="wpQA_sets" value="2" inputmode="numeric" title="Số set" placeholder="Sets" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="px-2 py-1 text-[11px] text-center font-bold rounded border border-slate-300 bg-white">
                                     <input id="wpQA_reps" value="10" title="Số rep (VD: 10 hoặc 8-12)" placeholder="Reps" onkeydown="if(event.key==='Enter'){wpLibQuickAddSave('${c.id}')}" class="px-2 py-1 text-[11px] text-center font-bold rounded border border-slate-300 bg-white">
@@ -8071,6 +8098,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             form.classList.toggle('hidden', !(wpLibEdit && view === 'list'));
             const catSel = document.getElementById('wpLibCat');
             if (catSel && !catSel.options.length) catSel.innerHTML = wpLibCatOptions('');
+            if (!zpSt.new) zpInit('new');
 
             const body = document.getElementById('wpLibBody');
             body.className = (view === 'board' ? 'max-h-[max(360px,calc(100vh-20rem))]' : 'max-h-[450px]') + ' overflow-y-auto';
@@ -8501,6 +8529,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
         // ----- Nhận diện bài trong Thư viện (theo nhóm cơ + tên) -----
         function wpaMuscle(x) {
+            const z0 = bdZs(x)[0]; if (z0) return bdMk(z0); // vùng người dùng đã chọn khi thêm / sửa bài
             const g = normVN(x.group || ''), n = ' ' + normVN(x.name || '') + ' ';
             if (/khoi dong|warm/.test(g)) return 'warm';
             if (/nguc tren|upper chest/.test(g)) return 'chest_up';
@@ -9023,20 +9052,129 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         const bdG = z => z.split('.')[0], bdN = x => normVN(x.name || '').replace(/pull up/, 'pull-up').replace(/push up/, 'push-up');
         const bdEn = z => BD_SUB[z] ? BD_SUB[z].en : BD_NAME[z] ? BD_NAME[z][0] : WPA_EN[z], bdVi = z => BD_SUB[z] ? BD_SUB[z].vi : BD_NAME[z] ? BD_NAME[z][1] : WPA_MUS[z].n;
         const bdParts = g => Object.keys(BD_SUB).filter(k => bdG(k) === g);
+        const bdOkZ = k => !!(BD_SUB[k] || BD_NAME[k] || WPA_EN[k]), bdMk = z => BD_PICK[z] ? BD_PICK[z][0] : bdG(z);
+        // Vùng cơ người dùng tự chọn cho bài trong Thư viện (x.z, vd ['delt_s'] hoặc ['tri.long']); vùng đầu là chính. Không có → app đoán theo nhóm cơ + tên bài
+        function bdZs(x) { return x && Array.isArray(x.z) ? x.z.filter(bdOkZ) : []; }
         // Bài của cả nhóm cơ, bài nên làm trước ở trên
         function bdList(z) {
             const own = BD_PICK[z], mk = own ? own[0] : z, not = Object.values(BD_PICK).filter(p => p !== own && p[0] === mk);
-            return (appState.exLibrary || []).filter(x => wpaMuscle(x) === mk && (!own || own[1].test(bdN(x))) && !not.some(p => p[1].test(bdN(x))))
+            return (appState.exLibrary || []).filter(x => bdZs(x).length ? bdZs(x).some(k => bdG(k) === z) : wpaMuscle(x) === mk && (!own || own[1].test(bdN(x))) && !not.some(p => p[1].test(bdN(x))))
                 .map((x, i) => ({ x, i, r: own ? 0 : wpaZone(x, z), c: wpaIsComp(x) ? 0 : 1 })).sort((a, b) => a.r - b.r || a.c - b.c || a.i - b.i);
         }
         // Bài tập trung vào 1 phần nhỏ
         function bdFocus(z) {
             const s = BD_SUB[z], own = bdList(bdG(z)).map(o => o.x), all = s.any ? own.concat(appState.exLibrary.filter(x => !own.includes(x) && !['warm'].concat(s.not || []).includes(wpaMuscle(x)))) : own;
-            return all.filter(x => s.r.test(bdN(x)));
+            return all.filter(x => bdZs(x).length ? bdZs(x).includes(z) : s.r.test(bdN(x)));
         }
         function bdAlso(z) {
             const re = BD_ALSO[z]; if (!re) return [];
             const own = new Set(bdList(z).map(o => o.x)); return appState.exLibrary.filter(x => !own.has(x) && wpaMuscle(x) !== 'warm' && re.test(bdN(x))).slice(0, 6);
+        }
+        /* =====================================================================
+           CHỌN VÙNG CƠ KHI THÊM / SỬA BÀI: gõ "vai" → hiện Vai trước / giữa / sau; gõ tên bài quen → chọn sẵn vùng.
+           Lưu vào x.z của bài trong Thư viện; mô hình 3D, danh sách theo cơ và Tự động xếp plan đều đọc từ đó.
+           key: 'new' = form thêm bài, 'qa' = thêm nhanh trong Bảng nhóm cơ, còn lại = id bài đang sửa.
+           Thêm từ gõ được: ZP_FAM (nhóm cơ), ZP_NAME (tên bài → vùng, dòng trên xét trước).
+           ===================================================================== */
+        const ZP_FAM = [ // [mã cột ở Bảng nhóm cơ, tên, các vùng trên mô hình]
+            ['chest', 'Ngực', ['chest_up', 'chest']], ['back', 'Lưng', ['lats', 'midback', 'traps', 'lowback']], ['shoulder', 'Vai', ['delt_f', 'delt_s', 'delt_r']],
+            ['arm', 'Tay', ['bi', 'tri', 'fore']], ['leg', 'Chân', ['quad', 'ham', 'glute', 'adduct', 'calf', 'tib']], ['core', 'Bụng', ['abs']]
+        ];
+        const ZP_WORD = [ // chữ gõ → chỉ hiện các vùng này (dòng trên xét trước)
+            [/cau vai|\btraps?\b/, ['traps', 'midback']], [/\bxo\b|\blats?\b/, ['lats']], [/lung giua|mid back/, ['midback']], [/lung duoi|lower back/, ['lowback']],
+            [/tay truoc|bicep/, ['bi']], [/tay sau|tricep/, ['tri']], [/cang tay|co tay|forearm|wrist/, ['fore']],
+            [/dui truoc|quad/, ['quad']], [/dui sau|hamstring/, ['ham']], [/dui trong|adduct/, ['adduct']], [/\bdui\b|thigh/, ['quad', 'ham', 'adduct']], [/\bmong\b|glute/, ['glute']], [/bap chan|bap chuoi|ong chan|\bcalf\b|calves/, ['calf', 'tib']],
+            [/nguc|chest|\bpecs?\b/, ['chest_up', 'chest']], [/\blung\b|\bback\b/, ['lats', 'midback', 'traps', 'lowback']], [/\bvai\b|shoulder|\bdelts?\b/, ['delt_f', 'delt_s', 'delt_r']],
+            [/bung|lien suon|\bcore\b|\babs?\b|oblique/, ['abs']], [/\btay\b|\barms?\b/, ['bi', 'tri', 'fore']], [/\bchan\b|\blegs?\b/, ['quad', 'ham', 'glute', 'adduct', 'calf', 'tib']]
+        ];
+        const ZP_NAME = [
+            [/tibialis|dorsiflex|toe raise/, 'tib'], [/nhon (chan|got|bap).*ngoi|ngoi nhon/, 'calf.sol'], [/calf|plantar|nhon (chan|got|bap)/, 'calf'], [/adduction|adductor|khep (dui|hong)/, 'adduct'], [/abduction|mo hong|dang (hong|chan)/, 'glute.med'],
+            [/external rotation|xoay ngoai|chop xoay/, 'midback.cuff'], [/y-t|y raise|y-raise/, 'midback.low'], [/face pull|rear delt|reverse (fly|pec)|vai sau/, 'delt_r'], [/lateral raise|side raise|lu.s raise|upright row|dang (tay|vai)|bay vai|vai giua/, 'delt_s'],
+            [/front raise|shoulder press|landmine press|military|arnold|overhead press|day vai|nang ta truoc|vai truoc/, 'delt_f'], [/shrug|nhun vai/, 'traps'],
+            [/\brows?\b(?!.*tricep)/, 'midback.mid'], [/(tay sau|duoi tay).*qua dau/, 'tri.long'],
+            [/wrist|cuon co tay|dead hang|farmer/, 'fore'], [/tricep|(dumbb?ell|cable) kickback|skull|french press|pushdown|close-grip|tay sau|duoi tay|day cap|nhan cap/, 'tri'], [/hammer.*curl|cuon.*bua/, 'bi.brach'],
+            [/leg curl|hamstring.*curl|nordic|moc dui|cuon (chan|dui)/, 'ham.semi'], [/romanian|\brdl\b|deadlift|dui sau/, 'ham'], [/good morning|back extension|hyperextension|lung duoi/, 'lowback'],
+            [/leg extension|straight-leg raise|da dui|duoi goi/, 'quad.rf'], [/hip thrust|glute bridge|day hong|nang hong/, 'glute.low'], [/kickback|da chan sau|da mong/, 'glute.up'], [/squat|leg press|lunge|step-up|wall sit|knee extension|dap dui|ganh ta|chung chan|dui truoc/, 'quad'],
+            [/pallof|woodchop|twist|oblique|lien suon|side plank|bung cheo/, 'abs.obl'], [/leg raise|knee raise|reverse crunch|nang (chan|goi)|bung duoi/, 'abs.low'], [/crunch|sit-up|gap bung|bung tren/, 'abs.up'], [/dead bug|hollow/, 'abs.low'], [/plank|bird dog|\bab\b/, 'abs'],
+            [/(incline|\bdoc\b).*(press|fly|bench|ep)|(day|ep) nguc.*(tren|doc len)|nguc tren|low.to.high/, 'chest_up'], [/decline|\bdips?\b|nguc duoi|xa kep/, 'chest.low'], [/bench|chest|\bfly\b|pec deck|crossover|floor press|dumbb?ell press|push-up|hit dat|chong day|(day|ep) nguc/, 'chest.mid'],
+            [/pulldown|pull-up|\bchin|lat pull|pullover|keo xo|keo xa|hit xa|straight-arm/, 'lats'], [/keo lung|cheo|keo ngang/, 'midback.mid'], [/preacher|concentration/, 'bi.short'], [/curl|cuon ta|cuon tay|tay truoc/, 'bi']
+        ];
+        const zpSt = {}; // key → { fam: mã nhóm đang xem, only: vùng đang hiện, z: vùng đã chọn, by: 'name' | 'me' | '' }
+        const zpFamOf = z => { const f = z && ZP_FAM.find(q => q[2].includes(bdG(z))); return f ? f[0] : ''; };
+        const zpEls = k => (k === 'new' ? ['wpLibName', 'wpLibGroup'] : k === 'qa' ? ['wpQA_name', 'wpQA_group'] : ['wpLE_name_' + k, 'wpLE_group_' + k]).map(i => document.getElementById(i));
+        const zpGroupName = z => BD_PICK[z] ? BD_NAME[z][1] : z === 'chest.low' ? 'Ngực dưới' : WPA_MUS[bdG(z)].n; // chữ ghi vào ô Nhóm cơ
+        // Đoán vùng theo tên bài. Đã gõ nhóm cơ (only) thì chỉ nhận vùng thuộc nhóm đó
+        function zpGuess(name, only) {
+            const n = bdN({ name }); if (!n) return [];
+            const ok = z => !only || only.includes(bdG(z)), hit = ZP_NAME.find(q => q[0].test(n) && ok(q[1]));
+            if (!hit) return [];
+            const z = hit[1]; if (BD_SUB[z] || BD_PICK[z]) return [z];
+            const sub = bdParts(z).filter(k => BD_SUB[k].r.test(n)); return sub.length && sub.length < 3 ? sub : [z];
+        }
+        // Gõ đúng tên 1 vùng (Vai giữa, Rear Delts, Bụng dưới...) → chọn luôn vùng đó
+        function zpExact(t) { return t ? ZP_FAM.flatMap(f => f[2]).flatMap(g => [g, ...bdParts(g)]).find(k => normVN(bdVi(k)) === t || normVN(bdEn(k)) === t) : ''; }
+        function zpRead(key, name, group) {
+            const st = zpSt[key], g = normVN(group), n = normVN(name);
+            if (/khoi dong|warm/.test(g)) { st.warm = true; if (st.by !== 'me') st.z = []; return; }
+            st.warm = false;
+            const w = g && ZP_WORD.find(q => q[0].test(g)), only = w ? w[1] : st.lock ? ZP_FAM.find(f => f[0] === st.lock)[2] : null;
+            if (st.by === 'me' && w && st.z.length && !st.z.some(z => w[1].includes(bdG(z)))) { st.by = ''; st.z = []; } // đổi hẳn sang nhóm cơ khác
+            if (st.by === 'me') return;
+            const ex = zpExact(g), hit = zpGuess(name, only), nw = !w && ZP_WORD.find(q => q[0].test(n));
+            // tên bài cho phần nhỏ hơn thì dùng tên bài, không thì theo đúng chữ ở ô Nhóm cơ
+            st.z = hit.length && (!ex || hit.every(z => bdG(z) === ex)) ? hit : ex ? [ex] : hit; st.by = st.z.length ? 'name' : '';
+            st.only = only || (st.z.length ? [bdG(st.z[0])] : nw ? nw[1] : null);
+            st.fam = st.only ? zpFamOf(st.only[0]) : '';
+            if (st.only && st.z.length && !w) st.only = ZP_FAM.find(f => f[0] === st.fam)[2]; // đoán từ tên bài: vẫn hiện đủ cả nhóm để đổi
+        }
+        function zpInit(key, x, lock) {
+            const st = zpSt[key] = { fam: '', only: null, z: [], by: '', lock: lock || '', warm: false };
+            if (lock) { st.fam = lock; st.only = (ZP_FAM.find(f => f[0] === lock) || [0, 0, null])[2]; }
+            if (x) {
+                st.z = bdZs(x).slice(); if (st.z.length) st.by = 'me';
+                else { const mk = wpaMuscle(x); st.warm = mk === 'warm'; st.z = st.warm || !mk ? [] : bdNameZones(x).main.slice(0, 3); st.by = st.z.length ? 'name' : ''; }
+                st.fam = zpFamOf(st.z[0]); st.only = st.fam ? ZP_FAM.find(f => f[0] === st.fam)[2] : null;
+            }
+            zpDraw(key);
+        }
+        function zpType(key) { const [n, g] = zpEls(key); if (!n || !zpSt[key]) return; zpRead(key, n.value, g.value); zpDraw(key); }
+        function zpFam(key, f) { const st = zpSt[key]; st.fam = f; st.only = ZP_FAM.find(q => q[0] === f)[2]; st.warm = false; zpDraw(key); }
+        function zpTap(key, z) {
+            const st = zpSt[key], i = st.z.indexOf(z);
+            if (st.by === 'name' && i < 0) st.z = []; // vùng app đoán: bấm vùng khác là thay, không cộng dồn
+            if (i >= 0) st.z.splice(i, 1);
+            else {
+                st.z = st.z.filter(k => k !== bdG(z) && bdG(k) !== z); // chọn phần nhỏ thì bỏ "toàn bộ" và ngược lại
+                if (st.z.length >= 3) { showToast('Chọn tối đa 3 vùng cơ', 'error'); return; }
+                st.z.push(z);
+            }
+            st.by = 'me';
+            const g = zpEls(key)[1]; if (g && st.z.length) g.value = zpGroupName(st.z[0]);
+            zpDraw(key);
+        }
+        function zpDraw(key) { const el = document.getElementById('zp_' + key); if (el) el.innerHTML = zpHtml(key); }
+        function zpHtml(key) {
+            const st = zpSt[key]; if (!st) return '';
+            const en = appLang() === 'en', nm = k => en ? `<span translate="no">${bdEn(k)}</span>` : `${bdVi(k)}<small translate="no">${bdEn(k)}</small>`;
+            const chip = (k, t) => `<button type="button" class="zp-z ${st.z.includes(k) ? 'on' : ''}" aria-pressed="${st.z.includes(k)}" onclick="zpTap('${key}','${k}')">${t || nm(k)}</button>`;
+            const gs = st.only || [], solo = gs.filter(g => !bdParts(g).length), many = gs.filter(g => bdParts(g).length);
+            const body = st.warm ? '<div class="zp-sub">Bài khởi động không gắn vùng cơ.</div>'
+                : !gs.length ? '<div class="zp-sub">Gõ tên bài hoặc nhóm cơ (vd: vai), hoặc chọn 1 nhóm ở trên để hiện từng vùng.</div>'
+                : (solo.length ? `<div class="zp-zs">${solo.map(g => chip(g)).join('')}</div>` : '')
+                    + many.map(g => `<div class="zp-grp">${WPA_MUS[g].n}</div><div class="zp-zs">${bdParts(g).map(k => chip(k)).join('')}${chip(g, 'Toàn bộ')}</div>`).join('');
+            return `<div class="zp-hd"><span>Vùng cơ trên mô hình 3D</span>${st.z.length ? `<button type="button" class="zp-see" onclick="zpSee('${key}')">Xem vị trí</button>` : ''}</div>
+                ${st.lock ? '' : `<div class="zp-fam">${ZP_FAM.map(f => `<button type="button" class="${st.fam === f[0] ? 'on' : ''}" aria-pressed="${st.fam === f[0]}" onclick="zpFam('${key}','${f[0]}')">${f[1]}</button>`).join('')}</div>`}
+                ${body}
+                ${st.z.length && !st.warm ? `<div class="zp-sub">${st.by === 'name' ? 'App đoán theo tên bài, bấm vùng khác để đổi.' : 'Chọn được tối đa 3 vùng, vùng chọn đầu tiên là chính.'}</div>` : ''}`;
+        }
+        function zpSee(key) { const z = zpSt[key].z[0]; if (!z) return; bdOpen(); bdPick(z); }
+        // Ghi vùng đã chọn vào bài. Sửa bài cũ mà không đụng tới vùng thì giữ nguyên cách app tự đoán
+        function zpSave(key, item) {
+            const st = zpSt[key]; if (!st) return;
+            const isNew = key === 'new' || key === 'qa';
+            if (st.warm || !st.z.length) { delete item.z; return; }
+            if (!isNew && st.by !== 'me' && !item.z) return;
+            item.z = st.z.slice(); if (isNew) item.group = zpGroupName(st.z[0]);
         }
         function bdLoad() {
             const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
@@ -9110,6 +9248,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* Bài này tập cơ nào: { main: vùng chính, also: vùng hỗ trợ }. Vùng chính = nhóm cơ của bài trong Thư viện, thu nhỏ theo BD_SUB nếu tên bài khớp;
            vùng hỗ trợ = phần còn lại của nhóm đó + BD_ALSO + các phần có any trong BD_SUB. */
         function bdExZones(ex) {
+            const k = normVN(ex.name || ''), pick = bdZs((appState.exLibrary || []).find(x => normVN(x.name) === k)), Z = bdNameZones(ex);
+            if (!pick.length) return Z;
+            const gs = new Set(pick.map(bdG)), rest = [...gs].filter(g => pick.some(q => bdG(q) === g && BD_SUB[q])).flatMap(bdParts); // phần còn lại của cùng nhóm cơ: tô nhạt
+            return { main: pick, also: [...new Set(rest.concat(Z.also, Z.main))].filter(q => !pick.includes(q) && (rest.includes(q) || !gs.has(bdG(q)))) };
+        }
+        // Đoán theo nhóm cơ + tên bài (bài chưa được chọn vùng)
+        function bdNameZones(ex) {
             const mk = wpaExMk(ex), n = bdN(ex); if (!mk || mk === 'warm' || !WPA_MUS[mk]) return { main: [], also: [] };
             const own = Object.keys(BD_PICK).find(k => BD_PICK[k][0] === mk && BD_PICK[k][1].test(n)); if (own) return { main: [own], also: [] };
             const ps = bdParts(mk), hit = ps.filter(k => BD_SUB[k].r.test(n)), main = hit.length ? hit : [mk];
