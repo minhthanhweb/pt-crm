@@ -2211,6 +2211,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <i class="fa-solid fa-palette"></i>
                     </button>
 
+                    <!-- Nút Hướng dẫn nhanh: chỉ lần lượt từng mục lớn, chạm màn hình để qua bước (tour.js) -->
+                    <button type="button" id="tourBtn" onclick="tourStart()" title="Hướng dẫn dùng app" aria-label="Hướng dẫn dùng app"
+                        class="hdr-btn hdr-ico inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
+                        <i class="fa-solid fa-circle-question"></i>
+                    </button>
+
                     <!-- Nút Reset mẫu -->
                     <button type="button" onclick="openResetModal()" title="Khôi phục dữ liệu mẫu"
                         class="hdr-btn hdr-ico inline-flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
@@ -12195,6 +12201,17 @@ service cloud.firestore {
             settingsFill(); langSegFill('gateLang', 'Tiếng Việt', 'English');
             setTimeout(() => location.reload(), 350);
         }
+        /* Hướng dẫn nhanh: tour.js chỉ tải khi bấm nút dấu hỏi trên đầu trang */
+        function tourStart() {
+            if (window.PTTour) { PTTour.start(); return; }
+            if (tourStart.busy) return; tourStart.busy = true;
+            const s = document.createElement('script'); s.src = 'tour.js';
+            s.onload = s.onerror = () => { /* mất mạng: sw.js có thể trả nhầm file khác nên phải kiểm PTTour */
+                tourStart.busy = false; if (window.PTTour) { PTTour.start(); return; }
+                s.remove(); showToast('Chưa tải được hướng dẫn, kiểm tra mạng rồi thử lại.', 'info');
+            };
+            document.head.appendChild(s);
+        }
         function openSettingsModal() {
             if (document.querySelector('#accountModal.flex')) return;
             settingsFill();
@@ -12827,7 +12844,7 @@ service cloud.firestore {
             // đánh dấu đã xem
             const maxU = docs.reduce((a, d) => Math.max(a, d.updatedAt || 0), 0);
             if (ckSeenSnap[cid] == null) ckSeenSnap[cid] = sh.seenAt || 0;
-            if (maxU > (sh.seenAt || 0)) { sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
+            if (maxU > (sh.seenAt || 0) && !(window.PTTour && PTTour.on)) { /* đang xem hướng dẫn thì không tính là đã xem */ sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
         }
 
         /* ---- Ảnh tiến độ: danh sách lấy thẳng từ Storage (đủ cả ảnh cũ hơn 60 ngày), chỉ tải khi đang mở khách đó ---- */
@@ -13402,6 +13419,7 @@ service cloud.firestore {
                 if (window.TMR && TMR.ov) { TMR.close(); return true; }
                 const gate = document.getElementById('accessGate'); if (vis(gate)) return false;
                 if (window.PTPhotos && PTPhotos.isOpen()) { PTPhotos.close(); return true; }
+                if (window.PTTour && PTTour.on) { PTTour.close(); return true; }
                 if (document.getElementById('mealXlModal')) { mealXlClose(); return true; }
                 if (document.getElementById('sdPopWrap')) { closeSchedDay(); return true; }
                 for (const [id, fn] of MODALS) if (vis(document.getElementById(id)) && typeof window[fn] === 'function') { window[fn](); return true; }
