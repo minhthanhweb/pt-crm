@@ -8605,7 +8605,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         // Kiểu động tác: 2 bài cùng nhóm trong 1 buổi nên khác kiểu (ép rồi khép, gập hông rồi móc đùi, đẩy cáp rồi duỗi qua đầu...)
         const WPA_PATS = {
             chest: [[/\bfly\b|pec deck|crossover/, 'fly'], [/dips|decline/, 'low'], [/incline/, 'incline'], [/./, 'press']],
-            lats: [[/straight-arm|pullover/, 'arm'], [/pulldown|pull-up|\bchin|lat pull/, 'vert'], [/shrug/, 'shrug'], [/raise/, 'raise'], [/./, 'row']],
+            lats: [[/straight-arm|pullover/, 'arm'], [/pulldown|pull[- ]?up|\bchin|lat pull/, 'vert'], [/shrug/, 'shrug'], [/raise/, 'raise'], [/./, 'row']],
             delt_f: [[/press/, 'ohp'], [/./, 'front']], delt_s: [[/./, 'lat']], delt_r: [[/face pull/, 'face'], [/./, 'rear']],
             bi: [[/hammer/, 'hammer'], [/incline|bayesian/, 'stretch'], [/preacher/, 'preacher'], [/./, 'curl']],
             tri: [[/overhead|skull|french|floor tri/, 'over'], [/press|dips/, 'press'], [/./, 'push']],
@@ -8618,13 +8618,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         WPA_PATS.chest_up = WPA_PATS.chest; WPA_PATS.midback = WPA_PATS.lats;
         function wpaPat(x, mk) { const n = normVN(x.name || ''), L = WPA_PATS[mk]; return L ? L.find(r => r[0].test(n))[1] : mk; }
         // Bài nặng: chịu được nhiều tạ → làm đầu buổi, nghỉ 2–3 phút
-        function wpaHeavy(x) { const n = normVN(x.name || ''); return wpaIsComp(x) && /barbell|smith|squat|leg press|deadlift|hip thrust|t-bar|pull-up|dips/.test(n) && !/goblet|bodyweight|split|single-leg|dumbb?ell hip/.test(n); }
+        function wpaHeavy(x) { const n = normVN(x.name || ''); return wpaIsComp(x) && /barbell|smith|squat|leg press|deadlift|hip thrust|t-bar|pull[- ]?up|dips/.test(n) && !/goblet|bodyweight|split|single-leg|dumbb?ell hip/.test(n); }
         // Độ khó kỹ thuật khi xếp thứ tự: 0 tạ đòn, 1 tạ đơn / thân người, 2 máy / cáp / dây
         function wpaTech(x) { const n = normVN(x.name || ''); return /machine|smith|cable|hack|leg press|pulldown|hammer strength|pec deck|rope|band|t-bar/.test(n) ? 2 : /barbell|ez bar|deadlift/.test(n) && !/dumb/.test(n) ? 0 : 1; }
         // Bài thay thế (dây kháng lực, tập sàn, phục hồi): phòng gym đầy đủ thì chỉ dùng khi hết bài chính
         function wpaSub(x) { return /\bband\b|banded|slider|swiss|\bfloor\b|wall sit|straight-leg raise/.test(normVN(x.name || '')); }
         // Bài khó: người mới dùng bài khác dễ hơn nếu có
-        function wpaHard(x) { const n = normVN(x.name || ''); return /barbell|nordic|ab wheel|skull|dips|bulgarian|walking lunge|stiff leg|hollow|hanging|pull-up/.test(n) && !/assisted/.test(n); }
+        function wpaHard(x) { const n = normVN(x.name || ''); return /barbell|nordic|ab wheel|skull|dips|bulgarian|walking lunge|stiff leg|hollow|hanging|pull[- ]?up/.test(n) && !/assisted/.test(n); }
         // Khớp chịu lực nhiều → bỏ khi khách có chấn thương chỗ đó
         function wpaInj(x) {
             const n = ' ' + normVN(x.name || '') + ' ', t = [];
