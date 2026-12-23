@@ -451,6 +451,8 @@
         'Mọi thứ đều ổn': 'All good',
         'Không có gì mới': 'Nothing new',
         'Cần chú ý': 'Needs attention',
+        '{n} việc cần xem': '{n} items to review',
+        '{n} chưa ghi meal': '{n} not logging meals',
         'Không có khách nào cần chú ý': 'No clients need attention',
         'Sắp tới': 'Upcoming',
         'Kết thúc': 'End',

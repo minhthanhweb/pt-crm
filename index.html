@@ -586,6 +586,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .td-ck-min .td-ck-chev { transform: rotate(-90deg); }
         .td-ck-list { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .28s ease; } .td-ck-list > * { min-height: 0; }
         .td-ck-min .td-ck-list { display: none; }
+        /* Cần chú ý: thu gọn còn 1 dòng tóm tắt, bấm để mở danh sách */
+        .td-al-tg { width: 100%; text-align: left; color: inherit; cursor: pointer; }
+        .td-al-chev { transition: transform .25s; } .td-al-min .td-al-chev { transform: rotate(-90deg); }
+        .td-al-min .td-al-list { display: none; }
         .td-ck .td-ckrow { cursor: pointer; padding-top: 6px; padding-bottom: 6px; }
         html.dark .td-ck { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.25); } html.dark .td-ck-h { color: #fcd34d; } html.dark .td-ck-h span, html.dark .td-ck-chev { color: #fbbf24; }
         /* chấm vàng trên ô Nhật ký check-in */
@@ -594,6 +598,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         @keyframes ckDotPop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
         .td-body { display: grid; gap: 14px; margin-top: 12px; }
         @media (min-width: 900px) { .td-body { grid-template-columns: 1fr 1fr; } }
+        .td-sec { min-width: 0; } /* tên dài thì cắt …, không đẩy thẻ tràn màn */
         .td-sec h3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-bottom: 6px; }
         .td-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; background: #f8fafc; margin-bottom: 6px; }
         html.dark .td-row { background: rgba(255,255,255,.04); }
@@ -4604,6 +4609,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const b = document.querySelector('#todayCard .td-ck'); if (!b) return; b.classList.toggle('td-ck-min');
             try { localStorage.setItem('pt_crm_tdck_open', b.classList.contains('td-ck-min') ? '0' : '1'); } catch (e) {}
         }
+        /* Cần chú ý: mặc định thu gọn, nhớ lựa chọn mở / đóng trên máy này */
+        function todayAlToggle() {
+            const b = document.querySelector('#todayCard .td-al'); if (!b) return; const open = !b.classList.toggle('td-al-min');
+            b.querySelector('.td-al-tg').setAttribute('aria-expanded', open);
+            try { localStorage.setItem('pt_crm_tdal_open', open ? '1' : '0'); } catch (e) {}
+        }
         function todayToggle() {
             const el = document.getElementById('todayCard'); if (!el) return;
             if (uiWork) return;
@@ -4625,8 +4636,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     '<button type="button" class="td-btn' + (x.st === 'done' ? ' on-done' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'done\',event)" title="Đã dạy"><i class="fa-solid fa-check"></i></button>' +
                     '<button type="button" class="td-btn' + (x.st === 'absent' ? ' on-absent' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'absent\',event)" title="Khách vắng">Vắng</button></div>';
             }).join('') + ((nDone || nAbs) ? '<div class="td-donenote"><i class="fa-solid fa-check"></i> Đã xong ' + (nDone + nAbs) + ' buổi' + (nAbs ? ' (' + nAbs + ' vắng)' : '') + '</div>' : '');
-            const alHtml = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div>' + (a.k === 'idle' ? '<button type="button" class="td-btn" onclick="todayNudge(\'' + a.c.id + '\', event)" title="Gửi lời nhắc cho khách"><i class="fa-solid fa-bell"></i> Nhắc</button>' : '') + '<i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
+            const alRows = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div>' + (a.k === 'idle' ? '<button type="button" class="td-btn" onclick="todayNudge(\'' + a.c.id + '\', event)" title="Gửi lời nhắc cho khách"><i class="fa-solid fa-bell"></i> Nhắc</button>' : '') + '<i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
                 : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
+            const AL_SUM = [['pkg', 'gói sắp hết'], ['due', 'tới hẹn đóng tiền'], ['ck', 'check-in mới'], ['idle', 'chưa ghi meal']];
+            const alSum = AL_SUM.map(x => [al.filter(a => a.k === x[0]).length, x[1]]).filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ');
+            let alOpen = false; try { alOpen = localStorage.getItem('pt_crm_tdal_open') === '1'; } catch (e) {}
+            const alHtml = !al.length ? alRows : '<div class="td-al' + (alOpen ? '' : ' td-al-min') + '"><button type="button" class="td-row td-al-tg" onclick="todayAlToggle()" aria-expanded="' + alOpen + '"><span class="td-ico ' + (nPkg ? 'r' : 'a') + '"><i class="fa-solid fa-bell"></i></span><div class="td-main"><b>' + al.length + ' việc cần xem</b><span>' + alSum + '</span></div><i class="fa-solid fa-chevron-down td-go td-al-chev"></i></button><div class="td-al-list">' + alRows + '</div></div>';
             /* Coach mới: 3 bước bắt đầu (ẩn khi đã xong cả 3 hoặc bấm Ẩn) */
             const cl = appState.clients, hasMeal = cl.some(c => { const m = appState.mealConfigs && appState.mealConfigs[c.id]; return m && ((m.main || []).length || (m.cardio || []).length || (m.comp || []).length); });
             const hasShare = cl.some(c => (typeof ckShares === 'function') && ckShares()[c.id]);
