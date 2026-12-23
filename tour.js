@@ -20,7 +20,8 @@
               ['fa-paper-plane', 'Bấm Gửi cho khách để khách xem thực đơn qua link riêng.']] },
         { el: '#btn-tab3', tab: 'tab3', t: 'Plan tập', d: 'Soạn buổi tập cho khách từ thư viện bài có sẵn.',
           a: [['fa-wand-magic-sparkles', 'Bấm Tự động xếp để app lên sẵn plan, sau đó sửa lại theo ý bạn.'],
-              ['fa-person-walking', 'Khách sau chấn thương thì dùng Phục hồi vận động.']] },
+              ['fa-person-walking', 'Khách sau chấn thương thì dùng Phục hồi vận động.'],
+              ['fa-person', 'Giãn cơ trước và sau tập, thêm thẳng vào buổi tập.']] },
         { el: '#btn-tab5', tab: 'tab5', t: 'Lịch tập', d: 'Xếp lịch dạy và điểm danh từng buổi.',
           a: [['fa-calendar-days', 'Chọn ngày tập, giờ tập và tổng số buổi của gói.'],
               ['fa-user-clock', 'Khách vắng thì app tự lùi buổi và tính lại ngày kết thúc.']] },
@@ -116,7 +117,12 @@
             { cv: 'rehab', m: 'fs', s: [
                 ['go', '#wpModeRehab', 'Phục hồi vận động', 'Bấm vào đây để mở phần dành cho khách sau chấn thương.', { m: 'f', unless: '#tab3[data-cv="rehab"]' }],
                 ['try', '#rhClient', 'Chọn khách', 'Chọn khách đang cần phục hồi.'],
-                ['see', '#rhCard [data-a="pick"]', 'Thêm chấn thương', 'Chọn chấn thương và trả lời vài câu, app xếp kế hoạch theo mức đau.'],
+                ['see', '#rhCard [data-a="pick"][data-x="gym"]', 'Chấn thương do tập luyện', 'Chọn chỗ đau để xem cách đổi bài và thêm bài phục hồi vào buổi tập.'],
+                ['see', '#rhCard .rh-head [data-a="pick"]', 'Thêm chấn thương', 'Chọn chấn thương và trả lời vài câu, app xếp kế hoạch theo mức đau.']] },
+            { cv: 'stretch', m: 'fs', s: [
+                ['go', '#wpModeStretch', 'Giãn cơ', 'Bấm vào đây để mở các bài giãn theo nhóm cơ.', { m: 'f', unless: '#tab3[data-cv="stretch"]' }],
+                ['see', '#stSeg', 'Trước tập, sau tập', 'Chọn bài cho trước tập, sau tập, hoặc xem cách phục hồi từng nhóm cơ.'],
+                ['see', '#stBody [data-a="gbulk"]', 'Thêm bộ gợi ý', 'App chọn bài theo nhóm cơ của buổi tập và thêm vào buổi đó.'],
                 ['go', '#wpModePlan', 'Về Plan tập', 'Bấm vào đây để quay lại plan tập.', { m: 'f' }]] }
         ],
         tab5: [
@@ -406,7 +412,7 @@
         let cv = p.dataset.cv || '';
         /* chọn từ bảng thì đi từ màn chính của mục; bấm nút trong trang con thì chỉ hướng dẫn trang đó */
         if (cv && !uiWork && (home || !(GUIDE[tab] || []).some(g => g.cv === cv))) { const b = p.querySelector(':scope > .cl-back > button'); if (shown(b)) b.click(); cv = p.dataset.cv || ''; }
-        G.list = guideList(tab, uiMode === 'simple' && !uiWork ? cv : ''); G.tab = tab;
+        G.list = guideList(tab, !uiWork && (uiMode === 'simple' || cv === 'rehab' || cv === 'stretch') ? cv : ''); G.tab = tab;
         setView('guide'); guideGo(0, 1);
     }
     function find(st) {

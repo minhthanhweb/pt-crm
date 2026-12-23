@@ -699,9 +699,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .cl-tile-f { background: linear-gradient(160deg, #fda4af, #fb7185 50%, #f43f5e); --tsh: rgba(225,29,72,.5); }
         html[data-ui="simple"] #tab3 > .cl-tiles, html[data-ui="simple"] #tab3 > .cl-back { order: -2; }
         html[data-ui="simple"] #tab3:not([data-cv]) > #wpHeadCard, html[data-ui="simple"] #tab3:not([data-cv]) > #wpLayout, html[data-ui="simple"] #tab3:not([data-cv]) > #wpFootBtns { display: none !important; }
-        /* Phục hồi vận động: mở thì ẩn phần Plan tập, ở cả 2 chế độ giao diện */
-        #tab3[data-cv="rehab"] > :is(#wpHeadCard, #wpLayout, #wpFootBtns), #tab3:not([data-cv="rehab"]) > #rhCard { display: none !important; }
-        #wpModeSeg { width: 100%; max-width: 360px; } html[data-ui="simple"] #wpModeSeg { display: none; }
+        /* Phục hồi vận động, Giãn cơ: mở thì ẩn phần Plan tập, ở cả 2 chế độ giao diện */
+        #tab3:is([data-cv="rehab"], [data-cv="stretch"]) > :is(#wpHeadCard, #wpLayout, #wpFootBtns), #tab3:not([data-cv="rehab"]) > #rhCard, #tab3:not([data-cv="stretch"]) > #stCard { display: none !important; }
+        #wpModeSeg { width: 100%; max-width: 480px; } html[data-ui="simple"] #wpModeSeg { display: none; }
         html[data-ui="simple"] #tab3[data-cv="lib"] > #wpHeadCard, html[data-ui="simple"] #tab3[data-cv="lib"] #wpDaysContainer, html[data-ui="simple"] #tab3[data-cv="lib"] > #wpFootBtns { display: none !important; }
         html[data-ui="simple"] #tab3[data-cv="lib"] #wpLibCol { grid-column: 1 / -1; position: static; max-height: none; max-width: 760px; width: 100%; margin: 0 auto; animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         html[data-ui="simple"] #tab3[data-cv="lib"] #wpLibToggle { display: none !important; }
@@ -2625,24 +2625,32 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <span class="cl-tile-name">Plan tập khách</span>
                     <span class="cl-tile-sub" id="wpTileClient">Ngày tập, ca tập, bài tập</span>
                 </button>
-                <button type="button" class="cl-tile cl-tile-g cl-tile-wide" data-kind="rehab" onclick="wpView('rehab')">
+                <button type="button" class="cl-tile cl-tile-g" data-kind="rehab" onclick="wpView('rehab')">
                     <span class="cl-tile-ico"><i class="fa-solid fa-person-walking"></i></span>
                     <span class="cl-tile-name">Phục hồi vận động</span>
                     <span class="cl-tile-sub" id="rhTileSub">Kế hoạch sau chấn thương, theo mức đau</span>
+                </button>
+                <button type="button" class="cl-tile cl-tile-i" data-kind="stretch" onclick="wpView('stretch')">
+                    <span class="cl-tile-ico"><i class="fa-solid fa-person"></i></span>
+                    <span class="cl-tile-name">Giãn cơ</span>
+                    <span class="cl-tile-sub">Trước tập, sau tập, phục hồi từng nhóm cơ</span>
                 </button>
             </div>
             <div class="cl-back">
                 <button type="button" onclick="wpView('')"><i class="fa-solid fa-chevron-left"></i><span>Plan tập</span></button>
                 <span class="cl-back-title" id="wpBackTitle"></span>
             </div>
-            <!-- Chế độ Đầy đủ: gạt giữa Plan tập và Phục hồi vận động (chế độ Đơn giản dùng ô lớn ở trên) -->
-            <div id="wpModeSeg" class="lq-seg lq-light mode-seg">
+            <!-- Chế độ Đầy đủ: gạt giữa Plan tập, Phục hồi vận động và Giãn cơ (chế độ Đơn giản dùng ô lớn ở trên) -->
+            <div id="wpModeSeg" class="lq-seg lq-light mode-seg seg3">
                 <i id="wpModeThumb" class="lq-thumb" aria-hidden="true"></i>
                 <button type="button" id="wpModePlan" class="on" onclick="wpView('')">Plan tập</button>
                 <button type="button" id="wpModeRehab" onclick="wpView('rehab')">Phục hồi vận động</button>
+                <button type="button" id="wpModeStretch" onclick="wpView('stretch')">Giãn cơ</button>
             </div>
-            <!-- Phục hồi vận động: rehab.js vẽ, nội dung ở rehab-data.js + rehab-list.js -->
+            <!-- Phục hồi vận động: rehab.js vẽ, nội dung ở rehab-data.js + rehab-list.js (trang Chấn thương do tập luyện: gym.js + gym-data.js) -->
             <div id="rhCard"></div>
+            <!-- Giãn cơ: gym.js vẽ, nội dung ở gym-data.js -->
+            <div id="stCard"></div>
             <div id="wpHeadCard" class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
                 <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div class="flex-1 min-w-0 sm:min-w-[240px]">
@@ -5567,6 +5575,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     const body = c ? `<div class="lp-row"><span>Khách</span><b>${esc(c.name)}</b></div><div class="lp-row"><span>Đang phục hồi</span><b>${n}</b></div>` : '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
                     return { head: '<i class="fa-solid fa-person-walking"></i>Phục hồi vận động', cls: 'cl-tile-g', body, menu: [['Mở phục hồi vận động', 'fa-person-walking', () => wpView('rehab')]] };
                 }
+                if (kind === 'stretch') return { head: '<i class="fa-solid fa-person"></i>Giãn cơ', cls: 'cl-tile-i', body: ['Trước tập', 'Sau tập', 'Phục hồi từng nhóm cơ'].map(t => `<div class="lp-row"><b>${t}</b></div>`).join(''), menu: [['Mở giãn cơ', 'fa-person', () => wpView('stretch')]] };
                 if (kind === 'chart' || kind === 'log') {
                     const mp = appState.myProgression, oid = selectedProgOwnerId, c = cl.find(x => x.id === oid);
                     const name = oid === 'PT_SELF' ? 'Plan gốc của tôi' : (c ? c.name : '–');
@@ -5715,20 +5724,29 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const t = document.getElementById('tab3'); if (!t) return;
             if (v && t.dataset.cv !== v) navPush();
             if (v) t.dataset.cv = v; else delete t.dataset.cv;
-            const ti = document.getElementById('wpBackTitle'); if (ti) ti.textContent = v === 'lib' ? 'Thư viện bài tập' : v === 'plan' ? 'Plan tập khách' : v === 'rehab' ? 'Phục hồi vận động' : '';
-            { const on = v === 'rehab'; lqSegUpdate('wpModeSeg', 'wpModeThumb', on ? 'rehab' : 'plan', on); [['wpModePlan', !on], ['wpModeRehab', on]].forEach(([id, x]) => { const b = document.getElementById(id); b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); }); if (on) rhOpen(); }
+            const ti = document.getElementById('wpBackTitle'); if (ti) ti.textContent = v === 'lib' ? 'Thư viện bài tập' : v === 'plan' ? 'Plan tập khách' : v === 'rehab' ? 'Phục hồi vận động' : v === 'stretch' ? 'Giãn cơ' : '';
+            {
+                const m = v === 'rehab' || v === 'stretch' ? v : 'plan'; lqSegUpdate('wpModeSeg', 'wpModeThumb', m, m === 'rehab');
+                document.getElementById('wpModeSeg').classList.toggle('m3', m === 'stretch');
+                [['wpModePlan', 'plan'], ['wpModeRehab', 'rehab'], ['wpModeStretch', 'stretch']].forEach(([id, k]) => { const b = document.getElementById(id); b.classList.toggle('on', k === m); b.setAttribute('aria-pressed', k === m); });
+                if (m === 'rehab') rhOpen(); else if (m === 'stretch') stOpen();
+            }
             if (v === 'lib') document.getElementById('wpLibCol').classList.add('fl-open');
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        /* Phục hồi vận động: chỉ tải 3 file khi mở lần đầu */
+        /* Phục hồi vận động + Giãn cơ: chỉ tải các file này khi mở lần đầu */
         function rhLoad() {
             const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
-            if (!rhLoad.p) rhLoad.p = Promise.resolve(window.RH_DATA || add('rehab-data.js')).then(() => window.RH_DATA.LIST.length || add('rehab-list.js')).then(() => window.RH || add('rehab.js')).then(() => { if (!window.RH) throw new Error('net'); }).catch(e => { rhLoad.p = null; throw e; });
+            if (!rhLoad.p) rhLoad.p = Promise.resolve(window.RH_DATA || add('rehab-data.js')).then(() => window.RH_DATA.LIST.length || add('rehab-list.js')).then(() => window.RH || add('rehab.js')).then(() => { if (!window.RH) throw new Error('net'); return window.GYM_DATA || add('gym-data.js'); }).then(() => window.GYM || add('gym.js')).then(() => { if (!window.GYM) throw new Error('net'); }).catch(e => { rhLoad.p = null; throw e; });
             return rhLoad.p;
         }
         async function rhOpen() {
-            const el = document.getElementById('rhCard'); if (!window.RH) el.textContent = 'Đang tải...';
+            const el = document.getElementById('rhCard'); if (!window.GYM) el.textContent = 'Đang tải...';
             try { await rhLoad(); RH.open(); } catch (e) { el.textContent = 'Chưa tải được mục này. Kiểm tra mạng rồi mở lại.'; }
+        }
+        async function stOpen() {
+            const el = document.getElementById('stCard'); if (!window.GYM) el.textContent = 'Đang tải...';
+            try { await rhLoad(); GYM.open(); } catch (e) { el.textContent = 'Chưa tải được mục này. Kiểm tra mạng rồi mở lại.'; }
         }
         /* Chỗ đang phục hồi của khách → tự chọn sẵn "chấn thương cần tránh" khi mở Tự động xếp plan */
         function rhInjOf(cid) { const m = appState.rehabPlans && appState.rehabPlans[cid]; return [...new Set((m && m.list || []).filter(x => !x.done && x.inj).map(x => x.inj))]; }
@@ -5768,7 +5786,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             renderCheckins();
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        function tileOpen(kind) { if (kind === 'ckchart' || kind === 'cklog' || kind === 'ckphoto' || kind === 'ckme') ckView(kind); else if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan' || kind === 'rehab') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else if (kind === 'month' || kind === 'pkg' || kind === 'year' || kind === 'pay') revView(kind); else clientView(kind); }
+        function tileOpen(kind) { if (kind === 'ckchart' || kind === 'cklog' || kind === 'ckphoto' || kind === 'ckme') ckView(kind); else if (kind === 'food' || kind === 'menu') mealView(kind); else if (kind === 'lib' || kind === 'plan' || kind === 'rehab' || kind === 'stretch') wpView(kind); else if (kind === 'chart' || kind === 'log') progView(kind); else if (kind === 'week' || kind === 'cfg') schedView(kind); else if (kind === 'month' || kind === 'pkg' || kind === 'year' || kind === 'pay') revView(kind); else clientView(kind); }
         function editClient(id) {
             pickClient(id);
             const c = appState.clients.find(x => x.id === id);
@@ -7672,6 +7690,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 return;
             }
             ex[field] = val;
+            if (field === 'name') { delete ex.ax; delete ex.nw; } // gõ tên bài khác: thành bài tập thường
             saveState();
             if (field === 'vid') renderWp();
         }
@@ -8798,6 +8817,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         // Nhóm cơ của 1 bài trong plan: theo Thư viện (cùng tên), không có thì theo dấu đã lưu lúc xếp
         function wpaExMk(ex) {
+            if (ex.ax) return 'warm'; // bài thêm từ mục Giãn cơ / Chấn thương do tập luyện: không tính vào số set, điểm plan
             const k = normVN(ex.name || ''), lib = (appState.exLibrary || []).find(x => normVN(x.name) === k);
             return (lib && wpaMuscle(lib)) || ex.mk || wpaMuscle({ name: ex.name, group: '' });
         }
@@ -9136,7 +9156,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const so = wpoSort(list, wpoPrio); if (so.some((e, k) => e !== list[k])) moved++;
                 return (L.length > 1 ? `<div class="wpa-cah ${sn === 2 ? 'wpa-cah2' : ''}">Ca ${sn}</div>` : '') + so.map((e, k) => {
                     const mk = wpaExMk(e), g = (WPA_MUS[mk] || {}).g, was = list.indexOf(e), w = wpNoCode(e) || mk === 'warm', star = !w && mk !== 'adduct' && wpoPrio.includes(g);
-                    return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : star ? '<i class="fa-solid fa-star mr-1 wpo-star"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${w ? 'Khởi động' : esc((WPA_MUS[mk] || {}).n || '')}</span><span class="wpa-exs wpo-mv">${was > k ? `<i class="fa-solid fa-arrow-up"></i>${was - k}` : was < k ? `<i class="fa-solid fa-arrow-down wpo-dn"></i>${k - was}` : ''}</span></div>`;
+                    return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : star ? '<i class="fa-solid fa-star mr-1 wpo-star"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${w ? (e.ax === 'end' ? 'Cuối buổi' : 'Khởi động') : esc((WPA_MUS[mk] || {}).n || '')}</span><span class="wpa-exs wpo-mv">${was > k ? `<i class="fa-solid fa-arrow-up"></i>${was - k}` : was < k ? `<i class="fa-solid fa-arrow-down wpo-dn"></i>${k - was}` : ''}</span></div>`;
                 }).join('');
             }).join('')}</div>`).join('');
             document.getElementById('wpaBody').innerHTML = `<div class="space-y-3">
@@ -9663,7 +9683,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const volHtml = vol.map(wpaVolRow).join('');
             const exHtml = list => list.map(e => {
                 const mk = wpaExMk(e), w = mk === 'warm';
-                return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${esc((WPA_MUS[mk] || {}).n || '')}${w ? '' : `<i>${wpaIsComp(e) ? 'nhiều khớp' : '1 khớp'}</i>`}</span><span class="wpa-exs">${esc(e.sets)}×${esc(e.reps)}</span></div>`;
+                return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${e.ax === 'end' ? 'Cuối buổi' : esc((WPA_MUS[mk] || {}).n || '')}${w ? '' : `<i>${wpaIsComp(e) ? 'nhiều khớp' : '1 khớp'}</i>`}</span><span class="wpa-exs">${esc(e.sets)}×${esc(e.reps)}</span></div>`;
             }).join('');
             const dayHtml = r.days.map((d, i) => `<div class="wpa-day"><div class="wpa-dayh"><span>DAY ${i + 1}</span>${esc(d.dayTitle)}</div>${d.hasShift2
                 ? `<div class="wpa-cah">Ca 1 · ${esc(d.shift1Title)}</div>${exHtml(d.exercises)}<div class="wpa-cah wpa-cah2">Ca 2 · ${esc(d.shift2Title)}</div>${exHtml(d.exercisesShift2 || [])}`
@@ -9844,7 +9864,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const c = wpaDefaults(), hand = !pl.auto; Object.assign(c, pl.grade || {});
             if (hand) { c.hand = true; c.split = 'full'; c.dur = 80; } // tự xếp tay: chấm đủ mọi nhóm cơ, buổi tới ~90 phút vẫn tính là hợp lý
             if (pl.ordPrio) c.prio = Object.keys(WPA_MUS).filter(k => pl.ordPrio.includes(WPA_MUS[k].g)); // nhóm ưu tiên đã chọn ở "Sắp thứ tự"
-            const two = pl.shiftMode === 2, days = pl.days.map(d => ({ dayTitle: d.dayTitle, exercises: (d.exercises || []).map(wpgNorm), hasShift2: two && !!d.hasShift2, exercisesShift2: two && d.hasShift2 ? (d.exercisesShift2 || []).map(wpgNorm) : [] }));
+            const main = L => (L || []).filter(e => !e.ax).map(wpgNorm); // bài giãn / phục hồi thêm vào không ảnh hưởng điểm
+            const two = pl.shiftMode === 2, days = pl.days.map(d => ({ dayTitle: d.dayTitle, exercises: main(d.exercises), hasShift2: two && !!d.hasShift2, exercisesShift2: two && d.hasShift2 ? main(d.exercisesShift2) : [] }));
             const sum = L => ({ sets: L.reduce((t, e) => t + (parseInt(e.sets, 10) || 0), 0), min: Math.round(L.reduce((t, e) => t + (parseInt(e.sets, 10) || 0) * (e.heavy ? 3.7 : 2.7), 0) / 5) * 5 });
             const sess = []; days.forEach((d, i) => [d.exercises, d.exercisesShift2].forEach((L, k) => { if (L.length) sess.push(Object.assign({ n: i + 1, ca: two ? k + 1 : 0, t: d.dayTitle || '' }, sum(L))); }));
             const r = { days: days.filter(d => d.exercises.length || d.exercisesShift2.length), longMin: Math.max(0, ...sess.map(x => x.min)) };
@@ -9949,7 +9970,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const pl = getWpPlan(c.id);
                 return `<option value="${c.id}" ${c.id === selectedWpClientId ? 'selected' : ''}>${esc(c.name)} (Chế độ ${pl.shiftMode} Ca • ${pl.days.length} ngày)</option>`;
             }).join('');
-            if (window.RH) { if (document.getElementById('tab3').dataset.cv === 'rehab') RH.render(); else RH.tile(); }
+            if (window.RH) { const cv = document.getElementById('tab3').dataset.cv; if (cv === 'rehab') RH.render(); else RH.tile(); if (cv === 'stretch' && window.GYM) GYM.render(); }
             const pl = getWpPlan(selectedWpClientId);
             const isM2 = pl.shiftMode === 2, isL = false;
             { const n = document.getElementById('wpTileClient'), c = appState.clients.find(x => x.id === selectedWpClientId); if (n) n.innerHTML = c ? `<b>${esc(c.name)}</b> • ${pl.days.length} ngày tập • ${pl.shiftMode} ca` : 'Ngày tập, ca tập, bài tập'; }
@@ -10289,6 +10310,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         /* ====== BIỂU ĐỒ TĂNG TẠ (phần Cả tuần): gộp bài trùng tên, mỗi buổi 1 cột, so tuần này với tuần trước ====== */
         function progKg(v) { const m = String(v == null ? '' : v).replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; }
         /* Số ô điền tạ = số Sets của bài trong plan (vd "3" -> 3 ô, "2-3" -> 3 ô). Trống/không có số -> 2 ô như cũ. Tối đa 10. */
+        function progList(list) { return list.filter(e => !e.nw); } // bỏ bài giãn / giữ không dùng tạ (nw) khỏi bảng Tăng tạ
         function progSetCount(ex) {
             const nums = String(ex && ex.sets != null ? ex.sets : '').match(/\d+/g);
             if (!nums) return 2;
@@ -10498,8 +10520,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const pl = getWpPlan(selectedProgOwnerId);
                 const sh = wpShowShifts(pl);
                 pl.days.forEach((d, i) => {
-                    daysToShow.push({ no: i + 1, title: d.dayTitle, label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 1) });
-                    if (sh && d.hasShift2) daysToShow.push({ no: i + 1, title: d.dayTitle, label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exercises: wpGetExList(d, 2) });
+                    daysToShow.push({ no: i + 1, title: d.dayTitle, label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exercises: progList(wpGetExList(d, 1)) });
+                    if (sh && d.hasShift2) daysToShow.push({ no: i + 1, title: d.dayTitle, label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exercises: progList(wpGetExList(d, 2)) });
                 });
             }
 
@@ -10614,8 +10636,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 ? mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle}`, exs: d.exercises }))
                 : getWpPlan(selectedProgOwnerId).days.flatMap((d, i) => {
                     const sh = wpShowShifts(getWpPlan(selectedProgOwnerId));
-                    const arr = [{ label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exs: wpGetExList(d, 1) }];
-                    if (sh && d.hasShift2) arr.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exs: wpGetExList(d, 2) });
+                    const arr = [{ label: sh ? `DAY ${i + 1} - CA 1: ${d.dayTitle || ''}` : `DAY ${i + 1}: ${d.dayTitle || ''}`, exs: progList(wpGetExList(d, 1)) }];
+                    if (sh && d.hasShift2) arr.push({ label: `DAY ${i + 1} - CA 2: ${d.dayTitle || ''}`, exs: progList(wpGetExList(d, 2)) });
                     return arr;
                 });
 
@@ -12315,7 +12337,7 @@ service cloud.firestore {
             const sh = ckShares()[cid]; if (sh && sh.wkOff) return [];
             return shareWorkoutDays(cid).map(({ d, no, ca, list }) => ({
                 id: String(d.id) + (ca === 2 ? '_ca2' : ''), no, ca, t: String(d.dayTitle || 'Buổi ' + no),
-                ex: list.map(e => ({ id: String(e.id), c: String(e.code || ''), n: String(e.name || ''), s: progSetCount(e), r: String(e.reps || ''), rir: String(e.rir || ''), rest: String(e.rest || ''), note: String(e.note || ''), v: exVidFromSearch(e.vid, e.name) || normVidUrl(e.vid) || (EX_VID_IDS[normVN(e.name || '')] ? exVidUrl(e.name) : '') }))
+                ex: list.map(e => ({ id: String(e.id), c: String(e.code || ''), n: String(e.name || ''), s: progSetCount(e), ...(e.nw ? { x: 1 } : {}), r: String(e.reps || ''), rir: String(e.rir || ''), rest: String(e.rest || ''), note: String(e.note || ''), v: exVidFromSearch(e.vid, e.name) || normVidUrl(e.vid) || (EX_VID_IDS[normVN(e.name || '')] ? exVidUrl(e.name) : '') }))
             }));
         }
         /* Đổ số tạ khách ghi vào bảng Tăng tạ. Trả về số ô vừa đổi */
@@ -13436,7 +13458,7 @@ service cloud.firestore {
                 for (const [id, fn] of MODALS) if (vis(document.getElementById(id)) && typeof window[fn] === 'function') { window[fn](); return true; }
                 if (document.querySelector('.lp-ov:not(.lp-out)')) { lpClose(); return true; }
                 const panel = document.querySelector('.tab-panel:not(.hidden)');
-                if (panel && panel.id === 'tab3' && panel.dataset.cv === 'rehab') { if (!(window.RH && RH.back())) wpView(''); return true; }
+                if (panel && panel.id === 'tab3' && (panel.dataset.cv === 'rehab' || panel.dataset.cv === 'stretch')) { if (panel.dataset.cv === 'stretch' || !(window.RH && RH.back())) wpView(''); return true; }
                 if (panel && panel.dataset.cv && document.documentElement.dataset.ui === 'simple' && !uiWork) { const b = panel.querySelector(':scope > .cl-back > button'); if (b) { b.click(); return true; } }
                 const cf = document.getElementById('clientForm'); if (cf && cf.classList.contains('cf-open') && vis(document.getElementById('cfCloseBtn'))) { closeClientForm(); return true; }
                 while (navHist.length) { const t = navHist.pop(); if (t !== panel?.id && document.getElementById(t)) { switchTab.back = true; try { switchTab(t); } finally { switchTab.back = false; } tabScrollBack(t); return true; } }

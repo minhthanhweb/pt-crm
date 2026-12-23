@@ -6,6 +6,7 @@
          ph: giai đoạn 0-3, ok: { 'giai đoạn.mã mốc': 1 }, log: [{ d: ngày, p: đau 0-10, a: -1 đỡ | 0 như cũ | 1 đau hơn, h: giai đoạn }],
          at: ngày bắt đầu, note: ghi chú, ns: 1 = khách xem được ghi chú trên link, done: ngày xong }
    - Chữ viết 'Tiếng Việt|English', lấy ra bằng T().
+   - Chấn thương do tập luyện (trang 'pain', tab đầu của trang chọn) và mục Giãn cơ nằm ở gym.js + gym-data.js.
    - Các bước: home (kế hoạch của khách) → pick (chọn chấn thương) → safe (hỏi an toàn) → plan (trang kế hoạch)
    ========================================================================= */
 (function () {
@@ -82,7 +83,7 @@
         var cs = appState.clients, L = plansOf(cid());
         var h = '<div class="rh-head"><label class="rh-cl"><span>' + H('Chọn khách|Choose client') + '</span><select id="rhClient">' +
             cs.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cid() ? ' selected' : '') + '>' + esc(c.name) + '</option>'; }).join('') + '</select></label>' +
-            (cs.length ? btn('pick', 'Thêm chấn thương|Add an injury', 'pri', 'fa-plus') : '') + '</div>';
+            (cs.length ? btn('pick', 'Thêm chấn thương|Add an injury', 'pri', 'fa-plus') : '') + '</div>' + (window.GYM ? GYM.entry() : '');
         if (!L.length) return h + '<div class="rh-empty">' + ic('fa-person-walking') + '<b>' + H('Chưa có kế hoạch phục hồi|No recovery plan yet') + '</b><p>' +
             H('Chọn chấn thương, trả lời vài câu, app xếp 4 giai đoạn theo mức đau và khả năng cử động, không chia theo set, rep hay buổi.|Pick an injury and answer a few questions. The app lays out 4 phases based on pain and ability, not sets, reps or sessions.') + '</p></div>' + disc();
         h += '<div class="rh-list">' + L.map(function (it) {
@@ -108,7 +109,9 @@
         }).join('');
     }
     function vPick() {
-        return top(H('Chọn chấn thương|Choose the injury'), D.LIST.length + ' ' + H('loại, chia theo vùng|types, grouped by region')) +
+        var g = window.GYM && V.tab === 'gym', seg = window.GYM ? GYM.pickSeg(g) : '';
+        if (g) return top(H('Chọn chỗ đau|Choose where it hurts'), H('Chạm vào để xem cách sửa bài và bài phục hồi|Tap one for lift changes and recovery exercises')) + seg + GYM.pickList();
+        return top(H('Chọn chấn thương|Choose the injury'), D.LIST.length + ' ' + H('loại, chia theo vùng|types, grouped by region')) + seg +
             '<label class="rh-search">' + ic('fa-magnifying-glass') + '<input id="rhQ" type="search" autocomplete="off" value="' + esc(V.q) + '" placeholder="' + H('Tìm: gối, bong gân, sau mổ...|Search: knee, sprain, surgery...') + '" aria-label="' + H('Tìm chấn thương|Search injuries') + '"></label>' +
             '<div class="rh-chips">' + [['', 'Tất cả|All']].concat(D.REGION).map(function (r) { return chip('reg', r[0], r[1], V.r === r[0] && !V.q); }).join('') + '</div>' +
             '<div class="rh-list" id="rhFound">' + pickList() + '</div>';
@@ -196,10 +199,11 @@
         return '<div class="rh-log" aria-label="' + H('Các lần báo gần đây|Recent checks') + '">' + L.map(function (l) { var c = colorOf(x, l); return '<span><i class="rh-n-' + c + ' on">' + l.p + (l.a === 1 ? '↑' : l.a === -1 ? '↓' : '') + '</i><small>' + dm(l.d) + '</small></span>'; }).join('') + '</div><p class="rh-hint">' + H('↑ sáng hôm sau nặng hơn, ↓ đỡ hơn|↑ worse next morning, ↓ better') + '</p>';
     }
 
+    var VIEWS = { home: vHome, pick: vPick, safe: vSafe, plan: vPlan, file: vFile }; /* gym.js thêm trang 'pain' vào đây */
     function render() {
         var el = document.getElementById('rhCard'); if (!el) return;
         if ((V.v === 'plan' || V.v === 'file') && !cur()) V.v = 'home';
-        el.innerHTML = '<div class="rh rh-v-' + V.v + '" data-no-tr>' + ({ home: vHome, pick: vPick, safe: vSafe, plan: vPlan, file: vFile }[V.v])() + '</div>';
+        el.innerHTML = '<div class="rh rh-v-' + V.v + '" data-no-tr>' + VIEWS[V.v]() + '</div>'; lqSegSync(el);
         tile();
     }
     function go(v, keep) {
@@ -225,9 +229,9 @@
     }
     var ACT = {
         back: function () { back(); },
-        pick: function () { V.q = ''; V.r = ''; go('pick'); },
+        pick: function (x) { V.q = ''; V.r = ''; V.tab = x || 'all'; go('pick'); },
         reg: function (x) { V.r = x; V.q = ''; render(); },
-        inj: function (x) { fill(x); go('safe'); },
+        inj: function (x) { fill(x); V.from = 'pick'; go('safe'); },
         open: function (x) { openPlan(x); go('plan'); },
         red: function (x) { V.red = +x; render(); },
         side: function (x) { V.side = V.side === x ? '' : x; render(); },
@@ -349,7 +353,7 @@
     /* Lùi một bước, trả về true nếu còn bước để lùi trong mục này */
     function back() {
         if (V.v === 'home') return false;
-        V.v = V.v === 'safe' ? 'pick' : V.v === 'file' ? 'plan' : 'home'; F.run++; render(); window.scrollTo({ top: 0 }); return true;
+        V.v = V.v === 'safe' ? (V.from || 'pick') : V.v === 'pain' ? 'pick' : V.v === 'file' ? 'plan' : 'home'; F.run++; render(); window.scrollTo({ top: 0 }); return true;
     }
 
     var card = document.getElementById('rhCard');
@@ -371,8 +375,8 @@
 
     var css = document.createElement('style');
     css.textContent = [
-        '#rhCard { --rg: #047857; --rgb: #ECFDF5; --ry: #92400E; --ryb: #FFFBEB; --rr: #B91C1C; --rrb: #FEF2F2; color: var(--flat-ink); }',
-        'html.dark #rhCard { --rg: #6EE7B7; --rgb: #0B2A20; --ry: #FCD34D; --ryb: #2A2008; --rr: #FCA5A5; --rrb: #2D1212; }',
+        '#rhCard, #stCard { --rg: #047857; --rgb: #ECFDF5; --ry: #92400E; --ryb: #FFFBEB; --rr: #B91C1C; --rrb: #FEF2F2; color: var(--flat-ink); }',
+        'html.dark :is(#rhCard, #stCard) { --rg: #6EE7B7; --rgb: #0B2A20; --ry: #FCD34D; --ryb: #2A2008; --rr: #FCA5A5; --rrb: #2D1212; }',
         '.rh { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 1100px; margin: 0 auto; font-size: 14px; line-height: 1.5; }',
         '.rh-v-pick, .rh-v-safe, .rh-v-file { max-width: 760px; }',
         '.rh p { margin: 0; } .rh h3 { font-size: 19px; font-weight: 800; line-height: 1.25; } .rh h3 small { font-size: 13px; font-weight: 600; color: var(--flat-mute); }',
@@ -419,6 +423,7 @@
     document.head.appendChild(css);
 
     window.RH = {
+        ui: { V: V, D: D, BY: BY, VIEWS: VIEWS, ACT: ACT, T: T, H: H, words: words, ic: ic, btn: btn, top: top, chip: chip, disc: disc, vidUrl: vidUrl, edit: edit, fill: fill, go: go }, /* dùng chung với gym.js */
         render: render, tile: tile, back: back, share: share, link: link,
         /* Mở mục từ đầu; đổi khách ở nơi khác thì về danh sách kế hoạch */
         open: function () { V.v = 'home'; render(); }

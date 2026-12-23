@@ -771,7 +771,7 @@ const wkCur = () => { const a = wkSess(); return a.find((d) => d.id === S.wkSel)
 const wkEx = (id) => { for (const d of wkSess()) { const x = d.ex.find((e) => e.id === id); if (x) return x; } return null; };
 const wkRaw = (id) => (S.wk && S.wk.ex && S.wk.ex[id]) || {};
 const wkVal = (id, sn, k) => { const m = wkRaw(id)[k || 'w']; return m && m[sn] != null ? String(m[sn]) : ''; };
-const wkSets = (ex) => Math.min(10, Math.max(1, Number(ex.s) || 2));
+const wkSets = (ex) => ex.x ? 0 : Math.min( /* x = bài giãn, giữ: không ghi kg */ 10, Math.max(1, Number(ex.s) || 2));
 const kgN = (v) => { const m = String(v == null ? '' : v).replace(',', '.').match(/^\s*(\d+(\.\d+)?)/); return m ? parseFloat(m[1]) : null; };
 const kgS = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 const vnKey = (t) => String(t || '').toLowerCase().trim().replace(/\s+/g, ' ');
@@ -848,7 +848,7 @@ function tabsHtml() {
     return '<div class="hd-tabs' + (from ? ' slide' : '') + (T.length > 2 ? ' t3' : '') + '" style="--n:' + T.length + ';--to:' + T.indexOf(S.tab) * 100 + '%' + (from ? ';--from:' + from : '') + '"><i aria-hidden="true"></i>' + T.map((v) => b(v, { meal: I_MEAL, wk: I_GYM, rh: I_REC }[v], { meal: 'Thực đơn', wk: 'Tập luyện', rh: 'Phục hồi' }[v])).join('') + '</div>';
 }
 function wkMeta(e) {
-    return wkSets(e) + ' set × ' + (e.r || '?') + ' reps' + (e.rir ? ' · ' + e.rir : '') + (e.rest ? ' · nghỉ ' + e.rest : '');
+    return (e.x ? Number(e.s) || 1 : wkSets(e)) + ' set × ' + (e.r || '?') + (/s$/.test(e.r || '') ? '' : ' reps') + (e.rir ? ' · ' + e.rir : '') + (e.rest ? ' · nghỉ ' + e.rest : '');
 }
 /* Ô "Lần trước": số cũ, và mức tăng/giảm khi đã ghi số mới */
 function wkPrevHtml(e, sn) {
@@ -863,7 +863,7 @@ function wkRow(e, sn) {
         '<input data-wk="r" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="numeric" maxlength="4" enterkeyhint="done" autocomplete="off" aria-label="Số reps set ' + sn + '" placeholder="' + esc(String(e.r || '').slice(0, 6)) + '" value="' + esc(r) + '">' +
         '<button class="wt-ok" data-act="wkok" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-pressed="' + !!v + '" aria-label="Xong set ' + sn + '">' + I_CHECK + '</button></div>';
 }
-const wkExDone = (e) => { for (let i = 1; i <= wkSets(e); i++) if (!wkVal(e.id, i)) return false; return true; };
+const wkExDone = (e) => { if (e.x) return false; for (let i = 1; i <= wkSets(e); i++) if (!wkVal(e.id, i)) return false; return true; };
 function wkHeadHtml(d) {
     const c = wkCount(d), pct = c.all ? Math.round(c.done / c.all * 100) : 0;
     return '<div class="row"><div style="min-width:0"><div class="h2" style="font-size:18px;overflow-wrap:anywhere">' + esc(d.t) + '</div><div class="note">' + d.ex.length + ' bài · ' + c.all + ' set</div></div><div class="eaten" style="white-space:nowrap">' + c.done + '<small> / ' + c.all + ' set</small></div></div><div class="bar"><i style="width:' + pct + '%"></i></div>';
@@ -879,6 +879,7 @@ function wkHtml() {
         h += '<div class="wt-ex' + (wkExDone(e) ? ' done' : '') + '" data-ex="' + esc(e.id) + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + esc(String(e.c || '').slice(0, 3)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div></div>' +
             (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>';
         if (e.note) h += '<div class="wt-note"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></div>';
+        if (e.x) { h += '</div>'; return; }
         h += '<div class="wt-g hd"><span>Set</span><span>Lần trước</span><span>Kg</span><span>Reps</span><span>Xong</span></div>';
         for (let i = 1; i <= n; i++) h += wkRow(e, i);
         if (noNum) h += '<button class="wt-bw" data-act="wkbw" data-id="' + esc(e.id) + '">Bài này không dùng tạ</button>';
