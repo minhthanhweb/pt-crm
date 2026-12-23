@@ -172,13 +172,24 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .foot{padding:14px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .msg{font-size:13px;text-align:center;color:var(--mute)}
 /* ===== TẬP LUYỆN: tab, buổi tập, bảng ghi tạ, đồng hồ nghỉ ===== */
-.hd-tabs{position:relative;touch-action:pan-y;display:grid;grid-template-columns:1fr 1fr;margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
-.hd-tabs>i{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.22);transform:translateX(var(--to))}
+.hd-tabs{--n:2;position:relative;touch-action:pan-y;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:12px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
+.hd-tabs>i{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n));border-radius:11px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.22);transform:translateX(var(--to))}
 .hd-tabs.slide>i{animation:hdSlide .28s cubic-bezier(.3,1.2,.5,1)}
 @keyframes hdSlide{from{transform:translateX(var(--from))}}
 @media (prefers-reduced-motion:reduce){.hd-tabs.slide>i{animation:none}}
 .hd-tabs button{position:relative;transition:color .2s;height:42px;border:0;border-radius:11px;background:transparent;color:#dbe5ee;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .hd-tabs button.on{color:var(--navy)}
+.hd-tabs.t3 button{gap:5px;font-size:13px;padding:0 2px;white-space:nowrap}
+.rc-ph{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;font-weight:700;line-height:1.3;color:var(--mute)}
+.rc-ph i{font-style:normal;width:30px;height:30px;margin:0 auto 5px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.rc-ph .full i{background:var(--tint);border-color:var(--acc2);color:var(--acc)}.rc-ph .now{color:var(--navy)}.rc-ph .now i{background:var(--navy);border-color:var(--navy);color:#fff}
+.rc-p{font-size:14px;line-height:1.5}
+.rc-lv{border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.45}.rc-lv b{display:block}
+.rc-lv.g{background:var(--tint);color:#065f46}.rc-lv.y{background:#fffbeb;color:#78350f}.rc-lv.r{background:#fff1f2;color:#9f1239}
+.rc ul{margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:14px;line-height:1.45}
+.rc-ok li{list-style:none;display:flex;gap:10px}.rc-ok i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid #9fb3ad;font-style:normal;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff}
+.rc-ok .on i{background:var(--acc2);border-color:var(--acc2)}.rc-ok small{display:block;font-size:12px;font-weight:700;color:var(--acc)}
+.rc .rc-red{padding-left:18px}.rc.red{border-color:#fecdd3}.rc.red .h2{color:#be123c}
 .wt-days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px}
 .wt-days::-webkit-scrollbar{display:none}
 .wt-day{flex:none;max-width:190px;min-height:52px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 14px;line-height:1.3}
@@ -669,11 +680,13 @@ function render() {
     const hasC = hasCardio();
     let h = '';
     h += '<div class="hdr hdr-c"><div class="top"><div class="logo" aria-hidden="true">' + ICON_LOGO + '</div><div class="hc-t">';
-    const wkTab = S.tab === 'wk' && wkHas();
-    h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
+    if (!tabList().includes(S.tab)) S.tab = 'meal';
+    const wkTab = S.tab === 'wk', rhTab = S.tab === 'rh';
+    h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : rhTab ? ', hôm nay thấy thế nào?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : rhTab ? (EMB ? 'Kế hoạch phục hồi của bạn' : 'Kế hoạch phục hồi HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
     h += remBell();
     h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div>' + tabsHtml() + '</div>';
     if (wkTab) { root.innerHTML = h + wkHtml(); paintStatus(); return wkAfter(); }
+    if (rhTab) { root.innerHTML = h + rhHtml(); paintStatus(); return wkAfter(); }
     h += '<div class="body">';
     h += remCard();
     h += weekCard();
@@ -750,6 +763,7 @@ const I_CHECK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" str
 const I_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z"/></svg>';
 const I_MEAL = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 12v9M17 3c-2 1-3 4-3 7v3h4V3v18"/></svg>';
 const I_GYM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>';
+const I_REC = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 5.6a5 5 0 0 0-7.1 0L12 6.9l-1.3-1.3a5 5 0 0 0-7.1 7.1L12 21l8.4-8.3a5 5 0 0 0 0-7.1Z"/><path d="M12 10v5M9.5 12.5h5"/></svg>';
 const FEEL = ['', 'Nhẹ', 'Vừa sức', 'Nặng', 'Quá sức'];
 const wkSess = () => (S.share && Array.isArray(S.share.workout) ? S.share.workout : []).filter((d) => d && Array.isArray(d.ex) && d.ex.length);
 const wkHas = () => wkSess().length > 0;
@@ -763,6 +777,7 @@ const kgS = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 const vnKey = (t) => String(t || '').toLowerCase().trim().replace(/\s+/g, ' ');
 
 function wkInit() {
+    if (rhHas() && (new URLSearchParams(location.search).get('tab') === 'rh' || (!wkHas() && !plansOf('main').length && !hasCardio()))) S.tab = 'rh';
     if (!wkHas()) return;
     try { S.wkOld = JSON.parse(localStorage.getItem(wkOldKey()) || '{}') || {}; } catch (e) { S.wkOld = {}; }
     wkRemember();
@@ -823,12 +838,14 @@ function wkSet(id, sn, k, v) {
     if (v === '') delete o[k][sn]; else o[k][sn] = v;
     queueSave(); wkRemember();
 }
+/* Các mục trên đầu trang: Tập luyện, Phục hồi chỉ hiện khi HLV đã gửi */
+const tabList = () => ['meal'].concat(wkHas() ? 'wk' : [], rhHas() ? 'rh' : []);
 function tabsHtml() {
-    if (!wkHas()) return '';
+    const T = tabList(); if (T.length < 2) return '';
     const b = (v, ico, t) => '<button data-act="tab" data-v="' + v + '" aria-pressed="' + (S.tab === v) + '" class="' + (S.tab === v ? 'on' : '') + '">' + ico + '<span>' + t + '</span></button>';
     /* ô trắng trượt từ --from tới --to; chỉ chạy hiệu ứng ngay sau khi đổi mục */
     const from = S.tabFrom; S.tabFrom = null;
-    return '<div class="hd-tabs' + (from ? ' slide' : '') + '" style="--to:' + (S.tab === 'wk' ? '100%' : '0%') + (from ? ';--from:' + from : '') + '"><i aria-hidden="true"></i>' + b('meal', I_MEAL, 'Thực đơn') + b('wk', I_GYM, 'Tập luyện') + '</div>';
+    return '<div class="hd-tabs' + (from ? ' slide' : '') + (T.length > 2 ? ' t3' : '') + '" style="--n:' + T.length + ';--to:' + T.indexOf(S.tab) * 100 + '%' + (from ? ';--from:' + from : '') + '"><i aria-hidden="true"></i>' + T.map((v) => b(v, { meal: I_MEAL, wk: I_GYM, rh: I_REC }[v], { meal: 'Thực đơn', wk: 'Tập luyện', rh: 'Phục hồi' }[v])).join('') + '</div>';
 }
 function wkMeta(e) {
     return wkSets(e) + ' set × ' + (e.r || '?') + ' reps' + (e.rir ? ' · ' + e.rir : '') + (e.rest ? ' · nghỉ ' + e.rest : '');
@@ -879,6 +896,29 @@ function wkDoneHtml(d, at) {
         '<button class="btn ghost" data-act="wkedit">Sửa cảm nhận, ghi chú</button>';
 }
 function wkAfter() { const on = document.querySelector('.wt-day.on'), box = on && on.parentElement; if (box) box.scrollLeft = on.offsetLeft - box.offsetLeft - 16; }
+/* =====================================================================
+   PHỤC HỒI: kế hoạch sau chấn thương, app HLV tự gửi vào share.rehab (RH.share trong rehab.js). Không có thì ẩn cả mục.
+   Chữ dạng 'Việt|English', lấy ra bằng rhT nên không cần thêm vào lang-en.js.
+   ===================================================================== */
+const rhList = () => (S.share && Array.isArray(S.share.rehab) ? S.share.rehab : []).filter((x) => x && Array.isArray(x.ex));
+const rhHas = () => rhList().length > 0;
+const rhT = (s) => { s = String(s == null ? '' : s); const i = s.indexOf('|'); return esc(i < 0 ? s : document.documentElement.lang === 'en' ? s.slice(i + 1) : s.slice(0, i)); };
+function rhHtml() {
+    const L = rhList(), x = L.find((p) => p.k === S.rhSel) || L[0], sym = x.sym, lv = (a, b) => rhT(sym ? 'Tăng thêm|Rise of' : 'Đau|Pain') + ' ' + (a === b ? a : a + '–' + b);
+    const card = (t, body, cls) => '<div class="card rc' + (cls || '') + '"><div class="h2">' + rhT(t) + '</div>' + body + '</div>';
+    let h = '<div class="body" data-no-tr>';
+    if (L.length > 1) h += '<div class="wt-days">' + L.map((p) => '<button class="wt-day' + (p === x ? ' on' : '') + '" data-act="rhsel" data-v="' + esc(p.k) + '" aria-pressed="' + (p === x) + '"><b>' + rhT(p.n) + '</b><span>' + (rhT(p.side) || rhT('Giai đoạn|Phase') + ' ' + (p.ph + 1)) + '</span></button>').join('') + '</div>';
+    h += '<div class="card"><div><div class="h2" style="font-size:18px;overflow-wrap:anywhere">' + rhT(x.n) + (x.side ? ' (' + rhT(x.side) + ')' : '') + '</div><div class="note" style="margin-top:2px">' + rhT(x.time) + '</div></div>' +
+        '<ol class="rc-ph">' + x.phs.map((p, i) => '<li class="' + (i < x.ph ? 'full' : i === x.ph ? 'now' : '') + '"' + (i === x.ph ? ' aria-current="step"' : '') + '><i>' + (i < x.ph ? '✓' : i + 1) + '</i>' + rhT(p) + '</li>').join('') + '</ol><div class="rc-p">' + rhT(x.goal) + '</div></div>';
+    if (x.note) h += '<div class="wt-note"><b>' + rhT(EMB ? 'Ghi chú:|Note:' : 'HLV dặn:|Coach’s note:') + '</b> <span style="white-space:pre-line">' + esc(x.note) + '</span></div>';
+    h += '<div><div class="h2">' + rhT(x.ease ? 'Bài nhẹ cho 1–2 ngày này|Gentle exercises for the next 1–2 days' : 'Bài tập giai đoạn này|Exercises for this phase') + '</div></div>';
+    x.ex.forEach((e, i) => { h += '<div class="wt-ex"><div class="wt-top"><div class="wt-code">' + (i + 1) + '</div><div class="wt-n">' + rhT(e.n) + '</div>' + (/^https:\/\//.test(e.v || '') ? '<a class="wt-vid" href="' + esc(e.v) + '" target="_blank" rel="noopener" aria-label="' + rhT(e.f ? 'Xem video|Watch video' : 'Tìm video|Find a video') + ': ' + rhT(e.n) + '">' + I_PLAY + rhT(e.f ? 'Video|Video' : 'Tìm video|Search') + '</a>' : '') + '</div><div class="rc-p">' + rhT(e.h) + '</div><div class="note">' + rhT(e.d) + '</div></div>'; });
+    h += card(sym ? 'Sau khi tập, triệu chứng tăng thêm bao nhiêu (0–10)?|After exercise, how much did symptoms rise (0–10)?' : 'Đau bao nhiêu khi tập (0–10)?|How much did it hurt (0–10)?', '<div class="rc-lv g"><b>' + lv(0, x.a) + '</b>' + rhT('Ổn, tập tiếp được|Fine, carry on') + '</div><div class="rc-lv y"><b>' + lv(x.a + 1, x.b) + '</b>' + rhT('Giữ nguyên mức này, chưa tăng|Hold this level, do not add yet') + '</div><div class="rc-lv r"><b>' + rhT(sym ? 'Tăng trên|Rise above' : 'Đau trên|Pain above') + ' ' + x.b + '</b>' + rhT(EMB ? 'Giảm tải 1–2 ngày|Ease off for 1–2 days' : 'Giảm tải 1–2 ngày và báo HLV|Ease off for 1–2 days and tell your coach') + '</div>');
+    h += card(x.ph < 3 ? 'Đạt đủ các mốc này thì sang giai đoạn sau|Meet all of these to move on' : 'Đạt đủ các mốc này là hồi phục|Meet all of these to finish', '<ul class="rc-ok">' + x.ok.map((o) => '<li class="' + (o.on ? 'on' : '') + '"><i aria-hidden="true">' + (o.on ? '✓' : '') + '</i><span>' + rhT(o.t) + (o.on ? '<small>' + rhT('Đã đạt|Done') + '</small>' : '') + '</span></li>').join('') + '</ul>');
+    h += card('Tạm tránh|Avoid for now', '<div class="rc-p">' + rhT(x.no) + '</div>') + card('Vẫn tập được|Still fine to train', '<div class="rc-p">' + rhT(x.keep) + '</div>');
+    h += card('Ngừng và đi khám ngay nếu có|Stop and get checked if you have', '<ul class="rc-red">' + x.red.map((r) => '<li>' + rhT(r) + '</li>').join('') + '</ul>', ' red');
+    return h + '<div class="note" style="text-align:center">' + rhT('Đây là hướng dẫn tham khảo, không thay cho khám và chỉ định của bác sĩ hoặc kỹ thuật viên vật lý trị liệu.|This is reference guidance. It does not replace assessment or advice from a doctor or physiotherapist.') + '</div></div>';
+}
 /* Chỉ vẽ lại đúng dòng vừa ghi (không vẽ cả trang, để bàn phím không bị đóng) */
 function wkPaint(id, sn) {
     const e = wkEx(id), d = wkCur(); if (!e) return;
@@ -907,23 +947,23 @@ document.addEventListener('change', (ev) => {
     wkChg = { k: id + '|' + sn, at: Date.now() }; wkPut(id, sn, el.value);
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.wk) ev.target.blur(); });
-/* ---- Gạt Thực đơn ↔ Tập luyện: chạm, kéo ô trắng, hoặc vuốt ngang trên trang ---- */
+/* ---- Gạt giữa các mục (tabList): chạm, kéo ô trắng, hoặc vuốt ngang trên trang ---- */
 function tabGo(v, from) {
-    if (S.tab === v || !wkHas()) return;
-    S.tabFrom = from || (S.tab === 'wk' ? '100%' : '0%'); S.tab = v; if (navigator.vibrate) navigator.vibrate(6);
+    if (S.tab === v || !tabList().includes(v)) return;
+    S.tabFrom = from || tabList().indexOf(S.tab) * 100 + '%'; S.tab = v; if (navigator.vibrate) navigator.vibrate(6);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
     render(); scrollTo(0, 0);
 }
 let tabDrag = null, tabDragEnd = 0;
-document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, w: box.firstChild.offsetWidth, at: S.tab === 'wk' ? 1 : 0, p: null }; });
+document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, w: box.firstChild.offsetWidth, at: tabList().indexOf(S.tab), p: null }; });
 document.addEventListener('pointermove', (e) => {
     const t = tabDrag; if (!t) return; const dx = e.clientX - t.x; if (t.p == null && Math.abs(dx) < 6) return;
-    t.p = Math.max(0, Math.min(1, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.style.setProperty('--to', t.p * 100 + '%');
-    t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === (t.p > 0.5 ? 1 : 0)));
+    t.p = Math.max(0, Math.min(tabList().length - 1, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.style.setProperty('--to', t.p * 100 + '%');
+    t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === Math.round(t.p)));
 });
 document.addEventListener('pointerup', () => {
     const t = tabDrag; tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
-    const v = t.p > 0.5 ? 'wk' : 'meal'; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
+    const v = tabList()[Math.round(t.p)]; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
     t.box.style.setProperty('--from', t.p * 100 + '%'); t.box.style.setProperty('--to', t.at * 100 + '%'); t.box.classList.add('slide');
 });
 document.addEventListener('pointercancel', () => { const t = tabDrag; tabDrag = null; if (t && t.p != null) render(); });
@@ -938,7 +978,7 @@ document.addEventListener('touchstart', (e) => {
 document.addEventListener('touchend', (e) => {
     const s = swp; swp = null; if (!s || Date.now() - s.at > 600) return;
     const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) tabGo(dx < 0 ? 'wk' : 'meal');
+    if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) { const v = tabList()[tabList().indexOf(S.tab) + (dx < 0 ? 1 : -1)]; if (v) tabGo(v); }
 }, { passive: true });
 function wkClick(a, b) {
     const v = b.dataset.v, id = b.dataset.id, d = wkCur();
@@ -1206,6 +1246,7 @@ document.addEventListener('click', (e) => { if (zHold === 'done') { zHold = null
 document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+    if (a === 'rhsel') { S.rhSel = v; return render(); }
     if (a === 'tab' || /^wk(day|ok|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }

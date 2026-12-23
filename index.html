@@ -12376,7 +12376,7 @@ service cloud.firestore {
         }
         /* Đổi lịch tập hoặc giờ nhắc thì tự đăng lại (chỉ ghi khi có thay đổi thật; tính từ ngày đăng lần trước nên sang ngày mới không ghi thừa) */
         let remindTimer = null, remindStop = false;
-        function remindSyncSoon() { clearTimeout(remindTimer); remindTimer = setTimeout(remindSync, 2500); }
+        function remindSyncSoon() { clearTimeout(remindTimer); remindTimer = setTimeout(remindSync, 2500); rehabSyncSoon(); }
         async function remindSync() {
             if (remindStop || !(window.FB && window.FB.setShareRemind && window.FB.user && window.FB.user())) return;
             const today = localYMD(new Date()); let n = 0;
@@ -12392,6 +12392,37 @@ service cloud.firestore {
             if (n) saveState();
         }
         window.remindSyncSoon = remindSyncSoon;
+        /* ---- Phục hồi vận động lên link khách: tạo, sửa, xóa kế hoạch (rehabPlans) thì tự ghi vào shares/{token}.rehab ----
+           Không cần bấm Đăng. Kế hoạch đã hồi phục hoặc đã xóa thì tự rút khỏi link; không còn kế hoạch nào thì trang khách ẩn mục Phục hồi.
+           sh.rhSig = dấu của lần ghi gần nhất ('' = trên link không có), khác dấu hiện tại thì ghi lại. Nội dung gửi: RH.share trong rehab.js */
+        let rehabTimer = null, rehabBusy = false, rehabErr = false;
+        const rehabSent = {}; /* token -> dấu vừa ghi trong phiên này: nút Hoàn tác lùi cả sh.rhSig nên không dựa vào riêng nó được */
+        function rehabOnLink(sh) { return sh.token in rehabSent ? rehabSent[sh.token] : sh.rhSig || ''; }
+        function rehabSig(cid) { const m = appState.rehabPlans && appState.rehabPlans[cid], L = (m && m.list || []).filter(x => !x.done); return L.length ? strHash(JSON.stringify(L)) : ''; }
+        async function buildShareRehab(cid) { if (!rehabSig(cid)) return []; await rhLoad(); return RH.share(cid); }
+        function rehabSyncSoon() { clearTimeout(rehabTimer); rehabTimer = setTimeout(rehabSync, 1200); }
+        async function rehabSync() {
+            if (rehabBusy || !(window.FB && window.FB.setShareRehab && window.FB.user && window.FB.user())) return;
+            const need = (sh, cid) => sh && sh.token && sh.active !== false && sh.publishedAt && rehabOnLink(sh) !== rehabSig(cid);
+            let n = 0; rehabBusy = true; rehabErr = false;
+            try {
+                for (const cid of Object.keys(ckShares())) {
+                    const sh = ckShares()[cid]; if (!need(sh, cid)) continue;
+                    const sig = rehabSig(cid); await window.FB.setShareRehab(sh.token, await buildShareRehab(cid));
+                    rehabSent[sh.token] = sig;
+                    const now = ckShares()[cid]; if (now && now.token === sh.token) now.rhSig = sig; n++;
+                }
+            } catch (e) { rehabErr = true; console.warn('rehab', e); clearTimeout(rehabTimer); rehabTimer = setTimeout(rehabSync, 60000); }
+            rehabBusy = false; if (n) saveState(); /* saveState hẹn chạy lại: sửa tiếp trong lúc đang gửi cũng không sót */
+            if (window.RH) RH.link();
+        }
+        /* Kế hoạch phục hồi của khách đã lên link chưa: '' chưa có link | off link tắt | login | err | busy | ok */
+        function rehabLinkState(cid) {
+            const sh = ckShares()[cid]; if (!sh || !sh.publishedAt) return '';
+            if (sh.active === false) return 'off';
+            if (rehabOnLink(sh) === rehabSig(cid)) return 'ok';
+            return !(window.FB && window.FB.user && window.FB.user()) ? 'login' : rehabErr ? 'err' : 'busy';
+        }
         function shareSetRemind(k, v) {
             const sh = ckShares()[selectedMealClientId]; if (!sh) return;
             sh.remind = Object.assign(remindCfg(selectedMealClientId), { [k]: k === 'tr' ? Number(v) || 0 : v });
@@ -12466,7 +12497,7 @@ service cloud.firestore {
                 else h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
                 h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : cfg.mode === 3 ? ' (Thi đấu)' : '') + '.</p>';
                 { const nw = shareWorkoutDays(cid).length; if (nw) h += '<p class="text-slate-500">Plan tập hiện có <b>' + nw + '</b> buổi: ' + (client.self ? 'bạn' : 'khách') + ' xem bài, video và tự ghi tạ từng set.</p>'; }
-                h += shareGenderHtml(client);
+                h += shareRehabHtml(cid, client) + shareGenderHtml(client);
                 h += '<button type="button" onclick="shareCreate()" ' + ((client.gender === 'M' || client.gender === 'F') ? '' : 'disabled ') + 'class="w-full py-3 rounded-xl text-white font-extrabold ' + ((client.gender === 'M' || client.gender === 'F') ? 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer' : 'bg-slate-400 cursor-not-allowed') + '">' + (client.self ? 'Tạo trang check-in của tôi' : 'Tạo link cho ' + esc(client.name)) + '</button>';
                 body.innerHTML = h; return;
             }
@@ -12477,7 +12508,7 @@ service cloud.firestore {
             h += '<button type="button" onclick="shareCopy()" class="px-4 rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold cursor-pointer whitespace-nowrap" id="shareCopyBtn">Chép link</button></div>';
             if (client.self) h += '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="block text-center w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở trang check-in của tôi</a><p class="text-[11px] text-slate-500 leading-relaxed">Trang riêng của bạn, không ai khác thấy. Ghi gram đã ăn, cân nặng, bước chân, thể trạng… số liệu hiện ở tab Check-in giống như khách. Có thể thêm trang này ra màn hình chính.</p>';
             if (navigator.share) h += '<button type="button" onclick="shareNative()" class="w-full py-2.5 rounded-xl border-2 border-indigo-200 text-indigo-700 font-bold cursor-pointer"><i class="fa-solid fa-paper-plane mr-1"></i>Gửi qua Zalo, Messenger…</button>';
-            h += shareGenderHtml(client) + shareWkHtml(cid, client);
+            h += shareGenderHtml(client) + shareWkHtml(cid, client) + shareRehabHtml(cid, client);
             h += '<div class="p-3 rounded-xl ' + (active ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-800') + ' leading-relaxed">';
             h += active ? ('Link đang <b>bật</b>. Đã đăng thực đơn lần cuối: <b>' + (sh.publishedAt ? fmtDT(sh.publishedAt) : 'chưa đăng') + '</b>.') : 'Link đang <b>tắt</b>, khách mở sẽ thấy thông báo hết hiệu lực.';
             h += '</div>';
@@ -12493,6 +12524,10 @@ service cloud.firestore {
             body.innerHTML = h;
         }
 
+        /* Dòng báo trong bảng Gửi cho khách, chỉ hiện khi khách có kế hoạch phục hồi */
+        function shareRehabHtml(cid, client) {
+            return rehabSig(cid) ? `<div class="text-[11px] text-slate-500 leading-relaxed"><i class="fa-solid fa-person-walking mr-1"></i>Kế hoạch phục hồi tự lên link này, ${client.self ? 'bạn' : 'khách'} xem ở mục Phục hồi.</div>` : '';
+        }
         /* Bật/tắt cho khách xem plan tập + tự ghi tạ (mặc định bật khi khách có plan) */
         function shareWkHtml(cid, client) {
             const n = shareWorkoutDays(cid).length, on = !(ckShares()[cid] || {}).wkOff;
@@ -12534,16 +12569,17 @@ service cloud.firestore {
             if (!sh || !user || !client) return false;
             const snap = buildShareSnapshot(cid);
             if (!snap.gender) { showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước khi đăng.', 'error'); return false; }
-            if (!snap.plans.main.length && !(snap.plans.cardio || []).length && !snap.workout) { showToast('Meal Plan và Plan tập của khách đang trống, hãy thêm trước khi đăng.', 'error'); return false; }
+            const rhSig = rehabSig(cid); let rehab; try { rehab = await buildShareRehab(cid); } catch (e) { showToast('Không đăng được. Kiểm tra mạng rồi thử lại.', 'error'); return false; }
+            if (!snap.plans.main.length && !(snap.plans.cardio || []).length && !snap.workout && !rehab.length) { showToast('Meal Plan và Plan tập của khách đang trống, hãy thêm trước khi đăng.', 'error'); return false; }
             const now = Date.now(), today = localYMD(new Date()), remind = buildRemind(cid, today);
             try {
-                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind }, snap.workout ? { workout: snap.workout } : {}));
+                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind, rehab }, snap.workout ? { workout: snap.workout } : {}));
             } catch (e) {
                 showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
                 return false;
             }
-            sh.active = true; sh.publishedAt = now; sh.wkPub = !!snap.workout; sh.pubHash = strHash(JSON.stringify(snap)); sh.remFrom = today; sh.remSig = strHash(JSON.stringify(remind));
-            saveState();
+            sh.active = true; sh.publishedAt = now; sh.wkPub = !!snap.workout; sh.pubHash = strHash(JSON.stringify(snap)); sh.remFrom = today; sh.remSig = strHash(JSON.stringify(remind)); sh.rhSig = rehabSent[sh.token] = rhSig;
+            saveState(); if (window.RH) RH.link();
             if (sharePublish.silent) {} else if (!quiet) showToast(snap.workout ? 'Đã đăng thực đơn và plan tập cho khách.' : 'Đã đăng thực đơn cho khách.');
             else showToast(snap.workout ? 'Đã tạo link, đăng thực đơn và plan tập.' : 'Đã tạo link và đăng thực đơn.');
             renderShareModal(); updateShareDot(); wkStripRender(); ckSyncSoon();
@@ -12554,7 +12590,7 @@ service cloud.firestore {
             if (!sh) return;
             if (on) return sharePublish();
             try { await window.FB.setShareActive(sh.token, false); } catch (e) { return showToast('Không tắt được link. Kiểm tra mạng và Rules.', 'error'); }
-            sh.active = false; saveState(); renderShareModal(); updateShareDot();
+            sh.active = false; saveState(); renderShareModal(); updateShareDot(); if (window.RH) RH.link();
             showToast('Đã tắt link. Khách mở sẽ không xem được nữa.', 'info', 0, 'fa-link-slash ti-red');
         }
         async function shareRegen() {
@@ -13919,6 +13955,7 @@ window.FB = {
     push,
     publishShare: (token, data) => setDoc(doc(db, 'shares', token), data),
     setShareRemind: (token, remind) => setDoc(doc(db, 'shares', token), { remind }, { merge: true }),
+    setShareRehab: (token, rehab) => setDoc(doc(db, 'shares', token), { rehab }, { merge: true }),
     setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
     watchCheckins: (token, cb, onErr, max) => onSnapshot(
         query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(max || 60)),

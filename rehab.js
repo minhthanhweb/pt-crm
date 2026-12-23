@@ -4,7 +4,7 @@
    - Lưu ở appState.rehabPlans[mã khách] = { list: [ item ] }, mỗi item:
        { k: khóa, id: mã chấn thương, inj: mã "chấn thương cần tránh" của Tự động xếp plan, side: ''|'L'|'R'|'B',
          ph: giai đoạn 0-3, ok: { 'giai đoạn.mã mốc': 1 }, log: [{ d: ngày, p: đau 0-10, a: -1 đỡ | 0 như cũ | 1 đau hơn, h: giai đoạn }],
-         at: ngày bắt đầu, note: ghi chú, done: ngày xong }
+         at: ngày bắt đầu, note: ghi chú, ns: 1 = khách xem được ghi chú trên link, done: ngày xong }
    - Chữ viết 'Tiếng Việt|English', lấy ra bằng T().
    - Các bước: home (kế hoạch của khách) → pick (chọn chấn thương) → safe (hỏi an toàn) → plan (trang kế hoạch)
    ========================================================================= */
@@ -154,6 +154,7 @@
         var it = cur(), x = it && BY[it.id]; if (!x) { V.v = 'home'; return vHome(); }
         var see = V.see >= 0 ? V.see : it.ph, a = advice(it, x), m = limOf(x), mine = see === it.ph && !it.done;
         var h = top(nameOf(it, x), it.done ? H('Đã hồi phục|Recovered') + ' ' + dm(it.done) : H('Bắt đầu|Started') + ' ' + dm(it.at) + ' • ' + H(x.t));
+        if (!it.done) h += '<div id="rhLink" class="rh-link">' + linkHtml() + '</div>';
         h += '<div class="rh-ph" role="group" aria-label="' + H('Giai đoạn|Phases') + '">' + D.PHASE.map(function (p, i) {
             return '<button type="button" data-a="see" data-x="' + i + '" aria-pressed="' + (i === see) + '" class="' + (i === see ? 'on ' : '') + (it.done || i < it.ph ? 'full' : i === it.ph ? 'now' : '') + '"><i>' + (it.done || i < it.ph ? ic('fa-check') : i + 1) + '</i><span>' + H(p[0]) + '</span></button>';
         }).join('') + '</div><p class="rh-goal">' + H(D.PHASE[see][1]) + '</p>';
@@ -184,7 +185,7 @@
         side += '<section class="rh-box"><h4>' + ic('fa-ban') + H('Tạm tránh|Avoid for now') + '</h4><p>' + H(x.no) + '</p><h4>' + ic('fa-dumbbell') + H('Vẫn tập được|Still fine to train') + '</h4><p>' + H(x.keep) + '</p>' +
             (x.inj && !it.done ? btn('wpa', 'Xếp Plan tập tránh chỗ đau|Build a plan around the injury', '', 'fa-wand-magic-sparkles') : '') + '</section>';
         side += '<section class="rh-box rh-red"><h4>' + ic('fa-triangle-exclamation') + H('Gặp dấu hiệu này thì ngừng và đi khám|Stop and get checked if') + '</h4><p>' + H(x.red) + '</p></section>';
-        side += '<section class="rh-box"><h4>' + H('Ghi chú|Notes') + '</h4><textarea id="rhNote" rows="3" placeholder="' + H('Lời dặn của bác sĩ, mức tạ, cách tập riêng...|Doctor’s advice, loads, personal tweaks...') + '" aria-label="' + H('Ghi chú|Notes') + '">' + esc(it.note || '') + '</textarea></section>';
+        side += '<section class="rh-box"><h4>' + H('Ghi chú|Notes') + '</h4><textarea id="rhNote" rows="3" placeholder="' + H('Lời dặn của bác sĩ, mức tạ, cách tập riêng...|Doctor’s advice, loads, personal tweaks...') + '" aria-label="' + H('Ghi chú|Notes') + '">' + esc(it.note || '') + '</textarea>' + (it.done ? '' : '<label class="rh-ck"><input type="checkbox" id="rhNoteOn"' + (it.ns ? ' checked' : '') + '><span>' + H('Cho khách xem ghi chú này trên link|Show this note on the client link') + '</span></label>') + '</section>';
         side += '<details class="rh-box"><summary>' + H('Nguồn khoa học|Scientific sources') + '</summary><p class="rh-ev">' + H(EV[x.ev]) + '. ' + H('Cách chia giai đoạn và chọn bài do app sắp xếp dựa trên các nguồn này.|The phases and exercise choices were arranged by the app based on these sources.') + '</p><ul class="rh-src">' + words(x.src).map(function (s) { return '<li><a target="_blank" rel="noopener" href="' + esc(D.SRC[s][1]) + '">' + H(D.SRC[s][0]) + '</a></li>'; }).join('') + '</ul></details>';
         h += '<div class="rh-cols"><div>' + main + '</div><div>' + side + '</div></div>';
         h += '<div class="rh-foot">' + btn('file', 'Xuất PDF gửi khách|PDF for client', 'pri', 'fa-file-pdf') + btn('copy', 'Chép dạng chữ|Copy as text', '', 'fa-copy') + (it.done ? btn('reopen', 'Bị lại, mở lại kế hoạch|It came back, reopen', '', 'fa-rotate-left') : it.ph > 0 ? btn('stepback', 'Lùi một giai đoạn|Step back one phase', '', 'fa-arrow-left') : '') + btn('del', 'Xóa kế hoạch|Delete plan', 'bad', 'fa-trash') + '</div>';
@@ -256,6 +257,7 @@
         fall: function (x) { F.all = x === '1'; makeFile(); },
         share: function () { navigator.share({ files: [F.f] }).catch(function (e) { if (!e || e.name !== 'AbortError') saveFile(); }); },
         save: saveFile,
+        link: function () { openShareModal(cid()); },
         copy: function () {
             var t = textFor(cur()), ok = function () { showToast(T('Đã chép, dán vào Zalo hoặc Messenger cho khách.|Copied. Paste it into a message to the client.'), 'info'); }, bad = function () { prompt(T('Chép kế hoạch:|Copy the plan:'), t); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, bad); else bad();
@@ -324,6 +326,26 @@
                 '<div class="rh-pages">' + (F.pages || []).map(function (u, i) { return '<img src="' + u + '" alt="' + H('Trang|Page') + ' ' + (i + 1) + '">'; }).join('') + '</div>');
     }
 
+    /* ---------- Trang khách (link riêng): client.html vẽ từ dữ liệu này, chữ giữ nguyên dạng 'Việt|English' ----------
+       Chỉ gửi giai đoạn đang tập; đang báo đỏ thì gửi bài nhẹ hơn (ease) giống trang này. index.html (rehabSync) tự gửi khi có thay đổi. */
+    function share(id) {
+        return plansOf(id).filter(function (it) { return !it.done && BY[it.id]; }).map(function (it) {
+            var x = BY[it.id], m = limOf(x), ease = advice(it, x).ease && it.ph > 0 ? 1 : 0;
+            return {
+                k: it.k, n: x.n, side: it.side ? SIDE[it.side] : '', time: x.t, ph: it.ph, phs: D.PHASE.map(function (p) { return p[0]; }), goal: D.PHASE[it.ph][1], ease: ease,
+                ex: words(x.ph[it.ph - ease][0]).map(function (c) { var e = D.EX[c]; return { n: e[0], h: e[1], d: D.DOSE[e[2]], v: vidUrl(e), f: e[4] ? 1 : 0 }; }),
+                ok: okList(x, it.ph).map(function (c) { return { t: D.OK[c], on: okDone(it, x, c) ? 1 : 0 }; }),
+                a: m[0], b: m[1], sym: x.sym ? 1 : 0, no: x.no, keep: x.keep, red: [x.red].concat(D.RED), note: it.ns && it.note ? it.note : ''
+            };
+        });
+    }
+    /* Dòng báo kế hoạch này đã lên link khách chưa */
+    var LINK = { ok: ['fa-circle-check', 'Đã lên link của khách, sửa ở đây là link tự cập nhật|On the client link. Edits here update it automatically'], busy: ['fa-cloud-arrow-up', 'Đang cập nhật lên link của khách...|Updating the client link...'],
+        err: ['fa-triangle-exclamation', 'Chưa lên được link, app sẽ tự thử lại|Could not update the link, the app will retry'], login: ['fa-triangle-exclamation', 'Đăng nhập Cloud để cập nhật lên link của khách|Sign in to Cloud to update the client link'],
+        off: ['fa-link-slash', 'Link của khách đang tắt|The client link is off', 'Mở cài đặt link|Link settings'], '': ['fa-link', 'Khách chưa có link riêng để xem kế hoạch này|This client has no link yet', 'Tạo link|Create link'] };
+    function linkHtml() { var s = rehabLinkState(cid()), a = LINK[s]; return '<span class="rh-c-' + (s === 'ok' ? 'g' : s === 'err' || s === 'login' ? 'y' : 'n') + '">' + ic(a[0]) + H(a[1]) + '</span>' + (a[2] ? '<button type="button" data-a="link">' + H(a[2]) + '</button>' : ''); }
+    function link() { var el = document.getElementById('rhLink'); if (el) el.innerHTML = linkHtml(); }
+
     /* Lùi một bước, trả về true nếu còn bước để lùi trong mục này */
     function back() {
         if (V.v === 'home') return false;
@@ -342,7 +364,8 @@
         if (t.id === 'rhClient') { pickClient(t.value); V.v = 'home'; renderWp(); render(); }
         else if (t.id === 'rhDoc') { V.doc = t.checked; render(); }
         else if (t.id === 'rhFNote') { F.note = t.checked; makeFile(); }
-        else if (t.id === 'rhNote') { it = cur(); if (it) { it.note = t.value.trim().slice(0, 2000); saveState(); } }
+        else if (t.id === 'rhNote') { it = cur(); if (it) { it.note = t.value.trim().slice(0, 2000); saveState(); link(); } }
+        else if (t.id === 'rhNoteOn') { it = cur(); if (it) { it.ns = t.checked ? 1 : 0; saveState(); link(); } }
         else if (t.dataset.ok) { it = cur(); if (it) { if (t.checked) it.ok[it.ph + '.' + t.dataset.ok] = 1; else delete it.ok[it.ph + '.' + t.dataset.ok]; saveState(); render(); } }
     });
 
@@ -377,6 +400,7 @@
         '.rh-ck { display: flex; align-items: flex-start; gap: 11px; cursor: pointer; padding: 6px 0; min-height: 40px; } .rh-ck.rh-box { flex-direction: row; padding: 14px; } .rh-ck input { flex: none; width: 21px; height: 21px; margin-top: 1px; accent-color: var(--rg); } .rh-ck small { display: block; color: var(--flat-mute); font-size: 12.5px; }',
         '.rh-ph { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .rh-ph button { padding: 9px 4px; border-radius: 12px; border: 1px solid var(--flat-line); background: var(--flat-card); display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; line-height: 1.2; }',
         '.rh-ph i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; border: 1px solid var(--flat-line); } .rh-ph .full > i { background: var(--rgb); border-color: var(--rg); color: var(--rg); } .rh-ph i i { border: 0; width: auto; height: auto; } .rh-ph .now > i { background: var(--flat-ink); border-color: var(--flat-ink); color: var(--flat-card); } .rh-ph .on { border-color: var(--flat-ink); box-shadow: inset 0 0 0 1px var(--flat-ink); }',
+        '.rh-link { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; font-weight: 600; } .rh-link span { display: flex; gap: 7px; align-items: baseline; } .rh-link button { min-height: 40px; font-weight: 700; text-decoration: underline; }',
         '.rh-goal { max-width: 70ch; } .rh-peek { font-size: 13px; color: var(--flat-mute); } .rh-peek button { font-weight: 700; text-decoration: underline; color: var(--flat-ink); }',
         '.rh-cols { display: grid; gap: 12px; align-items: start; } .rh-cols > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; } @media (min-width: 760px) { .rh-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }',
         '.rh-exs { display: flex; flex-direction: column; } .rh-ex { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--flat-line); } .rh-ex:first-child { border-top: 0; padding-top: 2px; } .rh-ex:last-child { padding-bottom: 0; } .rh-ex > div { flex: 1; min-width: 0; } .rh-ex b { font-size: 15px; } .rh-dose { color: var(--flat-mute); font-size: 13px; margin-top: 3px !important; }',
@@ -395,7 +419,7 @@
     document.head.appendChild(css);
 
     window.RH = {
-        render: render, tile: tile, back: back,
+        render: render, tile: tile, back: back, share: share, link: link,
         /* Mở mục từ đầu; đổi khách ở nơi khác thì về danh sách kế hoạch */
         open: function () { V.v = 'home'; render(); }
     };
