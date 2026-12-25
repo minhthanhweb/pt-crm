@@ -421,6 +421,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wpa-dayh span { white-space: nowrap; flex: none; }
         .wpa-fit { font-size: 10px; color: var(--acc, #059669); }
         .wpa-chip.on .wpa-fit { color: inherit; }
+        .wpa-fav { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; }
+        .wpa-fav .wpa-chip i, .wpa-exn .fa-heart { font-size: 10px; margin-right: 5px; }
+        .wpa-fav .wpa-chip:not(.on) i { opacity: .55; }
+        .wpa-exn .fa-heart { color: #e11d48; }
+        .wpa-favg { display: flex; flex-wrap: wrap; gap: 4px; }
+        .wpa-favg button { padding: 6px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; color: #475569; cursor: pointer; }
+        .wpa-favg button.on { background: #e2e8f0; color: #0f172a; }
+        .wpa-favg b { color: var(--acc-text, #047857); margin-left: 4px; }
+        html.dark .wpa-fav { border-color: #303030; } html.dark .wpa-favg button { color: #cbd5e1; } html.dark .wpa-favg button.on { background: rgba(255,255,255,.14); color: #fff; }
+        html.dark .wpa-exn .fa-heart { color: #fb7185; }
         .wpa-pg { display: grid; grid-template-columns: 1fr; gap: 4px; }
         .wpa-pgn { font-size: 11px; font-weight: 700; color: #64748b; }
         @media (min-width: 640px) { .wpa-pg { grid-template-columns: 96px 1fr; align-items: center; } }
@@ -8856,8 +8866,45 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const n = normVN(x.name || '').replace(/split squat/, 'lunge'), i = z.r.findIndex(re => re.test(n));
             return i < 0 ? z.r.length : i;
         }
+        /* ----- Bài ưa thích (25/12) -----
+           appState.favEx = id các bài HLV chọn, dùng chung cho mọi khách; cfg.fav = khách này xếp theo bài ưa thích.
+           Bài ưa thích được chọn trước (pick, pickLift, bài khởi động); bài chưa có chỗ thì wpaFavFill thay vào bài app chọn cùng nhóm cơ, giữ nguyên số set.
+           Không bao giờ thắng chấn thương / dụng cụ / phần tập đã chọn: bài bị loại nằm trong r.favOut kèm lý do. */
+        function wpaFavIds() { const lib = new Set((appState.exLibrary || []).map(x => x.id)); return (Array.isArray(appState.favEx) ? appState.favEx : []).filter(id => lib.has(id)); }
+        function wpaFavNames(cfg) { const f = new Set(cfg.fav ? wpaFavIds() : []); return new Set((appState.exLibrary || []).filter(x => f.has(x.id)).map(x => normVN(x.name || ''))); }
+        const WPA_FAV_PAIR = [['chest', 'chest_up'], ['lats', 'midback'], ['delt_f', 'delt_s']]; // vùng cơ gần nhau: được nhường chỗ cho nhau khi cả tuần chỉ có 1 bài
+        function wpaFavFill(sess, info, cfg, fav, ok, can) {
+            const nm = e => normVN(e.name || ''), cnt = k => sess.reduce((t, L) => t + L.exs.filter(e => nm(e) === k).length, 0);
+            const mkN = mk => sess.reduce((t, L) => t + L.exs.filter(e => wpaExMk(e) === mk).length, 0);
+            info.filter(o => fav.has(normVN(o.x.name)) && o.mk && o.mk !== 'warm' && ok(o) && can(o.mk)).forEach(o => {
+                const k = normVN(o.x.name); if (cnt(k)) return;
+                const c = [];
+                sess.forEach(L => {
+                    L.exs.forEach((e, i) => {
+                        const mk = wpaExMk(e); if (e.locked || e.heavy || !mk || mk === 'warm' || WPA_MUS[mk].g !== WPA_MUS[o.mk].g) return;
+                        if (fav.has(nm(e)) && cnt(nm(e)) < 2) return; // chỗ duy nhất của 1 bài ưa thích khác
+                        const last = mk !== o.mk && mkN(mk) < 2;
+                        if (last && !WPA_FAV_PAIR.some(p => p.includes(mk) && p.includes(o.mk))) return; // không làm mất hẳn 1 vùng cơ (vd vai sau) để nhường chỗ
+                        c.push({ L, i, e, k: [mk === o.mk ? 0 : last ? 2 : 1, wpaIsComp(e) === o.c ? 0 : 1, fav.has(nm(e)) ? 1 : 0] });
+                    });
+                });
+                const t = c.sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2])[0]; if (!t) return;
+                const dz = wpaDose(cfg, o.c ? 'C' : 'I', o.hv);
+                t.L.exs[t.i] = Object.assign({}, t.e, { name: o.x.name, reps: wpaSec(o.x) || dz.reps, rir: dz.rir, rest: dz.rest, note: o.x.note || '', vid: o.x.vid || '', mk: o.mk });
+            });
+        }
+        // Bài ưa thích không có trong plan + lý do
+        function wpaFavOut(sess, info, cfg, fav, can) {
+            const on = new Set(); sess.forEach(L => L.exs.forEach(e => on.add(normVN(e.name || ''))));
+            const G = {}; info.filter(o => fav.has(normVN(o.x.name)) && !on.has(normVN(o.x.name))).forEach(o => {
+                const y = o.inj.some(t => (cfg.inj || []).includes(t)) ? 'inj' : cfg.eq === 'home' && !o.home ? 'eq' : o.mk === 'warm' ? 'warm' : !can(o.mk) ? 'part' : 'room';
+                (G[y] = G[y] || []).push(o.x.name);
+            });
+            return G;
+        }
+        const WPA_FAV_OUT = { inj: 'Bỏ vì chấn thương cần tránh:', eq: 'Bỏ vì dụng cụ đã chọn:', part: 'Không thuộc phần tập đã chọn:', room: 'Hết chỗ, tăng số buổi hoặc thời lượng để thêm:', warm: 'Bài khởi động chưa dùng:' };
         function wpaBuild(cfg, oldPlan) {
-            const info = wpaLibInfo(), rnd = wpaRand(cfg.seed || 1), jit = new Map();
+            const info = wpaLibInfo(), fav = wpaFavNames(cfg), isFav = o => fav.has(normVN(o.x.name)), rnd = wpaRand(cfg.seed || 1), jit = new Map();
             info.forEach(o => jit.set(o, rnd()));
             const ok = o => (cfg.eq !== 'home' || o.home) && !o.inj.some(t => (cfg.inj || []).includes(t));
             const used = new Map(), miss = new Set();
@@ -8937,8 +8984,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const pick = (mk, kind, dayUsed) => {
                 const today = info.filter(o => dayUsed.has(o.x.id) && o.mk && o.mk !== 'warm'), pats = new Set(today.map(patOf));
                 const first = kind === 'C' && !today.some(o => WPA_MUS[o.mk].g === WPA_MUS[mk].g);
-                const tryMk = m => info.filter(o => o.mk === m && ok(o) && !dayUsed.has(o.x.id) && !/^barbell deadlift/.test(normVN(o.x.name))) /* deadlift nặng chỉ dùng làm bài chính */
-                    .map(o => ({ o, k: [!isF && WPA_F_NEW.has(normVN(o.x.name)) ? 1 : 0, isF && wpaRankF(o.x, m) === 2 ? 1 : 0, o.c === (kind === 'C') ? 0 : 1, wpaEasy(cfg) && o.hard ? 1 : 0, pats.has(patOf(o)) ? 1 : 0, cfg.eq !== 'home' && o.sub ? 1 : 0, patWeek[patOf(o)] || 0, used.get(o.x.id) || 0, first && !noHv(m) && !wpaEasy(cfg) && !o.hv ? 1 : 0, isF ? wpaRankF(o.x, m) : 0, wpaZone(o.x, m), jit.get(o)] }))
+                const tryMk = m => info.filter(o => o.mk === m && ok(o) && !dayUsed.has(o.x.id) && (isFav(o) || !/^barbell deadlift/.test(normVN(o.x.name)))) /* deadlift nặng chỉ dùng làm bài chính */
+                    .map(o => ({ o, k: [isFav(o) && o.c === (kind === 'C') ? 0 : 1, isFav(o) ? used.get(o.x.id) || 0 : 0, !isF && WPA_F_NEW.has(normVN(o.x.name)) ? 1 : 0, isF && wpaRankF(o.x, m) === 2 ? 1 : 0, o.c === (kind === 'C') ? 0 : 1, wpaEasy(cfg) && o.hard ? 1 : 0, pats.has(patOf(o)) ? 1 : 0, cfg.eq !== 'home' && o.sub ? 1 : 0, patWeek[patOf(o)] || 0, used.get(o.x.id) || 0, first && !noHv(m) && !wpaEasy(cfg) && !o.hv ? 1 : 0, isF ? wpaRankF(o.x, m) : 0, wpaZone(o.x, m), jit.get(o)] }))
                     .sort((a, b) => { for (let i = 0; i < a.k.length; i++) if (a.k[i] !== b.k[i]) return a.k[i] - b.k[i]; return 0; }).map(z => z.o)[0];
                 const o = tryMk(mk) || (WPA_ALT[mk] && can(WPA_ALT[mk]) && tryMk(WPA_ALT[mk]));
                 if (o) return o;
@@ -8955,7 +9002,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const pickLift = (s, dayUsed) => {
                 if (!(s.lift in lifts)) {
                     let o = null;
-                    for (const re of WPA_LIFTS[s.lift]) { o = info.find(x => x.c && ok(x) && re.test(normVN(x.x.name))); if (o) break; }
+                    if (fav.size) for (const re of WPA_LIFTS[s.lift]) { o = info.find(x => x.c && x.mk === s.mk && isFav(x) && ok(x) && re.test(normVN(x.x.name))); if (o) break; }
+                    if (!o) for (const re of WPA_LIFTS[s.lift]) { o = info.find(x => x.c && ok(x) && re.test(normVN(x.x.name))); if (o) break; }
                     lifts[s.lift] = o;
                 }
                 const o = lifts[s.lift];
@@ -8972,7 +9020,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 locked.forEach(e => { const lo = info.find(o => normVN(o.x.name) === normVN(e.name)); if (lo) dayUsed.add(lo.x.id); });
                 if (cfg.warm) {
                     const want = d.r === 'U' ? /vai|lung/ : /hong|mong|chan/;
-                    const wo = info.filter(o => o.mk === 'warm' && ok(o)).sort((a, b) => (want.test(normVN(b.x.group)) - want.test(normVN(a.x.group))) || (used.get(a.x.id) || 0) - (used.get(b.x.id) || 0) || jit.get(a) - jit.get(b))[0];
+                    const wo = info.filter(o => o.mk === 'warm' && ok(o)).sort((a, b) => (isFav(b) - isFav(a)) || (isFav(a) ? (used.get(a.x.id) || 0) - (used.get(b.x.id) || 0) : 0) || (want.test(normVN(b.x.group)) - want.test(normVN(a.x.group))) || (used.get(a.x.id) || 0) - (used.get(b.x.id) || 0) || jit.get(a) - jit.get(b))[0];
                     if (wo) { dayUsed.add(wo.x.id); note(wo); list.push({ o: wo, mk: 'warm', kind: 'W', p: 0 }); }
                 }
                 d.s.forEach(s => {
@@ -9067,6 +9115,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 sessCap();
                 if (!wpaVolume(days, cfgN).some(v => v.n < v.lo)) break;
             }
+            if (fav.size) wpaFavFill(sess, info, cfg, fav, ok, can);
             if (cfg.rec === 'low' && !wpaLess(cfg)) wpaEase(days); // ít set thì đã giảm đủ, không giảm thêm
             sess.forEach(L => { wpaOrder(L.exs, L.d, prio); wpaMain(L.exs, cfg); });
             // ước tính buổi dài nhất (~2,7 phút/set gồm nghỉ, bài nặng ~3,7) để báo khi phải dài hơn thời lượng đã chọn mới đủ set
@@ -9075,7 +9124,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const maxEx = Math.max(0, ...sess.map(L => L.exs.filter(e => gOfE(e)).length)), dOf = {};
             sess.forEach(L => L.exs.forEach(e => { const g = gOfE(e); if (BIG.test(g)) (dOf[g] = dOf[g] || new Set()).add(L.d.day); }));
             const once = Object.keys(dOf).filter(g => dOf[g].size < 2);
-            return { days, maxEx, once, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio, balanced, filled, longMin };
+            return { days, maxEx, once, split: sp.t, miss: [...miss], swapped: [...swapped], trimmed, outPrio, balanced, filled, longMin, favOut: fav.size ? wpaFavOut(sess, info, cfg, fav, can) : {} };
         }
         /* 7) Thứ tự bài trong buổi (sửa tại chỗ). Bài đã khóa giữ nguyên vị trí. Số nhỏ làm trước:
              0 bài chính của giáo án · 1 nhóm ưu tiên · 2 bài nhiều khớp (tạ tự do trước máy, vai trước sau ngực) · 3 nhóm ưu tiên phải chờ bài chính (WPA_WAIT)
@@ -9193,7 +9242,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             let changed = false;
             const lists = []; days.forEach(d => { lists.push(d.exercises); if (d.hasShift2) lists.push(d.exercisesShift2 || []); });
             const gOf = e => { const mk = wpaExMk(e); return mk && mk !== 'warm' && WPA_MUS[mk] ? WPA_MUS[mk].g : ''; };
-            const skip = new Set();
+            const skip = new Set(), fav = wpaFavNames(cfg), isFav = e => fav.has(normVN(e.name || ''));
             for (let guard = 0; guard < 400; guard++) {
                 const over = wpaVolume(days, cfg).filter(v => v.n > v.hi && !skip.has(v.g)).sort((a, b) => (b.n - b.hi) - (a.n - a.hi))[0];
                 if (!over) break;
@@ -9204,7 +9253,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
                 const red = c.filter(x => x.sets > 2).sort((a, b) => (a.comp - b.comp) || (b.inG - a.inG) || (b.sets - a.sets))[0];
                 if (red) { red.e.sets = String(red.sets - 1); changed = true; continue; }
-                const del = c.filter(x => x.main > 3).sort((a, b) => (a.comp - b.comp) || (b.inG - a.inG) || (b.main - a.main))[0];
+                const del = c.filter(x => x.main > 3).sort((a, b) => (isFav(a.e) - isFav(b.e)) || (a.comp - b.comp) || (b.inG - a.inG) || (b.main - a.main))[0];
                 if (del) { del.L.splice(del.i, 1); changed = true; continue; }
                 skip.add(over.g);
             }
@@ -9626,6 +9675,30 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             wpaRender();
         }
         function wpaChip(on, click, label) { return `<button type="button" class="wpa-chip ${on ? 'on' : ''}" onclick="${click}">${label}</button>`; }
+        // Khung chọn bài ưa thích: chọn nhóm cơ rồi chạm tên bài
+        let wpaFavG = 'Ngực';
+        function wpaFavPick(id) {
+            const a = wpaFavIds(), i = a.indexOf(id);
+            if (i >= 0) a.splice(i, 1); else a.push(id);
+            appState.favEx = a; saveState(); wpaRender();
+        }
+        function wpaFavHtml(cfg) {
+            const f = new Set(wpaFavIds()), G = {};
+            wpaLibInfo().forEach(o => { if (!o.mk) return; const g = o.mk === 'warm' ? 'Khởi động' : WPA_MUS[o.mk].g; (G[g] = G[g] || []).push(o.x); });
+            const gs = [...new Set(Object.values(WPA_MUS).map(m => m.g || m.n))].filter(g => G[g]); if (!G[wpaFavG]) wpaFavG = gs[0];
+            return `<div class="space-y-1.5"><div class="wpa-lbl">Cách chọn bài<span>${cfg.fav ? 'bài ưa thích dùng chung cho mọi khách; nhóm cơ nào chưa đủ thì app chọn thêm' : ''}</span></div>${lqSegHtml('wpaFav', !!cfg.fav,
+                `<button type="button" onclick="wpaSet('fav',false)" class="${cfg.fav ? '' : 'on'}"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>App chọn bài</button>`,
+                `<button type="button" onclick="wpaSet('fav',true)" class="${cfg.fav ? 'on' : ''}"><i class="fa-solid fa-heart mr-1"></i>Bài ưa thích</button>`, 'lq-sm w-full')}
+                ${cfg.fav && gs.length ? `<div class="wpa-fav"><div class="wpa-lbl"><span>${f.size ? `Đã chọn ${f.size} bài` : 'Chạm vào bài để chọn'}</span></div>
+                    <div class="wpa-favg">${gs.map(g => { const n = G[g].filter(x => f.has(x.id)).length; return `<button type="button" class="${g === wpaFavG ? 'on' : ''}" onclick="wpaFavG='${g}';wpaRender()"><span>${g}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>
+                    <div class="flex flex-wrap gap-1.5">${G[wpaFavG].slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(x => wpaChip(f.has(x.id), `wpaFavPick('${esc(x.id)}')`, `<i class="fa-solid fa-heart"></i>${esc(x.name)}`)).join('')}</div></div>` : ''}</div>`;
+        }
+        // Dòng tóm tắt trong Xem trước: mấy bài ưa thích đã vào plan, bài nào chưa và vì sao
+        function wpaFavNote(cfg, r) {
+            const fav = wpaFavNames(cfg), out = r.favOut || {}; if (!fav.size) return '';
+            const n = fav.size - Object.values(out).reduce((t, a) => t + a.length, 0);
+            return `<div class="wpa-note"><i class="fa-solid fa-heart mr-1"></i><span>Đã xếp ${n}/${fav.size} bài ưa thích.</span>${Object.keys(WPA_FAV_OUT).filter(k => out[k]).map(k => `<div><span>${WPA_FAV_OUT[k]}</span> <b>${esc(out[k].join(', '))}</b></div>`).join('')}</div>`;
+        }
         function wpaFitIc(cfg, k) { return wpaFits(cfg, k) ? ' <i class="fa-solid fa-thumbs-up wpa-fit"></i>' : ''; }
         // Hàng "Giáo án nổi tiếng" + khung giới thiệu giáo án đang chọn
         function wpaProgHtml(cfg) {
@@ -9649,6 +9722,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (wpaStep === 'form') {
                 const row = (lbl, html, hint) => `<div class="space-y-1.5"><div class="wpa-lbl">${lbl}${hint ? `<span>${hint}</span>` : ''}</div><div class="flex flex-wrap gap-1.5">${html}</div></div>`;
                 body.innerHTML = `<div class="space-y-4">
+                    ${wpaFavHtml(cfg)}
                     ${row('Giới tính', WPA_SEXES.map(g => wpaChip(cfg.sex === g[0], `wpaSet('sex','${g[0]}')`, `<i class="fa-solid ${g[2]} mr-1"></i>${g[1]}`)).join(''), cfg.sex === 'F' ? 'thiên mông, đùi sau, lưng, vai; nghỉ ngắn hơn' : '')}
                     ${row('Nhóm tuổi', Object.keys(WPA_AGES).map(k => wpaChip(cfg.age === k, `wpaSet('age','${k}')`, WPA_AGES[k].n)).join(''), wpaAge(cfg).hint)}
                     ${row('Mục tiêu', WPA_GOALS.map(g => wpaChip(cfg.goal === g[0], `wpaSet('goal','${g[0]}')`, g[1])).join(''), cfg.goal === 'str' && !wpaAge(cfg).easy && !(wpaProg(cfg) || {}).grow ? `bài nặng nhiều khớp ${WPA_HEAVY_REPS} reps, bài khác 10 reps` : '')}
@@ -9681,9 +9755,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const nLock = pl.days.reduce((t, d) => t + (d.exercises || []).filter(e => e.locked).length, 0);
             const vol = wpaVolume(r.days, cfg);
             const volHtml = vol.map(wpaVolRow).join('');
+            const favN = wpaFavNames(cfg);
             const exHtml = list => list.map(e => {
                 const mk = wpaExMk(e), w = mk === 'warm';
-                return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${e.ax === 'end' ? 'Cuối buổi' : esc((WPA_MUS[mk] || {}).n || '')}${w ? '' : `<i>${wpaIsComp(e) ? 'nhiều khớp' : '1 khớp'}</i>`}</span><span class="wpa-exs">${esc(e.sets)}×${esc(e.reps)}</span></div>`;
+                return `<div class="wpa-ex ${w ? 'wpa-warm' : ''}"><span class="wpa-exn">${e.locked ? '<i class="fa-solid fa-lock mr-1"></i>' : ''}${favN.has(normVN(e.name || '')) ? '<i class="fa-solid fa-heart"></i>' : ''}${esc(e.name)}</span><span class="wpa-exm">${e.ax === 'end' ? 'Cuối buổi' : esc((WPA_MUS[mk] || {}).n || '')}${w ? '' : `<i>${wpaIsComp(e) ? 'nhiều khớp' : '1 khớp'}</i>`}</span><span class="wpa-exs">${esc(e.sets)}×${esc(e.reps)}</span></div>`;
             }).join('');
             const dayHtml = r.days.map((d, i) => `<div class="wpa-day"><div class="wpa-dayh"><span>DAY ${i + 1}</span>${esc(d.dayTitle)}</div>${d.hasShift2
                 ? `<div class="wpa-cah">Ca 1 · ${esc(d.shift1Title)}</div>${exHtml(d.exercises)}<div class="wpa-cah wpa-cah2">Ca 2 · ${esc(d.shift2Title)}</div>${exHtml(d.exercisesShift2 || [])}`
@@ -9691,6 +9766,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             body.innerHTML = `<div class="space-y-3">
                 ${wpaBarHtml()}
                 <div class="wpa-sum"><b>${esc(r.split)}</b> • ${cfg.sex === 'F' ? 'Nữ' : 'Nam'} • ${wpaAge(cfg).n} tuổi • ${r.days.length} ${cfg.ca === 2 ? 'ngày × 2 ca' : 'buổi'} • ${WPA_DURS.find(d => d[0] === cfg.dur)[1]}/${cfg.ca === 2 ? 'ca' : 'buổi'}${cfg.prio.length ? ' • ưu tiên ' + cfg.prio.map(p => WPA_MUS[p].n).join(', ') : ''}</div>
+                ${wpaFavNote(cfg, r)}
                 ${r.outPrio && r.outPrio.length ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Nhóm ưu tiên <b>${esc(r.outPrio.join(', '))}</b> không thuộc phần tập đã chọn nên chưa xếp. Thêm phần tương ứng nếu muốn tập.</div>` : ''}
                 ${r.swapped.length || r.miss.length ? `<div class="wpa-note"><i class="fa-solid fa-shield-heart mr-1"></i>${cfg.inj.length ? 'Tránh chấn thương' : 'Theo dụng cụ đã chọn'}: bài ${esc([...r.swapped, ...r.miss].join(', '))} được thay bằng bài an toàn cùng vùng cơ.</div>` : ''}
                 <div><div class="wpa-lbl mb-1.5">Tổng set / tuần theo nhóm cơ<span>vạch = mức tối thiểu nên có</span></div><div class="wpa-vol">${volHtml}</div>
@@ -9722,6 +9798,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return `<div class="wpa-vrow ${st[0]}"><span class="wpa-vname">${v.prio ? '<i class="fa-solid fa-star"></i> ' : ''}${v.g}</span><span class="wpa-vbar"><i style="width:${Math.min(100, Math.round(v.n / v.hi * 100))}%"></i><b style="left:${Math.round(v.lo / v.hi * 100)}%"></b></span><span class="wpa-vnum">${v.n} set</span><span class="wpa-vtag">${st[1]}</span></div>`;
         }
         function wpaPreview() {
+            if (wpaCfg.fav && !wpaFavIds().length) { showToast('Chọn ít nhất 1 bài ưa thích trước đã', 'error'); document.getElementById('wpaBody').scrollTop = 0; return; }
             wpaOpts = wpaOptions(wpaCfg, getWpPlan(selectedWpClientId)); wpaOi = 0; wpaBar = false;
             wpaRes = wpaOpts[0].r; wpaStep = 'preview'; wpaRender(); document.getElementById('wpaBody').scrollTop = 0;
         }
