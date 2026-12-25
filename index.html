@@ -8868,12 +8868,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         /* ----- Bài ưa thích (25/12) -----
            appState.favEx = id các bài HLV chọn, dùng chung cho mọi khách; cfg.fav = khách này xếp theo bài ưa thích.
-           Bài ưa thích được chọn trước (pick, pickLift, bài khởi động); bài chưa có chỗ thì wpaFavFill thay vào bài app chọn cùng nhóm cơ, giữ nguyên số set.
+           Bài ưa thích được chọn trước (pick, pickLift, bài khởi động); bài chưa có chỗ thì wpaFavFill thay vào bài app chọn cùng nhóm cơ, giữ nguyên số set; hết bài để thay thì thêm bài.
            Không bao giờ thắng chấn thương / dụng cụ / phần tập đã chọn: bài bị loại nằm trong r.favOut kèm lý do. */
         function wpaFavIds() { const lib = new Set((appState.exLibrary || []).map(x => x.id)); return (Array.isArray(appState.favEx) ? appState.favEx : []).filter(id => lib.has(id)); }
         function wpaFavNames(cfg) { const f = new Set(cfg.fav ? wpaFavIds() : []); return new Set((appState.exLibrary || []).filter(x => f.has(x.id)).map(x => normVN(x.name || ''))); }
         const WPA_FAV_PAIR = [['chest', 'chest_up'], ['lats', 'midback'], ['delt_f', 'delt_s']]; // vùng cơ gần nhau: được nhường chỗ cho nhau khi cả tuần chỉ có 1 bài
-        function wpaFavFill(sess, info, cfg, fav, ok, can) {
+        function wpaFavFill(sess, info, cfg, fav, ok, can, days, cap) {
             const nm = e => normVN(e.name || ''), cnt = k => sess.reduce((t, L) => t + L.exs.filter(e => nm(e) === k).length, 0);
             const mkN = mk => sess.reduce((t, L) => t + L.exs.filter(e => wpaExMk(e) === mk).length, 0);
             info.filter(o => fav.has(normVN(o.x.name)) && o.mk && o.mk !== 'warm' && ok(o) && can(o.mk)).forEach(o => {
@@ -8888,9 +8888,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         c.push({ L, i, e, k: [mk === o.mk ? 0 : last ? 2 : 1, wpaIsComp(e) === o.c ? 0 : 1, fav.has(nm(e)) ? 1 : 0] });
                     });
                 });
-                const t = c.sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2])[0]; if (!t) return;
-                const dz = wpaDose(cfg, o.c ? 'C' : 'I', o.hv);
-                t.L.exs[t.i] = Object.assign({}, t.e, { name: o.x.name, reps: wpaSec(o.x) || dz.reps, rir: dz.rir, rest: dz.rest, note: o.x.note || '', vid: o.x.vid || '', mk: o.mk });
+                const t = c.sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2])[0];
+                const dz = wpaDose(cfg, o.c ? 'C' : 'I', o.hv), it = { name: o.x.name, reps: wpaSec(o.x) || dz.reps, rir: dz.rir, rest: dz.rest, note: o.x.note || '', vid: o.x.vid || '', mk: o.mk };
+                if (t) { t.L.exs[t.i] = Object.assign({}, t.e, it); return; }
+                // Hết bài để thay: thêm vào buổi đang có nhóm cơ này (tối đa dài hơn thời lượng 1 bài). Chia đôi set của bài từ 4 set trở lên, không có thì thêm 2 set nếu tuần chưa quá mức tối đa
+                const g = WPA_MUS[o.mk].g, N = e => parseInt(e.sets, 10) || 0, own = L => L.exs.filter(e => !e.ax && (WPA_MUS[wpaExMk(e)] || {}).g === g), nEx = L => L.exs.filter(e => wpaExMk(e) !== 'warm').length;
+                const L = sess.filter(L => own(L).length && nEx(L) <= cap).sort((a, b) => nEx(a) - nEx(b))[0]; if (!L) return;
+                const big = own(L).filter(e => !e.locked && !e.heavy && N(e) >= 4).sort((a, b) => N(b) - N(a))[0], v = wpaVolume(days, cfg).find(v => v.g === g);
+                let n = 2; if (big) { n = Math.floor(N(big) / 2); big.sets = String(N(big) - n); } else if (!v || v.n + 2 > v.hi || own(L).reduce((q, e) => q + N(e), 0) + 2 > WPA_SESS_MAX) return;
+                L.exs.push(Object.assign({ id: 'ex_' + Date.now() + '_v' + o.x.id, code: '', noCode: false, sets: String(n) }, it));
             });
         }
         // Bài ưa thích không có trong plan + lý do
@@ -8902,7 +8908,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             });
             return G;
         }
-        const WPA_FAV_OUT = { inj: 'Bỏ vì chấn thương cần tránh:', eq: 'Bỏ vì dụng cụ đã chọn:', part: 'Không thuộc phần tập đã chọn:', room: 'Hết chỗ, tăng số buổi hoặc thời lượng để thêm:', warm: 'Bài khởi động chưa dùng:' };
+        const WPA_FAV_OUT = { inj: 'Bỏ vì chấn thương cần tránh:', eq: 'Bỏ vì dụng cụ đã chọn:', part: 'Không thuộc phần tập đã chọn:', room: 'Hết chỗ, tăng số buổi hoặc ưu tiên nhóm cơ này để thêm:', warm: 'Bài khởi động chưa dùng:' };
         function wpaBuild(cfg, oldPlan) {
             const info = wpaLibInfo(), fav = wpaFavNames(cfg), isFav = o => fav.has(normVN(o.x.name)), rnd = wpaRand(cfg.seed || 1), jit = new Map();
             info.forEach(o => jit.set(o, rnd()));
@@ -9115,7 +9121,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 sessCap();
                 if (!wpaVolume(days, cfgN).some(v => v.n < v.lo)) break;
             }
-            if (fav.size) wpaFavFill(sess, info, cfg, fav, ok, can);
+            if (fav.size) wpaFavFill(sess, info, cfg, fav, ok, can, days, cap);
             if (cfg.rec === 'low' && !wpaLess(cfg)) wpaEase(days); // ít set thì đã giảm đủ, không giảm thêm
             sess.forEach(L => { wpaOrder(L.exs, L.d, prio); wpaMain(L.exs, cfg); });
             // ước tính buổi dài nhất (~2,7 phút/set gồm nghỉ, bài nặng ~3,7) để báo khi phải dài hơn thời lượng đã chọn mới đủ set

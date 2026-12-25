@@ -1387,7 +1387,7 @@
         'Chọn ít nhất {n} bài ưa thích trước đã': 'Pick at least {n} favorite exercise first',
         'Đã xếp {n}/{n} bài ưa thích.': '{n}/{n} favorites placed.',
         'Bỏ vì chấn thương cần tránh:': 'Skipped because of injuries to avoid:', 'Bỏ vì dụng cụ đã chọn:': 'Skipped because of the selected equipment:',
-        'Không thuộc phần tập đã chọn:': 'Not in the selected body parts:', 'Hết chỗ, tăng số buổi hoặc thời lượng để thêm:': 'No room left; add sessions or time to fit:',
+        'Không thuộc phần tập đã chọn:': 'Not in the selected body parts:', 'Hết chỗ, tăng số buổi hoặc ưu tiên nhóm cơ này để thêm:': 'No room left; add sessions or prioritize this muscle to fit:',
         'Bài khởi động chưa dùng:': 'Warm-ups not used:',
         'Nhóm cơ ưu tiên / còn yếu': 'Priority / weak muscles',
         'chọn bao nhiêu cũng được, chọn trước = ưu tiên hơn': 'pick as many as you like, picked first = higher priority',
