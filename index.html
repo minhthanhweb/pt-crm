@@ -421,15 +421,26 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wpa-dayh span { white-space: nowrap; flex: none; }
         .wpa-fit { font-size: 10px; color: var(--acc, #059669); }
         .wpa-chip.on .wpa-fit { color: inherit; }
-        .wpa-fav { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; display: grid; gap: 10px; }
-        .wpa-fav .wpa-chip i, .wpa-exn .fa-heart { font-size: 10px; margin-right: 5px; }
-        .wpa-fav .wpa-chip:not(.on) i { opacity: .55; }
+        .wpa-fav { border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; }
+        .wpa-favh { background: #0f172a; color: #fff; padding: 10px 12px; font-size: 11px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
+        .wpa-favh b { font-size: 13px; } .wpa-favh b i { margin-right: 6px; } .wpa-favh > span { color: #cbd5e1; }
+        .wpa-favb { padding: 10px; display: grid; gap: 8px; border-bottom: 1px solid #e2e8f0; }
+        .wpa-favl { max-height: 330px; padding: 8px; display: grid; gap: 6px; overscroll-behavior: contain; }
+        @media (min-width: 640px) { .wpa-favl { grid-template-columns: 1fr 1fr; } }
+        .wpa-favl .fav-item { padding: 6px 6px 6px 12px; } .wpa-favl .fav-name { cursor: default; } .wpa-favl .fav-item .fav-x { width: 34px; height: 34px; }
+        .wpa-favg.hidden { display: none; } html.dark .wpa-favl .fav-item { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); } html.dark .wpa-favl .fav-x:hover { background: rgba(251,113,133,.15); }
+        .wpa-fave { grid-column: 1 / -1; padding: 14px; text-align: center; font-size: 11.5px; color: #64748b; }
+        .wpa-hrt, .lib-fav.on { color: #e11d48; } .wpa-hrt { font-size: 9px; margin-right: 5px; }
+        .lib-fav { padding: 4px 6px; font-size: 12px; color: #94a3b8; cursor: pointer; } .lib-fav:hover { color: #e11d48; }
+        html.dark .wpa-favh { background: #000; } html.dark .wpa-favb { border-color: #303030; } html.dark .wpa-fave { color: #94a3b8; } html.dark .wpa-hrt, html.dark .lib-fav.on { color: #fb7185; }
+        .wpa-exn .fa-heart { font-size: 10px; margin-right: 5px; }
         .wpa-exn .fa-heart { color: #e11d48; }
         .wpa-favg { display: flex; flex-wrap: wrap; gap: 4px; }
         .wpa-favg button { padding: 6px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 700; color: #475569; cursor: pointer; }
         .wpa-favg button.on { background: #e2e8f0; color: #0f172a; }
         .wpa-favg b { color: var(--acc-text, #047857); margin-left: 4px; }
-        html.dark .wpa-fav { border-color: #303030; } html.dark .wpa-favg button { color: #cbd5e1; } html.dark .wpa-favg button.on { background: rgba(255,255,255,.14); color: #fff; }
+        html.dark .wpa-fav { border-color: #303030; }
+        html.dark .wpa-favg button { color: #cbd5e1; } html.dark .wpa-favg button.on { background: rgba(255,255,255,.14); color: #fff; }
         html.dark .wpa-exn .fa-heart { color: #fb7185; }
         .wpa-pg { display: grid; grid-template-columns: 1fr; gap: 4px; }
         .wpa-pgn { font-size: 11px; font-weight: 700; color: #64748b; }
@@ -8141,7 +8152,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function wpLibListHtml(filtered) {
-            const cols = wpLibEdit ? 5 : 4;
+            const cols = wpLibEdit ? 5 : 4, fav = new Set(wpaFavIds());
             const rows = filtered.map(x => {
                 if (wpLibEdit && wpLibEditingId === x.id) return `<tr><td colspan="${cols}" class="p-0">${wpLibEditorHtml(x)}</td></tr>`;
                 const vUrl = normVidUrl(x.vid);
@@ -8149,7 +8160,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <tr class="wp-dnd-src hover:bg-sky-50" data-kind="lib" data-libid="${x.id}">
                         <td class="py-1 px-0.5 text-center w-9"><button type="button" tabindex="-1" aria-label="Kéo thả vào plan" class="dnd-handle text-slate-400" title="Kéo thả vào plan"><i class="fa-solid fa-grip-vertical"></i></button></td>
                         <td class="py-2 px-2">
-                            <div class="font-bold text-slate-800">${esc(x.name)}</div>
+                            <div class="flex items-start justify-between gap-1"><div class="font-bold text-slate-800 min-w-0">${esc(x.name)}</div><button type="button" class="lib-fav shrink-0 ${fav.has(x.id) ? 'on' : ''}" onclick="exFavToggle('${x.id}')" title="${fav.has(x.id) ? 'Bỏ khỏi Bài ưa thích' : 'Thêm vào Bài ưa thích'}"><i class="fa-${fav.has(x.id) ? 'solid' : 'regular'} fa-heart"></i></button></div>
                             <div class="text-[10px] font-bold" style="color:var(--acc-text)">${esc(x.sets || '2')} sets × ${esc(x.reps || '10')} reps • ${esc(x.rest || '90s')}</div>
                             ${x.note ? `<div class="text-[10px] text-slate-500">${esc(x.note)}</div>` : ''}
                         </td>
@@ -9320,7 +9331,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaOpen() {
             if (!selectedWpClientId) { showToast('Chọn khách trước đã!', 'error'); return; }
             if (wpBlocked()) return;
-            wpaCfg = wpaDefaults(); wpaWant = { n: wpaCfg.n, ca: wpaCfg.ca }; wpaStep = 'form'; wpaRes = null;
+            wpaCfg = wpaDefaults(); wpaWant = { n: wpaCfg.n, ca: wpaCfg.ca }; wpaStep = 'form'; wpaRes = null; wpaFavV = wpaFavKw = '';
             wpaRender();
             const m = document.getElementById('wpaModal'); m.classList.replace('hidden', 'flex');
             const b = document.getElementById('wpaBody'); if (b) b.scrollTop = 0;
@@ -9681,23 +9692,46 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             wpaRender();
         }
         function wpaChip(on, click, label) { return `<button type="button" class="wpa-chip ${on ? 'on' : ''}" onclick="${click}">${label}</button>`; }
-        // Khung chọn bài ưa thích: chọn nhóm cơ rồi chạm tên bài
-        let wpaFavG = 'Ngực';
-        function wpaFavPick(id) {
-            const a = wpaFavIds(), i = a.indexOf(id);
+        /* Khung chọn bài ưa thích, làm giống Danh sách món ở Meal: nút gạt Ưa thích | Tất cả bài, ô tìm, mỗi bài 1 dòng có × (bỏ) hoặc + (thêm).
+           Danh sách chung với hình trái tim ở Thư viện bài tập (exFavToggle). */
+        let wpaFavV = '', wpaFavG = 'Ngực', wpaFavKw = '';
+        function exFavToggle(id) {
+            const a = wpaFavIds(), i = a.indexOf(id), x = appState.exLibrary.find(x => x.id === id); if (!x) return;
             if (i >= 0) a.splice(i, 1); else a.push(id);
-            appState.favEx = a; saveState(); wpaRender();
+            appState.favEx = a; saveState(); wpRenderLib(); wpaFavList();
+            modeToast(i >= 0 ? `Đã bỏ "${x.name}" khỏi Bài ưa thích` : `Đã thêm "${x.name}" vào Bài ưa thích`, i >= 0 ? 'fa-regular fa-heart ti-slate' : 'fa-solid fa-heart ti-red');
         }
+        function wpaFavView(v) { wpaFavV = v; wpaFavKw = ''; wpaRender(); }
         function wpaFavHtml(cfg) {
-            const f = new Set(wpaFavIds()), G = {};
-            wpaLibInfo().forEach(o => { if (!o.mk) return; const g = o.mk === 'warm' ? 'Khởi động' : WPA_MUS[o.mk].g; (G[g] = G[g] || []).push(o.x); });
-            const gs = [...new Set(Object.values(WPA_MUS).map(m => m.g || m.n))].filter(g => G[g]); if (!G[wpaFavG]) wpaFavG = gs[0];
+            if (!wpaFavV) wpaFavV = wpaFavIds().length ? 'fav' : 'all';
             return `<div class="space-y-1.5"><div class="wpa-lbl">Cách chọn bài<span>${cfg.fav ? 'bài ưa thích dùng chung cho mọi khách; nhóm cơ nào chưa đủ thì app chọn thêm' : ''}</span></div>${lqSegHtml('wpaFav', !!cfg.fav,
                 `<button type="button" onclick="wpaSet('fav',false)" class="${cfg.fav ? '' : 'on'}"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i>App chọn bài</button>`,
                 `<button type="button" onclick="wpaSet('fav',true)" class="${cfg.fav ? 'on' : ''}"><i class="fa-solid fa-heart mr-1"></i>Bài ưa thích</button>`, 'lq-sm w-full')}
-                ${cfg.fav && gs.length ? `<div class="wpa-fav"><div class="wpa-lbl"><span>${f.size ? `Đã chọn ${f.size} bài` : 'Chạm vào bài để chọn'}</span></div>
-                    <div class="wpa-favg">${gs.map(g => { const n = G[g].filter(x => f.has(x.id)).length; return `<button type="button" class="${g === wpaFavG ? 'on' : ''}" onclick="wpaFavG='${g}';wpaRender()"><span>${g}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('')}</div>
-                    <div class="flex flex-wrap gap-1.5">${G[wpaFavG].slice().sort((a, b) => String(a.name).localeCompare(String(b.name))).map(x => wpaChip(f.has(x.id), `wpaFavPick('${esc(x.id)}')`, `<i class="fa-solid fa-heart"></i>${esc(x.name)}`)).join('')}</div></div>` : ''}</div>`;
+                ${cfg.fav ? `<div class="wpa-fav">
+                    <div class="wpa-favh"><b><i class="fa-solid fa-dumbbell"></i><span>Danh sách bài</span> (<span id="wpaFavN"></span>)</b><span>Bấm + để thêm, × để bỏ</span></div>
+                    <div class="wpa-favb">${lqSegHtml('wpaFavV', wpaFavV === 'all',
+                        `<button type="button" onclick="wpaFavView('fav')" class="${wpaFavV === 'fav' ? 'on' : ''}"><i class="fa-solid fa-heart mr-1"></i>Ưa thích</button>`,
+                        `<button type="button" onclick="wpaFavView('all')" class="${wpaFavV === 'all' ? 'on' : ''}"><i class="fa-solid fa-list mr-1"></i>Tất cả bài</button>`, 'lq-sm w-full')}
+                        <input id="wpaFavSearch" value="${esc(wpaFavKw)}" oninput="wpaFavKw=this.value;wpaFavList(true)" placeholder="Tìm / thêm bài ưa thích..." class="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-200 outline-none">
+                        <div id="wpaFavTabs" class="wpa-favg"></div></div>
+                    <div id="wpaFavList" class="fav-list wpa-favl"></div></div>` : ''}</div>`;
+        }
+        // Vẽ riêng danh sách để ô tìm không mất con trỏ khi đang gõ; top = về đầu danh sách
+        function wpaFavList(top) {
+            const box = document.getElementById('wpaFavList'); if (!box) return;
+            const f = wpaFavIds(), F = new Set(f), kw = normVN(wpaFavKw.trim()), gOf = o => o.mk === 'warm' ? 'Khởi động' : WPA_MUS[o.mk].g, info = wpaLibInfo().filter(o => o.mk);
+            const gs = [...new Set(Object.values(WPA_MUS).map(m => m.g || m.n))].filter(g => info.some(o => gOf(o) === g)); if (!gs.includes(wpaFavG)) wpaFavG = gs[0];
+            const by = (a, b) => gs.indexOf(gOf(a)) - gs.indexOf(gOf(b)) || String(a.x.name).localeCompare(String(b.x.name));
+            const hit = o => [o.x.name, o.x.group, gOf(o), window.PT_LANG ? PT_LANG.tr(gOf(o)) : ''].some(t => normVN(t || '').includes(kw));
+            const L = (kw ? info.filter(hit) : wpaFavV === 'fav' ? info.filter(o => F.has(o.x.id)) : info.filter(o => gOf(o) === wpaFavG)).sort(by);
+            document.getElementById('wpaFavN').textContent = f.length;
+            const tb = document.getElementById('wpaFavTabs'); tb.classList.toggle('hidden', !!kw || wpaFavV === 'fav');
+            tb.innerHTML = gs.map(g => { const n = info.filter(o => gOf(o) === g && F.has(o.x.id)).length; return `<button type="button" class="${g === wpaFavG ? 'on' : ''}" onclick="wpaFavG='${g}';wpaFavList(true)"><span>${g}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
+            box.innerHTML = L.length ? L.map(o => { const on = F.has(o.x.id), id = esc(o.x.id);
+                return `<div class="fav-item"><div class="fav-name">${on ? '<i class="fa-solid fa-heart wpa-hrt"></i>' : ''}${esc(o.x.name)}<span class="fav-sub"><span>${WPA_MUS[o.mk].n}</span>${o.mk === 'warm' ? '' : ` • <span>${o.c ? 'nhiều khớp' : '1 khớp'}</span>`}</span></div>
+                    <button type="button" class="fav-x ${on ? '' : 'fav-add'}" onclick="exFavToggle('${id}')" title="${on ? 'Bỏ khỏi Bài ưa thích' : 'Thêm vào Bài ưa thích'}" aria-label="${on ? 'Bỏ khỏi Bài ưa thích' : 'Thêm vào Bài ưa thích'}"><i class="fa-solid ${on ? 'fa-xmark' : 'fa-plus'}"></i></button></div>`; }).join('')
+                : `<div class="wpa-fave">${kw ? 'Không thấy bài này.' : 'Chưa có bài ưa thích. Tìm ở trên hoặc mở Tất cả bài rồi bấm + để thêm.'}</div>`;
+            if (top) box.scrollTop = 0;
         }
         // Dòng tóm tắt trong Xem trước: mấy bài ưa thích đã vào plan, bài nào chưa và vì sao
         function wpaFavNote(cfg, r) {
@@ -9753,6 +9787,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </div>`;
                 foot.innerHTML = `<button type="button" onclick="wpaClose()" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">Hủy</button>
                     <button type="button" onclick="wpaPreview()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl wpa-go text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Xếp bài</button>`;
+                wpaFavList();
                 lqSegSync(body);
                 return;
             }
@@ -9804,7 +9839,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             return `<div class="wpa-vrow ${st[0]}"><span class="wpa-vname">${v.prio ? '<i class="fa-solid fa-star"></i> ' : ''}${v.g}</span><span class="wpa-vbar"><i style="width:${Math.min(100, Math.round(v.n / v.hi * 100))}%"></i><b style="left:${Math.round(v.lo / v.hi * 100)}%"></b></span><span class="wpa-vnum">${v.n} set</span><span class="wpa-vtag">${st[1]}</span></div>`;
         }
         function wpaPreview() {
-            if (wpaCfg.fav && !wpaFavIds().length) { showToast('Chọn ít nhất 1 bài ưa thích trước đã', 'error'); document.getElementById('wpaBody').scrollTop = 0; return; }
+            if (wpaCfg.fav && !wpaFavIds().length) { showToast('Thêm ít nhất 1 bài ưa thích trước đã', 'error'); document.getElementById('wpaBody').scrollTop = 0; return; }
             wpaOpts = wpaOptions(wpaCfg, getWpPlan(selectedWpClientId)); wpaOi = 0; wpaBar = false;
             wpaRes = wpaOpts[0].r; wpaStep = 'preview'; wpaRender(); document.getElementById('wpaBody').scrollTop = 0;
         }
