@@ -1113,7 +1113,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appNav > .tab-btn, #appNav > .nav-side-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 10px; border-radius: 12px; white-space: nowrap; }
             #appNav > .tab-btn > .truncate, #appNav > .nav-side-btn > .truncate { opacity: 0; transform: translateX(-6px); transition: opacity .2s .05s, transform .2s .05s; }
             #appNav.nav-open > .tab-btn > .truncate, #appNav.nav-open > .nav-side-btn > .truncate { opacity: 1; transform: none; }
-            #appNav > .tab-btn :is(#ckBadge, #payBadge) { position: absolute; left: 34px; top: 4px; }
+            #appNav > .tab-btn :is(#ckBadge, #payBadge, #missBadge) { position: absolute; left: 34px; top: 4px; }
             #appNav > .tab-btn { position: relative; }
             /* Rê chuột tới mục nào mục đó to ra, mục kề bên to nhẹ (kiểu dock) */
             #appNav > .tab-btn { transform-origin: center; transition: scale .22s cubic-bezier(.34,1.56,.64,1), background-color .2s, box-shadow .2s; }
@@ -1191,7 +1191,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appNav > .tab-btn .tab-ico { width: 26px; height: 22px; background: transparent !important; font-size: 16px; color: #94a3b8; transition: color .3s, transform .35s cubic-bezier(.34,1.56,.64,1); }
             #appNav > .tab-btn.tab-active { color: #fff; }
             #appNav > .tab-btn.tab-active .tab-ico { color: #6ee7b7; transform: translateY(-1px) scale(1.12); }
-            #appNav > .tab-btn :is(#ckBadge, #payBadge) { position: absolute; top: 2px; left: 55%; margin: 0; font-size: 9px; padding: 0 4px; min-width: 16px; }
+            #appNav > .tab-btn :is(#ckBadge, #payBadge, #missBadge) { position: absolute; top: 2px; left: 55%; margin: 0; font-size: 9px; padding: 0 4px; min-width: 16px; }
             .nav-thumb { display: block; position: absolute; z-index: 0; top: 0; left: 0; width: 50px; height: 46px; border-radius: 20px; pointer-events: none;
                 background: linear-gradient(160deg, rgba(255,255,255,.26), rgba(255,255,255,.06) 45%, rgba(255,255,255,.14)), rgba(16,185,129,.28);
                 border: 1px solid rgba(255,255,255,.35);
@@ -1237,7 +1237,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             #appHeader nav#appNav > .tab-btn .tab-ico { width: 24px; height: 20px; background: transparent !important; font-size: 15px; color: #94a3b8; transition: color .3s, transform .35s cubic-bezier(.34,1.56,.64,1); }
             #appHeader nav#appNav > .tab-btn.tab-active { color: #fff; }
             #appHeader nav#appNav > .tab-btn.tab-active .tab-ico { color: #6ee7b7; transform: scale(1.12); }
-            #appHeader nav#appNav > .tab-btn :is(#ckBadge, #payBadge) { position: absolute; top: 1px; left: 58%; margin: 0; font-size: 9px; padding: 0 4px; min-width: 16px; }
+            #appHeader nav#appNav > .tab-btn :is(#ckBadge, #payBadge, #missBadge) { position: absolute; top: 1px; left: 58%; margin: 0; font-size: 9px; padding: 0 4px; min-width: 16px; }
             .nav-thumb { display: block; position: absolute; z-index: 0; top: 0; left: 0; border-radius: 18px; pointer-events: none;
                 background: linear-gradient(160deg, rgba(255,255,255,.26), rgba(255,255,255,.06) 45%, rgba(255,255,255,.14)), rgba(16,185,129,.28);
                 border: 1px solid rgba(255,255,255,.35);
@@ -1342,6 +1342,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             .sd-stat .sd-sl { display: inline; }
             .sd-stat .sd-val { font-size: 16px !important; margin-top: 2px !important; }
         }
+        /* Tích chọn khách hiện ở điểm danh (bảng Khách đang tập) */
+        .att-tg { display: inline-grid; place-items: center; width: 40px; height: 36px; cursor: pointer; }
+        .att-tg input { width: 20px; height: 20px; cursor: pointer; accent-color: #059669; }
+        /* Miss: buổi đã qua quên điểm danh (khung đầu mục Lịch, nhãn trên lịch tuần, số trên icon Lịch) */
+        #schedMissBox { grid-column: 1 / -1; margin-top: 0; min-width: 0; }
+        #schedMissBox .td-ck-h { flex-wrap: wrap; row-gap: 2px; margin-bottom: 8px; }
+        #schedMissBox .td-row:last-child { margin-bottom: 0; }
+        #tab5.att-none > :not(.cl-tiles, .cl-back, #schedMissBox) { display: none !important; }
+        html[data-ui="simple"] #tab5 > #schedMissBox { order: -3; }
+        html[data-ui="simple"] #tab5[data-cv] > #schedMissBox { order: -1; }
+        .sd-miss-tag { display: inline-block; padding: 1px 6px; border-radius: 99px; background: #facc15; color: #713f12 !important; font-size: 10px !important; font-weight: 900 !important; line-height: 1.4; }
+        .ov-block .sd-miss-tag { position: absolute; right: 3px; bottom: 3px; }
         /* Nút đảo thứ tự tuần ở Lộ trình chi tiết */
         .sd-rev-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; margin-left: auto; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
             background: rgba(128,128,128,.12); border: 1px solid rgba(128,128,128,.25); color: inherit; white-space: nowrap; }
@@ -2271,6 +2283,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <button type="button" onclick="switchTab('tab5')" id="btn-tab5" data-short="Lịch" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>
                     <span class="truncate">Lịch tập & lùi buổi</span>
+                    <span id="missBadge" title="Buổi hôm qua quên điểm danh" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
                 <button type="button" onclick="switchTab('tab4')" id="btn-tab4" data-short="Tăng tạ" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
@@ -2437,6 +2450,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <div>
                         <h2 class="font-extrabold text-sm text-slate-800">Khách đang tập</h2>
                         <p class="text-[11px] text-slate-500">Thông tin này in ở đầu mỗi file Excel.</p>
+                        <p class="text-[11px] text-slate-500">Tích ở cột Điểm danh: khách hiện ở Lịch và Hôm nay.</p>
                     </div>
                     <span class="flex items-center gap-2">
                     <button type="button" id="clientAddBtn" onclick="openClientForm()" class="hidden px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-sm cursor-pointer"><i class="fa-solid fa-user-plus mr-1"></i>Thêm khách</button>
@@ -2449,6 +2463,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <table class="w-full text-left text-xs border-collapse">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-bold">
                             <tr>
+                                <th class="px-1 py-3 text-center w-14">Điểm danh</th>
                                 <th class="p-3">Khách hàng</th>
                                 <th class="p-3 text-center">Tuổi</th>
                                 <th class="p-3 text-center">Cân nặng</th>
@@ -2860,6 +2875,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <button type="button" onclick="schedView('')"><i class="fa-solid fa-chevron-left"></i><span>Lịch</span></button>
                 <span class="cl-back-title" id="schedBackTitle"></span>
             </div>
+            <!-- Miss: buổi hôm qua quên điểm danh (renderSchedMiss) -->
+            <div id="schedMissBox" class="td-ck hidden"></div>
             <!-- Bảng lịch làm việc cả tuần -->
             <div id="schedOvCard" class="lg:col-span-12 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2936,7 +2953,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold text-slate-500">
                             <span><i class="fa-solid fa-circle text-emerald-500 mr-1"></i>Đã tập</span>
                             <span><i class="fa-solid fa-circle text-rose-500 mr-1"></i>Vắng (tự lùi)</span>
-                            <span><i class="fa-solid fa-circle text-amber-500 mr-1"></i>Chưa điểm danh</span>
+                            <span><i class="fa-solid fa-circle text-amber-500 mr-1"></i>Miss (quên điểm danh)</span>
                         </div>
                     </div>
                     <div id="schedTimelineList" class="space-y-4 lg:max-h-[700px] lg:overflow-y-auto lg:pr-1"></div>
@@ -4450,6 +4467,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         const SELF_ID = 'ME';
         function isSelfId(id) { return id === SELF_ID; }
         function realClients() { return appState.clients.filter(c => !c.self); }
+        /* Khách hiện ở điểm danh (Lịch, Hôm nay, thanh Ghi nhanh). Bỏ tích ở bảng Khách đang tập thì c.noAtt = true; buổi đã ghi và thu nhập giữ nguyên */
+        function attClients() { return realClients().filter(c => !c.noAtt); }
+        function setClientAtt(id, on) {
+            const c = appState.clients.find(x => x.id === id); if (!c) return;
+            if (on) delete c.noAtt; else c.noAtt = true;
+            saveState(); renderSchedule(); renderToday();
+            modeToast(on ? 'Đã hiện ở điểm danh' : 'Đã ẩn khỏi điểm danh', on ? 'fa-calendar-check ti-green' : 'fa-eye-slash');
+        }
         function ensureSelf() {
             if (!Array.isArray(appState.clients)) appState.clients = [];
             ensureFoodPack();
@@ -4723,7 +4748,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function todaySessions() {
             const today = localYMD(new Date()), dow = new Date().getDay(), out = [];
             appState.clients.forEach(c => {
-                const sc = appState.schedules && appState.schedules[c.id]; if (!sc || !sc.days || !sc.days[dow] || !sc.days[dow].on || !schedWeekOn(sc, today)) return;
+                const sc = appState.schedules && appState.schedules[c.id]; if (c.noAtt || !sc || !sc.days || !sc.days[dow] || !sc.days[dow].on || !schedWeekOn(sc, today)) return;
                 const tl = generateTimeline(sc), ses = tl.find(x => x.ds === today); if (!ses) return;
                 out.push({ c, slot: ses.slot || '', st: (sc.statuses || {})[today] || 'scheduled', num: ses.num, total: sc.target || 12 });
             });
@@ -4751,17 +4776,39 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             });
             return out;
         }
+        /* Miss: buổi HÔM QUA chưa bấm Đã tập / Vắng. Khung nhắc ở đầu mục Lịch + số trên icon Lịch; điểm danh xong thì tự mất */
+        function missSessions() {
+            const y = addDaysStr(localYMD(new Date()), -1), out = [];
+            attClients().forEach(c => {
+                const sc = appState.schedules && appState.schedules[c.id]; if (!sc) return;
+                const x = generateTimeline(sc).find(t => t.ds === y);
+                if (x && x.st === 'scheduled') out.push({ c, ds: y, slot: x.slot || '', num: x.num, total: sc.target || 12 });
+            });
+            return out.sort((a, b) => (a.slot < b.slot ? -1 : 1));
+        }
+        function renderSchedMiss() {
+            const L = missSessions(), n = L.length, none = realClients().length > 0 && !attClients().length;
+            const bd = document.getElementById('missBadge'); if (bd) { bd.textContent = n > 99 ? '99+' : String(n); bd.classList.toggle('hidden', !n); }
+            const tab = document.getElementById('tab5'); if (tab) tab.classList.toggle('att-none', none);
+            const box = document.getElementById('schedMissBox'); if (!box) return;
+            box.classList.toggle('hidden', !n && !none);
+            box.innerHTML = none ? '<div class="td-ck-h" style="margin-bottom:0"><i class="fa-solid fa-eye-slash"></i><b>Chưa có khách nào hiện ở điểm danh</b><span>Vào Khách, tích ở cột Điểm danh để hiện lại.</span></div>'
+                : !n ? '' : `<div class="td-ck-h"><span class="sd-miss-tag">Miss</span><b>Hôm qua quên điểm danh</b><span>${fmtDM(L[0].ds)}</span><span>${n} buổi</span></div>` + L.map(x =>
+                `<div class="td-row"><span class="td-dot" style="background:${clientColor(x.c.id)}"></span><div class="td-main"><b>${esc(x.c.name)}</b><span>${esc(x.slot)} · buổi ${x.num}/${x.total}</span></div>` +
+                `<button type="button" class="td-btn" onclick="todaySet('${x.c.id}','done',event,'${x.ds}')" title="Đã dạy" aria-label="Đã dạy"><i class="fa-solid fa-check"></i></button>` +
+                `<button type="button" class="td-btn" onclick="todaySet('${x.c.id}','absent',event,'${x.ds}')" title="Khách vắng">Vắng</button></div>`).join('');
+        }
         let TD_GO = [];
         function todayGo(i) { const f = TD_GO[i]; if (f) f(); }
         /* Hôm nay: bấm ✓ / Vắng → dòng trượt đi, thông báo kèm Hoàn tác 10s */
-        function todaySet(cid, st, ev) {
+        function todaySet(cid, st, ev, ds) {   /* ds: ngày cần điểm danh, bỏ trống = hôm nay */
             if (ev) ev.stopPropagation();
             const row = ev && ev.target.closest && ev.target.closest('.td-row');
             const go = () => {
                 const snap = JSON.stringify(appState);
                 const sel = { meal: selectedMealClientId, wp: selectedWpClientId, sched: selectedSchedClientId, prog: selectedProgOwnerId };
-                const sc = getSched(cid), today = localYMD(new Date()), c = appState.clients.find(x => x.id === cid);
-                sc.statuses[today] = st;
+                const sc = getSched(cid), day = ds || localYMD(new Date()), c = appState.clients.find(x => x.id === cid);
+                sc.statuses[day] = st;
                 saveState(); renderToday(); try { renderSchedule(); renderRevenue(); } catch (e) {}
                 undoIcon = st === 'done' ? 'fa-circle-check' : 'fa-user-xmark'; undoVerb = st === 'done' ? 'Đã dạy xong: ' : 'Đã ghi vắng: ';
                 undoShow((c ? c.name : 'khách'), snap, sel);
@@ -4788,6 +4835,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function renderToday() {
             const el = document.getElementById('todayCard'); if (!el) return;
             if (uiWork) workAutoPick();
+            renderSchedMiss();
             const ses = todaySessions(), al = todayAlerts(); TD_GO = al.map(a => a.go);
             const now = new Date(), DOWN = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
             const nCk = al.filter(a => a.k === 'ck').length, nPkg = al.filter(a => a.k === 'pkg').length, nDue = al.filter(a => a.k === 'due').length, left = ses.filter(x => x.st === 'scheduled').length;
@@ -5560,7 +5608,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         if (document.documentElement.dataset.ui === 'simple') { view(); backTo(document.getElementById(tab), 'tab1:list'); } window.scrollTo({ top: 0 }); };
                     const menu = uiWork ? [] : [['Meal plan', 'fa-utensils', go('tab2', () => mealView('menu'))], ['Plan tập', 'fa-dumbbell', go('tab3', () => wpView('plan'))]];
                     menu.push(['Check tạ', 'fa-chart-line', go('tab4', () => progView('log'))]);
-                    if (!c.self) menu.push(['Điểm danh', 'fa-calendar-check', go('tab5', () => schedView('cfg'))]);
+                    if (!c.self && !c.noAtt) menu.push(['Điểm danh', 'fa-calendar-check', go('tab5', () => schedView('cfg'))]);
                     if (!c.self) menu.push(['Đóng tiền', 'fa-hand-holding-dollar', () => openPayModal(c.id)]);
                     return { head: `<i class="fa-solid fa-user"></i>${esc(c.name)}`, cls: 'cl-tile-b', body, menu, client: true };
                 }
@@ -5611,7 +5659,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (kind === 'week' || kind === 'cfg') {
                     const DN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
                     if (kind === 'week') {
-                        const rows = []; [1, 2, 3, 4, 5, 6, 0].forEach(d => { const list = cl.map(c => { const sc = appState.schedules[c.id], dd = sc && sc.days && sc.days[d]; return dd && dd.on ? `${esc(c.name)} ${esc(String(dd.slot || '').split(' - ')[0])}` : null; }).filter(Boolean); if (list.length) rows.push(`<div class="lp-row"><span>${DN[d]}</span><b class="text-right">${list.slice(0, 3).join(', ')}${list.length > 3 ? ' +' + (list.length - 3) : ''}</b></div>`); });
+                        const rows = []; [1, 2, 3, 4, 5, 6, 0].forEach(d => { const list = cl.filter(c => !c.noAtt).map(c => { const sc = appState.schedules[c.id], dd = sc && sc.days && sc.days[d]; return dd && dd.on ? `${esc(c.name)} ${esc(String(dd.slot || '').split(' - ')[0])}` : null; }).filter(Boolean); if (list.length) rows.push(`<div class="lp-row"><span>${DN[d]}</span><b class="text-right">${list.slice(0, 3).join(', ')}${list.length > 3 ? ' +' + (list.length - 3) : ''}</b></div>`); });
                         return { head: '<i class="fa-solid fa-calendar-days"></i>Lịch làm việc', cls: 'cl-tile-i', body: rows.join('') || '<div class="text-center text-slate-400 py-4">Chưa có buổi tập nào</div>', menu: [['Mở lịch làm việc', 'fa-calendar-days', () => schedView('week')]] };
                     }
                     const c = cl.find(x => x.id === selectedSchedClientId) || cur; let body = '<div class="text-center text-slate-400 py-4">Chưa có khách nào</div>';
@@ -5850,7 +5898,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             { const n = document.getElementById('clTileCount'); if (n) n.textContent = realClients().length; }
             document.getElementById('clientsTbody').innerHTML = appState.clients.map(c => `
                 <tr class="hover:bg-slate-50">
-                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Chạm 2 lần hoặc giữ để mở nhanh Meal plan, Plan tập, Check tạ${c.self ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
+                    <td class="px-1 py-1 text-center">${c.self ? '' : `<label class="att-tg" title="Hiện ở điểm danh"><input type="checkbox" aria-label="Hiện ở điểm danh" ${c.noAtt ? '' : 'checked'} onchange="setClientAtt('${c.id}', this.checked)"></label>`}</td>
+                    <td class="p-3 font-extrabold text-slate-900" data-lpc="${c.id}" title="Chạm 2 lần hoặc giữ để mở nhanh Meal plan, Plan tập, Check tạ${c.self || c.noAtt ? '' : ', Điểm danh'}"><span class="lpc-nm">${esc(c.name)}</span>${c.self ? ' <span class="me-tag">Tôi</span>' : ''}</td>
                     <td class="p-3 text-center">${c.age}</td>
                     <td class="p-3 text-center font-bold">${c.weight} kg${c.height > 0 ? `<div class="text-[11px] font-semibold text-slate-500">${c.height} cm</div>` : ''}</td>
                     <td class="p-3 text-center"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">${c.bodyfat}%</span></td>
@@ -6828,13 +6877,14 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const el = document.getElementById('workBar'); if (!el || !uiWork) return;
             const cl = realClients(); if (!cl.length) { el.innerHTML = ''; return; }
             let ses = []; try { ses = todaySessions().filter(x => !x.c.self); } catch (e) {}
+            const onSched = !document.getElementById('tab5').classList.contains('hidden');   /* ở mục Lịch chỉ tìm được khách hiện ở điểm danh */
             const cur = workCurSel(), q = normVN(workQ), curC = appState.clients.find(c => c.id === cur);
             const chip = (c, x) => '<button type="button" class="wb-chip' + (c.id === cur ? ' on' : '') + (x ? ' wb-today' : '') + '" data-wb="' + c.id + '" onclick="workPick(\'' + c.id + '\')">' +
                 '<span class="wb-dot" style="background:' + clientColor(c.id) + '"></span>' + esc(c.name) +
                 (x ? ' <small>' + (x.st === 'done' ? '<i class="fa-solid fa-check"></i>' : x.st === 'absent' ? '<i class="fa-solid fa-xmark"></i>' : esc(x.slot || 'Hôm nay')) + '</small>' : '') + '</button>';
             const sesOf = id => ses.find(x => x.c.id === id);
             let html;
-            if (q) html = cl.filter(c => normVN(c.name).includes(q)).map(c => chip(c, sesOf(c.id))).join('') || '<span class="wb-none">Không tìm thấy khách</span>';
+            if (q) html = (onSched ? attClients() : cl).filter(c => normVN(c.name).includes(q)).map(c => chip(c, sesOf(c.id))).join('') || '<span class="wb-none">Không tìm thấy khách</span>';
             else html = (ses.length ? ses.map(x => chip(x.c, x)).join('') : '<span class="wb-none">Hôm nay không có khách có lịch</span>') +
                 (curC && !sesOf(cur) ? '<span class="wb-sep"></span>' + chip(curC) : '');
             /* giữ nguyên ô tìm khi vẽ lại, để gõ tiếng Việt có dấu không bị ngắt */
@@ -10933,7 +10983,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const rows = list.length ? list.map((b, i) => {
                 const prev = list[i - 1], clash = prev && prev.e > b.s;
                 const gap = prev && !clash && b.s - prev.e >= 60 ? `<div class="text-[11px] text-slate-400 font-semibold text-center py-1">Trống ${fmtMin(prev.e)} – ${fmtMin(b.s)}</div>` : '';
-                return `${gap}<div class="sd-row" onclick="closeSchedDay();schedPickClient('${b.cid}')"><div class="sd-time">${fmtMin(b.s)} – ${fmtMin(b.e)}</div><span style="width:12px;height:12px;border-radius:9999px;background:${b.color};flex:none"></span><div class="flex-1 min-w-0"><div class="font-bold truncate">${esc(b.name)}</div><div class="text-[11px] text-slate-500">${b.e - b.s} phút${clash ? ' • <b class="text-rose-600">trùng giờ</b>' : ''}</div></div><i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i></div>`;
+                return `${gap}<div class="sd-row" onclick="closeSchedDay();schedPickClient('${b.cid}')"><div class="sd-time">${fmtMin(b.s)} – ${fmtMin(b.e)}</div><span style="width:12px;height:12px;border-radius:9999px;background:${b.color};flex:none"></span><div class="flex-1 min-w-0"><div class="font-bold truncate">${esc(b.name)}</div><div class="text-[11px] text-slate-500">${b.e - b.s} phút${clash ? ' • <b class="text-rose-600">trùng giờ</b>' : ''}</div></div>${b.miss ? '<span class="sd-miss-tag">Miss</span>' : ''}<i class="fa-solid fa-chevron-right text-slate-400 text-xs"></i></div>`;
             }).join('') : '<div class="py-8 text-center text-sm text-slate-500">Ngày này không có buổi tập nào.</div>';
             const w = document.createElement('div');
             w.className = 'sd-pop-wrap'; w.id = 'sdPopWrap';
@@ -10956,15 +11006,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const bAll = document.getElementById('schedOvAll'), bOne = document.getElementById('schedOvOne');
             bAll.className = schedOvMode === 'all' ? 'on' : ''; bOne.className = schedOvMode === 'one' ? 'on' : '';
             lqSegUpdate('schedOvSeg', 'schedOvThumb', schedOvMode, schedOvMode === 'one', false);
-            { const os = document.getElementById('schedOvClientSel'); if (os) os.innerHTML = realClients().length ? realClients().map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('') : '<option value="">Chưa có khách hàng</option>'; }
+            { const os = document.getElementById('schedOvClientSel'); if (os) os.innerHTML = attClients().length ? attClients().map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('') : '<option value="">Chưa có khách hàng</option>'; }
 
-            const clients = realClients().filter(c => schedOvMode === 'all' || c.id === selectedSchedClientId);
+            const clients = attClients().filter(c => schedOvMode === 'all' || c.id === selectedSchedClientId);
             const blocks = [];
+            const today = localYMD(new Date()), monday = addDaysStr(today, -((new Date().getDay() + 6) % 7));
             clients.forEach(c => {
-                const sc = getSched(c.id);
+                const sc = getSched(c.id), missed = new Set(generateTimeline(sc).filter(x => x.st === 'scheduled' && x.ds < today).map(x => x.ds));
                 WEEK_DAYS.forEach(d => {
                     const cfg = sc.days[d.i];
-                    if (cfg && cfg.on) { const p = parseSlot(cfg.slot); blocks.push({ day: d.i, s: p.s, e: Math.max(p.e, p.s + 30), cid: c.id, name: c.name, color: clientColor(c.id) }); }
+                    if (cfg && cfg.on) { const p = parseSlot(cfg.slot); blocks.push({ day: d.i, s: p.s, e: Math.max(p.e, p.s + 30), cid: c.id, name: c.name, color: clientColor(c.id), miss: missed.has(addDaysStr(monday, (d.i + 6) % 7)) }); }
                 });
             });
 
@@ -11016,7 +11067,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const isToday = d.i === todayDow;
                 const inner = list.map(b => {
                     const top = yOf(b.s), h = yOf(b.e) - yOf(b.s) - 2;
-                    return `<div class="ov-block" title="${esc(b.name)} • ${fmtMin(b.s)} - ${fmtMin(b.e)}" style="position:absolute;top:${top + 1}px;height:${h}px;left:calc(${b.lane * 100 / b.lanes}% + 2px);width:calc(${100 / b.lanes}% - 4px);background:${b.color};color:#fff;border-radius:8px;padding:3px 6px;overflow:hidden;font-size:11px;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,0.25);cursor:pointer"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>${h >= 34 ? `<div style="opacity:.92;font-weight:600">${fmtMin(b.s)}–${fmtMin(b.e)}</div>` : ''}</div>`;
+                    return `<div class="ov-block" title="${esc(b.name)} • ${fmtMin(b.s)} - ${fmtMin(b.e)}" style="position:absolute;top:${top + 1}px;height:${h}px;left:calc(${b.lane * 100 / b.lanes}% + 2px);width:calc(${100 / b.lanes}% - 4px);background:${b.color};color:#fff;border-radius:8px;padding:3px 6px;overflow:hidden;font-size:11px;line-height:1.25;box-shadow:0 1px 3px rgba(0,0,0,0.25);cursor:pointer"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</div>${h >= 34 ? `<div style="opacity:.92;font-weight:600">${fmtMin(b.s)}–${fmtMin(b.e)}</div>` : ''}${b.miss ? '<span class="sd-miss-tag">Miss</span>' : ''}</div>`;
                 }).join('');
                 const head = `<div class="ov-dayhead text-center py-2 border-b border-slate-200" onclick="openSchedDay(${d.i})" title="Bấm để xem lịch ngày ${d.l}" style="cursor:pointer;${isToday ? 'background:rgba(var(--acc-rgb),0.12);' : ''}"><div class="text-[11px] font-extrabold ${isToday ? '' : 'text-slate-700'}" ${isToday ? 'style="color:var(--acc-text)"' : ''}>${d.l}${isToday ? ' • Hôm nay' : ''}</div><div class="text-[10px] text-slate-500 font-semibold">${list.length ? list.length + ' buổi' : 'Nghỉ'}</div></div>`;
                 const body = `<div class="ov-col" onclick="openSchedDay(${d.i})" style="position:relative;height:${H}px;background-image:none;cursor:pointer;${isToday ? 'background-color:rgba(var(--acc-rgb),0.06);' : ''}">${lines}${inner}</div>`;
@@ -11038,9 +11089,10 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function renderSchedule() {
-            if (isSelfId(selectedSchedClientId) || !realClients().some(c => c.id === selectedSchedClientId)) selectedSchedClientId = realClients()[0]?.id || ''; /* Cá nhân không có lịch dạy */
-            document.getElementById('schedClientSel').innerHTML = realClients().map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
-            const client = realClients().find(c => c.id === selectedSchedClientId) || realClients()[0];
+            renderSchedMiss();
+            if (isSelfId(selectedSchedClientId) || !attClients().some(c => c.id === selectedSchedClientId)) selectedSchedClientId = attClients()[0]?.id || ''; /* Cá nhân không có lịch dạy */
+            document.getElementById('schedClientSel').innerHTML = attClients().map(c => `<option value="${c.id}" ${c.id === selectedSchedClientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+            const client = attClients().find(c => c.id === selectedSchedClientId) || attClients()[0];
             if (!client) return;
             selectedSchedClientId = client.id;
             const sc = getSched(client.id);
@@ -11108,7 +11160,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <div class="sd-box bg-white border border-slate-200 shadow-sm">
                     <div class="sd-box-h"><i class="fa-solid fa-sliders"></i>Lộ trình của khách</div>
                     <div class="sd-box-who" title="Chạm để đổi khách"><span class="sd-box-av" style="background:${clientColor(client.id)}">${esc((client.name || '?').trim().charAt(0).toUpperCase())}</span><span class="sd-box-nm">${esc(client.name)}</span><i class="fa-solid fa-chevron-down sd-box-chev"></i>
-                        <select aria-label="Chọn khách" onchange="pickClient(this.value); renderSchedule();">${realClients().map(c => `<option value="${c.id}" ${c.id === client.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+                        <select aria-label="Chọn khách" onchange="pickClient(this.value); renderSchedule();">${attClients().map(c => `<option value="${c.id}" ${c.id === client.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
                     <div class="sd-box-ln"><b>${sc.target} buổi</b> • ${perWeek} buổi/tuần<br>Bắt đầu ${sc.start ? fmtDMY(sc.start) : '--'}</div>
                     <div class="sd-box-btns"><button type="button" onclick="toggleSchedCfg(); document.getElementById('schedCfgCard').scrollIntoView({ behavior: 'smooth', block: 'start' })"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button><button type="button" class="xl" onclick="exportScheduleExcel()" aria-label="Xuất Excel" title="Xuất Excel"><i class="fa-solid fa-file-excel"></i></button></div>
                 </div>
@@ -11131,7 +11183,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
             const stOf = (x) => x.st === 'done' ? 'done' : x.st === 'absent' ? 'absent' : (x.ds < todayStr ? 'overdue' : (x.ds === todayStr ? 'today' : 'upcoming'));
             const BAR = { done: '#10b981', absent: '#f43f5e', overdue: '#f59e0b', today: 'var(--acc)', upcoming: '#94a3b8' };
-            const BADGE = { done: ['Đã tập', 'var(--st-g, #10b981)'], absent: ['Vắng • đã lùi', 'var(--st-r, #f43f5e)'], overdue: ['Chưa điểm danh', 'var(--st-a, #d97706)'], today: ['Hôm nay', 'var(--acc)'], upcoming: ['Sắp tới', 'var(--st-n, #64748b)'] };
+            const BADGE = { done: ['Đã tập', 'var(--st-g, #10b981)'], absent: ['Vắng • đã lùi', 'var(--st-r, #f43f5e)'], overdue: ['Miss', 'var(--st-a, #d97706)'], today: ['Hôm nay', 'var(--acc)'], upcoming: ['Sắp tới', 'var(--st-n, #64748b)'] };
             const rev = safeGet('pt_crm_sched_rev') === '1';
             { const rb = document.getElementById('schedRevBtn'); if (rb) { rb.innerHTML = `<i class="fa-solid ${rev ? 'fa-arrow-up-wide-short' : 'fa-arrow-down-wide-short'}"></i>`; rb.title = rb.ariaLabel = (rev ? 'Đang: tuần mới ở trên' : 'Đang: tuần cũ ở trên') + ' (chạm để đảo)'; } }
             groups.forEach((g, i) => { g.n = i + 1; });
