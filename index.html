@@ -433,6 +433,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .wpa-hrt, .lib-fav.on { color: #e11d48; } .wpa-hrt { font-size: 9px; margin-right: 5px; }
         .lib-fav { padding: 4px 6px; font-size: 12px; color: #94a3b8; cursor: pointer; } .lib-fav:hover { color: #e11d48; }
         html.dark .wpa-favh { background: #000; } html.dark .wpa-favb { border-color: #303030; } html.dark .wpa-fave { color: #94a3b8; } html.dark .wpa-hrt, html.dark .lib-fav.on { color: #fb7185; }
+        .lib-side { flex: none; display: flex; flex-direction: column; align-items: center; } .lib-side .lib-fav { padding: 5px 7px; margin-bottom: -2px; }
         .wpa-exn .fa-heart { font-size: 10px; margin-right: 5px; }
         .wpa-exn .fa-heart { color: #e11d48; }
         .wpa-favg { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -8151,6 +8152,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 </div>`;
         }
 
+        // Nút trái tim ở Thư viện bài tập (Danh sách và Bảng nhóm cơ); fav = Set id bài ưa thích
+        function exFavBtn(id, fav) {
+            const on = fav.has(id), t = on ? 'Bỏ khỏi Bài ưa thích' : 'Thêm vào Bài ưa thích';
+            return `<button type="button" class="lib-fav shrink-0 ${on ? 'on' : ''}" onclick="exFavToggle('${id}')" title="${t}" aria-label="${t}"><i class="fa-${on ? 'solid' : 'regular'} fa-heart"></i></button>`;
+        }
         function wpLibListHtml(filtered) {
             const cols = wpLibEdit ? 5 : 4, fav = new Set(wpaFavIds());
             const rows = filtered.map(x => {
@@ -8160,7 +8166,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <tr class="wp-dnd-src hover:bg-sky-50" data-kind="lib" data-libid="${x.id}">
                         <td class="py-1 px-0.5 text-center w-9"><button type="button" tabindex="-1" aria-label="Kéo thả vào plan" class="dnd-handle text-slate-400" title="Kéo thả vào plan"><i class="fa-solid fa-grip-vertical"></i></button></td>
                         <td class="py-2 px-2">
-                            <div class="flex items-start justify-between gap-1"><div class="font-bold text-slate-800 min-w-0">${esc(x.name)}</div><button type="button" class="lib-fav shrink-0 ${fav.has(x.id) ? 'on' : ''}" onclick="exFavToggle('${x.id}')" title="${fav.has(x.id) ? 'Bỏ khỏi Bài ưa thích' : 'Thêm vào Bài ưa thích'}"><i class="fa-${fav.has(x.id) ? 'solid' : 'regular'} fa-heart"></i></button></div>
+                            <div class="flex items-start justify-between gap-1"><div class="font-bold text-slate-800 min-w-0">${esc(x.name)}</div>${exFavBtn(x.id, fav)}</div>
                             <div class="text-[10px] font-bold" style="color:var(--acc-text)">${esc(x.sets || '2')} sets × ${esc(x.reps || '10')} reps • ${esc(x.rest || '90s')}</div>
                             ${x.note ? `<div class="text-[10px] text-slate-500">${esc(x.note)}</div>` : ''}
                         </td>
@@ -8182,7 +8188,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
 
         function wpLibBoardHtml(filtered, kw) {
-            const buckets = {};
+            const buckets = {}, fav = new Set(wpaFavIds());
             WP_CATS.forEach(c => { buckets[c.id] = []; });
             filtered.forEach(x => buckets[wpLibCat(x)].push(x));
 
@@ -8202,7 +8208,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                 <div class="font-bold text-[11px] leading-tight break-words text-slate-800">${esc(x.name)}</div>
                                 <div class="text-[9px] leading-tight text-slate-500">${esc(x.group)} • ${esc(x.sets || '2')}×${esc(x.reps || '10')} • ${esc(x.rest || '90s')}</div>
                             </div>
-                            ${vUrl ? `<a href="${esc(vUrl)}" target="_blank" rel="noopener noreferrer" class="mt-0.5 px-1 rounded bg-indigo-100 text-indigo-800 text-[9px] font-bold underline">vid</a>` : ''}
+                            <span class="lib-side">${vUrl ? `<a href="${esc(vUrl)}" target="_blank" rel="noopener noreferrer" class="mt-0.5 px-1 rounded bg-indigo-100 text-indigo-800 text-[9px] font-bold underline">vid</a>` : ''}${exFavBtn(x.id, fav)}</span>
                             ${wpLibEdit ? `<span class="flex flex-col gap-0.5 mt-0.5 text-[10px]">
                                 <button type="button" onclick="wpLibStartEdit('${x.id}')" title="Sửa" class="text-slate-500 hover:text-indigo-600 cursor-pointer"><i class="fa-solid fa-pen"></i></button>
                                 <button type="button" onclick="wpDelLib('${x.id}')" title="Xóa" class="text-slate-400 hover:text-rose-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
