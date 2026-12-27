@@ -2317,7 +2317,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
     <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-6">
 
         <!-- Hướng dẫn thao tác của mục đang mở (tour.js) -->
-        <div id="tourHere"><button type="button" onclick="tourStart('here')"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>Hướng dẫn thao tác</button></div>
+        <div id="tourHere"><button type="button" onclick="tourVideo()"><i class="fa-solid fa-play" aria-hidden="true"></i>Xem video</button><button type="button" onclick="tourStart('here')"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>Hướng dẫn thao tác</button></div>
 
         <!-- Chế độ Ghi nhanh: chọn khách 1 chỗ cho mọi mục (khách có buổi hôm nay đứng đầu) -->
         <div id="workBar" role="toolbar" aria-label="Chọn khách đang dạy"></div>
@@ -6762,7 +6762,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function renderFoodLibrary() {
             renderFavFoods(); applyFoodView();
             const kw = normVN(document.getElementById('foodLibSearch')?.value || '');
-            const list = appState.foods.filter(f => !kw || normVN(f.name).includes(kw) || normVN(f.note).includes(kw));
+            const list = appState.foods.filter(f => !kw || normVN(f.name).includes(kw) || normVN(f.note).includes(kw) || (window.PT_LANG && normVN(PT_LANG.tr(f.name) || "").includes(kw)));
             document.getElementById('foodCountBadge').textContent = appState.foods.length; { const n = document.getElementById('mlTileFoods'); if (n) n.textContent = appState.foods.length; }
             document.getElementById('foodLibTbody').innerHTML = list.map(f => `
                 <tr class="hover:bg-sky-50 food-dnd" data-food="${f.id}">
@@ -6989,7 +6989,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const sel = document.getElementById(`mealSel_${planType}`);
             if (!sel) return;
             delete sel.dataset.lazy;
-            const list = appState.foods.filter(f => !kw || normVN(f.name).includes(kw) || normVN(f.note).includes(kw));
+            const list = appState.foods.filter(f => !kw || normVN(f.name).includes(kw) || normVN(f.note).includes(kw) || (window.PT_LANG && normVN(PT_LANG.tr(f.name) || "").includes(kw)));
             sel.innerHTML = list.length
                 ? list.map(foodFullOptHtml).join('')
                 : '<option value="">-- Không tìm thấy món --</option>';
@@ -12444,12 +12444,17 @@ service cloud.firestore {
             setTimeout(() => location.reload(), 350);
         }
         /* Hướng dẫn: tour.js chỉ tải khi bấm nút dấu hỏi trên đầu trang hoặc nút Hướng dẫn thao tác trong mục */
-        function tourStart(where) { /* where = 'here': chỉ thao tác của mục đang mở; trống: bảng chọn */
-            if (window.PTTour) { PTTour.start(where); return; }
-            if (tourStart.busy) return; tourStart.busy = true;
-            const s = document.createElement('script'); s.src = 'tour.js';
-            s.onload = s.onerror = () => { /* mất mạng: sw.js có thể trả nhầm file khác nên phải kiểm PTTour */
-                tourStart.busy = false; if (window.PTTour) { PTTour.start(where); return; }
+        function tourStart(where) { /* where = 'here': chỉ thao tác của mục đang mở; 'tab1'...: mục đó; trống: bảng chọn */
+            tourLoad('tour.js', () => window.PTTour, (t) => t.start(where));
+        }
+        /* Video hướng dẫn: tour-video.js + thư mục video/. tab trống = mục đang mở */
+        function tourVideo(tab) { tourLoad('tour-video.js', () => window.PTVideo, (t) => t.open(tab)); }
+        function tourLoad(src, got, run) {
+            if (got()) { run(got()); return; }
+            if (tourLoad.busy) return; tourLoad.busy = true;
+            const s = document.createElement('script'); s.src = src;
+            s.onload = s.onerror = () => { /* mất mạng: sw.js có thể trả nhầm file khác nên phải kiểm got() */
+                tourLoad.busy = false; if (got()) { run(got()); return; }
                 s.remove(); showToast('Chưa tải được hướng dẫn, kiểm tra mạng rồi thử lại.', 'info');
             };
             document.head.appendChild(s);
@@ -13662,6 +13667,7 @@ service cloud.firestore {
                 const gate = document.getElementById('accessGate'); if (vis(gate)) return false;
                 if (window.PTPhotos && PTPhotos.isOpen()) { PTPhotos.close(); return true; }
                 if (window.PTTour && PTTour.on) { PTTour.close(); return true; }
+                if (window.PTVideo && PTVideo.on) { PTVideo.close(); return true; }
                 if (document.getElementById('mealXlModal')) { mealXlClose(); return true; }
                 if (document.getElementById('sdPopWrap')) { closeSchedDay(); return true; }
                 for (const [id, fn] of MODALS) if (vis(document.getElementById(id)) && typeof window[fn] === 'function') { window[fn](); return true; }

@@ -226,6 +226,9 @@
         #tourOv .tour-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 6px; border: 0; border-top: 1px solid #ececec; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
         #tourOv .tour-list button:first-child { border-top: 0; }
         #tourOv .tour-list i:first-child { width: 22px; text-align: center; } #tourOv .tour-list span { flex: 1; min-width: 0; } #tourOv .tour-list i:last-child { font-size: 12px; color: #8a8a8a; } #tourOv .tour-list small { font-size: 12px; font-weight: 600; color: #6b6b6b; }
+        #tourOv .tour-row { display: flex; align-items: center; border-top: 1px solid #ececec; } #tourOv .tour-row button { border-top: 0; }
+        #tourOv .tour-row button:last-child { flex: none; width: auto; min-height: 36px; margin-left: 6px; padding: 0 10px; gap: 6px; border-radius: 9px; background: #f0f0f0; font-size: 13px; } #tourOv .tour-row button:last-child i { width: auto; font-size: 11px; color: inherit; }
+        html.dark #tourOv .tour-row { border-color: #2e2e2e; } html.dark #tourOv .tour-row button:last-child { background: #262626; }
         html.dark #tourOv .tour-bar { background: #333; } html.dark #tourOv .tour-bar i { background: #f5f5f5; }
         html.dark #tourOv .tour-ft .main, html.dark #tourOv .tour-modes button.on { background: #f5f5f5; color: #111; }
         html.dark #tourOv .tour-modes { background: #262626; } html.dark #tourOv .tour-list button { color: #f5f5f5; border-color: #2e2e2e; } html.dark #tourOv .tour-list small { color: #a3a3a3; }
@@ -327,15 +330,16 @@
         G.run++; setView('menu'); light(null);
         const m = modeKey(), cur = ($('.tab-panel:not(.hidden)') || {}).id;
         const seg = [['full', 'f', 'Đầy đủ'], ['simple', 's', 'Đơn giản'], ['work', 'w', 'Ghi nhanh']].map(x => btn('mode-' + x[0], x[2], x[1] === m ? 'on' : '')).join('');
-        const rows = TABS.filter(id => shown($('#btn-' + id))).map(id => btn('tab-' + id, '<i class="' + tabIcon(id) + '"></i><span>' + tabStep(id).t + '</span>' + (id === doneTab ? '<small>Vừa xem</small>' : id === cur ? '<small>Đang mở</small>' : '') + '<i class="fa-solid fa-chevron-right"></i>')).join('');
+        const rows = TABS.filter(id => shown($('#btn-' + id))).map(id => '<div class="tour-row">' + btn('tab-' + id, '<i class="' + tabIcon(id) + '"></i><span>' + tabStep(id).t + '</span>' + (id === doneTab ? '<small>Vừa xem</small>' : id === cur ? '<small>Đang mở</small>' : '') + '<i class="fa-solid fa-chevron-right"></i>') + btn('vid-' + id, '<i class="fa-solid fa-play"></i>Video') + '</div>').join('');
         card(top_('fa-solid fa-circle-question', doneTab ? 'Xong một mục' : 'Hướng dẫn', btn('close', 'Đóng')) +
-            '<p class="tour-d">' + (doneTab ? 'Chọn mục khác để xem tiếp, hoặc đóng lại để dùng app.' : 'Chọn chế độ bạn dùng, rồi chọn mục cần chỉ từng bước.') + '</p>' +
+            '<p class="tour-d">' + (doneTab ? 'Chọn mục khác để xem tiếp, hoặc đóng lại để dùng app.' : 'Bấm vào mục để được chỉ từng bước, hoặc bấm Video để xem mẫu.') + '</p>' +
             '<div class="tour-modes">' + seg + '</div>' +
             '<div class="tour-list">' + btn('all', '<i class="fa-solid fa-table-cells-large"></i><span>Xem nhanh cả app</span><i class="fa-solid fa-chevron-right"></i>') + rows + '</div>');
         putCard(null);
     }
     function menuPick(k) {
         if (k === 'all') return tourStartAll();
+        if (k.indexOf('vid-') === 0) { close(); return tourVideo(k.slice(4)); }   /* video: tour-video.js */
         if (k.indexOf('mode-') === 0) { setUiMode(k.slice(5)); return menu(); }
         const id = k.slice(4);
         guideStart(id, true);
@@ -485,12 +489,12 @@
     }
     function guideHelp() { if (G.el && G.kind === 'go') G.el.click(); }
 
-    /* where: 'here' = nút trong mục đang mở, trống = nút trên đầu trang */
+    /* where: 'here' = nút trong mục đang mở, 'tab1'... = nút Làm thử ở video, trống = nút trên đầu trang */
     function start(where) {
         if (ov) return;
         const cur = $('.tab-panel:not(.hidden)');
         $('#appNav').classList.remove('nav-open');
-        if (where === 'here' && cur && GUIDE[cur.id]) guideStart(cur.id); else menu();
+        if (where === 'here' && cur && GUIDE[cur.id]) guideStart(cur.id); else if (GUIDE[where]) guideStart(where, true); else menu();
     }
     window.PTTour = { on: false, peek: false, start, close };
 })();
