@@ -33,6 +33,7 @@
         en: { play: 'Play', pause: 'Pause', speed: 'Speed', close: 'Close', again: 'Watch again', next: 'Next video', guide: 'Try it in the app', phone: 'Phone version', lap: 'Laptop version', load: 'Loading video', err: 'The video did not load. Check your connection, then press play.' }
     };
     const CSS = `
+        html:has(#tvOv) #festFall { display: none !important; }   /* tạm cất tuyết / vật rơi ngày lễ cho máy rảnh tay phát video */
         #tvOv { z-index: 9980; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(0,0,0,.72); overscroll-behavior: contain; }
         #tvOv .tv-card { display: flex; flex-direction: column; box-sizing: border-box; width: min(420px, 100%); max-height: 100%; overflow-y: auto; border-radius: 20px; background: #0d0d0d; color: #fff; border: 1px solid #333; }
         #tvOv button { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
@@ -55,7 +56,7 @@
         #tvOv .tv-seg { flex: 1; min-width: 0; display: flex; gap: 3px; }
         #tvOv .tv-seg button { min-width: 0; height: 44px; padding: 0; }
         #tvOv .tv-seg i { display: block; width: 100%; height: 5px; border-radius: 3px; background: #444; overflow: hidden; }
-        #tvOv .tv-seg u { display: block; width: 0; height: 100%; background: #ffb000; }
+        #tvOv .tv-seg u { display: block; height: 100%; background: #ffb000; transform: scaleX(0); transform-origin: 0 50%; }
         #tvOv .tv-ft { display: flex; gap: 8px; padding: 2px 12px 12px; }
         #tvOv .tv-ft button { flex: 1; min-height: 44px; border-radius: 12px; background: #262626; font-size: 14px; }
         #tvOv.done .tv-ft button[data-v=guide] { background: #fff; color: #111; }
@@ -86,7 +87,7 @@
         }`;
 
     const lang = appLang(), T = TEXT[lang], blobs = {};
-    let marks = null, ov = null, v = null, cur = null, caps = [], dur = 1, run = 0, step = -1, want = false, speed = 1, lap = null;   /* lap: true = bản laptop, null = tự chọn theo màn hình */
+    let marks = null, ov = null, v = null, cur = null, caps = [], bars = [], dur = 1, run = 0, step = -1, want = false, speed = 1, lap = null;   /* lap: true = bản laptop, null = tự chọn theo màn hình */
     const isLap = () => !cur.doc && (lap === null ? innerWidth >= 900 && innerHeight >= 560 : lap);
     const q = (s) => ov.querySelector(s);
     const icon = (n) => '<i class="fa-solid fa-' + n + '" aria-hidden="true"></i>';
@@ -125,13 +126,15 @@
         const on = q('.tv-chips .on'); q('.tv-chips').scrollLeft = on.offsetLeft - q('.tv-chips').offsetLeft - 40;
         q('.tv-cap').textContent = ''; q('.tv-seg').innerHTML = ''; ov.classList.add('wait'); state();
         try {
-            marks = marks || await get('video/moc.json').then((r) => r.json());
             const f = item.id + '_' + lang + (isLap() ? '_ngang' : '');
-            /* tải trọn video rồi mới phát: tua bước nào cũng được ngay, xem lại không tốn mạng */
-            blobs[f] = blobs[f] || URL.createObjectURL(new Blob([await get('video/' + f + '.mp4').then((r) => r.arrayBuffer())], { type: 'video/mp4' }));
+            /* tải trọn video rồi mới phát: tua bước nào cũng được ngay, xem lại không tốn mạng. Phụ đề tải cùng lúc */
+            const [mk, url] = await Promise.all([marks || get('video/moc.json').then((r) => r.json()),
+                blobs[f] || get('video/' + f + '.mp4').then((r) => r.arrayBuffer()).then((a) => URL.createObjectURL(new Blob([a], { type: 'video/mp4' })))]);
+            marks = mk; blobs[f] = url;
             if (id !== run) return;
             caps = marks[f].caps; dur = marks[f].dur;
             q('.tv-seg').innerHTML = caps.map((c, i) => '<button type="button" data-v="at-' + i + '" style="flex:' + (endOf(i) - c[0]) + ' 1 0px"><i><u></u></i></button>').join('');
+            bars = [...ov.querySelectorAll('.tv-seg u')];
             q('.tv-seg').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-label', caps[i][1]));
             v.src = blobs[f]; ov.classList.remove('wait'); play(true);
         } catch (e) { if (id === run) fail(); }
@@ -156,7 +159,8 @@
         const t = v.ended ? dur : v.currentTime * 1000; let i = 0;
         while (i + 1 < caps.length && caps[i + 1][0] <= t + 20) i++;
         if (i !== step) { step = i; q('.tv-cap').textContent = caps[i][1]; }
-        ov.querySelectorAll('.tv-seg u').forEach((u, n) => { u.style.width = Math.max(0, Math.min(1, (t - caps[n][0]) / (endOf(n) - caps[n][0]))) * 100 + '%'; });
+        /* chỉ vẽ lại vạch nào đổi, bằng transform để không phải dàn lại trang */
+        bars.forEach((u, n) => { const k = Math.max(0, Math.min(1, (t - caps[n][0]) / (endOf(n) - caps[n][0]))).toFixed(3); if (u.k !== k) { u.k = k; u.style.transform = 'scaleX(' + k + ')'; } });
     }
     function tick() { if (!ov) return; paint(); requestAnimationFrame(tick); }
 

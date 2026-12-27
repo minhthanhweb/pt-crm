@@ -7,9 +7,9 @@
    Quay nhiều cảnh: ./all.sh "plan diem" "vi en" "doc ngang". Xong: node moc.cjs <repo>/video (chép mp4 + gộp moc.json);
    video mới thì thêm dòng vào LIST ở tour-video.js. */
 const { open } = require('./lib.cjs'), fs = require('fs'), { spawn, execFileSync } = require('child_process');
-const S = require('./scenes.cjs'), FPS = 30;
+const S = require('./scenes.cjs'), FPS = 30, DIR = process.env.DIR || 'out';
 const [name, lang = 'vi', huong = 'doc'] = process.argv.slice(2), wide = huong === 'ngang';
-const VW = wide ? 1120 : 390, VH = wide ? 704 : 560, DPR = wide ? 1.5 : 2, OUT = wide ? '1680:1056' : '702:1008';
+const VW = wide ? 1120 : 390, VH = wide ? 704 : 560, DPR = wide ? 1.25 : 2, OUT = wide ? '1400:880' : '702:1008';
 const file = name + '_' + lang + (wide ? '_ngang' : ''), sc = S[name], L = (a) => a[lang === 'en' ? 1 : 0];
 const ease = (k) => k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
 
@@ -96,7 +96,7 @@ const ease = (k) => k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
     await sc.run(A); read(); unbox(); R.t += 600; const dur = R.t;
 
     /* ---- Ghép từng khung hình trên canvas ---- */
-    fs.mkdirSync('out', { recursive: true });
+    fs.mkdirSync(DIR, { recursive: true });
     const q = await b.newPage(); await q.setContent(`<canvas width=${VW * DPR} height=${VH * DPR}></canvas>`);
     for (const s of ['latin', 'latin-ext', 'vietnamese']) { const d = fs.readFileSync(`${__dirname}/node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-${s}-800-normal.woff2`).toString('base64'); await q.evaluate(async ({ d, s }) => { const f = new FontFace('BV' + s, `url(data:font/woff2;base64,${d})`); await f.load(); document.fonts.add(f); }, { d, s }); }
     for (let i = 0; i < R.shots.length; i += 40) await q.evaluate((a) => { (window.SH = window.SH || []).push(...a); }, R.shots.slice(i, i + 40));
@@ -142,9 +142,10 @@ const ease = (k) => k < .5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k);
         const o = []; for (let t = 2600; t < dur; t += +process.env.STILL) { const d = await q.evaluate((t) => draw(t), t); if (d) { const f = `/tmp/st_${file}_${String(o.length).padStart(2, '0')}.jpg`; fs.writeFileSync(f, Buffer.from(d, 'base64')); o.push(f); } }
         execFileSync('montage', [...o, '-tile', wide ? '4x' : '8x', '-geometry', (wide ? '490x308' : '240x345') + '+3+3', `st_${file}.jpg`]); console.log(file, (dur / 1000).toFixed(1) + 's', errs); return b.close();
     }
-    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-threads', '1', '-crf', wide ? '30' : '28', '-vf', `scale=${OUT}:flags=lanczos`, '-pix_fmt', 'yuv420p', '-g', FPS * 2, '-movflags', '+faststart', `out/${file}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', FPS, '-i', '-', '-c:v', 'libx264', '-preset', process.env.PRE || 'slow', '-tune', 'animation', '-threads', '1', '-crf', process.env.CRF || '32',   /* nén kỹ: chậm khi quay, nhẹ khi xem */
+        '-vf', `scale=${OUT}:flags=lanczos`, '-pix_fmt', 'yuv420p', '-g', FPS * 8, '-movflags', '+faststart', `${DIR}/${file}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
     let buf; for (let i = 0, N = Math.round(dur / 1000 * FPS); i < N; i++) { const d = await q.evaluate((t) => draw(t), i * 1000 / FPS); if (d) buf = Buffer.from(d, 'base64'); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); }
     ff.stdin.end(); await new Promise((r) => ff.on('close', r));
-    fs.writeFileSync(`out/${file}.json`, JSON.stringify({ dur: Math.round(dur), caps: R.caps.map((c) => [Math.round(c.t), c.text]) }));
-    console.log(file, (dur / 1000).toFixed(1) + 's', (fs.statSync(`out/${file}.mp4`).size / 1024 | 0) + 'KB', errs); await b.close();
+    fs.writeFileSync(`${DIR}/${file}.json`, JSON.stringify({ dur: Math.round(dur), caps: R.caps.map((c) => [Math.round(c.t), c.text]) }));
+    console.log(file, (dur / 1000).toFixed(1) + 's', (fs.statSync(`${DIR}/${file}.mp4`).size / 1024 | 0) + 'KB', errs); await b.close();
 })().catch((e) => { console.error(file, e.message.split('\n')[0], (e.stack.match(/scenes\.cjs:\d+/) || [''])[0]); process.exit(1); });
