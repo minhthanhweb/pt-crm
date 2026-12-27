@@ -1353,6 +1353,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-ui="simple"] #tab5 > #schedMissBox { order: -3; }
         html[data-ui="simple"] #tab5[data-cv] > #schedMissBox { order: -1; }
         .sd-miss-tag { display: inline-block; padding: 1px 6px; border-radius: 99px; background: #facc15; color: #713f12 !important; font-size: 10px !important; font-weight: 900 !important; line-height: 1.4; }
+        .sd-box-miss { display: flex; align-items: center; justify-content: flex-end; gap: 5px; flex: none; min-width: 40px; align-self: stretch; cursor: pointer; color: inherit; }
+        #schedMissBtn.hidden { display: none; } #schedMissBtn { margin-bottom: 0; }
+        .td-main .miss-day { font-size: inherit; color: inherit; }
         .ov-block .sd-miss-tag { position: absolute; right: 3px; bottom: 3px; }
         /* Nút đảo thứ tự tuần ở Lộ trình chi tiết */
         .sd-rev-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; margin-left: auto; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
@@ -2905,6 +2908,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <button type="button" id="schedCfgToggle" onclick="toggleSchedCfg()" class="hidden shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button>
                 </div>
                 <select id="schedClientSel" onchange="pickClient(this.value); renderSchedule();" class="w-full px-3 py-2 text-xs font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                <button type="button" id="schedMissBtn" onclick="openMissPop(selectedSchedClientId)" class="td-row td-al-tg hidden"></button>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Tổng số buổi</label>
@@ -4778,25 +4782,51 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         /* Miss: buổi HÔM QUA chưa bấm Đã tập / Vắng. Khung nhắc ở đầu mục Lịch + số trên icon Lịch; điểm danh xong thì tự mất */
         function missSessions() {
-            const y = addDaysStr(localYMD(new Date()), -1), out = [];
+            const y = addDaysStr(localYMD(new Date()), -1);
+            return missAll().filter(x => x.ds === y).sort((a, b) => (a.slot < b.slot ? -1 : 1));
+        }
+        /* Mọi buổi đã qua chưa điểm danh (của 1 khách, bỏ trống = tất cả), buổi mới nhất trước */
+        function missAll(cid) {
+            const today = localYMD(new Date()), out = [];
             attClients().forEach(c => {
-                const sc = appState.schedules && appState.schedules[c.id]; if (!sc) return;
-                const x = generateTimeline(sc).find(t => t.ds === y);
-                if (x && x.st === 'scheduled') out.push({ c, ds: y, slot: x.slot || '', num: x.num, total: sc.target || 12 });
+                const sc = appState.schedules && appState.schedules[c.id]; if (!sc || (cid && c.id !== cid)) return;
+                generateTimeline(sc).forEach(x => { if (x.st === 'scheduled' && x.ds < today) out.push({ c, ds: x.ds, dow: x.dow, slot: x.slot || '', num: x.num, total: sc.target || 12 }); });
             });
-            return out.sort((a, b) => (a.slot < b.slot ? -1 : 1));
+            return out.sort((a, b) => (a.ds !== b.ds ? (a.ds > b.ds ? -1 : 1) : a.slot < b.slot ? -1 : 1));
+        }
+        /* 1 dòng buổi miss + nút điểm danh bù, dùng chung cho khung Miss ở Lịch và bảng mở từ mũi tên */
+        function missRow(x, title) {
+            return `<div class="td-row"><span class="td-dot" style="background:${clientColor(x.c.id)}"></span><div class="td-main"><b>${title}</b><span>${esc(x.slot)} · buổi ${x.num}/${x.total}</span></div>` +
+                `<button type="button" class="td-btn" onclick="todaySet('${x.c.id}','done',event,'${x.ds}')" title="Đã dạy" aria-label="Đã dạy"><i class="fa-solid fa-check"></i></button>` +
+                `<button type="button" class="td-btn" onclick="todaySet('${x.c.id}','absent',event,'${x.ds}')" title="Khách vắng">Vắng</button></div>`;
+        }
+        /* Bấm mũi tên (ô chọn khách ở Lịch, dòng Miss ở Hôm nay): mở bảng buổi miss để điểm danh bù. cid trống = mọi khách */
+        let missPopCid = '';
+        function openMissPop(cid) {
+            closeSchedDay(); missPopCid = cid || '';
+            const w = document.createElement('div');
+            w.className = 'sd-pop-wrap'; w.id = 'sdPopWrap'; w.onclick = (e) => { if (e.target === w) closeSchedDay(); };
+            w.innerHTML = '<div class="sd-pop" role="dialog" aria-modal="true" aria-label="Điểm danh bù"><div id="missPop"></div></div>';
+            document.body.appendChild(w); renderMissPop();
+        }
+        function renderMissPop() {
+            const el = document.getElementById('missPop'); if (!el) return;
+            const L = missAll(missPopCid), c = appState.clients.find(x => x.id === missPopCid);
+            el.innerHTML = `<div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-slate-200">
+                    <div class="min-w-0"><div class="font-extrabold text-base"><span class="sd-miss-tag mr-1.5">Miss</span><span>Điểm danh bù</span></div><div class="text-xs text-slate-500 truncate">${c ? `<span>${esc(c.name)}</span> • ` : ''}<span>${L.length} buổi</span></div></div>
+                    <button type="button" onclick="closeSchedDay()" aria-label="Đóng" class="w-9 h-9 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+                </div><div class="p-3">` + (L.map(x => { const day = `<span class="miss-day">${WD_SHORT[x.dow]}</span> ${fmtDM(x.ds)}`; return missRow(x, c ? day : `${esc(x.c.name)} · ${day}`); }).join('')
+                || '<div class="py-6 text-center text-sm font-bold text-slate-500"><i class="fa-solid fa-circle-check mr-1.5" style="color:#10b981"></i><span>Đã điểm danh đủ</span></div>') + '</div>';
         }
         function renderSchedMiss() {
+            renderMissPop();
             const L = missSessions(), n = L.length, none = realClients().length > 0 && !attClients().length;
             const bd = document.getElementById('missBadge'); if (bd) { bd.textContent = n > 99 ? '99+' : String(n); bd.classList.toggle('hidden', !n); }
             const tab = document.getElementById('tab5'); if (tab) tab.classList.toggle('att-none', none);
             const box = document.getElementById('schedMissBox'); if (!box) return;
             box.classList.toggle('hidden', !n && !none);
             box.innerHTML = none ? '<div class="td-ck-h" style="margin-bottom:0"><i class="fa-solid fa-eye-slash"></i><b>Chưa có khách nào hiện ở điểm danh</b><span>Vào Khách, tích ở cột Điểm danh để hiện lại.</span></div>'
-                : !n ? '' : `<div class="td-ck-h"><span class="sd-miss-tag">Miss</span><b>Hôm qua quên điểm danh</b><span>${fmtDM(L[0].ds)}</span><span>${n} buổi</span></div>` + L.map(x =>
-                `<div class="td-row"><span class="td-dot" style="background:${clientColor(x.c.id)}"></span><div class="td-main"><b>${esc(x.c.name)}</b><span>${esc(x.slot)} · buổi ${x.num}/${x.total}</span></div>` +
-                `<button type="button" class="td-btn" onclick="todaySet('${x.c.id}','done',event,'${x.ds}')" title="Đã dạy" aria-label="Đã dạy"><i class="fa-solid fa-check"></i></button>` +
-                `<button type="button" class="td-btn" onclick="todaySet('${x.c.id}','absent',event,'${x.ds}')" title="Khách vắng">Vắng</button></div>`).join('');
+                : !n ? '' : `<div class="td-ck-h"><span class="sd-miss-tag">Miss</span><b>Hôm qua quên điểm danh</b><span>${fmtDM(L[0].ds)}</span><span>${n} buổi</span></div>` + L.map(x => missRow(x, esc(x.c.name))).join('');
         }
         let TD_GO = [];
         function todayGo(i) { const f = TD_GO[i]; if (f) f(); }
@@ -4850,6 +4880,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     '<button type="button" class="td-btn' + (x.st === 'done' ? ' on-done' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'done\',event)" title="Đã dạy"><i class="fa-solid fa-check"></i></button>' +
                     '<button type="button" class="td-btn' + (x.st === 'absent' ? ' on-absent' : '') + '" onclick="todaySet(\'' + x.c.id + '\',\'absent\',event)" title="Khách vắng">Vắng</button></div>';
             }).join('') + ((nDone || nAbs) ? '<div class="td-donenote"><i class="fa-solid fa-check"></i> Đã xong ' + (nDone + nAbs) + ' buổi' + (nAbs ? ' (' + nAbs + ' vắng)' : '') + '</div>' : '');
+            const nMiss = missAll().length, missHtml = !nMiss ? '' : '<button type="button" class="td-row td-al-tg" onclick="openMissPop()"><span class="sd-miss-tag">Miss</span><div class="td-main"><b>' + nMiss + ' buổi chưa điểm danh</b><span>Bấm để điểm danh bù</span></div><i class="fa-solid fa-chevron-down td-go"></i></button>';
             const alRows = al.length ? al.map((a, i) => '<div class="td-row" onclick="todayGo(' + i + ')"><span class="td-ico ' + a.cls + '"><i class="' + a.ico + '"></i></span><div class="td-main"><b>' + esc(a.t) + '</b><span>' + esc(a.sub) + '</span></div>' + (a.k === 'idle' ? '<button type="button" class="td-btn" onclick="todayNudge(\'' + a.c.id + '\', event)" title="Gửi lời nhắc cho khách"><i class="fa-solid fa-bell"></i> Nhắc</button>' : '') + '<i class="fa-solid fa-chevron-right td-go"></i></div>').join('')
                 : '<div class="td-row"><span class="td-ico g"><i class="fa-solid fa-circle-check"></i></span><div class="td-main"><b>Mọi thứ đều ổn</b><span>Không có khách nào cần chú ý</span></div></div>';
             const AL_SUM = [['pkg', 'gói sắp hết'], ['due', 'tới hẹn đóng tiền'], ['ck', 'check-in mới'], ['idle', 'chưa ghi meal']];
@@ -4876,7 +4907,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 (ckList.length === 1 ? '<div class="td-ck-h"><i class="fa-solid fa-heart-pulse"></i><b>Check-in</b></div>' + ckRow(ckList[0])
                     : '<div class="td-ck-h td-ck-tg" onclick="event.stopPropagation(); todayCkToggle()"><i class="fa-solid fa-heart-pulse"></i><b>Check-in</b><span>' + ckList.length + ' khách vừa check-in</span><i class="fa-solid fa-chevron-down td-ck-chev"></i></div><div class="td-ck-list">' + ckList.map(ckRow).join('') + '</div>') + '</div>';
             el.innerHTML = '<div class="td-head" onclick="todayToggle()"><i class="fa-solid fa-chevron-down td-chev"></i><div><h2>Hôm nay</h2><div class="td-date">' + DOWN[now.getDay()] + ', ' + ckDM(now) + (ses.length ? ' · còn ' + left + ' buổi chưa dạy' : '') + '</div></div><div class="td-chips">' + chips + '</div></div>' +
-                ckHtml + '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + '</div>' + (uiWork ? todayClientHtml() : '') + '<div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
+                ckHtml + '<div class="td-body">' + obHtml + '<div class="td-sec"><h3>Lịch dạy hôm nay</h3>' + sesHtml + missHtml + '</div>' + (uiWork ? todayClientHtml() : '') + '<div class="td-sec"><h3>Cần chú ý</h3>' + alHtml + '</div></div>';
             if (uiWork) renderWorkBar();
         }
         /* Ghi nhanh: thông tin của riêng khách đang chọn ở thanh khách */
@@ -11154,13 +11185,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 tile('fa-hourglass-half', 'Còn lại', remain, 'buổi cần tập', '#f59e0b') +
                 tile('fa-flag-checkered', 'Dự kiến kết thúc', endDs ? fmtDM(endDs) : '--', endDs ? `${WD_LONG[ymdToDate(endDs).getDay()]} • ${endSub}` : '', 'var(--acc)', 'Kết thúc');
 
+            const nMiss = missAll(client.id).length;
+            { const mb = document.getElementById('schedMissBtn'); if (mb) { mb.classList.toggle('hidden', !nMiss); mb.innerHTML = !nMiss ? '' : `<span class="sd-miss-tag">Miss</span><div class="td-main"><b>${nMiss} buổi chưa điểm danh</b></div><i class="fa-solid fa-chevron-down td-go"></i>`; } }
             /* --- Điện thoại: 2 ô vuông Khách | Tiến độ (đủ thông tin như thẻ lớn) --- */
             { const duo = document.getElementById('sdDuo');
               if (duo) duo.innerHTML = `
                 <div class="sd-box bg-white border border-slate-200 shadow-sm">
                     <div class="sd-box-h"><i class="fa-solid fa-sliders"></i>Lộ trình của khách</div>
-                    <div class="sd-box-who" title="Chạm để đổi khách"><span class="sd-box-av" style="background:${clientColor(client.id)}">${esc((client.name || '?').trim().charAt(0).toUpperCase())}</span><span class="sd-box-nm">${esc(client.name)}</span><i class="fa-solid fa-chevron-down sd-box-chev"></i>
-                        <select aria-label="Chọn khách" onchange="pickClient(this.value); renderSchedule();">${attClients().map(c => `<option value="${c.id}" ${c.id === client.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+                    <div class="sd-box-who" title="Chạm để đổi khách"><span class="sd-box-av" style="background:${clientColor(client.id)}">${esc((client.name || '?').trim().charAt(0).toUpperCase())}</span><span class="sd-box-nm">${esc(client.name)}</span>${nMiss ? '' : '<i class="fa-solid fa-chevron-down sd-box-chev"></i>'}
+                        <select aria-label="Chọn khách" ${nMiss ? 'style="width:calc(100% - 54px)"' : ''} onchange="pickClient(this.value); renderSchedule();">${attClients().map(c => `<option value="${c.id}" ${c.id === client.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>${nMiss ? `<button type="button" class="sd-box-miss" onclick="openMissPop('${client.id}')" title="Buổi miss chưa điểm danh" aria-label="Buổi miss chưa điểm danh"><span class="sd-miss-tag">${nMiss}</span><i class="fa-solid fa-chevron-down sd-box-chev"></i></button>` : ''}</div>
                     <div class="sd-box-ln"><b>${sc.target} buổi</b> • ${perWeek} buổi/tuần<br>Bắt đầu ${sc.start ? fmtDMY(sc.start) : '--'}</div>
                     <div class="sd-box-btns"><button type="button" onclick="toggleSchedCfg(); document.getElementById('schedCfgCard').scrollIntoView({ behavior: 'smooth', block: 'start' })"><i class="fa-solid fa-pen mr-1"></i>Chỉnh sửa</button><button type="button" class="xl" onclick="exportScheduleExcel()" aria-label="Xuất Excel" title="Xuất Excel"><i class="fa-solid fa-file-excel"></i></button></div>
                 </div>
