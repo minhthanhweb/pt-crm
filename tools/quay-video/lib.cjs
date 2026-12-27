@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),fs=require('fs');
 const mt={html:'text/html;charset=utf-8',js:'text/javascript;charset=utf-8',css:'text/css;charset=utf-8',png:'image/png',woff2:'font/woff2',woff:'font/woff'};
 const FA=__dirname+'/node_modules/@fortawesome/fontawesome-free',FS=__dirname+'/node_modules/@fontsource/be-vietnam-pro';
 const fontCss=[400,500,600,700,800,900].map(w=>fs.readFileSync(`${FS}/${w}.css`,'utf8')).join('\n').replace(/url\(\.\/files\//g,'url(https://t.test/_fs/');
-exports.open=async({vw=390,vh=640,ls={},dark,locale}={})=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:2,locale,hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+exports.open=async({dpr=2,vw=390,vh=640,ls={},dark,locale,desk}={})=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:dpr,locale,hasTouch:!desk,isMobile:!desk,reducedMotion:'reduce'});
 await c.route('**/*',r=>{const u=new URL(r.request().url());const send=f=>fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({headers:{'access-control-allow-origin':'*'},contentType:mt[f.split('.').pop()],body:fs.readFileSync(f)}):r.abort();
 if(u.host==='t.test'&&u.pathname.startsWith('/_fs/'))return send(FS+'/files/'+u.pathname.slice(5));
 if(u.host==='t.test')return send('/home/user/sim/live'+u.pathname);
