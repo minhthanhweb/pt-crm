@@ -26,6 +26,7 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
+    if (/\.mp4$/.test(url.pathname)) return;   /* video hướng dẫn: không lưu vào máy cho đỡ tốn chỗ */
 
     event.respondWith(
         fetch(req, { cache: 'no-cache' })
