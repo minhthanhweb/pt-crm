@@ -15,6 +15,11 @@
         /* ---- Trang khách: thực đơn theo bữa, cả plan tập (28/12) ---- */
         'Ăn lúc nào cũng được': 'Eat any time',
         'Từng buổi': 'By session',
+        /* Khách chọn giao diện */
+        'Đổi màu và sáng tối': 'Change colors and light/dark',
+        'Nền sáng': 'Light',
+        'Nền tối': 'Dark',
+        'Tự động đổi theo chế độ sáng, tối của máy. Lựa chọn được nhớ trên máy này.': 'Auto follows your device’s light or dark mode. Your choice is saved on this device.',
         'Các mục': 'Sections',
         'Hiện nút lời chúc': 'Show the greeting button',
         'Cả plan': 'Full plan',
