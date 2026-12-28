@@ -18,6 +18,8 @@ fit();window.addEventListener('resize',function(){clearTimeout(fit.t);fit.t=setT
 <script>/* Khóa tỉ lệ: chặn phóng to/thu nhỏ bằng 2 ngón và chạm đúp (touch-action chặn chạm đúp; iOS bỏ qua user-scalable=no nên chặn thêm bằng JS) */
 (function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
+<script>/* Android có cần gạt chuông / rung (OnePlus, OPPO): mỗi lần gạt, máy gửi phím tìm kiếm (F3) làm trình duyệt mở "Tìm trong trang" (dải trắng mép phải + bàn phím). Chặn phím đó; máy tính vẫn dùng F3 bình thường. */
+if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){window.addEventListener(t,function(e){if(e.key==='F3'||e.code==='F3'||e.keyCode===114||e.key==='BrowserSearch'||e.key==='Find')e.preventDefault()},true)});</script>
     <!-- PWA: cài lên màn hình điện thoại như app thật -->
     <meta name="theme-color" id="metaThemeColor" content="#0f2a43">
     <meta name="application-name" content="Coaching Management Pro">
@@ -840,7 +842,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckMeCard, html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckChartCard,
         html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckHeadCard, html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckListCard { display: none !important; }
         #ckMeEmbed { border-radius: 22px; overflow: hidden; border: 1px solid #e2e8f0; background: #f4f7f6; box-shadow: 0 10px 30px -18px rgba(15,42,67,.35); }
-        html.dark #ckMeEmbed { border-color: rgba(255,255,255,.1); }
+        html.dark #ckMeEmbed { border-color: rgba(255,255,255,.1); background: var(--flat-card, #131c2e); }
+        html.dark .ck-me-empty { color: #a3a3a3; } html.dark .ck-me-empty b { color: #ededed; }
         #ckMeEmbed iframe { display: block; width: 100%; height: 640px; border: 0; }
         .ck-me-empty { padding: 28px 18px; text-align: center; font-size: 13px; color: #64748b; line-height: 1.6; }
         .ck-me-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border-radius: 18px; font-size: 14px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #10b981, #047857); box-shadow: 0 8px 20px -10px rgba(4,120,87,.6); cursor: pointer; }
@@ -1852,7 +1855,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-seg.ch-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); width: max-content; min-width: 190px; max-width: 100%; }
         .lq-seg.ch-seg > button { font-size: 12px; min-height: 32px; padding: 4px 8px; white-space: nowrap; }
         /* ====== BẢNG MÀU TONE TRẮNG KIỂU WEB GYM (thử 15/12) — chỉ áp ở chế độ SÁNG, chế độ tối giữ nguyên.
-           Bật bằng <html data-pal="gs|do|cam|volt"> (nút 🎨 ở đầu trang, lưu localStorage pt_crm_pal). Đổi mã màu: sửa 3 khối biến ngay dưới. ====== */
+           Bật bằng <html data-pal="gs|do|cam|volt|hong"> (nút 🎨 ở đầu trang, lưu localStorage pt_crm_pal). Đổi mã màu: sửa 3 khối biến ngay dưới. ====== */
         html[data-pal="do"]:not(.dark) {   /* Trắng + Đỏ power (kiểu Under Armour / Gold's Gym) */
             --acc: #E11D2E; --acc2: #F0323F; --acc-d: #B5121F; --acc-dd: #7F0D16;
             --acc-text: #B5121F; --acc-l: #FCA5AE; --acc-tint: #FFF0F1; --acc-rgb: 225, 29, 46;
@@ -1862,6 +1865,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             --acc: #EA5A0C; --acc2: #FF7A1A; --acc-d: #C2410C; --acc-dd: #8A2E06;
             --acc-text: #C2410C; --acc-l: #FDBA74; --acc-tint: #FFF4EC; --acc-rgb: 234, 90, 12;
             --pal-hi: #EA5A0C; --pal-hi-ink: #ffffff; --pal-thumb: rgba(234, 90, 12, .13);
+        }
+        html[data-pal="hong"]:not(.dark) { /* Hồng phấn pastel (28/12): nền, viền, ô chọn ngả hồng dịu; nút hồng phấn, chữ mận (--acc-ink). Phần nền và chữ trên nút xem khối "HỒNG PHẤN" */
+            --acc: #F7BFD3; --acc2: #FAD0DF; --acc-d: #F2A9C3; --acc-dd: #B5446E;
+            --acc-text: #A83D65; --acc-l: #F7C6D8; --acc-tint: #FDEEF4; --acc-rgb: 240, 160, 188;
+            --pal-hi: #F7BFD3; --pal-hi-ink: #5E1F3A; --pal-thumb: #FBDCE7;
         }
         html[data-pal="volt"]:not(.dark) { /* Trắng + Đen + Xanh chanh volt (kiểu Nike Training) */
             --acc: #111111; --acc2: #2B2B2B; --acc-d: #000000; --acc-dd: #000000;
@@ -1933,11 +1941,42 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="volt"]:not(.dark) #appHeader nav#appNav > .nav-thumb { border-color: #B8E600 !important; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-thumb::after { display: none; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-side-btn { color: #777777; border-color: #DDDDDD; }
+        /* HỒNG PHẤN (hong), chế độ sáng: thay các mã xám / đen dùng chung ở trên bằng tông hồng dịu */
+        html[data-pal="hong"][data-pal]:not(.dark) { --head: #8C4862; --chip: #9C5873; --chip-line: #C58BA3; --card-grad: linear-gradient(135deg, #A9607D, #8C4862); --page-bg: #FFF6F9; --flat-bg: #FFF6F9; --hdr-line: #F5DCE6; --hdr-ink: #3B2430; --hdr-mute: #7C5F6C; }
+        html[data-pal="hong"][data-pal]:not(.dark) body { background-color: #FFF6F9 !important; color: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) body::before { background: rgba(255,246,249,.88); }
+        html[data-pal="hong"][data-pal]:not(.dark) .bg-slate-50 { background-color: #FFF8FA !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .bg-slate-100 { background-color: #FCEDF3 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.border-slate-100, .border-slate-200) { border-color: #F5DCE6 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.text-slate-900, .text-slate-800) { color: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) .lq-seg.lq-light { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wpt { --wpt-accent: #A83D65; --wpt-btn: var(--acc); --wpt-day: #8C4862; --wpt-hover: #FFF8FA; --wpt-line: #F5DCE6; --wpt-th: #FDF1F6; --wpt-text: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader .lq-seg.hdr-mode { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader nav#appNav { border-color: #F5DCE6 !important; }
+        html[data-pal="hong"][data-pal][data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:is(.tab-active, .nav-hov) :is(.tab-ico, .tab-ico i) { color: var(--acc-text) !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader :is(.hdr-ico, .hdr-stats, .hdr-tools) { background-color: #FCEAF1 !important; border-color: #F5DCE6 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .cl-back > button { color: var(--acc-text); border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wk-pill { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wk-mid select { color: #5E1F3A; } html[data-pal="hong"][data-pal]:not(.dark) .wk-arr { color: var(--acc-text); }
+        html[data-pal="hong"][data-pal]:not(.dark) .lq-chips { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.mc-sum, .ck-wk-h, .sk-box:not(.on), .td-row:not(.td-ob .td-row, .td-ck .td-row)) { background-color: #FFF8FA; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(#wpLibEditBtn, tr.bg-slate-800) { background-color: #8C4862 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .sd-badge[style*="color:var(--acc)"] { color: var(--acc-text) !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .nav-side-btn .tab-ico { color: var(--acc-text); }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.wpt-daytag, .wpt-shift-tag) { background: var(--acc); }
+        html[data-pal="hong"][data-pal]:not(.dark) [style="color:var(--acc)"] { color: var(--acc-text) !important; }
+        /* Hồng phấn, cả sáng và tối: nền nút nhạt nên chữ trên nút là màu mận */
+        html[data-pal="hong"] { --acc-ink: #5E1F3A; }
+        /* viết rời từng class (không gộp :is) để trình duyệt tra nhanh khi vẽ lại */
+        html[data-pal="hong"][data-pal] .tab-active, html[data-pal="hong"][data-pal] .tab-active *, html[data-pal="hong"][data-pal] #appLogo, html[data-pal="hong"][data-pal] #toTopBtn, html[data-pal="hong"][data-pal] #appHeader .hdr-acc, html[data-pal="hong"][data-pal] .wpt-daytag, html[data-pal="hong"][data-pal] .wpt-shift-tag, html[data-pal="hong"][data-pal] .pc-mg.on, html[data-pal="hong"][data-pal] .lib-head-ico, html[data-pal="hong"][data-pal] .lq-chips > .lq-chip.on, html[data-pal="hong"][data-pal] .lq-chips > .lq-chip.on *, html[data-pal="hong"][data-pal] [style*="var(--acc-grad)"], html[data-pal="hong"][data-pal] [style*="var(--acc-grad)"] *, html[data-pal="hong"][data-pal] .bg-indigo-500:not([class*="text-slate"]), html[data-pal="hong"][data-pal] .bg-indigo-600:not([class*="text-slate"]), html[data-pal="hong"][data-pal] .bg-blue-600:not([class*="text-slate"]), html[data-pal="hong"][data-pal] .bg-emerald-500:not([class*="text-slate"]), html[data-pal="hong"][data-pal] .bg-emerald-600:not([class*="text-slate"]), html[data-pal="hong"][data-pal] .bg-gradient-to-br.from-indigo-500:not([class*="text-slate"]), html[data-pal="hong"][data-pal] .bg-gradient-to-r.from-indigo-600:not([class*="text-slate"]) { color: var(--acc-ink) !important; }
+        html[data-pal="hong"][data-pal] .bg-indigo-500:not([class*="text-slate"]) *, html[data-pal="hong"][data-pal] .bg-indigo-600:not([class*="text-slate"]) *, html[data-pal="hong"][data-pal] .bg-blue-600:not([class*="text-slate"]) *, html[data-pal="hong"][data-pal] .bg-emerald-500:not([class*="text-slate"]) *, html[data-pal="hong"][data-pal] .bg-emerald-600:not([class*="text-slate"]) *, html[data-pal="hong"][data-pal] .bg-gradient-to-br.from-indigo-500:not([class*="text-slate"]) *, html[data-pal="hong"][data-pal] .bg-gradient-to-r.from-indigo-600:not([class*="text-slate"]) * { color: inherit !important; }
+        html[data-pal="hong"][data-pal] :is(#appHeader .lq-seg.hdr-mode, .lq-seg.lq-light, .lq-chips) > button.on { color: var(--acc-ink) !important; text-shadow: none; }
         /* Điện thoại xoay ngang/dọc: tab dạng lưới cũ (màn rộng dọc không có thanh kính) */
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn.bg-slate-800 { background-color: #F4F4F4; }
         /* ====== CHẾ ĐỘ TỐI CỦA BẢNG MÀU GYM: ngả ĐEN thay cho xanh than (15/12). Đổi tông: sửa các mã #0A0A0A / #141414 / #1C1C1C ====== */
         html.dark[data-pal="do"]   { --acc: #E11D2E; --acc2: #F0323F; --acc-d: #B5121F; --acc-dd: #7F0D16; --acc-btn: #C8102E; --acc-text: #FF6B76; --acc-l: #FCA5AE; --acc-tint: rgba(225,29,46,.16); --acc-rgb: 240, 50, 63; --pal-hi: #F0323F; }
         html.dark[data-pal="cam"]  { --acc: #EA5A0C; --acc2: #FF7A1A; --acc-d: #C2410C; --acc-dd: #8A2E06; --acc-btn: #C2410C; --acc-text: #FF9A4D; --acc-l: #FDBA74; --acc-tint: rgba(255,122,26,.16); --acc-rgb: 255, 122, 26; --pal-hi: #FF7A1A; }
+        html.dark[data-pal="hong"] { --acc: #F0B3C8; --acc2: #F5C4D5; --acc-d: #E796B3; --acc-dd: #7A2E4B; --acc-btn: #F0B3C8; --acc-text: #F5B5CB; --acc-l: #F7C6D8; --acc-tint: rgba(240,160,188,.15); --acc-rgb: 240, 160, 188; --pal-hi: #F0B3C8; }
         html.dark[data-pal="goc"]  { --acc: #10b981; --acc2: #34d399; --acc-d: #059669; --acc-dd: #064e3b; --acc-btn: #059669; --acc-text: #34d399; --acc-l: #6ee7b7; --acc-tint: rgba(52,211,153,.14); --acc-rgb: 52, 211, 153; --pal-hi: #34d399; }
         html.dark[data-pal="gs"]   { --acc: #FFFFFF; --acc2: #FFFFFF; --acc-d: #E5E5E5; --acc-dd: #262626; --acc-btn: #FFFFFF; --acc-text: #FFFFFF; --acc-l: #E5E5E5; --acc-tint: rgba(255,255,255,.10); --acc-rgb: 255, 255, 255; --pal-hi: #FFFFFF; }
         html.dark[data-pal="volt"] { --acc: #CCFF00; --acc2: #D8FF3D; --acc-d: #A8D400; --acc-dd: #3D4D00; --acc-btn: #CCFF00; --acc-text: #D8FF3D; --acc-l: #E6FF80; --acc-tint: rgba(204,255,0,.12); --acc-rgb: 204, 255, 0; --pal-hi: #CCFF00; }
@@ -1951,6 +1990,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark[data-pal] body::before { background: rgba(10,10,10,.85); }
         html.dark[data-pal] ::-webkit-scrollbar-track { background: #111111; }
         html.dark[data-pal] ::-webkit-scrollbar-thumb { background: #3A3A3A; }
+        /* Các khối trước đây còn sót nền xanh than, chữ xanh ngọc khi chọn bảng màu khác */
+        html.dark[data-pal] :is(.mc-sum, .ck-wk-h, .fav-item) { background: #1A1A1A; } html.dark[data-pal] .ck-wk-h:hover { background: #222222; }
+        html.dark[data-pal][data-ui="simple"] #tab6[data-cv] > :is(#revPayBlock, #revMonthBlock, #revYearBlock, #revPkgHead, #revPkgTable) { background: #141414; }
+        html.dark[data-pal] .sk-box:not(.on) { background: #1A1A1A; } html.dark[data-pal] .toast-pop { background: rgba(28,28,28,.92); }
+        html.dark[data-pal] .cl-back > button { background: #1C1C1C; color: var(--acc-text); }
+        html.dark[data-pal] .sk-sw { background: #3A3A3A; } html.dark[data-pal] .sk-head input:checked + .sk-sw { background: #10b981; }
         html.dark[data-pal] .bg-white { background-color: #141414 !important; border-color: rgba(255,255,255,.08); }
         html.dark[data-pal] .bg-slate-50, html.dark[data-pal] .bg-slate-100, html.dark[data-pal] .bg-slate-200 { background-color: #101010 !important; }
         html.dark[data-pal] .bg-slate-800 { background-color: #1C1C1C !important; }
@@ -2912,6 +2957,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <label for="schedOvClientSel" class="shrink-0 text-[11px] font-bold uppercase text-indigo-600"><i class="fa-solid fa-user-check mr-1"></i>Khách</label>
                     <select id="schedOvClientSel" onchange="pickClient(this.value); if (schedOvMode !== 'one') setSchedOvMode('one'); renderSchedule();" class="flex-1 min-w-0 sm:flex-none sm:w-80 px-3 py-2 text-xs font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                 </div>
+                <button type="button" id="coachCalBtn" onclick="openCoachCal()" class="w-full sm:w-auto px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"></button>
                 <div id="schedOvLegend" class="flex flex-wrap gap-1.5"></div>
                 <div id="schedOvGrid"></div>
             </div>
@@ -3593,6 +3639,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <button type="button" onclick="closeShareModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">&times;</button>
             </div>
             <div id="shareModalBody" class="space-y-3 text-xs text-slate-700"></div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm lịch dạy vào điện thoại (renderCoachCal) -->
+    <div id="coachCalModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3">
+                <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2"><i class="fa-solid fa-calendar-plus text-indigo-600"></i> <span>Thêm lịch dạy vào điện thoại</span></h3>
+                <button type="button" onclick="closeCoachCal()" aria-label="Đóng" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">&times;</button>
+            </div>
+            <div id="coachCalBody" class="space-y-3 text-xs text-slate-700"></div>
         </div>
     </div>
 
@@ -4625,19 +4682,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.fest #festTop.ft-tall { height: 26px; color: rgba(160,110,20,.7); }
         html.dark.fest #festTop.ft-tall { color: rgba(226,168,59,.6); }
         #festTop svg { display: block; width: 100%; height: 100%; }
-        #festTop .xl-b { animation: festTw 2.4s ease-in-out infinite; }
-        #festTop > svg > g:nth-of-type(3n) { animation-delay: -.8s; }
-        #festTop > svg > g:nth-of-type(3n+1) { animation-delay: -1.6s; }
+        #festTop .ft-g { position: absolute; inset: 0; transform-origin: 50% 0; animation: 2.4s ease-in-out infinite; }
+        #festTop .ft-tw { animation-name: festTw; } #festTop .ft-sway { animation-name: festSway; animation-duration: 3.2s; }
+        #festTop .ft-g:nth-of-type(2) { animation-delay: -.8s; }
+        #festTop .ft-g:nth-of-type(3) { animation-delay: -1.6s; }
         @keyframes festTw { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-        #festTop .ft-l, #festTop .ft-f { transform-box: fill-box; transform-origin: 50% 0; animation: festSway 3.2s ease-in-out infinite; }
-        @keyframes festSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+        @keyframes festSway { 0%, 100% { transform: skewX(5deg); } 50% { transform: skewX(-5deg); } }
         html.fest #festFall { display: block; position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; contain: strict; }
-        #festFall .ff-i { position: absolute; top: -24px; display: block; animation: ffFall linear infinite; will-change: transform; }
-        #festFall .ff-s { display: block; animation: ffSway ease-in-out infinite alternate; }
-        #festFall .ff-snow { background: #9fb3c8; }
+        #festFall .ff-i { position: absolute; top: -24px; display: block; will-change: transform; }
+                #festFall .ff-snow { background: #9fb3c8; }
         html.dark #festFall .ff-snow { background: #fff; }
-        @keyframes ffFall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 48px), 0); } }
-        @keyframes ffSway { from { transform: translateX(-10px) rotate(0deg); } to { transform: translateX(10px) rotate(var(--ff-spin, 0deg)); } }
         html.fest #festBottom { display: block; }
         #festBottom > div { position: fixed; bottom: var(--fb-b, 0px); width: clamp(84px, 13vw, 180px); z-index: 28; pointer-events: none; }
         #festBottom > .fb-l { left: var(--fb-l, 0px); }
@@ -4647,7 +4701,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         ${CFG.badgeSel ? `html.fest ${CFG.badgeSel} { position: relative; overflow: visible; }
         html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-events: none; z-index: 2; background: var(--fest-badge) center / contain no-repeat;
             left: var(--fest-bx); top: var(--fest-by); width: var(--fest-bw); height: var(--fest-bh); transform: rotate(var(--fest-br)); }` : ''}
-        @media (prefers-reduced-motion: reduce) { #festTop .xl-b, #festTop .ft-l, #festTop .ft-f { animation: none; } #festFall { display: none !important; } }`;
+        @media (prefers-reduced-motion: reduce) { #festTop .ft-g { animation: none; } #festFall { display: none !important; } }`;
             const st = document.createElement('style'); st.id = 'festCss'; st.textContent = css; document.head.appendChild(st);
             const mkEl = (tag, id) => { const e = document.createElement(tag); e.id = id; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return e; };
             const elTop = mkEl('div', 'festTop'), elFall = mkEl('div', 'festFall'), elBot = mkEl('div', 'festBottom');
@@ -4662,27 +4716,29 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 const t = f.top; elTop.className = t && t.type === 'lanterns' ? 'ft-tall' : '';
                 if (!t) { elTop.innerHTML = ''; return; }
                 const w = Math.max(320, window.innerWidth), C = t.colors;
+                /* Đồ treo chia 3 lớp xen kẽ, mỗi lớp 1 chuyển động (mờ tỏ / nghiêng) để máy yếu không phải tính từng món theo khung hình */
+                const G = ['', '', ''], put = (h, wire, cls, g) => { const sv = (x) => '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + x + '</svg>'; elTop.innerHTML = sv('<path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>') + g.map(x => '<div class="ft-g ' + cls + '">' + sv(x) + '</div>').join(''); };
                 if (t.type === 'lanterns') {   /* đèn lồng: chóp + tua vàng, đung đưa */
-                    const gap = 58, n = Math.ceil(w / gap) + 1; let wire = 'M0 2', b = '';
+                    const gap = 58, n = Math.ceil(w / gap) + 1; let wire = 'M0 2';
                     for (let i = 0; i < n; i++) {
                         const x = i * gap, cx = x + gap / 2, col = C[i % C.length]; wire += ' Q' + cx + ' 7 ' + (x + gap) + ' 2';
-                        b += '<g class="ft-l"><line x1="' + cx + '" y1="4.5" x2="' + cx + '" y2="7" stroke="currentColor"/><rect x="' + (cx - 3) + '" y="7" width="6" height="2" rx=".6" fill="#D4A017"/><ellipse cx="' + cx + '" cy="13.5" rx="6.2" ry="5.4" fill="' + col + '"/><path d="M' + cx + ' 8.2v10.6M' + (cx - 3.2) + ' 8.9q-1.6 4.6 0 9.2M' + (cx + 3.2) + ' 8.9q1.6 4.6 0 9.2" stroke="rgba(0,0,0,.3)" stroke-width=".6" fill="none"/><rect x="' + (cx - 3) + '" y="18.3" width="6" height="2" rx=".6" fill="#D4A017"/><line x1="' + cx + '" y1="20.3" x2="' + cx + '" y2="25" stroke="#D4A017" stroke-width="1.2"/></g>';
+                        G[i % 3] += '<g><line x1="' + cx + '" y1="4.5" x2="' + cx + '" y2="7" stroke="currentColor"/><rect x="' + (cx - 3) + '" y="7" width="6" height="2" rx=".6" fill="#D4A017"/><ellipse cx="' + cx + '" cy="13.5" rx="6.2" ry="5.4" fill="' + col + '"/><path d="M' + cx + ' 8.2v10.6M' + (cx - 3.2) + ' 8.9q-1.6 4.6 0 9.2M' + (cx + 3.2) + ' 8.9q1.6 4.6 0 9.2" stroke="rgba(0,0,0,.3)" stroke-width=".6" fill="none"/><rect x="' + (cx - 3) + '" y="18.3" width="6" height="2" rx=".6" fill="#D4A017"/><line x1="' + cx + '" y1="20.3" x2="' + cx + '" y2="25" stroke="#D4A017" stroke-width="1.2"/></g>';
                     }
-                    elTop.innerHTML = '<svg viewBox="0 0 ' + w + ' 26" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+                    put(26, wire, 'ft-sway', G);
                 } else if (t.type === 'bunting') {   /* dây cờ tam giác */
-                    const gap = 22, n = Math.ceil(w / gap) + 1; let wire = 'M0 1.5', b = '';
+                    const gap = 22, n = Math.ceil(w / gap) + 1; let wire = 'M0 1.5';
                     for (let i = 0; i < n; i++) {
                         const x = i * gap; wire += ' L' + (x + gap) + ' 1.5';
-                        b += '<path class="ft-f" d="M' + (x + 3) + ' 1.5H' + (x + gap - 3) + 'L' + (x + gap / 2) + ' 14Z" fill="' + C[i % C.length] + '"/>';
+                        G[i % 3] += '<path d="M' + (x + 3) + ' 1.5H' + (x + gap - 3) + 'L' + (x + gap / 2) + ' 14Z" fill="' + C[i % C.length] + '"/>';
                     }
-                    elTop.innerHTML = '<svg viewBox="0 0 ' + w + ' 16" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+                    put(16, wire, 'ft-sway', G);
                 } else {   /* dây đèn nhấp nháy */
-                    const gap = 34, n = Math.ceil(w / gap) + 1; let wire = 'M0 3', b = '';
+                    const gap = 34, n = Math.ceil(w / gap) + 1; let wire = 'M0 3';
                     for (let i = 0; i < n; i++) {
                         const x = i * gap, bx = x + gap / 2, by = 6.5; wire += ' Q' + bx + ' 9 ' + (x + gap) + ' 3';
-                        b += '<g class="xl-b"><rect x="' + (bx - 1.6) + '" y="' + (by - 1) + '" width="3.2" height="2.4" rx=".6" fill="#555"/><ellipse cx="' + bx + '" cy="' + (by + 4.6) + '" rx="2.9" ry="3.9" fill="' + C[i % C.length] + '"/></g>';
+                        G[i % 3] += '<g><rect x="' + (bx - 1.6) + '" y="' + (by - 1) + '" width="3.2" height="2.4" rx=".6" fill="#555"/><ellipse cx="' + bx + '" cy="' + (by + 4.6) + '" rx="2.9" ry="3.9" fill="' + C[i % C.length] + '"/></g>';
                     }
-                    elTop.innerHTML = '<svg viewBox="0 0 ' + w + ' 16" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+                    put(16, wire, 'ft-tw', G);
                 }
             }
             function placeBottom() {   /* né thanh menu cố định: dưới đáy (điện thoại dọc) / cột trái (máy tính) / cột phải (điện thoại ngang) */
@@ -4707,7 +4763,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
 
             let run = null, shown = '';
             /* Vật rơi bằng phần tử HTML + CSS animation (transform), KHÔNG dùng canvas: canvas toàn màn hình trên máy tính bảng Android
-               bị vẽ lỗi thành dải vệt trắng (16/12, giảm độ nét cũng không hết). Mỗi hạt = 1 span rơi (ff-i) chứa 1 span đung đưa / xoay (ff-s). */
+               bị vẽ lỗi thành dải vệt trắng (16/12, giảm độ nét cũng không hết). Mỗi hạt = 1 span (ff-i) có đúng 1 chuyển động gồm rơi + đung đưa + xoay; ff-s chỉ là hình. */
             function fallStart(f) {
                 const F = f.fall; if (!F || run) return;
                 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -4723,15 +4779,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24"><g fill="' + c[0] + '">' + [0, 72, 144, 216, 288].map(a => '<ellipse rx="4.4" ry="6.6" cy="-5.8" transform="rotate(' + a + ')"/>').join('') + '</g><circle r="3.2" fill="' + c[1] + '"/></svg>';
                     return 'width:' + sz + 'px;height:' + sz + 'px;background:' + svgUrl(svg) + ' center/contain no-repeat';
                 };
-                let h = '';
+                let h = ''; const mv = [];
                 for (let i = 0; i < n; i++) {
                     const r = T === 'snow' ? 1 + Math.random() * 2.2 : T === 'confetti' ? 2.5 + Math.random() * 2 : 3.5 + Math.random() * 2.5;
                     const dur = (H + 40) / (T === 'snow' ? 14 + Math.random() * 22 : 18 + Math.random() * 20);   /* giây, cùng tốc độ bản cũ */
-                    const sway = 2.5 + Math.random() * 2.5, spin = T === 'snow' ? 0 : (Math.random() < .5 ? -1 : 1) * (T === 'confetti' ? 540 : 180);
-                    h += '<span class="ff-i" style="left:' + (Math.random() * 100).toFixed(1) + '%;opacity:' + (.45 + Math.random() * .45).toFixed(2) + ';animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + (Math.random() * dur).toFixed(1) + 's">' +
-                        '<span class="ff-s' + (T === 'snow' ? ' ff-snow' : '') + '" style="' + look(pick(), r) + ';--ff-spin:' + spin + 'deg;animation-duration:' + sway.toFixed(1) + 's;animation-delay:-' + (Math.random() * sway).toFixed(1) + 's"></span></span>';
+                    const spin = T === 'snow' ? 0 : (Math.random() < .5 ? -1 : 1) * (T === 'confetti' ? 540 : 180);
+                    mv.push([dur, spin]);
+                    h += '<span class="ff-i" style="left:' + (Math.random() * 100).toFixed(1) + '%;opacity:' + (.45 + Math.random() * .45).toFixed(2) + '">' +
+                        '<span class="ff-s' + (T === 'snow' ? ' ff-snow' : '') + '" style="display:block;' + look(pick(), r) + '"></span></span>';
                 }
                 elFall.innerHTML = h; run = true;
+                /* Chuyển động tính sẵn bằng số (không dùng biến CSS / vh trong keyframes): máy chỉ việc dời lớp, không phải tính lại kiểu mỗi khung hình */
+                [...elFall.children].forEach((e, i) => { const [dur, spin] = mv[i], K = 8, kf = []; for (let q = 0; q <= K; q++) kf.push({ transform: 'translate3d(' + (q % K ? (q % 2 ? 12 : -12) : 0) + 'px,' + Math.round((H + 48) * q / K) + 'px,0) rotate(' + Math.round(spin * q / K) + 'deg)' });
+                    e.animate(kf, { duration: dur * 1000, delay: -Math.random() * dur * 1000, iterations: Infinity }); });
             }
             function fallStop() { run = null; elFall.innerHTML = ''; }
             function state() { const f = festNow(); return { f, on: !!f && LS.get('pt_crm_' + f.id) !== 'off' }; }
@@ -5237,8 +5297,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             safeSet('pt_crm_theme_mode', themePref); applyThemePref();
             showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info', 0, themePref === 'auto' ? 'fa-circle-half-stroke' : themePref === 'dark' ? 'fa-moon ti-sky' : 'fa-sun ti-amber');
         }
-        /* Bảng màu: 'goc' = Emerald gốc; 'do' / 'cam' / 'volt' = tone trắng kiểu web gym (chỉ đổi chế độ sáng, CSS ở khối "BẢNG MÀU TONE TRẮNG") */
-        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh']];
+        /* Bảng màu: 'goc' = Emerald gốc; 'do' / 'cam' / 'volt' / 'hong' = tone trắng kiểu web gym (chỉ đổi chế độ sáng, CSS ở khối "BẢNG MÀU TONE TRẮNG") */
+        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh'], ['hong', 'Hồng phấn pastel']];
         function applyPalette(id) {
             if (!PALETTES.some(p => p[0] === id)) id = 'goc';
             document.documentElement.setAttribute('data-pal', id);   /* Gốc cũng gắn data-pal="goc" để dùng chung kiểu phẳng mới */
@@ -6848,9 +6908,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.addEventListener('click', (e) => { if (eat && e.isTrusted && e.target.closest && e.target.closest('.lq-chips')) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
         })();
         /* Nút 2 lựa chọn dựng lại bằng HTML mỗi lần render: nhớ vị trí cũ để ô kính vẫn trượt sang vị trí mới */
-        const lqPrev = {}, lqDrop = {};
+        const lqPrev = {}, lqDrop = {}; let lqRaf = 0;
         function lqSegHtml(key, m2, b1, b2, cls) {
             const prev = key in lqPrev ? lqPrev[key] : m2; lqPrev[key] = m2;
+            /* tự trượt ô kính ở khung hình kế tiếp: hàm vẽ nào thoát sớm, quên gọi lqSegSync thì ô màu vẫn theo đúng nút đang chọn */
+            if (!lqRaf) lqRaf = requestAnimationFrame(() => { lqRaf = 0; lqSegSync(); });
             return `<div class="lq-seg lq-light ${cls || ''} ${prev ? 'm2' : ''}" data-lqk="${key}" data-want="${m2 ? 1 : 0}"><i class="lq-thumb" aria-hidden="true"></i>${b1}${b2}</div>`;
         }
         function lqSegSync(root) {
@@ -11195,7 +11257,72 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function schedPickClient(cid) { pickClient(cid); renderSchedule(); }
 
         /* ---- Bảng lịch làm việc cả tuần (dạng lịch tuần, khối màu theo khách) ---- */
+        /* ---- Thêm lịch dạy vào điện thoại: file .ics gồm mọi buổi sắp tới của các khách đang điểm danh, máy tự báo trước giờ dạy ----
+           Mã buổi (UID) theo khách + gói + số thứ tự buổi: buổi bị lùi ngày thì thêm lại là lịch dời theo, không nhân đôi.
+           pt_crm_cal (lưu trên máy này): lead = báo trước mấy phút (-1 = không báo), sig + from = dấu của lịch lần thêm gần nhất, để biết lịch đã đổi. */
+        function coachCalCfg() { let c = {}; try { c = JSON.parse(localStorage.getItem('pt_crm_cal') || '{}') || {}; } catch (e) {} return Object.assign({ lead: 30 }, c); }
+        function coachCalSave(o) { safeSet('pt_crm_cal', JSON.stringify(Object.assign(coachCalCfg(), o))); }
+        function coachCalList(from) {
+            const res = [];
+            attClients().forEach(c => {
+                const sc = appState.schedules[c.id]; if (!sc) return;
+                generateTimeline(sc).forEach(x => { if (x.st !== 'absent' && x.ds >= from) res.push({ cid: c.id, name: c.name, ds: x.ds, slot: x.slot, num: x.num, total: sc.target || 12, pack: sc.start || '' }); });
+            });
+            return res.sort((a, b) => (a.ds + a.slot).localeCompare(b.ds + b.slot));
+        }
+        const coachCalSig = (from) => strHash(JSON.stringify(coachCalList(from).map(x => [x.cid, x.name, x.ds, x.slot, x.num])));
+        function coachCalOld() { const c = coachCalCfg(); return !!c.sig && c.sig !== coachCalSig(c.from); }
+        function coachCalIcs(list, lead) {
+            const en = appLang() === 'en', stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, ''), seq = Math.floor(Date.now() / 6e4 - 29e6), out = [];
+            const at = (ds, m) => { const d = ymdToDate(ds); d.setHours(0, m, 0, 0); return d.toISOString().replace(/[-:]|\.\d{3}/g, ''); };
+            const txt = (t) => String(t).replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, ' ');
+            list.forEach(x => {
+                const p = parseSlot(x.slot), title = txt((en ? 'Training: ' : 'Dạy: ') + x.name);
+                out.push('BEGIN:VEVENT', 'UID:day-' + x.cid + '-' + x.pack + '-' + x.num + '@coaching', 'DTSTAMP:' + stamp, 'SEQUENCE:' + seq, 'DTSTART:' + at(x.ds, p.s), 'DTEND:' + at(x.ds, Math.max(p.e, p.s + 15)), 'SUMMARY:' + title, 'DESCRIPTION:' + (en ? 'Session ' : 'Buổi ') + x.num + '/' + x.total);
+                if (lead >= 0) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'TRIGGER:-PT' + lead + 'M', 'END:VALARM');
+                out.push('END:VEVENT');
+            });
+            /* chuẩn .ics: mỗi dòng tối đa 75 byte, dài hơn thì gập xuống dòng */
+            const enc = new TextEncoder(), fold = (l) => { let r = '', n = 0; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += ch; n += b; } return r; };
+            return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Coaching//Schedule//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...out, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+        }
+        let coachCalMsg = '';
+        const isIosDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        async function coachCalAdd() {
+            const from = localYMD(new Date()), list = coachCalList(from), ios = isIosDevice(); if (!list.length) return;
+            const name = appLang() === 'en' ? 'training-schedule.ics' : 'lich-day.ics', file = new File([coachCalIcs(list, coachCalCfg().lead)], name, { type: 'text/calendar' });
+            try {
+                if (ios && navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }); /* mở từ icon: iPhone không tải file được, đưa qua bảng Chia sẻ */
+                else {
+                    const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; if (!ios) a.download = name;
+                    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+                }
+            } catch (e) { if (e && e.name === 'AbortError') return; coachCalMsg = 'Không tạo được file lịch trên trình duyệt này.'; return renderCoachCal(); }
+            coachCalSave({ sig: coachCalSig(from), from });
+            coachCalMsg = ios ? 'Chọn "Thêm tất cả" để lưu vào Lịch.' : 'Đã tải file lịch. Mở file rồi chọn Lưu để thêm vào lịch.';
+            renderCoachCal(); coachCalBtnPaint();
+        }
+        function coachCalBtnPaint() {
+            const b = document.getElementById('coachCalBtn'); if (!b) return;
+            b.innerHTML = coachCalOld() ? '<i class="fa-solid fa-calendar-plus mr-1.5"></i><span>Lịch dạy đã đổi, thêm lại vào điện thoại</span>' : '<i class="fa-solid fa-calendar-plus mr-1.5"></i><span>Thêm lịch dạy vào điện thoại</span>';
+        }
+        function openCoachCal() { coachCalMsg = ''; document.getElementById('coachCalModal').classList.replace('hidden', 'flex'); renderCoachCal(); }
+        function closeCoachCal() { document.getElementById('coachCalModal').classList.replace('flex', 'hidden'); }
+        function renderCoachCal() {
+            const c = coachCalCfg(), list = coachCalList(localYMD(new Date())), n = list.length, done = !!c.sig, old = coachCalOld();
+            const opts = [[-1, 'Không báo'], [0, 'Đúng giờ'], [15, '15 phút'], [30, '30 phút'], [60, '1 giờ'], [120, '2 giờ']];
+            document.getElementById('coachCalBody').innerHTML = !n ? '<div class="py-6 text-center text-slate-500 font-semibold">Chưa có buổi tập nào sắp tới</div>' : `
+                <div class="sk-box"><div class="flex items-center justify-between gap-3"><span class="min-w-0"><b class="block text-[13px] text-slate-900"><span>${n} buổi sắp tới</span></b><small class="block text-[11px] text-slate-500 font-semibold"><span>${new Set(list.map(x => x.cid)).size} khách</span> • <span>${fmtDM(list[0].ds)} - ${fmtDM(list[n - 1].ds)}</span></small></span></div>
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200"><label for="coachCalLead" class="font-bold text-slate-900">Báo trước giờ dạy</label>
+                <select id="coachCalLead" onchange="coachCalSave({ lead: Number(this.value) })" class="px-2 py-2 rounded-lg border border-slate-300 bg-white font-bold text-xs flex-none">${opts.map(o => `<option value="${o[0]}" ${o[0] === c.lead ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>
+                ${old ? '<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">Lịch tập đã đổi. Thêm lại để cập nhật, buổi đã hủy thì xóa trong Lịch.</div>' : ''}
+                <button type="button" onclick="coachCalAdd()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm cursor-pointer">${done ? 'Thêm lại vào lịch điện thoại' : 'Thêm vào lịch điện thoại'}</button>
+                <div class="text-center text-[11px] text-slate-500 font-semibold" aria-live="polite">${coachCalMsg || 'Lịch của máy tự nhắc, không cần mạng.'}</div>
+                ${done ? '<div class="text-center text-[11px] text-slate-500 font-semibold">Chưa thấy trong Lịch? Bấm lại nút ở trên.</div>' : ''}`;
+        }
+
         function renderScheduleOverview() {
+            coachCalBtnPaint();
             const bAll = document.getElementById('schedOvAll'), bOne = document.getElementById('schedOvOne');
             bAll.className = schedOvMode === 'all' ? 'on' : ''; bOne.className = schedOvMode === 'one' ? 'on' : '';
             lqSegUpdate('schedOvSeg', 'schedOvThumb', schedOvMode, schedOvMode === 'one', false);
@@ -13936,7 +14063,7 @@ service cloud.firestore {
            Hết bước để lùi: báo "vuốt lần nữa để thoát". Trình duyệt chỉ giữ mốc quay lại tạo sau 1 lần chạm, nên mốc được đặt lại ở lần chạm kế tiếp. */
         (function appBackInit() {
             const vis = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
-            const MODALS = [['payImgView', 'closePayImg'], ['payModal', 'closePayModal'], ['renewModal', 'closeRenewModal'], ['shareModal', 'closeShareModal'], ['adminModal', 'closeAdminModal'], ['resetModal', 'closeResetModal'], ['wpResetModal', 'wpCloseResetModal'], ['bodyModal', 'bdBack'], ['accountModal', 'closeAccountModal'], ['settingsModal', 'closeSettingsModal']];
+            const MODALS = [['coachCalModal', 'closeCoachCal'], ['payImgView', 'closePayImg'], ['payModal', 'closePayModal'], ['renewModal', 'closeRenewModal'], ['shareModal', 'closeShareModal'], ['adminModal', 'closeAdminModal'], ['resetModal', 'closeResetModal'], ['wpResetModal', 'wpCloseResetModal'], ['bodyModal', 'bdBack'], ['accountModal', 'closeAccountModal'], ['settingsModal', 'closeSettingsModal']];
             function appBack() {
                 if (window.whlClose && whlClose()) return true;
                 if (window.TMR && TMR.ov) { TMR.close(); return true; }
