@@ -189,6 +189,21 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .hd-tabs button{position:relative;transition:color .2s;height:42px;border:0;border-radius:11px;background:transparent;color:#dbe5ee;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .hd-tabs button.on{color:var(--navy)}
 .hd-tabs.t3 button{gap:5px;font-size:13px;padding:0 2px;white-space:nowrap}
+/* Trang khách mở riêng: menu là thanh kính lỏng nổi dưới đáy, cùng kiểu với #appNav của app HLV. Nhúng trong app HLV (embed) thì vẫn nằm trên đầu trang */
+html:not(.embed) .hd-tabs{position:fixed;z-index:60;left:0;right:0;bottom:calc(max(8px,env(safe-area-inset-bottom) - 18px));margin:0 auto;width:min(500px,calc(100% - 20px));padding:6px;border-radius:28px;touch-action:none;
+background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(241,245,249,.55));-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.9)}
+html:not(.embed) .hd-tabs>i{top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/var(--n));border-radius:22px;border:1px solid rgba(255,255,255,.95);background:radial-gradient(120% 80% at 30% 0%,rgba(255,255,255,.4),transparent 55%),linear-gradient(160deg,rgba(255,255,255,.7),rgba(255,255,255,.3) 45%,rgba(255,255,255,.5)),rgba(16,185,129,.22);box-shadow:inset 0 1px 0 #fff,0 4px 12px rgba(5,150,105,.25)}
+html:not(.embed) .hd-tabs.slide>i{animation:hdSlide .55s cubic-bezier(.34,1.45,.5,1),lqSquish .55s cubic-bezier(.3,.7,.4,1)}
+html:not(.embed) .hd-tabs.drag>i{scale:1.08;box-shadow:inset 0 1px 0 #fff,0 8px 20px rgba(15,23,42,.2),0 0 0 1px rgba(16,185,129,.45)}
+html:not(.embed) .hd-tabs button{height:52px;flex-direction:column;gap:3px;padding:0;font-size:11.5px;color:#334155}
+html:not(.embed) .hd-tabs svg{width:21px;height:21px;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+html:not(.embed) .hd-tabs button.on{color:var(--acc)}html:not(.embed) .hd-tabs button.on svg{transform:translateY(-1px) scale(1.1)}
+@keyframes lqSquish{0%{scale:1 1}35%{scale:1.12 .86}70%{scale:.97 1.04}100%{scale:1 1}}
+html.has-nav:not(.embed) .wrap{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+html.has-nav:not(.embed) :is(.wt-tm,.a2hs){bottom:calc(84px + env(safe-area-inset-bottom))}
+html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
+@media (max-height:500px){html:not(.embed) .hd-tabs{width:min(420px,calc(100% - 20px));padding:4px}html:not(.embed) .hd-tabs>i{top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n))}html:not(.embed) .hd-tabs button{height:40px;flex-direction:row;gap:7px;font-size:13px}html.has-nav:not(.embed) .wrap{padding-bottom:62px}html.has-nav:not(.embed) :is(.wt-tm,.a2hs){bottom:66px}}
+@media (prefers-reduced-motion:reduce){html:not(.embed) .hd-tabs.slide>i{animation:none}}
 .rc-ph{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;font-weight:700;line-height:1.3;color:var(--mute)}
 .rc-ph i{font-style:normal;width:30px;height:30px;margin:0 auto 5px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
 .rc-ph .full i{background:var(--tint);border-color:var(--acc2);color:var(--acc)}.rc-ph .now{color:var(--navy)}.rc-ph .now i{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -682,7 +697,8 @@ function weekCard() {
 const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.length) ? S.share.meas.slice(0, 6).map(String) : ['Ngực', 'Eo', 'Mông'];
 
 /* ---------- giao diện ---------- */
-function render() {
+function render() { draw(); navPaint(); }
+function draw() {
     const root = $('root');
     if (S.fatal) {
         root.innerHTML = '<div class="hdr"><div class="top"><div class="brand"><div class="logo">' + ICON_LOGO + '</div>Meal Plan</div></div></div><div class="center"><h2>Chưa mở được thực đơn</h2><div class="note" style="font-size:14px">' + esc(S.fatal) + '</div>' +
@@ -705,7 +721,7 @@ function render() {
     const wkTab = S.tab === 'wk', rhTab = S.tab === 'rh';
     h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : rhTab ? ', hôm nay thấy thế nào?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : rhTab ? (EMB ? 'Kế hoạch phục hồi của bạn' : 'Kế hoạch phục hồi HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
     h += remBell();
-    h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div>' + tabsHtml() + '</div>';
+    h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div></div>';
     if (wkTab) { root.innerHTML = h + wkHtml(); paintStatus(); return wkAfter(); }
     if (rhTab) { root.innerHTML = h + rhHtml(); paintStatus(); return wkAfter(); }
     h += '<div class="body">';
@@ -886,12 +902,21 @@ function wkSet(id, sn, k, v) {
 }
 /* Các mục trên đầu trang: Tập luyện, Phục hồi chỉ hiện khi HLV đã gửi */
 const tabList = () => ['meal'].concat(wkHas() ? 'wk' : [], rhHas() ? 'rh' : []);
-function tabsHtml() {
-    const T = tabList(); if (T.length < 2) return '';
-    const b = (v, ico, t) => '<button data-act="tab" data-v="' + v + '" aria-pressed="' + (S.tab === v) + '" class="' + (S.tab === v ? 'on' : '') + '">' + ico + '<span>' + t + '</span></button>';
-    /* ô trắng trượt từ --from tới --to; chỉ chạy hiệu ứng ngay sau khi đổi mục */
-    const from = S.tabFrom; S.tabFrom = null;
-    return '<div class="hd-tabs' + (from ? ' slide' : '') + (T.length > 2 ? ' t3' : '') + '" style="--n:' + T.length + ';--to:' + T.indexOf(S.tab) * 100 + '%' + (from ? ';--from:' + from : '') + '"><i aria-hidden="true"></i>' + T.map((v) => b(v, { meal: I_MEAL, wk: I_GYM, rh: I_REC }[v], { meal: 'Thực đơn', wk: 'Tập luyện', rh: 'Phục hồi' }[v])).join('') + '</div>';
+/* Thanh menu là 1 phần tử giữ nguyên qua các lần render (kính mờ không chớp), chỉ đổi vị trí ô sáng */
+let NAV = null;
+function navPaint() {
+    const T = S.fatal ? [] : tabList(), show = T.length > 1; document.documentElement.classList.toggle('has-nav', show);
+    if (!show) { if (NAV) NAV.remove(); return; }
+    if (!NAV) { NAV = document.createElement('nav'); NAV.setAttribute('aria-label', 'Các mục'); }
+    if (NAV.dataset.t !== T.join()) {
+        NAV.dataset.t = T.join(); NAV.style.setProperty('--n', T.length);
+        NAV.innerHTML = '<i aria-hidden="true"></i>' + T.map((v) => '<button data-act="tab" data-v="' + v + '">' + { meal: I_MEAL, wk: I_GYM, rh: I_REC }[v] + '<span>' + { meal: 'Thực đơn', wk: 'Tập luyện', rh: 'Phục hồi' }[v] + '</span></button>').join('');
+    }
+    NAV.className = 'hd-tabs' + (T.length > 2 ? ' t3' : ''); NAV.style.setProperty('--to', T.indexOf(S.tab) * 100 + '%');
+    NAV.querySelectorAll('button').forEach((b) => { const on = b.dataset.v === S.tab; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    const box = EMB ? document.querySelector('.hdr') : document.body; if (NAV.parentNode !== box) { box.appendChild(NAV); dispatchEvent(new Event('resize')); } /* resize: hình trang trí lễ dưới đáy tính lại chỗ né menu */
+    /* ô sáng trượt từ --from tới --to, chỉ ngay sau khi đổi mục */
+    const from = S.tabFrom; S.tabFrom = null; if (from) { NAV.style.setProperty('--from', from); void NAV.offsetWidth; NAV.classList.add('slide'); }
 }
 function wkMeta(e) {
     return (e.x ? Number(e.s) || 1 : wkSets(e)) + ' set × ' + (e.r || '?') + (/s$/.test(e.r || '') ? '' : ' reps') + (e.rir ? ' · ' + e.rir : '') + (e.rest ? ' · nghỉ ' + e.rest : '');
@@ -1016,11 +1041,11 @@ let tabDrag = null, tabDragEnd = 0;
 document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, w: box.firstChild.offsetWidth, at: tabList().indexOf(S.tab), p: null }; });
 document.addEventListener('pointermove', (e) => {
     const t = tabDrag; if (!t) return; const dx = e.clientX - t.x; if (t.p == null && Math.abs(dx) < 6) return;
-    t.p = Math.max(0, Math.min(tabList().length - 1, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.style.setProperty('--to', t.p * 100 + '%');
+    t.p = Math.max(0, Math.min(tabList().length - 1, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.classList.add('drag'); t.box.style.setProperty('--to', t.p * 100 + '%');
     t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === Math.round(t.p)));
 });
 document.addEventListener('pointerup', () => {
-    const t = tabDrag; tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
+    const t = tabDrag; if (t) t.box.classList.remove('drag'); tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
     const v = tabList()[Math.round(t.p)]; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
     t.box.style.setProperty('--from', t.p * 100 + '%'); t.box.style.setProperty('--to', t.at * 100 + '%'); t.box.classList.add('slide');
 });
@@ -1692,7 +1717,7 @@ document.addEventListener('selectstart',function(e){if(!ok(e))e.preventDefault()
 <script>/* Bàn phím không tự bật lại khi quay về app */(function(){var d=function(){var a=document.activeElement;if(a&&a!==document.body&&a.matches("input:not([type=checkbox]):not([type=radio]),textarea,select"))a.blur()};document.addEventListener("visibilitychange",function(){if(document.hidden)d()});window.addEventListener("blur",d);})();</script>
 <script>
 /* Giao diện lễ cho trang khách: hình nhỏ trên logo đầu trang. Khi trang nằm trong app coach (embed=1) thì không bật, vì app đã có. */
-window.FEST_CFG = { badgeSel: '.hdr .logo' };
+window.FEST_CFG = { badgeSel: '.hdr .logo', navSel: '.hd-tabs' };
 if (!/[?&]embed=1/.test(location.search)) {
 /* ===== GIAO DIỆN LỄ (Noel, Năm mới, Tết, Valentine, 8/3, 30/4–1/5, Trung thu, 20/10, 20/11) =====
    Khối này DÙNG CHUNG cho index.html (app coach) và client.html (trang khách): sửa ở 1 file thì chép y nguyên sang file kia.
