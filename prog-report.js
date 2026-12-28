@@ -43,7 +43,7 @@
             while (a.length && !a[a.length - 1]) a.pop();
             return a.length ? a.map(v => v || '–').join(' · ') : '–';
         };
-        const add = (title, list) => { if (list.length) days.push({ title, rows: list.map(ex => ({ code: ex.code || '', name: ex.name || '', dose: `${ex.sets || '–'} × ${ex.reps || '–'}`, rir: ex.rir || '–', rest: ex.rest || '–', kg: weeks.map(w => cell(ex, w)) })) }); };
+        const add = (title, list) => { days.push( /* buổi chưa có bài vẫn ghi tên, để số buổi khớp với plan */{ title, rows: list.map(ex => ({ code: ex.code || '', name: ex.name || '', dose: `${ex.sets || '–'} × ${ex.reps || '–'}`, rir: ex.rir || '–', rest: ex.rest || '–', kg: weeks.map(w => cell(ex, w)) })) }); };
         pl.days.forEach((d, i) => {
             const no = T('Buổi|Day') + ' ' + (i + 1), ten = d.dayTitle ? ': ' + d.dayTitle : '';
             add(no + (sh ? ' (' + T('ca|shift') + ' 1)' : '') + ten, progList(wpGetExList(d, 1)));
@@ -130,6 +130,7 @@
         }
         function dayTable(d) {
             const rows = d.rows.map(r => { const n = wrap(r.name, wName, 9, 600), k = r.kg.map((s, i) => wrap(s, kw - 8, 8.5, i === 2 ? 800 : 500)); return { r, n, k, h: Math.max(n.length, ...k.map(a => a.length)) * 12 + 9 }; });
+            if (!rows.length) { put(d.title, M, y + 12, 12, 800, C.ink); put(T('Chưa có bài tập|No exercises yet'), M, y + 29, 9, 500, C.mute); y += 48; return; }
             dayHead(d);
             rows.forEach((q, i) => {
                 x.fillStyle = C.tint; x.fillRect(k0 + 2 * kw, y, kw, q.h);
