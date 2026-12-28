@@ -1,6 +1,6 @@
 /* =========================================================================
    TĂNG TẠ: báo cáo PDF gửi khách (index.html tải file này khi bấm "Gửi cho khách" ở mục Tăng tạ)
-   - PTReport.open(cid): bảng chọn nội dung (chỉ bảng ghi tạ | kèm biểu đồ), xem trước, gửi / lưu file.
+   - PTReport.open(cid): bảng chọn nội dung (chỉ bảng ghi tạ | chỉ biểu đồ | cả hai), xem trước, gửi / lưu file.
    - Số liệu tạ lấy đúng tuần đang xem + 2 tuần trước. Cân nặng, số đo lấy từ check-in của khách,
      tuần cũ hơn lấy từ bản tóm tắt client.ta (bảng So sánh plan).
    - Cả báo cáo là 1 trang dài liền mạch (không chia trang A4): vẽ lên canvas rồi gói thành PDF bằng RHPdf.pack (rehab-pdf.js).
@@ -54,7 +54,7 @@
 
     /* ---------- Vẽ ---------- */
     /* Gọi 2 lần: lần đầu (h = 0) để đo chiều dài, lần sau vẽ thật đúng chiều dài đó */
-    function draw(cid, charts, h = 0) {
+    function draw(cid, kind, h = 0) { /* kind: 'table' | 'only' (chỉ biểu đồ) | 'charts' (cả hai) */
         const c = appState.clients.find(x => x.id === cid) || {}, tb = tableData(cid), cv = document.createElement('canvas');
         let x, y;
         const font = (size, w) => { x.font = `${w} ${size}px ${FF}`; };
@@ -149,26 +149,27 @@
         const nm = wrap(c.name || '', IW - 170, 21, 800); nm.forEach((s, i) => put(s, M, y + 34 + i * 25, 21, 800, C.ink));
         put(tb.no ? T('Tuần|Week') + ' ' + tb.no : T('Tuần tập|Training week'), W - M, y + 20, 13, 800, C.ink, 'right'); put(range, W - M, y + 35, 9.5, 500, C.mute, 'right');
         y += 46 + (nm.length - 1) * 25; x.fillStyle = C.ink; x.fillRect(M, y, IW, 1.2); y += 16;
-        if (charts) chartsBlock();
-        tb.days.forEach(dayTable);
-        if (!tb.days.length) { put(T('Khách chưa có plan tập.|This client has no workout plan yet.'), M, y + 14, 10.5, 500, C.mute); y += 32; }
+        if (kind !== 'table') chartsBlock();
+        if (kind !== 'only') tb.days.forEach(dayTable);
+        if (kind !== 'only' && !tb.days.length) { put(T('Khách chưa có plan tập.|This client has no workout plan yet.'), M, y + 14, 10.5, 500, C.mute); y += 32; }
         y += M - 18;
-        if (!h) return draw(cid, charts, Math.ceil(y));
+        if (!h) return draw(cid, kind, Math.ceil(y));
         return { pages: [{ c: cv, links: [], h }], no: tb.no, from: tb.from };
     }
 
     /* ---------- Bảng chọn + xem trước ---------- */
-    const V = { cid: '', charts: true, has: true, file: null, pages: null, err: false, run: 0 };
+    const V = { cid: '', kind: 'charts', has: true, file: null, pages: null, err: false, run: 0 };
+    const kindNow = () => V.has ? V.kind : 'table'; /* khách chưa có số đo thì chỉ gửi được bảng ghi tạ */
     const box = () => document.getElementById('progRpModal');
     function canSend() { try { return !!V.file && !window.PT_SAVE && matchMedia('(pointer: coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [V.file] }); } catch (e) { return false; } }
     async function make() {
         const run = ++V.run; V.file = V.pages = null; V.err = false; foot();
         try {
             await Promise.all([500, 600, 700, 800].map(w => document.fonts.load(w + ' 12px "Be Vietnam Pro"', 'Tăng tạ ế ợ').catch(() => {})));
-            const d = draw(V.cid, V.charts && V.has), c = appState.clients.find(x => x.id === V.cid) || {}, o = RHPdf.pack(d.pages, T('Báo cáo tiến độ|Progress report') + ' - ' + (c.name || ''));
+            const d = draw(V.cid, kindNow()), c = appState.clients.find(x => x.id === V.cid) || {}, o = RHPdf.pack(d.pages, T('Báo cáo tiến độ|Progress report') + ' - ' + (c.name || ''));
             if (run !== V.run) return;
             const nm = normVN(c.name || '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'khach';
-            V.file = new File([o.blob], `${T('Bao_cao_tang_ta|Progress_report')}_${nm}_${T('Tuan|Week')}_${d.no || progDM(d.from).replace('/', '-')}.pdf`, { type: 'application/pdf' }); V.pages = o.pages;
+            V.file = new File([o.blob], `${kindNow() === 'only' ? T('Bieu_do_tien_do|Progress_charts') : T('Bao_cao_tang_ta|Progress_report')}_${nm}_${T('Tuan|Week')}_${d.no || progDM(d.from).replace('/', '-')}.pdf`, { type: 'application/pdf' }); V.pages = o.pages;
         } catch (e) { if (run !== V.run) return; console.warn('PTReport', e); V.err = true; }
         foot();
     }
@@ -183,19 +184,21 @@
         open(cid) {
             const c = appState.clients.find(x => x.id === cid); if (!c) { showToast(T('Chưa có khách để gửi.|No client to send to.'), 'error'); return; }
             const D = bodyData(cid, localYMD(progWkMon(progWkOf(cid).viewingWeek, cid)));
-            V.cid = cid; V.has = !!(D.weight.length || D.meas.length); V.charts = safeGet('pt_crm_prog_rp') !== 'table';
+            V.cid = cid; V.has = !!(D.weight.length || D.meas.length); V.kind = ['table', 'only'].find(k => k === safeGet('pt_crm_prog_rp')) || 'charts';
             const old = box(); if (old) old.remove();
-            const on = V.charts && V.has, row = (v, ic, t, sub, off) => `<label class="xl-opt" ${off ? 'style="opacity:.55;cursor:default"' : ''}><input type="radio" name="progRp" ${(v === 'charts') === on ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="PTReport.pick('${v}')"><span class="xl-box"><i class="fa-solid fa-check"></i></span><span class="xl-ic"><i class="fa-solid ${ic}"></i></span><span class="flex-1 min-w-0"><b>${t}</b><small>${sub}</small></span></label>`;
+            const row = (v, ic, t, sub, off) => `<label class="xl-opt" ${off ? 'style="opacity:.55;cursor:default"' : ''}><input type="radio" name="progRp" ${v === kindNow() ? 'checked' : ''} ${off ? 'disabled' : ''} onchange="PTReport.pick('${v}')"><span class="xl-box"><i class="fa-solid fa-check"></i></span><span class="xl-ic"><i class="fa-solid ${ic}"></i></span><span class="flex-1 min-w-0"><b>${t}</b><small>${sub}</small></span></label>`;
+            const none = T('Khách chưa có cân nặng, số đo từ check-in|No weight or measurements from check-ins yet');
             const m = document.createElement('div'); m.id = 'progRpModal'; m.className = 'xl-modal';
             m.innerHTML = `<div class="xl-card rp-card" role="dialog" aria-label="${T('Gửi báo cáo cho khách|Send a report to the client')}">
                 <div class="flex items-center justify-between gap-2 mb-1"><div class="text-sm font-extrabold min-w-0 truncate"><i class="fa-solid fa-share-nodes text-emerald-600 mr-1.5"></i>${T('Gửi báo cáo|Send report')}: ${esc(c.name)}</div><button type="button" onclick="PTReport.close()" aria-label="${T('Đóng|Close')}" class="w-8 h-8 shrink-0 rounded-full hover:bg-slate-100 cursor-pointer"><i class="fa-solid fa-xmark"></i></button></div>
                 ${row('table', 'fa-table-cells', T('Chỉ bảng ghi tạ|Weight log only'), T('3 tuần gần nhất, từng buổi|Last 3 weeks, by session'))}
-                ${row('charts', 'fa-chart-line', T('Kèm biểu đồ|With charts'), V.has ? T('Cân nặng, số đo các vòng + bảng ghi tạ|Body weight, measurements + weight log') : T('Khách chưa có cân nặng, số đo từ check-in|No weight or measurements from check-ins yet'), !V.has)}
+                ${row('only', 'fa-chart-line', T('Chỉ biểu đồ|Charts only'), V.has ? T('Cân nặng + số đo các vòng|Body weight + measurements') : none, !V.has)}
+                ${row('charts', 'fa-layer-group', T('Bảng ghi tạ + biểu đồ|Weight log + charts'), V.has ? T('Biểu đồ ở trên, bảng ghi tạ ở dưới|Charts on top, weight log below') : none, !V.has)}
                 <div class="rp-pages"></div><div class="rp-foot"></div></div>`;
             m.addEventListener('click', (e) => { if (e.target === m) PTReport.close(); });
             document.body.appendChild(m); make();
         },
-        pick(v) { V.charts = v === 'charts'; safeSet('pt_crm_prog_rp', v); make(); },
+        pick(v) { V.kind = v; safeSet('pt_crm_prog_rp', v); make(); },
         send() { navigator.share({ files: [V.file] }).catch(e => { if (!e || e.name !== 'AbortError') PTReport.save(); }); },
         save() {
             if (!V.file) return;

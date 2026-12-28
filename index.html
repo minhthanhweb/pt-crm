@@ -1652,8 +1652,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         .rp-pages p { padding: 48px 12px; text-align: center; font-size: 12px; }
         .rp-foot { display: grid; gap: 8px; margin-top: 10px; }
         @media (max-height: 520px) and (min-width: 600px) { /* điện thoại xoay ngang: chọn bên trái, xem trước bên phải */
-            .rp-card { display: grid; width: min(720px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; }
-            .rp-pages { grid-column: 2; grid-row: 1 / 5; margin: 0; max-height: calc(100vh - 66px); } .rp-foot { align-self: end; }
+            .rp-card { display: grid; width: min(720px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 14px; }
+            .rp-pages { grid-column: 2; grid-row: 1 / 6; margin: 0; max-height: calc(100vh - 66px); } .rp-foot { align-self: end; }
         }
         .xl-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #e2e8f0; cursor: pointer; transition: border-color .2s, background .2s, scale .2s; }
         .xl-opt:active { scale: .98; }
