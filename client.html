@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <script>/* Ngôn ngữ trang khách: link HLV gửi có ?lang=en khi app HLV đang tiếng Anh → nhớ trên máy khách (cả khi mở từ icon màn hình chính).
-   Nhúng trong app HLV (embed=1): theo ngôn ngữ app HLV. Câu dịch nằm trong lang-en.js (dùng chung với app HLV). */
-try{var lq=location.search;if(/[?&]lang=en/.test(lq))localStorage.setItem('pt_k_lang','en');else if(/[?&]lang=vi/.test(lq))localStorage.setItem('pt_k_lang','vi');
+   Nhúng trong app HLV (embed=1): theo ngôn ngữ app HLV. Câu dịch nằm trong lang-en.js (dùng chung với app HLV).
+   Khách tự chọn trong bảng Giao diện (thmLang) thì có pt_k_lang_me = 1: từ đó không theo ?lang= trên link nữa. */
+try{var lq=location.search;if(!localStorage.getItem('pt_k_lang_me')){if(/[?&]lang=en/.test(lq))localStorage.setItem('pt_k_lang','en');else if(/[?&]lang=vi/.test(lq))localStorage.setItem('pt_k_lang','vi');}
 if(/[?&]embed=1/.test(lq)?localStorage.getItem('pt_crm_lang')==='en':localStorage.getItem('pt_k_lang')==='en'){document.documentElement.lang='en';
 window.PT_LANG_EXTRA={'Sáng':'Breakfast','Trưa':'Lunch','Chiều':'Afternoon','Tối':'Dinner','Mông':'Hips','Bụng':'Belly','Đùi':'Thighs','Bắp tay':'Arms','Eo':'Waist'};
 document.write('<script src="lang-en.js"><\/script>');}}catch(e){}</script>
@@ -889,13 +890,22 @@ function thmPaint() {
     ov.innerHTML = '<div class="rm-sheet" role="dialog" aria-modal="true" aria-label="Giao diện"' + (first ? '' : ' style="animation:none"') + '><div class="rm-h"><h2>Giao diện</h2><button type="button" data-thm="close" aria-label="Đóng">×</button></div>' +
         segHtml('thm', [['auto', 'Tự động'], ['light', 'Nền sáng'], ['dark', 'Nền tối']], c.mode) +
         (tabList().length > 1 ? '<div class="field"><div class="lbl">Vị trí menu khi xoay ngang, laptop</div>' + segHtml('navside', [['l', 'Bên trái'], ['r', 'Bên phải']], navSide()) + '</div>' : '') +
+        '<div class="field"><div class="lbl"><span data-no-tr>Ngôn ngữ · Language</span></div>' + segHtml('lang', [['vi', '<span data-no-tr>Tiếng Việt</span>'], ['en', 'English']], document.documentElement.lang === 'en' ? 'en' : 'vi') + '</div>' +
         '<div class="rm-list" role="radiogroup" aria-label="Bảng màu">' + THM_PALS.map((p) => '<button type="button" role="radio" aria-checked="' + (p[0] === c.pal) + '" class="rm-r thm-r" data-thm="pal" data-v="' + p[0] + '"><i class="thm-sw" style="background:linear-gradient(135deg,' + p[2] + ' 50%,' + p[3] + ' 50%)"></i><b>' + p[1] + '</b>' + (p[0] === c.pal ? I_CHECK : '') + '</button>').join('') + '</div>' +
         '<div class="note">Tự động đổi theo chế độ sáng, tối của máy. Lựa chọn được nhớ trên máy này.</div></div>';
 }
 const navSide = () => { const c = document.documentElement.classList; return c.contains('nav-l') ? 'l' : c.contains('nav-r') ? 'r' : matchMedia('(min-width:1000px)').matches ? 'l' : 'r'; };
+/* Đổi ngôn ngữ: gửi nốt số đang chờ lưu rồi tải lại trang (câu dịch chỉ gắn lúc mở trang) */
+async function thmLang(v) {
+    if (v === (document.documentElement.lang === 'en' ? 'en' : 'vi')) return;
+    try { localStorage.setItem('pt_k_lang', v); localStorage.setItem('pt_k_lang_me', '1'); } catch (e) { return; }
+    try { await Promise.race([flush(), new Promise((r) => setTimeout(r, 2500))]); } catch (e) {}
+    location.reload();
+}
 function thmSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} thmPaint(); }
 document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-thm],[data-act="thm"],[data-act="navside"]'); if (!b) return;
+    const b = e.target.closest && e.target.closest('[data-thm],[data-act="thm"],[data-act="navside"],[data-act="lang"]'); if (!b) return;
+    if (b.dataset.act === 'lang') return thmLang(b.dataset.v);
     if (b.dataset.act === 'navside') { thmSet('pt_k_nav', b.dataset.v); return dispatchEvent(new Event('resize')); } /* resize: hình trang trí lễ né chỗ mới của menu */
     if (b.dataset.act) return thmSet('pt_k_theme', b.dataset.v);
     const k = b.dataset.thm;
@@ -2000,19 +2010,16 @@ html.dark.fest #festTop { color: rgba(255,255,255,.35); }
 html.fest #festTop.ft-tall { height: 26px; color: rgba(160,110,20,.7); }
 html.dark.fest #festTop.ft-tall { color: rgba(226,168,59,.6); }
 #festTop svg { display: block; width: 100%; height: 100%; }
-#festTop .xl-b { animation: festTw 2.4s ease-in-out infinite; }
-#festTop > svg > g:nth-of-type(3n) { animation-delay: -.8s; }
-#festTop > svg > g:nth-of-type(3n+1) { animation-delay: -1.6s; }
+        #festTop .ft-g { position: absolute; inset: 0; transform-origin: 50% 0; animation: 2.4s ease-in-out infinite; }
+#festTop .ft-tw { animation-name: festTw; } #festTop .ft-sway { animation-name: festSway; animation-duration: 3.2s; }
+#festTop .ft-g:nth-of-type(2) { animation-delay: -.8s; }
+#festTop .ft-g:nth-of-type(3) { animation-delay: -1.6s; }
 @keyframes festTw { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-#festTop .ft-l, #festTop .ft-f { transform-box: fill-box; transform-origin: 50% 0; animation: festSway 3.2s ease-in-out infinite; }
-@keyframes festSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes festSway { 0%, 100% { transform: skewX(5deg); } 50% { transform: skewX(-5deg); } }
 html.fest #festFall { display: block; position: fixed; inset: 0; z-index: 29; pointer-events: none; overflow: hidden; contain: strict; }
-#festFall .ff-i { position: absolute; top: -24px; display: block; animation: ffFall linear infinite; will-change: transform; }
-#festFall .ff-s { display: block; animation: ffSway ease-in-out infinite alternate; }
+#festFall .ff-i { position: absolute; top: -24px; display: block; will-change: transform; }
 #festFall .ff-snow { background: #9fb3c8; }
 html.dark #festFall .ff-snow { background: #fff; }
-@keyframes ffFall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 48px), 0); } }
-@keyframes ffSway { from { transform: translateX(-10px) rotate(0deg); } to { transform: translateX(10px) rotate(var(--ff-spin, 0deg)); } }
 html.fest #festBottom { display: block; }
 #festBottom > div { position: fixed; bottom: var(--fb-b, 0px); width: clamp(84px, 13vw, 180px); z-index: 28; pointer-events: none; }
 #festBottom > .fb-l { left: var(--fb-l, 0px); }
@@ -2022,7 +2029,7 @@ html.fest #festBottom { display: block; }
 ${CFG.badgeSel ? `html.fest ${CFG.badgeSel} { position: relative; overflow: visible; }
 html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-events: none; z-index: 2; background: var(--fest-badge) center / contain no-repeat;
     left: var(--fest-bx); top: var(--fest-by); width: var(--fest-bw); height: var(--fest-bh); transform: rotate(var(--fest-br)); }` : ''}
-@media (prefers-reduced-motion: reduce) { #festTop .xl-b, #festTop .ft-l, #festTop .ft-f { animation: none; } #festFall { display: none !important; } }`;
+@media (prefers-reduced-motion: reduce) { #festTop .ft-g { animation: none; } #festFall { display: none !important; } }`;
     const st = document.createElement('style'); st.id = 'festCss'; st.textContent = css; document.head.appendChild(st);
     const mkEl = (tag, id) => { const e = document.createElement(tag); e.id = id; e.setAttribute('aria-hidden', 'true'); document.body.appendChild(e); return e; };
     const elTop = mkEl('div', 'festTop'), elFall = mkEl('div', 'festFall'), elBot = mkEl('div', 'festBottom');
@@ -2037,27 +2044,29 @@ html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-eve
         const t = f.top; elTop.className = t && t.type === 'lanterns' ? 'ft-tall' : '';
         if (!t) { elTop.innerHTML = ''; return; }
         const w = Math.max(320, window.innerWidth), C = t.colors;
+        /* Đồ treo chia 3 lớp xen kẽ, mỗi lớp 1 chuyển động (mờ tỏ / nghiêng) để máy yếu không phải tính từng món theo khung hình */
+        const G = ['', '', ''], put = (h, wire, cls, g) => { const sv = (x) => '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' + x + '</svg>'; elTop.innerHTML = sv('<path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>') + g.map(x => '<div class="ft-g ' + cls + '">' + sv(x) + '</div>').join(''); };
         if (t.type === 'lanterns') {   /* đèn lồng: chóp + tua vàng, đung đưa */
-            const gap = 58, n = Math.ceil(w / gap) + 1; let wire = 'M0 2', b = '';
+            const gap = 58, n = Math.ceil(w / gap) + 1; let wire = 'M0 2';
             for (let i = 0; i < n; i++) {
                 const x = i * gap, cx = x + gap / 2, col = C[i % C.length]; wire += ' Q' + cx + ' 7 ' + (x + gap) + ' 2';
-                b += '<g class="ft-l"><line x1="' + cx + '" y1="4.5" x2="' + cx + '" y2="7" stroke="currentColor"/><rect x="' + (cx - 3) + '" y="7" width="6" height="2" rx=".6" fill="#D4A017"/><ellipse cx="' + cx + '" cy="13.5" rx="6.2" ry="5.4" fill="' + col + '"/><path d="M' + cx + ' 8.2v10.6M' + (cx - 3.2) + ' 8.9q-1.6 4.6 0 9.2M' + (cx + 3.2) + ' 8.9q1.6 4.6 0 9.2" stroke="rgba(0,0,0,.3)" stroke-width=".6" fill="none"/><rect x="' + (cx - 3) + '" y="18.3" width="6" height="2" rx=".6" fill="#D4A017"/><line x1="' + cx + '" y1="20.3" x2="' + cx + '" y2="25" stroke="#D4A017" stroke-width="1.2"/></g>';
+                G[i % 3] += '<g><line x1="' + cx + '" y1="4.5" x2="' + cx + '" y2="7" stroke="currentColor"/><rect x="' + (cx - 3) + '" y="7" width="6" height="2" rx=".6" fill="#D4A017"/><ellipse cx="' + cx + '" cy="13.5" rx="6.2" ry="5.4" fill="' + col + '"/><path d="M' + cx + ' 8.2v10.6M' + (cx - 3.2) + ' 8.9q-1.6 4.6 0 9.2M' + (cx + 3.2) + ' 8.9q1.6 4.6 0 9.2" stroke="rgba(0,0,0,.3)" stroke-width=".6" fill="none"/><rect x="' + (cx - 3) + '" y="18.3" width="6" height="2" rx=".6" fill="#D4A017"/><line x1="' + cx + '" y1="20.3" x2="' + cx + '" y2="25" stroke="#D4A017" stroke-width="1.2"/></g>';
             }
-            elTop.innerHTML = '<svg viewBox="0 0 ' + w + ' 26" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+            put(26, wire, 'ft-sway', G);
         } else if (t.type === 'bunting') {   /* dây cờ tam giác */
-            const gap = 22, n = Math.ceil(w / gap) + 1; let wire = 'M0 1.5', b = '';
+            const gap = 22, n = Math.ceil(w / gap) + 1; let wire = 'M0 1.5';
             for (let i = 0; i < n; i++) {
                 const x = i * gap; wire += ' L' + (x + gap) + ' 1.5';
-                b += '<path class="ft-f" d="M' + (x + 3) + ' 1.5H' + (x + gap - 3) + 'L' + (x + gap / 2) + ' 14Z" fill="' + C[i % C.length] + '"/>';
+                G[i % 3] += '<path d="M' + (x + 3) + ' 1.5H' + (x + gap - 3) + 'L' + (x + gap / 2) + ' 14Z" fill="' + C[i % C.length] + '"/>';
             }
-            elTop.innerHTML = '<svg viewBox="0 0 ' + w + ' 16" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+            put(16, wire, 'ft-sway', G);
         } else {   /* dây đèn nhấp nháy */
-            const gap = 34, n = Math.ceil(w / gap) + 1; let wire = 'M0 3', b = '';
+            const gap = 34, n = Math.ceil(w / gap) + 1; let wire = 'M0 3';
             for (let i = 0; i < n; i++) {
                 const x = i * gap, bx = x + gap / 2, by = 6.5; wire += ' Q' + bx + ' 9 ' + (x + gap) + ' 3';
-                b += '<g class="xl-b"><rect x="' + (bx - 1.6) + '" y="' + (by - 1) + '" width="3.2" height="2.4" rx=".6" fill="#555"/><ellipse cx="' + bx + '" cy="' + (by + 4.6) + '" rx="2.9" ry="3.9" fill="' + C[i % C.length] + '"/></g>';
+                G[i % 3] += '<g><rect x="' + (bx - 1.6) + '" y="' + (by - 1) + '" width="3.2" height="2.4" rx=".6" fill="#555"/><ellipse cx="' + bx + '" cy="' + (by + 4.6) + '" rx="2.9" ry="3.9" fill="' + C[i % C.length] + '"/></g>';
             }
-            elTop.innerHTML = '<svg viewBox="0 0 ' + w + ' 16" preserveAspectRatio="none"><path d="' + wire + '" fill="none" stroke="currentColor" stroke-width="1"/>' + b + '</svg>';
+            put(16, wire, 'ft-tw', G);
         }
     }
     function placeBottom() {   /* né thanh menu cố định: dưới đáy (điện thoại dọc) / cột trái (máy tính) / cột phải (điện thoại ngang) */
@@ -2082,7 +2091,7 @@ html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-eve
 
     let run = null, shown = '';
     /* Vật rơi bằng phần tử HTML + CSS animation (transform), KHÔNG dùng canvas: canvas toàn màn hình trên máy tính bảng Android
-       bị vẽ lỗi thành dải vệt trắng (16/12, giảm độ nét cũng không hết). Mỗi hạt = 1 span rơi (ff-i) chứa 1 span đung đưa / xoay (ff-s). */
+       bị vẽ lỗi thành dải vệt trắng (16/12, giảm độ nét cũng không hết). Mỗi hạt = 1 span (ff-i) có đúng 1 chuyển động gồm rơi + đung đưa + xoay; ff-s chỉ là hình. */
     function fallStart(f) {
         const F = f.fall; if (!F || run) return;
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -2098,15 +2107,19 @@ html.fest ${CFG.badgeSel}::before { content: ""; position: absolute; pointer-eve
                 : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 24 24"><g fill="' + c[0] + '">' + [0, 72, 144, 216, 288].map(a => '<ellipse rx="4.4" ry="6.6" cy="-5.8" transform="rotate(' + a + ')"/>').join('') + '</g><circle r="3.2" fill="' + c[1] + '"/></svg>';
             return 'width:' + sz + 'px;height:' + sz + 'px;background:' + svgUrl(svg) + ' center/contain no-repeat';
         };
-        let h = '';
+        let h = ''; const mv = [];
         for (let i = 0; i < n; i++) {
             const r = T === 'snow' ? 1 + Math.random() * 2.2 : T === 'confetti' ? 2.5 + Math.random() * 2 : 3.5 + Math.random() * 2.5;
             const dur = (H + 40) / (T === 'snow' ? 14 + Math.random() * 22 : 18 + Math.random() * 20);   /* giây, cùng tốc độ bản cũ */
-            const sway = 2.5 + Math.random() * 2.5, spin = T === 'snow' ? 0 : (Math.random() < .5 ? -1 : 1) * (T === 'confetti' ? 540 : 180);
-            h += '<span class="ff-i" style="left:' + (Math.random() * 100).toFixed(1) + '%;opacity:' + (.45 + Math.random() * .45).toFixed(2) + ';animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + (Math.random() * dur).toFixed(1) + 's">' +
-                '<span class="ff-s' + (T === 'snow' ? ' ff-snow' : '') + '" style="' + look(pick(), r) + ';--ff-spin:' + spin + 'deg;animation-duration:' + sway.toFixed(1) + 's;animation-delay:-' + (Math.random() * sway).toFixed(1) + 's"></span></span>';
+            const spin = T === 'snow' ? 0 : (Math.random() < .5 ? -1 : 1) * (T === 'confetti' ? 540 : 180);
+            mv.push([dur, spin]);
+                    h += '<span class="ff-i" style="left:' + (Math.random() * 100).toFixed(1) + '%;opacity:' + (.45 + Math.random() * .45).toFixed(2) + '">' +
+                '<span class="ff-s' + (T === 'snow' ? ' ff-snow' : '') + '" style="display:block;' + look(pick(), r) + '"></span></span>';
         }
         elFall.innerHTML = h; run = true;
+                /* Chuyển động tính sẵn bằng số (không dùng biến CSS / vh trong keyframes): máy chỉ việc dời lớp, không phải tính lại kiểu mỗi khung hình */
+                [...elFall.children].forEach((e, i) => { const [dur, spin] = mv[i], K = 8, kf = []; for (let q = 0; q <= K; q++) kf.push({ transform: 'translate3d(' + (q % K ? (q % 2 ? 12 : -12) : 0) + 'px,' + Math.round((H + 48) * q / K) + 'px,0) rotate(' + Math.round(spin * q / K) + 'deg)' });
+                    e.animate(kf, { duration: dur * 1000, delay: -Math.random() * dur * 1000, iterations: Infinity }); });
     }
     function fallStop() { run = null; elFall.innerHTML = ''; }
     function state() { const f = festNow(); return { f, on: !!f && LS.get('pt_crm_' + f.id) !== 'off' }; }
