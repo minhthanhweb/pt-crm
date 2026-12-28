@@ -1210,7 +1210,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             #appNav > .tab-btn { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px !important;
                 padding: 6px 0 5px !important; border-radius: 20px !important; background: transparent !important; box-shadow: none !important; color: #cbd5e1; transition: color .3s; }
             #appNav > .tab-btn > .truncate { display: none; }
-            #appNav > .tab-btn::after { content: attr(data-short); font-size: 9.5px; font-weight: 700; line-height: 1.1; white-space: nowrap; letter-spacing: -.01em; }
+            #appNav > .tab-btn::after { content: attr(data-short); font-size: clamp(7.5px, 2.35vw, 9.5px); font-weight: 700; line-height: 1.1; white-space: nowrap; letter-spacing: -.03em; }
             #appNav > .tab-btn .tab-ico { width: 26px; height: 22px; background: transparent !important; font-size: 16px; color: #94a3b8; transition: color .3s, transform .35s cubic-bezier(.34,1.56,.64,1); }
             #appNav > .tab-btn.tab-active { color: #fff; }
             #appNav > .tab-btn.tab-active .tab-ico { color: #6ee7b7; transform: translateY(-1px) scale(1.12); }
@@ -1943,7 +1943,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         html[data-pal]:not(.dark) #appHeader nav#appNav { background: rgba(255,255,255,.94) !important; border: 1px solid #E6E6E6 !important; box-shadow: 0 8px 28px rgba(0,0,0,.08) !important; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn { color: #444444 !important; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn .tab-ico { color: #555555 !important; }
-        html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:hover { background: #F4F4F4 !important; }
+        /* chỉ khi dùng chuột: trên màn cảm ứng, :hover dính lại ở mục vừa chạm / kéo nên để lại vệt xám ở mục cũ */
+        @media (hover: hover) and (pointer: fine) and (orientation: landscape) { html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:hover { background: rgba(0,0,0,.05) !important; } }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn.tab-active { background: transparent !important; color: #111111 !important; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn.tab-active .tab-ico { color: var(--acc) !important; }
         html[data-pal="volt"]:not(.dark) #appHeader nav#appNav > .tab-btn.tab-active .tab-ico { color: #111111 !important; }
