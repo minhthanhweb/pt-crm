@@ -13494,15 +13494,15 @@ service cloud.firestore {
             return rehabSig(cid) ? `<div class="text-[11px] text-slate-500 leading-relaxed"><i class="fa-solid fa-person-walking mr-1"></i>Kế hoạch phục hồi tự lên link này, ${client.self ? 'bạn' : 'khách'} xem ở mục Phục hồi.</div>` : '';
         }
         /* Màu ban đầu của trang khách: HLV chọn sẵn, lưu shares/{token}.pal. Khách tự đổi màu trên máy họ thì theo khách (thmApply ở client.html).
-           Chưa tạo link: nhớ tạm ở sharePalNew, shareCreate ghi vào link mới. Trang của chính HLV luôn theo màu app nên không có mục này */
+           Chưa tạo link: nhớ tạm ở sharePalNew, shareCreate ghi vào link mới. Hiện ở mọi chỗ bấm Gửi, kể cả hồ sơ Cá nhân (người dùng muốn vậy); riêng bản nhúng trong app theo màu app */
         const sharePalNew = {};
         const sharePalOf = (cid) => (ckShares()[cid] || {}).pal || sharePalNew[cid] || 'goc';
         function sharePalHtml(cid, client) {
-            if (client.self) return '';
+            const me = client.self, ttl = me ? 'Màu trang của bạn' : 'Màu trang của khách';
             const cur = PALETTES.find(p => p[0] === sharePalOf(cid)) || PALETTES[0];
-            return `<div class="space-y-1.5"><div class="font-extrabold text-slate-900">Màu trang của khách</div><div class="share-pal" role="radiogroup" aria-label="Màu trang của khách">${PALETTES.map(p =>
+            return `<div class="space-y-1.5"><div class="font-extrabold text-slate-900">${ttl}</div><div class="share-pal" role="radiogroup" aria-label="${ttl}">${PALETTES.map(p =>
                 `<button type="button" role="radio" aria-checked="${p === cur}" aria-label="${p[1]}" title="${p[1]}" onclick="shareSetPal('${p[0]}')"><i style="--a:${p[2]};--b:${p[3]}"></i></button>`).join('')}</div>` +
-                `<div class="text-[11px] text-slate-500 leading-relaxed"><b>${cur[1]}</b>. <span>Khách mở link thấy màu này đầu tiên, vẫn tự đổi được. Khách đã tự chọn màu thì giữ màu của khách.</span></div></div>`;
+                `<div class="text-[11px] text-slate-500 leading-relaxed"><b>${cur[1]}</b>. <span>${me ? 'Áp dụng khi bạn mở trang bằng link. Phần Check-in của tôi trong app vẫn theo màu app.' : 'Khách mở link thấy màu này đầu tiên, vẫn tự đổi được. Khách đã tự chọn màu thì giữ màu của khách.'}</span></div></div>`;
         }
         async function shareSetPal(id) {
             const cid = selectedMealClientId, sh = ckShares()[cid];
@@ -13510,7 +13510,7 @@ service cloud.firestore {
             const old = sh.pal; if ((old || 'goc') === id) return;
             sh.pal = id; renderShareModal();
             try { await window.FB.setSharePal(sh.token, id); saveState(); }
-            catch (e) { if (sh.pal === id) { if (old) sh.pal = old; else delete sh.pal; } renderShareModal(); showToast('Chưa đổi được màu trang khách. Kiểm tra mạng rồi thử lại.', 'error'); }
+            catch (e) { if (sh.pal === id) { if (old) sh.pal = old; else delete sh.pal; } renderShareModal(); showToast('Chưa đổi được màu trang. Kiểm tra mạng rồi thử lại.', 'error'); }
         }
         /* Bật/tắt cho khách xem plan tập + tự ghi tạ (mặc định bật khi khách có plan) */
         function shareWkHtml(cid, client) {
