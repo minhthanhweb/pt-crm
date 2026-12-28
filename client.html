@@ -950,13 +950,13 @@ function draw() {
     h += '<div class="body">';
     h += grp('t', remCard() + weekCard() + weighHtml()) + '<div class="g g-a">';
     if (hasC) h += segHtml('mode', [['main', 'Ngày tập'], ['cardio', 'Ngày cardio']], S.mode);
+    const byM = mlHas() && S.byMeal;
+    if (mlHas()) h += segHtml('mlview', [['', 'Ghi món đã ăn'], ['1', 'Chia theo bữa']], byM ? '1' : '');
     // tổng kết
     h += '<div class="card"><div class="row" style="align-items:flex-end"><div><div class="note" style="font-weight:600">Đã ăn hôm nay</div><div class="eaten">' + fmt(t.total) + ' <small>/ ' + fmt(t.pK) + ' kcal</small></div></div><div style="font-size:13px;font-weight:700;background:var(--tint);border-radius:999px;padding:6px 12px">' + t.pct + '%</div></div>';
     h += '<div class="bar"><i style="width:' + Math.min(100, t.pct) + '%"></i></div>';
     h += '<div class="macros"><div style="background:var(--bl-bg)"><b style="color:var(--bl)">Đạm</b>' + Math.round(t.P) + '<span> / ' + Math.round(t.pP) + 'g</span></div><div style="background:var(--yl-bg)"><b style="color:var(--yl)">Bột</b>' + Math.round(t.C) + '<span> / ' + Math.round(t.pC) + 'g</span></div><div style="background:var(--red-bg)"><b style="color:var(--red)">Mỡ</b>' + Math.round(t.F) + '<span> / ' + Math.round(t.pF) + 'g</span></div></div>';
     h += '<div class="note">' + (t.oK > 0 ? 'Đã gồm ' + fmt(t.oK) + ' kcal từ món khác (chỉ tính kcal, chưa chia đạm bột mỡ).' : 'Chưa có món khác.') + '</div></div>';
-    const byM = mlHas() && S.byMeal;
-    if (mlHas()) h += segHtml('mlview', [['', 'Ghi món đã ăn'], ['1', 'Chia theo bữa']], byM ? '1' : '');
     h += '</div><div class="g g-b">';
     if (byM) h += mlHtml();
     else h += '<div class="g-hd"><div class="h2">Món trong ngày (tính theo gram)</div><div class="note" style="margin-top:2px">Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.</div></div>';
