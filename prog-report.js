@@ -3,12 +3,12 @@
    - PTReport.open(cid): bảng chọn nội dung (chỉ bảng ghi tạ | kèm biểu đồ), xem trước, gửi / lưu file.
    - Số liệu tạ lấy đúng tuần đang xem + 2 tuần trước. Cân nặng, số đo lấy từ check-in của khách,
      tuần cũ hơn lấy từ bản tóm tắt client.ta (bảng So sánh plan).
-   - Vẽ từng trang A4 lên canvas rồi gói thành PDF bằng RHPdf.pack (rehab-pdf.js).
+   - Cả báo cáo là 1 trang dài liền mạch (không chia trang A4): vẽ lên canvas rồi gói thành PDF bằng RHPdf.pack (rehab-pdf.js).
    - Chữ viết dạng 'Việt|English'.
    ========================================================================= */
 (function () {
     'use strict';
-    const W = 595, H = 842, M = 36, IW = W - 2 * M, S = 2.5, BOT = H - 42, MAX_WK = 12;
+    const W = 595, M = 36, IW = W - 2 * M, MAX_WK = 12, MAX_PX = 16e6; /* iPhone chỉ vẽ được canvas tới ~16,7 triệu điểm */
     const FF = "'Be Vietnam Pro', 'Segoe UI', Roboto, Arial, sans-serif";
     const C = { ink: '#111827', mute: '#6B7280', line: '#E5E7EB', soft: '#F7F8F9', acc: '#047857', tint: '#ECFDF5' };
     const en = () => appLang() === 'en';
@@ -53,14 +53,16 @@
     }
 
     /* ---------- Vẽ ---------- */
-    function draw(cid, charts) {
-        const c = appState.clients.find(x => x.id === cid) || {}, tb = tableData(cid), pages = [];
+    /* Gọi 2 lần: lần đầu (h = 0) để đo chiều dài, lần sau vẽ thật đúng chiều dài đó */
+    function draw(cid, charts, h = 0) {
+        const c = appState.clients.find(x => x.id === cid) || {}, tb = tableData(cid), cv = document.createElement('canvas');
         let x, y;
         const font = (size, w) => { x.font = `${w} ${size}px ${FF}`; };
         const put = (s, px, py, size, w, color, align) => { font(size, w); x.fillStyle = color; x.textAlign = align || 'left'; x.fillText(s, px, py); x.textAlign = 'left'; };
         const wrap = (s, w, size, weight) => { font(size, weight); const out = []; let l = ''; String(s).split(/\s+/).forEach(t => { if (l && x.measureText(l + ' ' + t).width > w) { out.push(l); l = t; } else l = l ? l + ' ' + t : t; }); out.push(l); return out; };
         const rect = (px, py, w, h, r, fill, stroke) => { x.beginPath(); x.roundRect(px, py, w, h, r); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = .8; x.stroke(); } };
-        const page = () => { const cv = document.createElement('canvas'); cv.width = W * S; cv.height = H * S; x = cv.getContext('2d'); x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.lineJoin = x.lineCap = 'round'; pages.push({ c: cv, links: [] }); y = M; };
+        const S = h ? Math.min(2.5, Math.sqrt(MAX_PX / (W * h))) : 1;
+        cv.width = Math.round(W * S); cv.height = Math.max(1, Math.round(h * S)); x = cv.getContext('2d'); x.scale(S, S); x.fillStyle = '#fff'; x.fillRect(0, 0, W, h); x.lineJoin = x.lineCap = 'round'; y = M;
         const dm = (t) => { const p = t.split('-'); return p[2] + '/' + p[1]; };
 
         /* Đường gấp khúc gọn: trục ngang theo thời gian thật, tuần không đo thì nối thẳng qua */
@@ -119,8 +121,8 @@
 
         /* Bảng ghi tạ: [chữ đầu cột, vị trí, rộng, canh] */
         const kw = 72, k0 = M + IW - 3 * kw, cName = M + 26, wName = k0 - 126 - cName;
-        function dayHead(d, more) {
-            put(d.title + (more ? ' (' + T('tiếp|cont.') + ')' : ''), M, y + 12, 12, 800, C.ink); y += 20;
+        function dayHead(d) {
+            put(d.title, M, y + 12, 12, 800, C.ink); y += 20;
             rect(M, y, IW, 20, 5, C.soft); rect(k0 + 2 * kw, y, kw, 20, 5, C.tint);
             const h = (s, px, al, col) => put(s, px, y + 13, 8, 700, col || C.mute, al || 'center');
             h(T('Bài tập|Exercise'), cName, 'left'); h('Set × Rep', k0 - 101); h('RIR', k0 - 58); h(T('Nghỉ|Rest'), k0 - 20);
@@ -128,11 +130,8 @@
         }
         function dayTable(d) {
             const rows = d.rows.map(r => { const n = wrap(r.name, wName, 9, 600), k = r.kg.map((s, i) => wrap(s, kw - 8, 8.5, i === 2 ? 800 : 500)); return { r, n, k, h: Math.max(n.length, ...k.map(a => a.length)) * 12 + 9 }; });
-            const all = 40 + rows.reduce((a, q) => a + q.h, 0);
-            if (y + Math.min(all, 40 + rows.slice(0, 3).reduce((a, q) => a + q.h, 0)) > BOT || (all < 260 && y + all > BOT)) page();
             dayHead(d);
             rows.forEach((q, i) => {
-                if (y + q.h > BOT) { page(); dayHead(d, true); }
                 x.fillStyle = C.tint; x.fillRect(k0 + 2 * kw, y, kw, q.h);
                 const mid = (nl) => y + q.h / 2 - (nl - 1) * 6 + 3;
                 put(q.r.code, M + 12, mid(1), 9, 800, C.acc, 'center');
@@ -144,7 +143,6 @@
             y += 18;
         }
 
-        page();
         const end = ckAddDays(tb.from, 6), range = progDM(tb.from) + ' – ' + progDM(end) + '/' + end.getFullYear();
         put(T('BÁO CÁO TIẾN ĐỘ TẬP LUYỆN|TRAINING PROGRESS REPORT'), M, y + 9, 8.5, 800, C.acc);
         const nm = wrap(c.name || '', IW - 170, 21, 800); nm.forEach((s, i) => put(s, M, y + 34 + i * 25, 21, 800, C.ink));
@@ -152,9 +150,10 @@
         y += 46 + (nm.length - 1) * 25; x.fillStyle = C.ink; x.fillRect(M, y, IW, 1.2); y += 16;
         if (charts) chartsBlock();
         tb.days.forEach(dayTable);
-        if (!tb.days.length) put(T('Khách chưa có plan tập.|This client has no workout plan yet.'), M, y + 14, 10.5, 500, C.mute);
-        pages.forEach((p, i) => { x = p.c.getContext('2d'); put(c.name || '', M, H - 20, 8, 500, C.mute); put(T('Trang|Page') + ' ' + (i + 1) + '/' + pages.length, W - M, H - 20, 8, 500, C.mute, 'right'); });
-        return { pages, no: tb.no, from: tb.from };
+        if (!tb.days.length) { put(T('Khách chưa có plan tập.|This client has no workout plan yet.'), M, y + 14, 10.5, 500, C.mute); y += 32; }
+        y += M - 18;
+        if (!h) return draw(cid, charts, Math.ceil(y));
+        return { pages: [{ c: cv, links: [], h }], no: tb.no, from: tb.from };
     }
 
     /* ---------- Bảng chọn + xem trước ---------- */
@@ -175,7 +174,7 @@
     function foot() {
         const m = box(); if (!m) return; const send = canSend(), b = 'w-full py-2.5 rounded-xl text-sm font-extrabold cursor-pointer ';
         m.querySelector('.rp-pages').innerHTML = V.err ? `<p>${T('Chưa tạo được file. Đóng rồi mở lại để thử lần nữa.|Could not create the file. Close and try again.')}</p>`
-            : V.pages ? V.pages.map((u, i) => `<img src="${u}" alt="${T('Trang|Page')} ${i + 1}">`).join('') : `<p>${T('Đang tạo file...|Creating the file...')}</p>`;
+            : V.pages ? `<img src="${V.pages[0]}" alt="${T('Xem trước báo cáo|Report preview')}">` : `<p>${T('Đang tạo file...|Creating the file...')}</p>`;
         m.querySelector('.rp-foot').innerHTML = (send ? `<button type="button" onclick="PTReport.send()" class="${b}bg-emerald-600 hover:bg-emerald-700 text-white"><i class="fa-solid fa-paper-plane mr-1.5"></i>${T('Gửi qua Zalo, Messenger...|Send via your apps')}</button>` : '')
             + `<button type="button" onclick="PTReport.save()" ${V.file ? '' : 'disabled style="opacity:.5"'} class="${b}${send ? 'bg-white text-slate-700 border border-slate-300' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}"><i class="fa-solid fa-download mr-1.5"></i>${T('Lưu file PDF|Save PDF')}</button>`;
     }

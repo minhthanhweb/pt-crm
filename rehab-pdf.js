@@ -83,9 +83,9 @@
         put('%PDF-1.4\n%\u00e2\u00e3\n');
         obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Count ' + pages.length + ' /Kids [' + pages.map(function (p, i) { return (4 + i * 3) + ' 0 R'; }).join(' ') + '] >>'); obj(3, '<< /Title <' + hex + '> >>');
         pages.forEach(function (p, i) {
-            var n = 4 + i * 3, cs = 'q ' + W + ' 0 0 ' + HT + ' 0 0 cm /I Do Q';
-            obj(n, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + HT + '] /Resources << /XObject << /I ' + (n + 2) + ' 0 R >> >> /Contents ' + (n + 1) + ' 0 R /Annots [' + p.links.map(function (l) {
-                return '<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + [l[0], HT - l[1] - l[3], l[0] + l[2], HT - l[1]].map(function (v) { return v.toFixed(1); }).join(' ') + '] /A << /S /URI /URI (' + l[4].replace(/[\\()]/g, '\\$&') + ') >> >>';
+            var n = 4 + i * 3, ph = p.h || HT, cs = 'q ' + W + ' 0 0 ' + ph + ' 0 0 cm /I Do Q'; /* p.h: trang dài hơn A4 */
+            obj(n, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + ph + '] /Resources << /XObject << /I ' + (n + 2) + ' 0 R >> >> /Contents ' + (n + 1) + ' 0 R /Annots [' + p.links.map(function (l) {
+                return '<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect [' + [l[0], ph - l[1] - l[3], l[0] + l[2], ph - l[1]].map(function (v) { return v.toFixed(1); }).join(' ') + '] /A << /S /URI /URI (' + l[4].replace(/[\\()]/g, '\\$&') + ') >> >>';
             }).join(' ') + '] >>');
             obj(n + 1, '<< /Length ' + cs.length + ' >>', cs);
             obj(n + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.c.width + ' /Height ' + p.c.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpg.length + ' >>', p.jpg);
@@ -101,7 +101,7 @@
             try { await Promise.all([500, 700, 800].map(function (w) { return document.fonts.load(w + ' 12px "Be Vietnam Pro"', 'Phục hồi ế ợ'); })); } catch (e) {}
             return this.pack(draw(doc), doc.sub);
         },
-        /* Gói các trang canvas [{ c, links }] thành PDF; prog-report.js (báo cáo Tăng tạ) cũng dùng */
+        /* Gói các trang canvas [{ c, links, h: chiều cao, mặc định A4 }] thành PDF; prog-report.js (báo cáo Tăng tạ) cũng dùng */
         pack: function (pages, title) {
             var urls = [];
             pages.forEach(function (p) { var u = p.c.toDataURL('image/jpeg', .88), b = atob(u.split(',')[1]); p.jpg = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) p.jpg[i] = b.charCodeAt(i); urls.push(u); });
