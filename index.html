@@ -4959,7 +4959,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             }
             navThumbUpdate(true);
             if (tabId === 'tab2') renderMealPlan();
-            if (tabId === 'tab3') renderWp();
+            if (tabId === 'tab3') { renderWp(); rhWarm(); }
             if (tabId === 'tab4') renderProgression();
             if (tabId === 'tab5') renderSchedule();
             if (tabId === 'tab6') renderRevenue();
@@ -5835,12 +5835,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (v === 'lib') document.getElementById('wpLibCol').classList.add('fl-open');
             if (v) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-        /* Phục hồi vận động + Giãn cơ: chỉ tải các file này khi mở lần đầu */
+        /* Phục hồi vận động + Giãn cơ: 5 file tải riêng, tải ngầm lúc app rảnh (hoặc khi vào tab Plan tập) để bấm vào là có ngay */
+        const RH_FILES = ['rehab-data.js', 'rehab-list.js', 'rehab.js', 'gym-data.js', 'gym.js'];
         function rhLoad() {
-            const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
-            if (!rhLoad.p) rhLoad.p = Promise.resolve(window.RH_DATA || add('rehab-data.js')).then(() => window.RH_DATA.LIST.length || add('rehab-list.js')).then(() => window.RH || add('rehab.js')).then(() => { if (!window.RH) throw new Error('net'); return window.GYM_DATA || add('gym-data.js'); }).then(() => window.GYM || add('gym.js')).then(() => { if (!window.GYM) throw new Error('net'); }).catch(e => { rhLoad.p = null; throw e; });
+            const q = rhLoad.n ? '?r=' + rhLoad.n : ''; /* lần trước hỏng: đổi địa chỉ, vì trình duyệt nhớ luôn lần preload hỏng */
+            const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src + q; s.onload = ok; s.onerror = () => { s.remove(); no(new Error('net')); }; document.head.appendChild(s); });
+            /* preload: kéo cả 5 file về cùng lúc; chuỗi bên dưới chỉ còn chạy chúng theo đúng thứ tự */
+            if (!rhLoad.p && !window.GYM) RH_FILES.forEach(f => { const l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = f + q; l.onload = l.onerror = () => l.remove(); document.head.appendChild(l); });
+            if (!rhLoad.p) rhLoad.p = Promise.resolve(window.RH_DATA || add('rehab-data.js')).then(() => window.RH_DATA.LIST.length || add('rehab-list.js')).then(() => window.RH || add('rehab.js')).then(() => { if (!window.RH) throw new Error('net'); return window.GYM_DATA || add('gym-data.js'); }).then(() => window.GYM || add('gym.js')).then(() => { if (!window.GYM) throw new Error('net'); }).catch(e => { rhLoad.p = null; rhLoad.n = (rhLoad.n || 0) + 1; throw e; });
             return rhLoad.p;
         }
+        function rhWarm() { if (!window.GYM) rhLoad().then(() => RH.tile()).catch(() => {}); }
+        (window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => setTimeout(rhWarm, 1500));
         async function rhOpen() {
             const el = document.getElementById('rhCard'); if (!window.GYM) el.textContent = 'Đang tải...';
             try { await rhLoad(); RH.open(); } catch (e) { el.textContent = 'Chưa tải được mục này. Kiểm tra mạng rồi mở lại.'; }
