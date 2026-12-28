@@ -2255,6 +2255,30 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         #tourHere button:hover { background: rgba(0,0,0,.05); }
         html.dark #tourHere button { color: #a3a3a3; } html.dark #tourHere button:hover { background: rgba(255,255,255,.07); }
         #tourHere ~ .tab-panel { margin-top: 6px; }
+        /* ===== KÍNH LỎNG (28/12): thanh menu + ô trượt giống trang khách (client.html, --nav / --th), áp cho mọi bảng màu, cả Đen trắng.
+           Đổi độ trong / độ mờ: chỉ sửa các biến --lg-*. Màu ánh trên ô chọn lấy theo bảng màu (--lg-rgb) ===== */
+        html[data-pal] { --lg-rgb: var(--acc-rgb);
+            --lg-nav: linear-gradient(160deg, rgba(255,255,255,.62), rgba(241,245,249,.55)); --lg-nav-bd: rgba(255,255,255,.8);
+            --lg-nav-sh: 0 10px 30px rgba(15,23,42,.18), inset 0 1px 0 rgba(255,255,255,.9);
+            --lg-th: radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.4), transparent 55%), linear-gradient(160deg, rgba(255,255,255,.7), rgba(255,255,255,.3) 45%, rgba(255,255,255,.5)), rgba(var(--lg-rgb), .2);
+            --lg-th-bd: rgba(255,255,255,.95); --lg-th-sh: inset 0 1px 0 #fff, 0 4px 12px rgba(var(--lg-rgb), .25);
+            --lg-hold: inset 0 1px 0 #fff, 0 8px 20px rgba(15,23,42,.2), 0 0 0 1px rgba(var(--lg-rgb), .45); }
+        html[data-pal="volt"] { --lg-rgb: 170, 214, 0; }
+        html.dark[data-pal] { --lg-nav: linear-gradient(160deg, rgba(58,58,58,.62), rgba(24,24,24,.66)); --lg-nav-bd: rgba(255,255,255,.14);
+            --lg-nav-sh: 0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12);
+            --lg-th: linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.05) 45%, rgba(255,255,255,.1)), rgba(var(--lg-rgb), .2);
+            --lg-th-bd: rgba(255,255,255,.22); --lg-th-sh: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px rgba(0,0,0,.35);
+            --lg-hold: inset 0 1px 0 rgba(255,255,255,.3), 0 8px 20px rgba(0,0,0,.45), 0 0 0 1px rgba(var(--lg-rgb), .5); }
+        html[data-pal][data-pal][data-pal] #appHeader nav#appNav { background: var(--lg-nav) !important; border: 1px solid var(--lg-nav-bd) !important; box-shadow: var(--lg-nav-sh) !important; border-radius: 28px !important;
+            -webkit-backdrop-filter: blur(18px) saturate(190%) !important; backdrop-filter: blur(18px) saturate(190%) !important; }
+        /* Cột menu máy tính mở rộng nằm đè lên nội dung: kính đục hơn để đọc rõ chữ */
+        @media (orientation: landscape) and (min-height: 501px) { html[data-pal]:not(.dark) #appNav.nav-open { --lg-nav: linear-gradient(160deg, rgba(255,255,255,.84), rgba(241,245,249,.78)); }
+            html.dark[data-pal] #appNav.nav-open { --lg-nav: linear-gradient(160deg, rgba(48,48,48,.82), rgba(20,20,20,.86)); } }
+        html[data-pal="volt"][data-pal][data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:is(.tab-active, .nav-hov) :is(.tab-ico, .tab-ico i) { color: #111 !important; }
+        html[data-pal][data-pal][data-pal] #appHeader nav#appNav > .nav-thumb { background: var(--lg-th) !important; border: 1px solid var(--lg-th-bd) !important; box-shadow: var(--lg-th-sh) !important; border-radius: 22px !important; }
+        html[data-pal][data-pal][data-pal] #appHeader nav#appNav > .nav-thumb.lq-drag { box-shadow: var(--lg-hold) !important; }
+        html[data-pal][data-pal][data-pal] :is(.lq-seg:not(.hdr-mode, .bd-seg), .lq-chips) > .lq-thumb { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 4px 12px rgba(var(--lg-rgb), .22) !important; }
+        html[data-pal][data-pal][data-pal] :is(.lq-seg:not(.hdr-mode, .bd-seg), .lq-chips) > .lq-thumb.lq-drag { scale: 1.04 1.08; box-shadow: var(--lg-hold) !important; }
         /* ===== Cài đặt (chạm 1 lần logo) ===== */
         .set-sec { display: flex; flex-direction: column; gap: 6px; }
         .set-cap { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #94a3b8; padding: 0 2px; }
