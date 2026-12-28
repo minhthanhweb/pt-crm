@@ -1110,16 +1110,26 @@ function tabGo(v, from) {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
     render(); scrollTo(0, 0);
 }
+/* Thanh gạt (menu đáy + segHtml): gẩy nhẹ từ 10px là sang mục bên cạnh, không cần kéo hết ô; kéo xa thì dừng ở ô gần nhất; đưa ngón tay quay ngược lại thì thôi */
+function flickMove(t, x, n) {
+    if (Math.abs(x - t.lx) >= 2) { t.dir = Math.sign(x - t.lx); t.lx = x; }
+    const dx = x - t.x; if (t.p == null && Math.abs(dx) < 6) return false;
+    t.p = Math.max(0, Math.min(n - 1, t.at + dx / t.w)); return true;
+}
+function flickTo(t, n) {
+    const to = Math.round(t.p), dx = t.lx - t.x; if (to !== t.at || Math.abs(dx) < 10 || t.dir !== Math.sign(dx)) return to;
+    return Math.max(0, Math.min(n - 1, t.at + t.dir));
+}
 let tabDrag = null, tabDragEnd = 0;
-document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, w: box.firstChild.offsetWidth, at: tabList().indexOf(S.tab), p: null }; });
+document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, lx: e.clientX, w: box.firstChild.offsetWidth, at: tabList().indexOf(S.tab), p: null }; });
 document.addEventListener('pointermove', (e) => {
-    const t = tabDrag; if (!t) return; const dx = e.clientX - t.x; if (t.p == null && Math.abs(dx) < 6) return;
-    t.p = Math.max(0, Math.min(tabList().length - 1, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.classList.add('drag'); t.box.style.setProperty('--to', t.p * 100 + '%');
+    const t = tabDrag; if (!t || !flickMove(t, e.clientX, tabList().length)) return;
+    t.box.classList.remove('slide'); t.box.classList.add('drag'); t.box.style.setProperty('--to', t.p * 100 + '%');
     t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === Math.round(t.p)));
 });
-document.addEventListener('pointerup', () => {
-    const t = tabDrag; if (t) t.box.classList.remove('drag'); tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
-    const v = tabList()[Math.round(t.p)]; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
+document.addEventListener('pointerup', (e) => {
+    const t = tabDrag; if (t) { t.box.classList.remove('drag'); flickMove(t, e.clientX, tabList().length); } tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
+    const v = tabList()[flickTo(t, tabList().length)]; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
     t.box.style.setProperty('--from', t.p * 100 + '%'); t.box.style.setProperty('--to', t.at * 100 + '%'); t.box.classList.add('slide');
 });
 document.addEventListener('pointercancel', () => { const t = tabDrag; tabDrag = null; if (t && t.p != null) render(); });
@@ -1130,19 +1140,19 @@ function segHtml(act, opts, cur) {
     return '<div class="seg' + (f ? ' slide' : '') + '" data-at="' + at + '" style="--n:' + opts.length + ';--to:' + at * 100 + '%' + (f ? ';--from:' + f : '') + '"><i aria-hidden="true"></i>' + opts.map((o, i) => '<button data-act="' + act + '" data-v="' + o[0] + '" aria-pressed="' + (i === at) + '" class="' + (i === at ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>';
 }
 let segDrag = null, segEnd = 0;
-document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.seg'); if (box) segDrag = { box, x: e.clientX, w: box.firstChild.offsetWidth, at: +box.dataset.at, p: null }; });
+document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.seg'); if (box) segDrag = { box, x: e.clientX, lx: e.clientX, w: box.firstChild.offsetWidth, at: +box.dataset.at, p: null }; });
 document.addEventListener('pointermove', (e) => {
-    const t = segDrag; if (!t) return; const dx = e.clientX - t.x; if (t.p == null && Math.abs(dx) < 6) return;
-    t.p = Math.max(0, Math.min(t.box.children.length - 2, t.at + dx / t.w)); t.box.classList.remove('slide'); t.box.style.setProperty('--to', t.p * 100 + '%');
+    const t = segDrag; if (!t || !flickMove(t, e.clientX, t.box.children.length - 1)) return;
+    t.box.classList.remove('slide'); t.box.style.setProperty('--to', t.p * 100 + '%');
     t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === Math.round(t.p)));
 });
 function segDrop(cancel) {
     const t = segDrag; segDrag = null; if (!t || t.p == null) return; segEnd = Date.now();
-    const to = cancel ? t.at : Math.round(t.p), B = t.box.querySelectorAll('button');
+    const to = cancel ? t.at : flickTo(t, t.box.children.length - 1), B = t.box.querySelectorAll('button');
     if (to !== t.at) { S.segFrom = { act: B[to].dataset.act, from: t.p * 100 + '%' }; return B[to].click(); }
     B.forEach((b, i) => b.classList.toggle('on', i === t.at)); t.box.style.setProperty('--from', t.p * 100 + '%'); t.box.style.setProperty('--to', t.at * 100 + '%'); t.box.classList.add('slide');
 }
-document.addEventListener('pointerup', () => segDrop());
+document.addEventListener('pointerup', (e) => { if (segDrag) flickMove(segDrag, e.clientX, segDrag.box.children.length - 1); segDrop(); });
 document.addEventListener('pointercancel', () => segDrop(true));
 document.addEventListener('click', (e) => {
     const b = e.target.closest('.seg button'), at = b && +b.parentElement.dataset.at; if (!b) return;

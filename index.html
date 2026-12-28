@@ -12588,6 +12588,15 @@ service cloud.firestore {
         let splitTimer = null, splitBusy = false;
         const splitSent = {};
         function splitSyncSoon() { clearTimeout(splitTimer); splitTimer = setTimeout(splitSync, 4000); }
+        /* sharePlanHash gộp cả plan tập nên chỉ sửa plan tập cũng thành khác. Khi khác thì đọc lại link, so riêng thực đơn (mode + plans); mỗi bản thực đơn chỉ đọc 1 lần */
+        const mealSame = {};
+        const mealKey = (x) => JSON.stringify(x, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, n) => (o[n] = v[n], o), {}) : v);
+        async function splitCanSend(cid, sh) {
+            if (sh.pubHash === sharePlanHash(cid)) return true;
+            const snap = buildShareSnapshot(cid), key = mealKey({ mode: snap.mode, plans: snap.plans }), id = sh.token + sh.publishedAt + strHash(key);
+            if (!(id in mealSame)) { const d = window.FB.getShare ? await window.FB.getShare(sh.token) : null; mealSame[id] = !!d && mealKey({ mode: d.mode, plans: d.plans }) === key; }
+            return mealSame[id];
+        }
         async function splitSync() {
             if (splitBusy || !(window.FB && window.FB.setShareSplit && window.FB.user && window.FB.user())) return;
             let n = 0; splitBusy = true;
@@ -12595,7 +12604,7 @@ service cloud.firestore {
                 for (const cid of Object.keys(ckShares())) {
                     const sh = ckShares()[cid]; if (!sh || !sh.token || sh.active === false || !sh.publishedAt || !appState.clients.some(c => c.id === cid)) continue;
                     const split = buildShareSplit(cid), sig = strHash(JSON.stringify(split));
-                    if ((sh.token in splitSent ? splitSent[sh.token] : sh.spSig) === sig || sh.pubHash !== sharePlanHash(cid)) continue;
+                    if ((sh.token in splitSent ? splitSent[sh.token] : sh.spSig) === sig || !await splitCanSend(cid, sh)) continue;
                     await window.FB.setShareSplit(sh.token, split); splitSent[sh.token] = sig;
                     const now = ckShares()[cid]; if (now && now.token === sh.token) now.spSig = sig; n++;
                 }
@@ -14296,6 +14305,7 @@ window.FB = {
     },
     push,
     publishShare: (token, data) => setDoc(doc(db, 'shares', token), data),
+    getShare: (token) => getDoc(doc(db, 'shares', token)).then((s) => s.exists() ? s.data() : null),
     setShareRemind: (token, remind) => setDoc(doc(db, 'shares', token), { remind }, { merge: true }),
     setShareRehab: (token, rehab) => setDoc(doc(db, 'shares', token), { rehab }, { merge: true }),
     setShareSplit: (token, split) => setDoc(doc(db, 'shares', token), { split }, { mergeFields: ['split'] }),
