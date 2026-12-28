@@ -59,7 +59,7 @@ self.addEventListener('notificationclick', (event) => {
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
             const app = list.find((c) => /client\.html/.test(c.url) === isClient);
             if (app) return app.focus();
-            return self.clients.openWindow(isClient ? url : './');
+            return self.clients.openWindow(isClient ? url : './index.html');
         })
     );
 });

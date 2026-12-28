@@ -25,6 +25,9 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <meta name="apple-mobile-web-app-title" content="Coaching Pro">
+    <!-- Android: app HLV chỉ nhận địa chỉ index.html (scope trong manifest.json), app khách chỉ nhận client.html, nhờ vậy cài được 2 app riêng trên 1 máy.
+         Mở bằng địa chỉ gốc .../pt-crm/ thì đổi thành .../pt-crm/index.html cho khớp. Không đổi "id" trong manifest: đó là tên nhận dạng của app đã cài. -->
+    <script>try { if (/^https?:$/.test(location.protocol) && /\/$/.test(location.pathname)) history.replaceState(history.state, '', location.pathname + 'index.html' + location.search + location.hash); } catch (e) {}</script>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">

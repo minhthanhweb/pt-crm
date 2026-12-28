@@ -55,7 +55,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         var m = {
             name: 'Meal Plan & Check-in', short_name: 'Meal Plan',
             description: 'Xem thực đơn, ghi gram đã ăn và cập nhật thể trạng cho HLV',
-            lang: 'vi', id: abs('client.html'), start_url: abs('client.html?k=' + encodeURIComponent(t)), scope: abs('./'),
+            lang: 'vi', id: abs('client.html'), start_url: abs('client.html?k=' + encodeURIComponent(t)), scope: abs('client.html'), /* chỉ nhận trang khách, để Android tách khỏi app HLV */
             display: 'standalone', background_color: '#ffffff', theme_color: '#0f2a43',
             icons: [{ src: abs('client-icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
                     { src: abs('client-icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' }]
