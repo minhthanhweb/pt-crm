@@ -1,16 +1,27 @@
 /* PT CRM Pro - service worker
    Ưu tiên tải bản mới nhất từ mạng (để cập nhật web là app đổi theo ngay),
    chỉ dùng bản lưu tạm khi mất mạng. Firebase và các thư viện CDN không bị can thiệp. */
-const CACHE = 'ptcrm-shell-v5';
-const SHELL = ['./', './index.html', './client.html', './manifest.json', './manifest-client.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './client-icon-192.png', './client-icon-512.png', './client-apple-touch-icon.png', './lang-en.js', './photo-progress.js'];
+const CACHE = 'ptcrm-shell-v6';
+/* Chỉ lưu sẵn đúng trang đang mở: khách không phải tải cả app coach (1,4MB) và ngược lại.
+   File khác (tiếng Anh, mô hình 3D, phục hồi vận động...) tự được lưu sau lần dùng đầu tiên. */
+const SHELL = {
+    app: ['./index.html', './manifest.json', './icon-192.png', './icons.css', './icons-solid.woff2', './icons-regular.woff2', './photo-progress.js'],
+    client: ['./client.html', './manifest-client.json', './client-icon-192.png', './photo-progress.js']
+};
+const SLOW_MS = 4000; /* mạng chậm quá mức này thì mở bản lưu trên máy trước, bản mới vẫn tải tiếp cho lần mở sau */
 
 self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE)
-            .then((c) => c.addAll(SHELL))
-            .catch(() => {})
-            .then(() => self.skipWaiting())
-    );
+    event.waitUntil((async () => {
+        try {
+            const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+            const isClient = (c) => /client\.html/.test(c.url), files = new Set();
+            if (pages.some(isClient)) SHELL.client.forEach((f) => files.add(f));
+            if (!pages.length || pages.some((c) => !isClient(c))) SHELL.app.forEach((f) => files.add(f));
+            const cache = await caches.open(CACHE);
+            await cache.addAll([...files]);
+        } catch (e) {}
+        await self.skipWaiting();
+    })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -28,17 +39,29 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
     if (/\.mp4$/.test(url.pathname)) return;   /* video hướng dẫn: không lưu vào máy cho đỡ tốn chỗ */
 
-    event.respondWith(
-        fetch(req, { cache: 'no-cache' })
-            .then((res) => {
-                if (res && res.ok) {
-                    const copy = res.clone();
-                    caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-                }
-                return res;
-            })
-            .catch(() => caches.match(req).then((hit) => hit || caches.match(/client\.html$/.test(url.pathname) ? './client.html' : './index.html')))
-    );
+    /* app coach mở bằng / hay /index.html đều là 1 trang: lưu chung 1 bản để lúc mất mạng luôn mở bản mới nhất */
+    const key = req.mode === 'navigate' && /(\/|\/index\.html)$/.test(url.pathname) ? './index.html' : req;
+    const net = fetch(req, { cache: 'no-cache' }).then((res) => {
+        if (res && res.ok) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy)).catch(() => {}));
+        }
+        return res;
+    });
+    event.waitUntil(net.catch(() => {}));
+    event.respondWith((async () => {
+        let timer = 0;
+        const slow = new Promise((ok) => { timer = setTimeout(ok, SLOW_MS); });
+        try {
+            const res = await Promise.race([net, slow]);
+            if (res) return res;
+            return (await caches.match(key)) || await net;
+        } catch (e) {
+            const hit = await caches.match(key);
+            if (hit || req.mode !== 'navigate') return hit || Response.error();
+            return (await caches.match(/client\.html$/.test(url.pathname) ? './client.html' : './index.html')) || Response.error();
+        } finally { clearTimeout(timer); }
+    })());
 });
 
 /* Thông báo nhắc khách do máy chủ nhắc gửi tới (tools/push-worker.js), chạy cả khi trang đã tắt */

@@ -16,3 +16,4 @@ assert n==1,'không thấy dấu TW-CSS'
 open(p,'w').write(s2); print('CSS',len(css),'bytes')
 PY
 rm -rf "$tmp"
+./tools/build-icons.sh   # icon rút gọn: quét lại icon đang dùng

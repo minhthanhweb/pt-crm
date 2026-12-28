@@ -72,7 +72,11 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
 <link rel="icon" type="image/png" sizes="192x192" href="client-icon-192.png">
 <link rel="apple-touch-icon" href="client-apple-touch-icon.png">
 <title>Meal Plan &amp; Check-in</title>
+<!-- Tải sẵn Firebase cùng lúc với trang. Đổi phiên bản thì đổi cả ở phần import -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style id="thmCss">
 /* ===== MÃ MÀU TRANG KHÁCH: cùng 7 bảng màu với app HLV (goc, gs, do, cam, volt, hong, tim) × sáng / tối. Đổi màu: chỉ sửa ở khối này =====
