@@ -99,9 +99,13 @@
     window.RHPdf = {
         make: async function (doc) {
             try { await Promise.all([500, 700, 800].map(function (w) { return document.fonts.load(w + ' 12px "Be Vietnam Pro"', 'Phục hồi ế ợ'); })); } catch (e) {}
-            var pages = draw(doc), urls = [];
+            return this.pack(draw(doc), doc.sub);
+        },
+        /* Gói các trang canvas [{ c, links }] thành PDF; prog-report.js (báo cáo Tăng tạ) cũng dùng */
+        pack: function (pages, title) {
+            var urls = [];
             pages.forEach(function (p) { var u = p.c.toDataURL('image/jpeg', .88), b = atob(u.split(',')[1]); p.jpg = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) p.jpg[i] = b.charCodeAt(i); urls.push(u); });
-            return { blob: pdf(pages, doc.sub), pages: urls };
+            return { blob: pdf(pages, title), pages: urls };
         }
     };
 })();

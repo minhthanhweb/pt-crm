@@ -1077,6 +1077,7 @@
         'Lần trước {n} kg': 'Last time {n} kg',
         'Xóa số tuần này': 'Clear this week\'s numbers',
         'Tuần này deload': 'Deload this week',
+        'Chưa tải được phần báo cáo. Kiểm tra mạng rồi thử lại.': 'Could not load the report. Check your connection and try again.',
         ': nên deload tuần này.': ': time to deload this week.',
         'Tuần này là tuần thứ mấy': 'Which week number is this week',
         'Bấm để đổi số tuần': 'Tap to change the week number',

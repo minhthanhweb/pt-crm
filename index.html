@@ -726,7 +726,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         .td-ob .td-ico { font-weight: 800; }
         html[data-ui="simple"] .tab-panel:not([data-cv]) > .cl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         html[data-ui="simple"] #tab1:not([data-cv]) > #clientForm, html[data-ui="simple"] #tab1:not([data-cv]) > #clientListCard { display: none !important; }
-        /* Meal + Plan tập + Lịch, chế độ Đơn giản: thanh chọn khách + Gửi / Xuất. Điện thoại: ô chọn 1 hàng, 2 nút hàng dưới; màn rộng: cùng 1 hàng */
+        /* Meal + Plan tập + Lịch + Tăng tạ, chế độ Đơn giản: thanh chọn khách + Gửi / Xuất. Điện thoại: ô chọn 1 hàng, 2 nút hàng dưới; màn rộng: cùng 1 hàng */
         .cl-quick { display: none; grid-column: 1 / -1; }
         html[data-ui="simple"]:not([data-work]) .tab-panel:not([data-cv]) > .cl-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; order: -3; }
         .cl-quick > select { grid-column: 1 / -1; width: 100%; min-width: 0; }
@@ -1644,6 +1644,17 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(255,255,255,0.8);
             box-shadow: 0 20px 50px rgba(15,23,42,0.3), inset 0 1px 0 #fff; animation: toastIn .35s cubic-bezier(.34,1.5,.5,1); }
         html.dark .xl-card { color: #e2e8f0; background: rgba(19,28,46,0.9); border-color: rgba(255,255,255,0.1); }
+        /* Báo cáo Tăng tạ: xem trước các trang PDF ngay trong hộp chọn */
+        .rp-card { width: min(440px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow-y: auto; }
+        .xl-card.rp-card { background: #fff; } html.dark .xl-card.rp-card { background: #161B22; }
+        .rp-pages { flex: 1 1 auto; min-height: 150px; max-height: 46vh; overflow-y: auto; margin-top: 10px; padding: 8px; border-radius: 14px; background: rgba(148,163,184,.22); }
+        .rp-pages img { display: block; width: 100%; border-radius: 6px; box-shadow: 0 2px 10px rgba(15,23,42,.18); } .rp-pages img + img { margin-top: 8px; }
+        .rp-pages p { padding: 48px 12px; text-align: center; font-size: 12px; }
+        .rp-foot { display: grid; gap: 8px; margin-top: 10px; }
+        @media (max-height: 520px) and (min-width: 600px) { /* điện thoại xoay ngang: chọn bên trái, xem trước bên phải */
+            .rp-card { display: grid; width: min(720px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 14px; }
+            .rp-pages { grid-column: 2; grid-row: 1 / 5; margin: 0; max-height: calc(100vh - 66px); } .rp-foot { align-self: end; }
+        }
         .xl-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 6px; border-radius: 14px; border: 1.5px solid #e2e8f0; cursor: pointer; transition: border-color .2s, background .2s, scale .2s; }
         .xl-opt:active { scale: .98; }
         .xl-opt input { position: absolute; opacity: 0; pointer-events: none; }
@@ -2938,6 +2949,16 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
              MỤC 4: TIẾN ĐỘ TĂNG TẠ (PLAN GỐC 6 NGÀY PT + PLAN KHÁCH HÀNG • 2 SET)
              ========================================================================= -->
         <section id="tab4" class="tab-panel hidden space-y-5">
+            <!-- Chế độ đơn giản: chọn khách + gửi báo cáo PDF / xuất Excel nhanh -->
+            <div id="progQuick" class="cl-quick bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <select id="progQuickSel" aria-label="Chọn khách" onchange="quickPick(this.value, renderProgression)" class="px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                <button type="button" onclick="progReport()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-share-nodes"></i><span>Gửi cho khách</span>
+                </button>
+                <button type="button" onclick="exportProgressionExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                </button>
+            </div>
             <!-- Chế độ đơn giản: 2 ô lớn (Biểu đồ tăng tạ / Bảng ghi tạ) -->
             <div class="cl-tiles">
                 <button type="button" class="cl-tile cl-tile-g" data-kind="chart" onclick="progView('chart')">
@@ -2989,6 +3010,9 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                         </button>
                         <button type="button" onclick="progClearWeek()" class="px-3.5 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs rounded-xl cursor-pointer">
                             <i class="fa-solid fa-eraser mr-1"></i>Xóa số tuần này
+                        </button>
+                        <button type="button" onclick="progReport()" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer">
+                            <i class="fa-solid fa-share-nodes mr-1"></i>Gửi cho khách
                         </button>
                         <button type="button" onclick="exportProgressionExcel()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl cursor-pointer">
                             <i class="fa-solid fa-file-excel mr-1"></i>Xuất Excel
@@ -4683,7 +4707,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             try { selectedCkClientId = id; } catch (e) {}
             selSave();
         }
-        /* Thanh chọn khách nhanh ở Meal, Plan tập, Lịch (chế độ Đơn giản): đổi khách ngay, vẽ lại sau khi bánh xe thu xong để không khựng giữa chừng */
+        /* Thanh chọn khách nhanh ở Meal, Plan tập, Lịch, Tăng tạ (chế độ Đơn giản): đổi khách ngay, vẽ lại sau khi bánh xe thu xong để không khựng giữa chừng */
         function quickPick(id, draw) { pickClient(id); clearTimeout(quickPick.t); quickPick.t = setTimeout(draw, 240); }
         function quickFill(selId, cur, list = appState.clients) { document.getElementById(selId).innerHTML = list.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); }
         function progPickDay(n) { progDayPick = n; renderProgression(); selSave(); }
@@ -11090,6 +11114,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
                 appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>${c.self ? esc(c.name) + ' (của tôi)' : esc(c.name)}</option>`).join('');
 
+            quickFill('progQuickSel', selectedProgOwnerId);
             progWkOpts();
             document.getElementById('progWeekLabel').textContent = `${progWkName(vw)}${vw === wk.currentWeek ? ' (tuần này)' : ''}`;
             document.getElementById('progRetentionLabel').textContent = `Lưu 4 tuần gần nhất (T2 → CN) • tự sang tuần mới`;
@@ -11416,6 +11441,14 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             lqSegSync(box);
         }
 
+        /* Gửi báo cáo PDF cho khách (chỉ bảng ghi tạ | kèm biểu đồ cân nặng, số đo): prog-report.js, gói PDF bằng rehab-pdf.js */
+        async function progReport() {
+            const cid = selectedProgOwnerId;
+            const load = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => { el.remove(); no(new Error(src)); }; document.head.appendChild(el); });
+            try { if (!window.RHPdf || !RHPdf.pack) await load('rehab-pdf.js'); if (!window.PTReport) await load('prog-report.js'); }
+            catch (e) { showToast('Chưa tải được phần báo cáo. Kiểm tra mạng rồi thử lại.', 'error'); return; }
+            PTReport.open(cid);
+        }
         function exportProgressionExcel() {
             const mp = appState.myProgression, wk = progWk();
             const vw = wk.viewingWeek, w1 = vw - 1, w2 = vw - 2, minW = Math.max(1, wk.currentWeek - 3);
@@ -14435,6 +14468,7 @@ service cloud.firestore {
                 if (window.PTTour && PTTour.on) { PTTour.close(); return true; }
                 if (window.PTVideo && PTVideo.on) { PTVideo.close(); return true; }
                 if (document.getElementById('mealXlModal')) { mealXlClose(); return true; }
+                if (document.getElementById('progRpModal')) { PTReport.close(); return true; }
                 if (document.getElementById('sdPopWrap')) { closeSchedDay(); return true; }
                 for (const [id, fn] of MODALS) if (vis(document.getElementById(id)) && typeof window[fn] === 'function') { window[fn](); return true; }
                 if (document.querySelector('.lp-ov:not(.lp-out)')) { lpClose(); return true; }
@@ -15331,7 +15365,7 @@ window.appNotify = function (title, body, tag) {
         bindTap2(logo, open, () => { if (!TMR.ov && typeof openSettingsModal === 'function') openSettingsModal(); });
         /* Chế độ đơn giản: chạm 2 lần vào chỗ trống bất kỳ (ngoài các ô, thẻ, nút) cũng mở đồng hồ */
         tap2Blank(document, (t) => document.documentElement.dataset.ui === 'simple' && !TMR.ov
-            && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal')
+            && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal, #progRpModal')
             && !(document.getElementById('accessGate') && !document.getElementById('accessGate').classList.contains('hidden'))
             && simpleBlank(t), open);
         simpleSwipeInit();
@@ -15341,7 +15375,7 @@ window.appNotify = function (title, body, tag) {
         let S = null;
         const panel = () => document.querySelector('.tab-panel:not(.hidden)');
         const ok = (t) => document.documentElement.dataset.ui === 'simple' && !TMR.ov && panel() && !panel().dataset.cv
-            && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal')
+            && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal, #progRpModal')
             && document.getElementById('accessGate')?.classList.contains('hidden') !== false
             && t instanceof Element && !t.closest('header, #appNav, input, select, textarea, table, .overflow-x-auto, .lq-seg, .tmr-ov');
         document.addEventListener('touchstart', (e) => {
