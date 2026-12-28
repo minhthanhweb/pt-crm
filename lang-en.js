@@ -39,6 +39,7 @@
         'Vị trí menu khi xoay ngang': 'Menu position in landscape',
         'Bên trái': 'Left',
         'Hồng phấn pastel': 'Pastel pink',
+        'Tím lavender pastel': 'Pastel lavender',
         'Thêm lịch dạy vào điện thoại': 'Add training schedule to phone',
         'Lịch dạy đã đổi, thêm lại vào điện thoại': 'Schedule changed, add it to your phone again',
         '{n} buổi sắp tới': '{n} upcoming sessions',

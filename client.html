@@ -33,12 +33,12 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
     window.thmApply = function () {
         var R = document.documentElement, em = R.classList.contains('embed'), g = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
         var pal = em ? g('pt_crm_pal') || 'gs' : g('pt_k_pal'), mode = g(em ? 'pt_crm_theme_mode' : 'pt_k_theme');
-        if (!/^(goc|gs|do|cam|volt|hong)$/.test(pal)) pal = 'goc';
+        if (!/^(goc|gs|do|cam|volt|hong|tim)$/.test(pal)) pal = 'goc';
         if (mode !== 'dark' && mode !== 'light') mode = 'auto';
         var dark = mode === 'dark' || (mode === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         R.setAttribute('data-pal', pal); R.classList.toggle('dark', dark);
         var side = em ? '' : g('pt_k_nav'); R.classList.toggle('nav-l', side === 'l'); R.classList.toggle('nav-r', side === 'r'); /* menu bên trái / phải khi màn ngang; chưa chọn: điện thoại bên phải, laptop bên trái */
-        var m = document.getElementById('thmColor'); if (m) m.content = em ? '#111111' : dark ? '#0a0a0a' : pal === 'goc' ? '#f3f7f5' : pal === 'hong' ? '#fff6f9' : '#f5f5f5'; /* cùng màu nền trang (--bg): đầu trang phẳng */
+        var m = document.getElementById('thmColor'); if (m) m.content = em ? '#111111' : dark ? '#0a0a0a' : pal === 'goc' ? '#f3f7f5' : pal === 'hong' ? '#fff6f9' : pal === 'tim' ? '#faf7ff' : '#f5f5f5'; /* cùng màu nền trang (--bg): đầu trang phẳng */
         return { pal: pal, mode: mode };
     };
     thmApply();
@@ -75,7 +75,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style id="thmCss">
-/* ===== MÃ MÀU TRANG KHÁCH: cùng 6 bảng màu với app HLV (goc, gs, do, cam, volt, hong) × sáng / tối. Đổi màu: chỉ sửa ở khối này =====
+/* ===== MÃ MÀU TRANG KHÁCH: cùng 7 bảng màu với app HLV (goc, gs, do, cam, volt, hong, tim) × sáng / tối. Đổi màu: chỉ sửa ở khối này =====
    navy: đầu trang · ink: chữ · acc: chữ nhấn · acc2: thanh tiến độ, dấu đã xong (on2: chữ trên nền đó) · btn: nền nút · hi: ô logo · sel: mục đang chọn · bd: viền ô bấm / ô nhập */
 :root{--navy:#0f2a43;--ink:#0f2a43;--ink2:#334155;--mute:#5b6b7b;--hsub:#b8c7d6;--ph:#a3b1bb;
 --acc:#047857;--acc2:#059669;--on2:#fff;--btn:#047857;--btn-ink:#fff;--hi:#059669;--hi-ink:#fff;--rgb:5,150,105;--tint:#ecfdf5;--tint-ink:#065f46;--focus:#7cc7a8;
@@ -90,6 +90,7 @@ html[data-pal="gs"]{--acc:#000;--acc2:#111;--btn:#000;--hi:#fff;--hi-ink:#111;--
 html[data-pal="do"]{--acc:#b5121f;--acc2:#e11d2e;--btn:#d01828;--hi:#e11d2e;--rgb:225,29,46;--tint:#fff0f1;--tint-ink:#7f0d16;--focus:#f0808a;--done-bd:#f3b9be;--sel-hi:#ff8d96;--end:#b5121f}
 html[data-pal="cam"]{--acc:#b83d0b;--acc2:#cc4c08;--btn:#c2410c;--hi:#ea5a0c;--rgb:234,90,12;--tint:#fff4ec;--tint-ink:#8a2e06;--focus:#fdac6b;--done-bd:#f6c7a4;--sel-hi:#fdba74;--end:#c2410c}
 html[data-pal="hong"]{--navy:#7a3b55;--ink:#3b2430;--ink2:#5d4350;--mute:#7c5f6c;--bg:#fff6f9;--line:#f5dce6;--row:#faeaf0;--bd:#cfa3b5;--soft:#fdeef4;--soft2:#fdf1f6;--code:#fbe6ee;--seg:#fbe4ec;--done:#fffafc;--done2:#fffafc;--acc:#a83d65;--acc2:#d9789b;--btn:#f7bfd3;--btn-ink:#5e1f3a;--hi:#f7bfd3;--hi-ink:#5e1f3a;--rgb:217,122,156;--tint:#fdeef4;--tint-ink:#7a2e4b;--focus:#f0a3bf;--done-bd:#f2c3d4;--sel:#f7bfd3;--sel-ink:#5e1f3a;--sel-mute:#84465f;--sel-hi:#a83d65;--float:#7a3b55;--end:#b5446e}
+html[data-pal="tim"]{--navy:#52397d;--ink:#2e2440;--ink2:#4e4363;--mute:#6a5f7c;--bg:#faf7ff;--line:#e6dbf8;--row:#f0e9fb;--bd:#b7a3d8;--soft:#f5f0fe;--soft2:#f6f1fe;--code:#ece3fb;--seg:#ebe1fb;--done:#fcfaff;--done2:#fcfaff;--acc:#6b45ae;--acc2:#a07fdc;--btn:#d8c4f7;--btn-ink:#3d2466;--hi:#d8c4f7;--hi-ink:#3d2466;--rgb:160,127,220;--tint:#f5f0fe;--tint-ink:#4b2e80;--focus:#bb9cf0;--done-bd:#d6c4f3;--sel:#d8c4f7;--sel-ink:#3d2466;--sel-mute:#5f4a85;--sel-hi:#6b45ae;--float:#52397d;--end:#7a50c0}
 html[data-pal="volt"]{--acc:#111;--acc2:#111;--on2:#cf0;--btn:#111;--btn-ink:#cf0;--hi:#cf0;--hi-ink:#111;--rgb:170,214,0;--tint:#f1fbd2;--tint-ink:#2f3b00;--focus:#a3cc00;--done-bd:#c3df5a;--sel-hi:#cf0;--end:#3f4d00}
 /* Tối: nền đen, chung cho 5 bảng */
 html.dark[data-pal]{color-scheme:dark;--navy:#111;--ink:#ededed;--ink2:#d4d4d4;--mute:#a3a3a3;--hsub:#a3a3a3;--ph:#757575;--bg:#0a0a0a;--card:#161616;--line:#2b2b2b;--row:#262626;--bd:#4d4d4d;--soft:#222;--soft2:#262626;--code:#2a2a2a;--seg:#1e1e1e;--segon:#3a3a3a;--done:#161616;--done2:#161616;--off:#3a3a3a;--off-ink:#a3a3a3;--swoff:#4d4d4d;--sel:#ededed;--sel-ink:#111;--sel-mute:#555;--float:#262626;
@@ -101,6 +102,7 @@ html.dark[data-pal="gs"]{--acc:#fff;--acc2:#fff;--on2:#111;--btn:#fff;--btn-ink:
 html.dark[data-pal="do"]{--acc:#ff6b76;--acc2:#e11d2e;--btn:#c8102e;--tint:#331519;--tint-ink:#ffc2c7;--focus:#ff6b76;--done-bd:#7d2a33;--sel-hi:#b5121f}
 html.dark[data-pal="cam"]{--acc:#ff9a4d;--acc2:#ff7a1a;--on2:#111;--btn:#c2410c;--tint:#33200f;--tint-ink:#ffd2ad;--focus:#ff9a4d;--done-bd:#7d4a1f;--sel-hi:#b83d0b}
 html.dark[data-pal="hong"]{--acc:#f5b5cb;--acc2:#e796b3;--on2:#111;--btn:#f0b3c8;--btn-ink:#4a182d;--hi:#f0b3c8;--hi-ink:#4a182d;--rgb:240,160,188;--tint:#33202a;--tint-ink:#fbdbe6;--focus:#f0a3bf;--done-bd:#7a4a5e;--sel-hi:#a83d65}
+html.dark[data-pal="tim"]{--acc:#d3bef8;--acc2:#b598ec;--on2:#111;--btn:#cdb6f5;--btn-ink:#2c1850;--hi:#cdb6f5;--hi-ink:#2c1850;--rgb:180,145,240;--tint:#292038;--tint-ink:#e9defc;--focus:#bb9cf0;--done-bd:#604a8a;--sel-hi:#6b45ae}
 html.dark[data-pal="volt"]{--acc:#cf0;--acc2:#cf0;--on2:#111;--btn:#cf0;--btn-ink:#111;--rgb:204,255,0;--tint:#262e0c;--tint-ink:#e6ff8a;--focus:#cf0;--done-bd:#5f7612;--sel-hi:#3f4d00}
 html.dark .wt-tm i{background:var(--acc2)}html.dark .wt-tm.pause i{background:#fbbf24}
 html.dark .wk.t1{--wk1:#11241c;--wk2:#0e1c16;--wkb:#1f4a38;--wkc:#34d399}
@@ -881,7 +883,7 @@ const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.l
 
 /* ---------- giao diện ---------- */
 /* ===== GIAO DIỆN: khách chọn sáng / tối và bảng màu, cùng 5 bảng với app HLV. Mã màu ở <style id="thmCss">, thmApply() ở đầu trang ===== */
-const THM_PALS = [['goc', 'Gốc (xanh ngọc)', '#0f2a43', '#059669'], ['gs', 'Đen trắng tối giản', '#111111', '#ffffff'], ['do', 'Trắng + Đỏ power', '#111111', '#E11D2E'], ['cam', 'Trắng + Cam năng lượng', '#111111', '#FF7A1A'], ['volt', 'Trắng + Đen + Xanh chanh', '#111111', '#CCFF00'], ['hong', 'Hồng phấn pastel', '#FDEEF4', '#F4AFC8']];
+const THM_PALS = [['goc', 'Gốc (xanh ngọc)', '#0f2a43', '#059669'], ['gs', 'Đen trắng tối giản', '#111111', '#ffffff'], ['do', 'Trắng + Đỏ power', '#111111', '#E11D2E'], ['cam', 'Trắng + Cam năng lượng', '#111111', '#FF7A1A'], ['volt', 'Trắng + Đen + Xanh chanh', '#111111', '#CCFF00'], ['hong', 'Hồng phấn pastel', '#FDEEF4', '#F4AFC8'], ['tim', 'Tím lavender pastel', '#F5F0FE', '#C9B0F3']];
 const THM_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.5-1.2-1.7-1.2-2.9 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4.1C21 6.3 17 3 12 3z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/></svg>';
 function thmBtn() { return EMB ? '' : '<button type="button" class="bell" data-thm="open" aria-label="Đổi màu và sáng tối">' + THM_IC + '</button>'; }
 /* Nút bật / tắt trang trí dịp lễ: chỉ hiện trong mùa lễ (html.fest-season), hình đổi theo dịp. Hình + nhãn do festPaint() cạnh FEST_CFG điền */
