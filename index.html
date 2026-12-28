@@ -1571,6 +1571,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         /* Mượt hơn khi đổi tab / cuộn: các khối dài nằm ngoài màn hình được bỏ qua bố cục & vẽ cho tới khi cuộn tới */
         #mealBoardsWrap > *, #wpDaysContainer > *, #schedTimelineList > *, #foodLibTbody > tr { content-visibility: auto; contain-intrinsic-size: auto 520px; }
         #foodLibTbody > tr { contain-intrinsic-size: auto 44px; }
+        .row-late { display: none !important; } /* dòng dưới của danh sách dài, hiện dần sau khi mở mục (rowsLate) */
         /* ====== BÁNH XE CHỌN KIỂU KÍNH (thay hộp chọn <select>): chạm để mở, hoặc giữ rồi vuốt lên/xuống ====== */
         .whl-ov { position: fixed; inset: 0; z-index: 9995; background: transparent; }
         @keyframes whlOv { from { opacity: 0; } to { opacity: 1; } }
@@ -2338,38 +2339,38 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
 
             <!-- Hàng 2: Thanh Điều Hướng 6 Mục Chuẩn Thứ Tự -->
             <nav id="appNav" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs font-bold">
-                <button type="button" onclick="switchTab('tab1')" id="btn-tab1" data-short="Khách" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab1')" id="btn-tab1" data-short="Khách" class="tab-btn tab-active px-3 py-2.5 rounded-xl bg-slate-800 text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-address-card"></i></span>
                     <span class="truncate">Thông tin khách</span>
                 </button>
-                <button type="button" onclick="switchTab('tab2')" id="btn-tab2" data-short="Meal" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab2')" id="btn-tab2" data-short="Meal" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-utensils"></i></span>
                     <span class="truncate">Meal Plan (1 & 2)</span>
                 </button>
-                <button type="button" onclick="switchTab('tab3')" id="btn-tab3" data-short="Plan tập" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab3')" id="btn-tab3" data-short="Plan tập" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-dumbbell"></i></span>
                     <span class="truncate">Plan tập (1/2 ca)</span>
                 </button>
-                <button type="button" onclick="switchTab('tab5')" id="btn-tab5" data-short="Lịch" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab5')" id="btn-tab5" data-short="Lịch" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-calendar-check"></i></span>
                     <span class="truncate">Lịch tập & lùi buổi</span>
                     <span id="missBadge" title="Buổi hôm qua quên điểm danh" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
-                <button type="button" onclick="switchTab('tab4')" id="btn-tab4" data-short="Tăng tạ" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab4')" id="btn-tab4" data-short="Tăng tạ" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-chart-line"></i></span>
                     <span class="truncate">Tiến độ tăng tạ</span>
                 </button>
-                <button type="button" onclick="switchTab('tab7')" id="btn-tab7" data-short="Check-in" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab7')" id="btn-tab7" data-short="Check-in" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-heart-pulse"></i></span>
                     <span class="truncate">Check-in Khách</span>
                     <span id="ckBadge" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
-                <button type="button" onclick="switchTab('tab6')" id="btn-tab6" data-short="Thu nhập" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab6')" id="btn-tab6" data-short="Thu nhập" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-wallet"></i></span>
                     <span class="truncate">Thu nhập</span>
                     <span id="payBadge" title="Khách sắp hết gói hoặc tới hẹn đóng tiền" class="hidden ml-auto min-w-[20px] text-center px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">0</span>
                 </button>
-                <button type="button" onclick="switchTab('tab8')" id="btn-tab8" data-short="Thư viện" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
+                <button type="button" onclick="navGo('tab8')" id="btn-tab8" data-short="Thư viện" class="tab-btn px-3 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-left flex items-center gap-2 transition cursor-pointer">
                     <span class="tab-ico" aria-hidden="true"><i class="fa-solid fa-bars"></i></span>
                     <span class="truncate">Thư viện</span>
                 </button>
@@ -5018,29 +5019,63 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         const tabScrollY = {};
         /* quay lại 1 tab (nút quay lại, vuốt back): cuộn về đúng chỗ trước khi rời tab */
         function tabScrollBack(t) { const y = tabScrollY[t] || 0; window.scrollTo({ top: y }); requestAnimationFrame(() => { if (Math.abs((window.scrollY || 0) - y) > 2) window.scrollTo({ top: y }); }); }
+        /* ---- Chuyển mục cho mượt ----
+           Bấm menu gọi navGo: tô sáng mục vừa bấm trước, vẽ nội dung ở khung hình sau. Bấm liên tiếp nhiều mục thì chỉ vẽ mục bấm cuối, không vẽ lần lượt từng mục.
+           Code khác cần mục hiện ngay thì gọi thẳng switchTab như cũ. */
+        let navPend = '', navLit = '';
+        function navGo(tabId) {
+            const first = !navPend; navPend = tabId;
+            navMark(tabId);
+            if (!first) return;
+            const run = () => { if (!run.done) { run.done = true; if (navPend) switchTab(navPend); } };
+            requestAnimationFrame(() => setTimeout(run, 0)); setTimeout(run, 120); /* dự phòng khi trình duyệt ngừng vẽ khung hình */
+        }
+        /* Tô sáng 1 nút trên menu, ô kính trượt tới đó (trang con mở từ Thư viện gọi navMark('tab8') để vẫn sáng mục Thư viện) */
+        function navMark(tabId) {
+            if (navLit === tabId) return; navLit = tabId;
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                const on = b.id === 'btn-' + tabId;
+                b.classList.toggle('tab-active', on);
+                b.classList.toggle('text-slate-300', !on);
+            });
+            const btn = document.getElementById('btn-' + tabId), nav = btn && btn.parentElement;
+            if (nav && nav.scrollWidth > nav.clientWidth) {
+                const br = btn.getBoundingClientRect(), nr = nav.getBoundingClientRect(); nav.scrollTo({ left: nav.scrollLeft + (br.left - nr.left) - (nav.clientWidth - br.width) / 2, behavior: 'smooth' });
+            }
+            navThumbUpdate(true);
+        }
+        /* Danh sách dài (thư viện bài tập, bảng món): mở mục thì hiện phần đầu trước, phần dưới hiện dần lúc máy rảnh */
+        const ROWS_FIRST = 30, ROWS_STEP = 20;
+        function rowsLate(tabId) {
+            const el = document.getElementById(tabId === 'tab3' ? 'wpLibBody' : tabId === 'tab2' ? 'foodLibTbody' : ''), box = el && el.closest('.overflow-y-auto'); if (!box) return;
+            if (!box._sc) { box._sc = true; box.addEventListener('scroll', () => { if (box.offsetParent) box._top = box.scrollTop; }, { passive: true }); }
+            const job = box._job = {}, late = []; /* job cũ (nếu còn) tự dừng */
+            box.querySelectorAll('.row-late').forEach(x => x.classList.remove('row-late'));
+            if (box._top || (uiMode === 'simple' && tabScrollY[tabId])) return; /* đang xem dở ở dưới: hiện đủ để giữ đúng chỗ cuộn */
+            const seen = new Map();
+            box.querySelectorAll('.wp-dnd-src, .food-dnd').forEach(x => { const n = (seen.get(x.parentNode) || 0) + 1; seen.set(x.parentNode, n); if (n > ROWS_FIRST) late.push(x); });
+            late.forEach(x => x.classList.add('row-late'));
+            const idle = (f) => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(f, 60);
+            /* rời mục hoặc danh sách đang ẩn: trả hết các dòng luôn (đang ẩn nên không tốn gì), khỏi sót dòng bị giấu */
+            const next = () => { if (box._job !== job) return; late.splice(0, box.offsetParent ? ROWS_STEP : late.length).forEach(x => x.classList.remove('row-late')); if (late.length) idle(next); };
+            if (late.length) idle(next);
+        }
+
+        const lazyTabs = new Set(); /* mục đang ẩn chờ vẽ lại, xem renderAll */
         function switchTab(tabId) {
+            navPend = '';
             if (typeof uiWork !== 'undefined' && uiWork && UI_WORK_HIDE.includes(tabId)) tabId = 'tab1'; /* chế độ Ghi nhanh: mục bị ẩn thì về Khách */
             const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
             if (prevTab && prevTab !== tabId) tabScrollY[prevTab] = window.scrollY || 0; /* nhớ chỗ đang cuộn, quay lại thì về đúng chỗ */
             if (!switchTab.back && prevTab && prevTab !== tabId) navPush();
             if (!switchTab.back && prevTab && prevTab !== tabId) { navHist = navHist.filter(t => t !== prevTab); navHist.push(prevTab); if (navHist.length > 10) navHist.shift(); }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-            document.querySelectorAll('.tab-btn').forEach(b => {
-                b.classList.remove('tab-active');
-                b.classList.add('text-slate-300');
-            });
             const panel = document.getElementById(tabId);
-            const btn = document.getElementById('btn-' + tabId);
             if (panel) panel.classList.remove('hidden');
             workApplyCv(tabId);
-            if (btn) {
-                btn.classList.add('tab-active');
-                btn.classList.remove('text-slate-300');
-            }
-            if (btn && btn.parentElement && btn.parentElement.scrollWidth > btn.parentElement.clientWidth) {
-                const nav = btn.parentElement, br = btn.getBoundingClientRect(), nr = nav.getBoundingClientRect(); nav.scrollTo({ left: nav.scrollLeft + (br.left - nr.left) - (nav.clientWidth - br.width) / 2, behavior: 'smooth' });
-            }
-            navThumbUpdate(true);
+            if (tabId === 'tab8') lazyFlush(); else if (tabId === 'tab2' && lazyTabs.has(tabId)) renderFoodLibrary();
+            lazyTabs.delete(tabId);
+            if (prevTab !== tabId) rowsLate(tabId);
             if (tabId === 'tab2') renderMealPlan();
             if (tabId === 'tab3') { renderWp(); rhWarm(); }
             if (tabId === 'tab4') renderProgression();
@@ -5053,6 +5088,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             if (prevTab !== tabId && typeof libClearFrom === 'function') libClearFrom();
             if (uiWork) renderToday();
             if (typeof selSave === 'function' && selRestored) selSave();
+            navMark(tabId); /* để cuối: đo menu sau khi vẽ xong mục, trình duyệt chỉ phải tính lại trang 1 lần */
         }
 
         /* Ô sáng kính lỏng trượt theo tab đang chọn (thanh menu đáy trên điện thoại dọc) */
@@ -5106,8 +5142,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 if (!was) return;
                 eat = true; setTimeout(() => { eat = false; }, 350);
                 const b = hov || pick(e); hov = null;
-                const m = b && (b.getAttribute('onclick') || '').match(/switchTab\('([^']+)'\)/);
-                if (m && !b.classList.contains('tab-active')) switchTab(m[1]); else navThumbUpdate(true);
+                const m = b && (b.getAttribute('onclick') || '').match(/navGo\('([^']+)'\)/);
+                if (m && !b.classList.contains('tab-active')) navGo(m[1]); else navThumbUpdate(true);
             };
             nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
             nav.addEventListener('click', (e) => { if (eat) { eat = false; e.stopPropagation(); e.preventDefault(); } }, true);
@@ -6853,13 +6889,14 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const kw = normVN(document.getElementById('foodLibSearch')?.value || '');
             const list = appState.foods.filter(f => !kw || normVN(f.name).includes(kw) || normVN(f.note).includes(kw) || (window.PT_LANG && normVN(PT_LANG.tr(f.name) || "").includes(kw)));
             document.getElementById('foodCountBadge').textContent = appState.foods.length; { const n = document.getElementById('mlTileFoods'); if (n) n.textContent = appState.foods.length; }
+            const favSet = new Set(favIds()); /* tính 1 lần cho cả bảng */
             document.getElementById('foodLibTbody').innerHTML = list.map(f => `
                 <tr class="hover:bg-sky-50 food-dnd" data-food="${f.id}">
                     <td class="py-2 px-1.5"><div class="flex items-start gap-0.5">
                         <button type="button" tabindex="-1" class="food-dnd-h" aria-label="Kéo vào thực đơn" title="Kéo vào thực đơn"><i class="fa-solid fa-grip-vertical text-[10px]"></i></button>
                         <div class="min-w-0"><button type="button" onclick="quickPickFoodToMeal('${f.id}')" class="text-left font-bold text-slate-800 hover:text-indigo-600 cursor-pointer">${esc(f.name)}</button>
                         ${f.note ? `<div class="text-[10px] text-slate-400">${esc(f.note)}</div>` : ''}</div>
-                        <button type="button" onclick="favToggle('${f.id}')" title="${favIds().includes(f.id) ? 'Bỏ khỏi Hay dùng' : 'Thêm vào Hay dùng'}" class="ml-auto shrink-0 px-1 cursor-pointer ${favIds().includes(f.id) ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500'}"><i class="fa-${favIds().includes(f.id) ? 'solid' : 'regular'} fa-star text-[11px]"></i></button>
+                        <button type="button" onclick="favToggle('${f.id}')" title="${favSet.has(f.id) ? 'Bỏ khỏi Hay dùng' : 'Thêm vào Hay dùng'}" class="ml-auto shrink-0 px-1 cursor-pointer ${favSet.has(f.id) ? 'text-amber-500' : 'text-slate-300 hover:text-amber-500'}"><i class="fa-${favSet.has(f.id) ? 'solid' : 'regular'} fa-star text-[11px]"></i></button>
                     </div></td>
                     <td class="py-2 px-1.5 text-center font-semibold text-indigo-700">${f.baseGram}</td>
                     <td class="py-2 px-1 text-right font-bold text-blue-700">${f.pro}</td>
@@ -14020,7 +14057,25 @@ service cloud.firestore {
         confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');
         progClearWeek = withUndo(progClearWeek, () => 'số tạ ' + progWkName(progWk().viewingWeek).toLowerCase());
 
+        /* Vẽ lại toàn bộ: mục đang xem vẽ ngay, các mục đang ẩn (lazyTabs) vẽ lần lượt lúc máy rảnh.
+           Vào mục nào khi chưa tới lượt thì switchTab vẽ mục đó liền, nên không bao giờ thấy số cũ. Thêm bảng mới cho 1 mục thì thêm vào TAB_DRAW. */
+        const TAB_DRAW = {
+            tab2: () => { renderFoodLibrary(); renderMealPlan(); },
+            tab3: () => renderWp(),
+            tab4: () => renderProgression(),
+            tab5: () => renderSchedule(),
+            tab6: () => renderRevenue()
+        };
+        let lazyTimer = 0;
+        function lazyDraw(id) { if (lazyTabs.delete(id)) TAB_DRAW[id](); }
+        function lazyFlush() { [...lazyTabs].forEach(lazyDraw); }
+        function lazyNext() {
+            if (lazyTimer || !lazyTabs.size) return;
+            const run = () => { lazyTimer = 0; try { lazyDraw([...lazyTabs][0]); } finally { lazyNext(); } };
+            lazyTimer = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 1500 }) : setTimeout(run, 60);
+        }
         function renderAll() {
+            Object.keys(TAB_DRAW).forEach(id => lazyTabs.add(id));
             document.querySelectorAll('.cur-lbl').forEach(x => { x.textContent = curLbl(); });
             ensureSelf();
             ensureExPack();
@@ -14030,16 +14085,12 @@ service cloud.firestore {
             renderToday();
             renderClients();
             renderSuggest();
-            renderFoodLibrary();
-            renderMealPlan();
-            renderWp();
-            renderProgression();
-            renderSchedule();
-            renderRevenue();
+            if (!selRestored) { selRestore(); if (selRestored) { Object.keys(TAB_DRAW).forEach(id => lazyTabs.add(id)); if (uiWork) renderToday(); } }
+            lazyDraw(document.querySelector('.tab-panel:not(.hidden)')?.id);
             if (window.ckSync) ckSync();
             payRcSync();
             ckUpdateBadge();
-            if (!selRestored) { selRestore(); if (selRestored) { if (uiWork) renderToday(); renderProgression(); renderMealPlan(); renderWp(); renderSchedule(); } }
+            lazyNext();
         }
 
 
@@ -14140,11 +14191,6 @@ service cloud.firestore {
             /* mở từ Thư viện: nút quay lại (và vuốt back) về Thư viện, nút ghi "Thư viện" */
             backTo(panel, 'tab8');
             navMark('tab8');
-        }
-        /* chỉ đổi mục sáng trên thanh menu (trang con mở từ Thư viện vẫn sáng mục Thư viện) */
-        function navMark(tabId) {
-            document.querySelectorAll('.tab-btn').forEach(b => { const on = b.id === 'btn-' + tabId; b.classList.toggle('tab-active', on); b.classList.toggle('text-slate-300', !on); });
-            navThumbUpdate(true);
         }
         /* trang con mở từ chỗ khác (Thư viện, Hôm nay): nút quay lại + vuốt back về đúng chỗ đó */
         function backTo(panel, ret) {
