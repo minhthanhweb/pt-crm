@@ -1940,7 +1940,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-thumb::after { display: none; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-side-btn { color: #777777; border-color: #DDDDDD; }
         /* HỒNG PHẤN (hong), chế độ sáng: thay các mã xám / đen dùng chung ở trên bằng tông hồng dịu */
-        html[data-pal="hong"][data-pal]:not(.dark) { --head: #A15A77; --chip: #B06C88; --chip-line: #C58BA3; --card-grad: linear-gradient(135deg, #B96E8B, #A15A77); --page-bg: #FFF6F9; --flat-bg: #FFF6F9; --hdr-line: #F5DCE6; --hdr-ink: #3B2430; --hdr-mute: #7C5F6C; }
+        html[data-pal="hong"][data-pal]:not(.dark) { --head: #8C4862; --chip: #9C5873; --chip-line: #C58BA3; --card-grad: linear-gradient(135deg, #A9607D, #8C4862); --page-bg: #FFF6F9; --flat-bg: #FFF6F9; --hdr-line: #F5DCE6; --hdr-ink: #3B2430; --hdr-mute: #7C5F6C; }
         html[data-pal="hong"][data-pal]:not(.dark) body { background-color: #FFF6F9 !important; color: #3B2430; }
         html[data-pal="hong"][data-pal]:not(.dark) body::before { background: rgba(255,246,249,.88); }
         html[data-pal="hong"][data-pal]:not(.dark) .bg-slate-50 { background-color: #FFF8FA !important; }
@@ -1948,10 +1948,19 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="hong"][data-pal]:not(.dark) :is(.border-slate-100, .border-slate-200) { border-color: #F5DCE6 !important; }
         html[data-pal="hong"][data-pal]:not(.dark) :is(.text-slate-900, .text-slate-800) { color: #3B2430; }
         html[data-pal="hong"][data-pal]:not(.dark) .lq-seg.lq-light { background: #FCEAF1; border-color: #F5DCE6; }
-        html[data-pal="hong"][data-pal]:not(.dark) .wpt { --wpt-accent: #A83D65; --wpt-btn: var(--acc); --wpt-day: #A15A77; --wpt-hover: #FFF8FA; --wpt-line: #F5DCE6; --wpt-th: #FDF1F6; --wpt-text: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wpt { --wpt-accent: #A83D65; --wpt-btn: var(--acc); --wpt-day: #8C4862; --wpt-hover: #FFF8FA; --wpt-line: #F5DCE6; --wpt-th: #FDF1F6; --wpt-text: #3B2430; }
         html[data-pal="hong"][data-pal]:not(.dark) #appHeader .lq-seg.hdr-mode { background: #FCEAF1; border-color: #F5DCE6; }
         html[data-pal="hong"][data-pal]:not(.dark) #appHeader nav#appNav { border-color: #F5DCE6 !important; }
-        html[data-pal="hong"][data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:is(.tab-active, .nav-hov) .tab-ico { color: var(--acc-text) !important; }
+        html[data-pal="hong"][data-pal][data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:is(.tab-active, .nav-hov) :is(.tab-ico, .tab-ico i) { color: var(--acc-text) !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader :is(.hdr-ico, .hdr-stats, .hdr-tools) { background-color: #FCEAF1 !important; border-color: #F5DCE6 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .cl-back > button { color: var(--acc-text); border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wk-pill { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wk-mid select { color: #5E1F3A; } html[data-pal="hong"][data-pal]:not(.dark) .wk-arr { color: var(--acc-text); }
+        html[data-pal="hong"][data-pal]:not(.dark) .lq-chips { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.mc-sum, .ck-wk-h, .sk-box:not(.on), .td-row:not(.td-ob .td-row, .td-ck .td-row)) { background-color: #FFF8FA; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(#wpLibEditBtn, tr.bg-slate-800) { background-color: #8C4862 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .sd-badge[style*="color:var(--acc)"] { color: var(--acc-text) !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .nav-side-btn .tab-ico { color: var(--acc-text); }
         html[data-pal="hong"][data-pal]:not(.dark) :is(.wpt-daytag, .wpt-shift-tag) { background: var(--acc); }
         html[data-pal="hong"][data-pal]:not(.dark) [style="color:var(--acc)"] { color: var(--acc-text) !important; }
         /* Hồng phấn, cả sáng và tối: nền nút nhạt nên chữ trên nút là màu mận */
@@ -1979,6 +1988,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark[data-pal] body::before { background: rgba(10,10,10,.85); }
         html.dark[data-pal] ::-webkit-scrollbar-track { background: #111111; }
         html.dark[data-pal] ::-webkit-scrollbar-thumb { background: #3A3A3A; }
+        /* Các khối trước đây còn sót nền xanh than, chữ xanh ngọc khi chọn bảng màu khác */
+        html.dark[data-pal] :is(.mc-sum, .ck-wk-h, .fav-item) { background: #1A1A1A; } html.dark[data-pal] .ck-wk-h:hover { background: #222222; }
+        html.dark[data-pal][data-ui="simple"] #tab6[data-cv] > :is(#revPayBlock, #revMonthBlock, #revYearBlock, #revPkgHead, #revPkgTable) { background: #141414; }
+        html.dark[data-pal] .sk-box:not(.on) { background: #1A1A1A; } html.dark[data-pal] .toast-pop { background: rgba(28,28,28,.92); }
+        html.dark[data-pal] .cl-back > button { background: #1C1C1C; color: var(--acc-text); }
+        html.dark[data-pal] .sk-sw { background: #3A3A3A; } html.dark[data-pal] .sk-head input:checked + .sk-sw { background: #10b981; }
         html.dark[data-pal] .bg-white { background-color: #141414 !important; border-color: rgba(255,255,255,.08); }
         html.dark[data-pal] .bg-slate-50, html.dark[data-pal] .bg-slate-100, html.dark[data-pal] .bg-slate-200 { background-color: #101010 !important; }
         html.dark[data-pal] .bg-slate-800 { background-color: #1C1C1C !important; }
