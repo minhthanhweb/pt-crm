@@ -5889,7 +5889,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                     const name = oid === 'PT_SELF' ? 'Plan gốc của tôi' : (c ? c.name : '–');
                     const pl = oid && oid !== 'PT_SELF' ? getWpPlan(oid) : null, nd = pl ? pl.days.length : 0;
                     const nex = pl ? pl.days.reduce((t, d) => t + (d.exercises || []).length + (d.hasShift2 ? (d.exercisesShift2 || []).length : 0), 0) : 0;
-                    const body = [['Khách', esc(name)], ['Tuần đang xem', progWkName(progWkOf(oid).viewingWeek, oid)], ...(pl ? [['Số buổi', nd + ' buổi'], ['Số bài', nex + ' bài']] : [])].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
+                    const body = [['Khách', esc(name)], ['Tuần đang xem', progWkFull(progWkOf(oid).viewingWeek, oid)], ...(pl ? [['Số buổi', nd + ' buổi'], ['Số bài', nex + ' bài']] : [])].map(r => `<div class="lp-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
                     return kind === 'chart'
                         ? { head: '<i class="fa-solid fa-chart-column"></i>Biểu đồ tăng tạ', cls: 'cl-tile-g', body, menu: [['Xem biểu đồ', 'fa-chart-column', () => progView('chart')]] }
                         : { head: '<i class="fa-solid fa-table-cells"></i>Bảng ghi tạ', cls: 'cl-tile-h', body, menu: [['Mở bảng ghi tạ', 'fa-table-cells', () => progView('log')], ['Xuất Excel tăng tạ', 'fa-file-excel', () => exportProgressionExcel()]] };
@@ -11051,22 +11051,23 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const n = parseInt(v, 10); if (!(n >= 1)) return;
             const st = dlState(selectedProgOwnerId), from = dlMonday(); from.setDate(from.getDate() - (n - 1) * 7);
             st.from = localYMD(from); st.week = ''; delete st.prevFrom;
-            saveState(); progDeloadRender(); progWkOpts();
+            saveState(); progDeloadRender(); progWkOpts(); setTimeout(renderProgression, 240); /* vẽ lại phần còn lại sau khi bánh xe thu xong */
             showToast(`Tuần này là tuần ${n}, tuần sau là tuần ${n + 1}.`, 'success', 0, 'fa-calendar-check');
         }
         function progDeloadReset() { progDeloadSetNo(1); }
         /* Tuần w là tuần tập nặng thứ mấy; '' nếu trước mốc bắt đầu đếm */
-        function dlWkNo(w) {
-            const st = (appState.deload || {})[selectedProgOwnerId]; if (!st) return '';
-            const n = Math.round((dlMonday(progWkMon(w)) - ymdParse(st.from)) / (7 * 864e5)) + 1; return n >= 1 ? n : '';
+        function dlWkNo(w, oid = selectedProgOwnerId) {
+            const st = (appState.deload || {})[oid]; if (!st) return '';
+            const n = Math.round((dlMonday(progWkMon(w, oid)) - ymdParse(st.from)) / (7 * 864e5)) + 1; return n >= 1 ? n : '';
         }
+        /* Tên tuần kèm số HLV đặt: "Tuần 2 · 28/12 – 03/01"; tuần chưa đếm thì chỉ có ngày. Dùng cho mọi chỗ hiện / xuất tuần của Tăng tạ */
+        function progWkFull(w, oid) { const no = w < 1 ? '' : dlWkNo(w, oid), name = progWkName(w, oid); return no ? name.replace('Tuần ', `Tuần ${no} · `) : name; }
         /* Danh sách trong viên chọn tuần: "Tuần 2 · 28/12 – 03/01 (tuần này)" */
         function progWkOpts() {
             const ws = document.getElementById('progWeekSel'), wk = progWk(); if (!ws) return;
             let h = '';
             for (let w = Math.max(1, wk.currentWeek - 3), mx = progMaxW(wk); w <= mx; w++) {
-                const no = dlWkNo(w), name = progWkName(w);
-                h += `<option value="${w}" ${w === wk.viewingWeek ? 'selected' : ''}>${no ? name.replace('Tuần ', `Tuần ${no} · `) : name}${w === wk.currentWeek ? ' (tuần này)' : ''}</option>`;
+                h += `<option value="${w}" ${w === wk.viewingWeek ? 'selected' : ''}>${progWkFull(w)}${w === wk.currentWeek ? ' (tuần này)' : ''}</option>`;
             }
             ws.innerHTML = h;
         }
@@ -11135,7 +11136,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             /* Chế độ đơn giản: ô "Biểu đồ tăng tạ" vẽ biểu đồ cả tuần riêng, có ô chọn khách */
             const simpleProg = uiMode === 'simple';
             { const cb = document.getElementById('progChartBox'), ow = appState.clients.find(c => c.id === selectedProgOwnerId);
-              const st = document.getElementById('progTileSub'); if (st) st.innerHTML = `<b>${selectedProgOwnerId === 'PT_SELF' ? 'Plan gốc' : esc(ow ? ow.name : '')}</b> • ${progWkName(vw).toLowerCase()} • điền KG từng buổi`;
+              const st = document.getElementById('progTileSub'); if (st) st.innerHTML = `<b>${selectedProgOwnerId === 'PT_SELF' ? 'Plan gốc' : esc(ow ? ow.name : '')}</b> • ${progWkFull(vw).toLowerCase()} • điền KG từng buổi`;
               if (cb) cb.innerHTML = simpleProg && document.getElementById('tab4').dataset.cv === 'chart' ? `<div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-wrap items-center gap-2"><label class="text-[11px] font-bold uppercase text-indigo-600"><i class="fa-solid fa-user-check mr-1"></i>Khách</label><select onchange="if (this.value === 'PT_SELF') { selectedProgOwnerId = 'PT_SELF'; progDayPick = 1; } else pickClient(this.value); renderProgression();" class="flex-1 min-w-0 px-3 py-2 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40">${document.getElementById('progOwnerSel').innerHTML}</select></div>` +
                 (allDays.length ? progChartsHtml(allDays, minW, vw) : '<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Chưa có plan tập nên chưa có biểu đồ.</div>') : ''; }
             const wrap = document.getElementById('progDaysContainer');
@@ -11423,9 +11424,9 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const client = isSelf ? null : appState.clients.find(c => c.id === selectedProgOwnerId);
             const rows = [];
             if (client) {
-                rows.push([`TIẾN ĐỘ TĂNG TẠ — ${client.name.toUpperCase()} (${progWkName(vw).toUpperCase()}) | TDEE: ${client.tdee} kcal`], []);
+                rows.push([`TIẾN ĐỘ TĂNG TẠ — ${client.name.toUpperCase()} (${progWkFull(vw).toUpperCase()}) | TDEE: ${client.tdee} kcal`], []);
             } else {
-                rows.push([`TIẾN ĐỘ TĂNG TẠ — PLAN GỐC PT (${progWkName(vw).toUpperCase()})`], []);
+                rows.push([`TIẾN ĐỘ TĂNG TẠ — PLAN GỐC PT (${progWkFull(vw).toUpperCase()})`], []);
             }
             const days = isSelf
                 ? mp.days.map((d, i) => ({ label: `DAY ${i + 1}: ${d.dayTitle}`, exs: d.exercises }))
@@ -11449,8 +11450,9 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const ws = xlSheet(rows);
             ws['!cols'] = [{ wch: 40 }, { wch: 8 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, ...Array.from({ length: maxSets }, () => ({ wch: 26 }))];
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, `Tuan_${vw}`);
-            XLSX.writeFile(wb, `Tien_Do_Tang_Ta_Tuan_${vw}.xlsx`);
+            const tag = 'Tuan_' + (dlWkNo(vw) || progDM(progWkMon(vw)).replace('/', '-')); /* số tuần HLV đặt; tuần chưa đếm thì ghi ngày T2 */
+            XLSX.utils.book_append_sheet(wb, ws, tag);
+            XLSX.writeFile(wb, `Tien_Do_Tang_Ta_${tag}.xlsx`);
             showToast('Đã xuất Tiến Độ Tăng Tạ (.xlsx)!');
         }
 
@@ -14357,7 +14359,7 @@ service cloud.firestore {
         wpoApply = (function (f) { const g = withUndo(f, 'sắp lại thứ tự bài'); return function () { undoIcon = 'fa-circle-check'; undoVerb = 'Đã '; try { return g.apply(this, arguments); } finally { undoIcon = ''; undoVerb = ''; } }; })(wpoApply);
         payDelete = withUndo(payDelete, 'lần đóng tiền');
         confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');
-        progClearWeek = withUndo(progClearWeek, () => 'số tạ ' + progWkName(progWk().viewingWeek).toLowerCase());
+        progClearWeek = withUndo(progClearWeek, () => 'số tạ ' + progWkFull(progWk().viewingWeek).toLowerCase());
 
         /* Vẽ lại toàn bộ: mục đang xem vẽ ngay, các mục đang ẩn (lazyTabs) vẽ lần lượt lúc máy rảnh.
            Vào mục nào khi chưa tới lượt thì switchTab vẽ mục đó liền, nên không bao giờ thấy số cũ. Thêm bảng mới cho 1 mục thì thêm vào TAB_DRAW. */

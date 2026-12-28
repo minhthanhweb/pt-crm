@@ -1097,6 +1097,7 @@
         'Hoàn Thành Tuần {n}/{n} – {n}/{n} & Qua Tuần {n}': 'Finish Week {n}/{n} – {n}/{n} & Go to Week {n}',
         'Lưu {n} tuần gần nhất (T{w} → CN) • tự sang tuần mới': 'Keeps the last {n} weeks ({w} → Sun) • moves to a new week automatically',
         '• tuần {n}/{n} – {n}/{n} • điền KG từng buổi': '• week {n}/{n} – {n}/{n} • enter KG per session',
+        '• tuần {n} · {n}/{n} – {n}/{n} • điền KG từng buổi': '• week {n} · {n}/{n} – {n}/{n} • enter KG per session',
         'Tuần này chưa có số nào': 'No numbers this week yet',
         'Điền số kg vào ô trước, bánh xe sẽ dựa theo số đó': 'Enter a kg number first, the wheel will start from it',
         'Đã điền {n} kg': 'Filled {n} kg',
