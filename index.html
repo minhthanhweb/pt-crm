@@ -628,7 +628,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         html.dark .mc-f { background: rgba(244,63,94,.18); color: #fda4af; } html.dark .mc-k { background: rgba(16,185,129,.18); color: #6ee7b7; }
         @media (orientation: portrait) { #tab2 #foodSwapCard { display: none !important; } }
         /* Chọn tuần (Tăng tạ): viên kính, vuốt ngang đổi tuần, giữ để mở bánh xe */
-        .wk-pill { position: relative; display: flex; align-items: center; gap: 2px; width: 280px; max-width: 100%; padding: 4px; border-radius: 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+        .wk-pill { position: relative; display: flex; align-items: center; gap: 2px; width: min(345px, calc(100vw - 58px)); max-width: 100%; padding: 4px; border-radius: 16px; touch-action: pan-y; user-select: none; -webkit-user-select: none;
             background: linear-gradient(160deg, rgba(238,242,255,.9), rgba(224,231,255,.6)); border: 1px solid rgba(165,180,252,.6); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(79,70,229,.12); overflow: hidden; }
         .wk-arr { flex: 0 0 30px; height: 32px; border: 0; border-radius: 11px; background: transparent; color: #6366f1; opacity: .55; cursor: pointer; font-size: 12px; transition: opacity .2s, background .2s; }
         .wk-arr:hover { opacity: 1; background: rgba(255,255,255,.6); }
@@ -636,6 +636,10 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             background: linear-gradient(160deg, rgba(255,255,255,.95), rgba(255,255,255,.6)); box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(79,70,229,.15); }
         .wk-mid select { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-appearance: none; appearance: none; border: 0; background: transparent; padding: 0 6px;
             text-align: center; text-align-last: center; font: inherit; font-size: 12px; font-weight: 900; color: #312e81; cursor: pointer; outline: none; will-change: transform; }
+        .wk-mid select { text-overflow: ellipsis; }
+        @media (max-width: 380px) { .wk-mid select { font-size: 11px; padding: 0; } }
+        /* Số tuần tập nặng: ô nhỏ bấm được, nằm trong câu */
+        .dl-sel { display: inline-block; width: auto; min-width: 48px; padding: 2px 8px; margin: 0 2px; font-weight: 800; border-radius: 9px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
         .wk-mid select.wk-snap { transition: transform .32s cubic-bezier(.34,1.45,.5,1), opacity .2s; }
         html.dark .wk-pill { background: rgba(30,41,59,.7); border-color: rgba(129,140,248,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
         html.dark .wk-mid { background: rgba(99,102,241,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
@@ -11027,7 +11031,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             } else {
                 const due = n >= 6, soon = n >= 4;
                 cls = due ? 'bg-rose-50 border-rose-200 text-rose-900' : soon ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-600';
-                const msg = due ? `Đã tập nặng <b>${n} tuần</b> liên tục: nên deload tuần này.` : soon ? `Tuần tập nặng thứ <b>${n}</b>: sắp tới lúc deload (4–6 tuần/lần).` : `Tuần tập nặng thứ <b>${n}</b> · deload sau 4–6 tuần.`;
+                const top = Math.max(DL_MAX, n), pick = `<select class="dl-sel" onchange="progDeloadSetNo(this.value)" aria-label="Tuần này là tuần thứ mấy" title="Bấm để đổi số tuần">${Array.from({ length: top }, (_, k) => `<option value="${k + 1}" ${k + 1 === n ? 'selected' : ''}>${k + 1}</option>`).join('')}</select>`;
+                const msg = `<span>Tuần tập nặng thứ</span> ${pick} <span>${due ? ': nên deload tuần này.' : soon ? ': sắp tới lúc deload (4–6 tuần/lần).' : '· deload sau 4–6 tuần.'}</span>`;
                 html = `<span><i class="fa-solid fa-battery-full mr-1"></i>${msg}</span><span class="ml-auto flex gap-1.5">${n > 1 ? `<button type="button" onclick="progDeloadReset()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-[11px] font-bold cursor-pointer" title="Khách nghỉ dài hoặc vừa bắt đầu lại">Đếm lại</button>` : ''}<button type="button" onclick="progDeloadSet(true)" class="px-2.5 py-1 rounded-lg ${soon ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700'} text-[11px] font-bold cursor-pointer">Tuần này deload</button></span>`;
             }
             box.className = `flex flex-wrap items-center gap-2 text-xs rounded-xl border px-3 py-2 ${cls}`;
@@ -11037,10 +11042,34 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const st = dlState(selectedProgOwnerId), mon = dlMonday(), next = new Date(mon); next.setDate(next.getDate() + 7);
             if (on) { st.prevFrom = st.from; st.week = localYMD(mon); st.from = localYMD(next); }
             else { st.week = ''; if (st.prevFrom) st.from = st.prevFrom; delete st.prevFrom; }
-            saveState(); progDeloadRender();
+            saveState(); progDeloadRender(); progWkOpts();
             showToast(on ? 'Tuần này là tuần deload. Tuần sau bắt đầu đếm lại từ 1.' : 'Đã hủy tuần deload.', 'success', 0, on ? 'fa-battery-half ti-green' : 'fa-rotate-left');
         }
-        function progDeloadReset() { const st = dlState(selectedProgOwnerId); st.from = localYMD(dlMonday()); st.week = ''; saveState(); progDeloadRender(); showToast('Đếm lại từ tuần này.', 'success', 0, 'fa-rotate-left'); }
+        /* HLV tự đặt "tuần này là tuần thứ n": lùi mốc bắt đầu đếm, các tuần sau tự thành n+1, n+2 ... */
+        const DL_MAX = 16;
+        function progDeloadSetNo(v) {
+            const n = parseInt(v, 10); if (!(n >= 1)) return;
+            const st = dlState(selectedProgOwnerId), from = dlMonday(); from.setDate(from.getDate() - (n - 1) * 7);
+            st.from = localYMD(from); st.week = ''; delete st.prevFrom;
+            saveState(); progDeloadRender(); progWkOpts();
+            showToast(`Tuần này là tuần ${n}, tuần sau là tuần ${n + 1}.`, 'success', 0, 'fa-calendar-check');
+        }
+        function progDeloadReset() { progDeloadSetNo(1); }
+        /* Tuần w là tuần tập nặng thứ mấy; '' nếu trước mốc bắt đầu đếm */
+        function dlWkNo(w) {
+            const st = (appState.deload || {})[selectedProgOwnerId]; if (!st) return '';
+            const n = Math.round((dlMonday(progWkMon(w)) - ymdParse(st.from)) / (7 * 864e5)) + 1; return n >= 1 ? n : '';
+        }
+        /* Danh sách trong viên chọn tuần: "Tuần 2 · 28/12 – 03/01 (tuần này)" */
+        function progWkOpts() {
+            const ws = document.getElementById('progWeekSel'), wk = progWk(); if (!ws) return;
+            let h = '';
+            for (let w = Math.max(1, wk.currentWeek - 3), mx = progMaxW(wk); w <= mx; w++) {
+                const no = dlWkNo(w), name = progWkName(w);
+                h += `<option value="${w}" ${w === wk.viewingWeek ? 'selected' : ''}>${no ? name.replace('Tuần ', `Tuần ${no} · `) : name}${w === wk.currentWeek ? ' (tuần này)' : ''}</option>`;
+            }
+            ws.innerHTML = h;
+        }
         function renderProgression() {
             // Plan Gốc PT chỉ hiện trên tài khoản chủ web
             const ptSelfOk = false; /* Plan gốc PT cũ đã thay bằng hồ sơ Cá nhân */
@@ -11060,7 +11089,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 (!ptSelfOk && !appState.clients.length ? '<option value="">Chưa có khách hàng</option>' : '') +
                 appState.clients.map(c => `<option value="${c.id}" ${selectedProgOwnerId === c.id ? 'selected' : ''}>${c.self ? esc(c.name) + ' (của tôi)' : esc(c.name)}</option>`).join('');
 
-            { const ws = document.getElementById('progWeekSel'); if (ws) { let h = ''; for (let w = minW, mx = progMaxW(wk); w <= mx; w++) h += `<option value="${w}" ${w === vw ? 'selected' : ''}>${progWkName(w)}${w === wk.currentWeek ? ' (tuần này)' : ''}</option>`; ws.innerHTML = h; } }
+            progWkOpts();
             document.getElementById('progWeekLabel').textContent = `${progWkName(vw)}${vw === wk.currentWeek ? ' (tuần này)' : ''}`;
             document.getElementById('progRetentionLabel').textContent = `Lưu 4 tuần gần nhất (T2 → CN) • tự sang tuần mới`;
             document.getElementById('progFinalizeText').textContent = cyc && progWkNo(wk.currentWeek + 1) === 1 ? `Hoàn Thành ${progWkName(wk.currentWeek)} & Quay Lại Tuần 1` : `Hoàn Thành Tuần ${progWkNo(wk.currentWeek)} & Qua Tuần ${progWkNo(wk.currentWeek + 1)}`;
