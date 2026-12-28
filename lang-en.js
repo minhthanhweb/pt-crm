@@ -15,6 +15,7 @@
         /* ---- Trang khách: thực đơn theo bữa, cả plan tập (28/12) ---- */
         'Ăn lúc nào cũng được': 'Eat any time',
         'Từng buổi': 'By session',
+        'Hiện nút lời chúc': 'Show the greeting button',
         'Cả plan': 'Full plan',
         'Toàn bộ plan tập': 'Full training plan',
         'Đạm {n}g · Bột {n}g · Mỡ {n}g': 'Protein {n}g · Carbs {n}g · Fat {n}g',
