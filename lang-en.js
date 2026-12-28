@@ -13,7 +13,9 @@
     'use strict';
     var EN = {
         /* ---- Giữ tạ cũ / Làm mới khi đổi plan (28/12) ---- */
-        'Khi đổi plan': 'When the plan changes',
+        'Tạ của khách khi đổi plan': 'Client weights when the plan changes',
+        'Khách chưa có số tạ nào. Ghi ở Tăng tạ là bài hiện nhãn Tạ cũ.': 'No weights logged yet. Log them in Progress and each exercise shows its last weight.',
+        'Plan này toàn bài mới nên chưa có tạ cũ để nối.': 'Every exercise in this plan is new, so there are no old weights to carry over.',
         'Giữ tạ cũ': 'Keep weights',
         'Bài khách từng tập sẽ nối tiếp số tạ cũ.': 'Exercises the client has done carry on from their old weights.',
         'Mọi bài bắt đầu trống. Số cũ vẫn được nhớ, gạt lại là có.': 'Every exercise starts blank. Old numbers are remembered, switch back to restore them.',

@@ -7726,12 +7726,13 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function woSegHtml(key, fresh, fn) {
             return lqSegHtml(key, fresh, `<button type="button" class="${fresh ? '' : 'on'}" onclick="${fn}(false)">Giữ tạ cũ</button>`, `<button type="button" class="${fresh ? 'on' : ''}" onclick="${fn}(true)">Làm mới tạ</button>`, 'lq-sm wo-seg');
         }
+        const WO_NONE = 'Khách chưa có số tạ nào. Ghi ở Tăng tạ là bài hiện nhãn Tạ cũ.';
         const woHint = (fresh) => fresh ? 'Mọi bài bắt đầu trống. Số cũ vẫn được nhớ, gạt lại là có.' : 'Bài khách từng tập sẽ nối tiếp số tạ cũ.';
         function woBar(pl) {
-            const el = document.getElementById('wpWoBar'), on = !pl.done && !!selectedWpClientId && ((pl.wh || []).length > 0 || woAll(pl).some(e => woLast(selectedWpClientId, e.id)));
+            const el = document.getElementById('wpWoBar'), on = !pl.done && !!selectedWpClientId;
             el.classList.toggle('hidden', !on); if (!on) { el.innerHTML = ''; return; }
-            const f = woIsNew(pl);
-            el.innerHTML = `<p><b>Khi đổi plan</b><small>${woHint(f)}</small></p>${woSegHtml('wpWo', f, 'woSet')}`; lqSegSync(el);
+            const f = woIsNew(pl), has = (pl.wh || []).length > 0 || woAll(pl).some(e => woLast(selectedWpClientId, e.id));
+            el.innerHTML = `<p><b>Tạ của khách khi đổi plan</b><small>${has ? woHint(f) : WO_NONE}</small></p>${woSegHtml('wpWo', f, 'woSet')}`; lqSegSync(el);
         }
 
         function wpSetShiftMode(mode) {
@@ -10256,8 +10257,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function wpaWoSet(v) { wpaWo = v; wpaRender(); }
         function wpaWoHtml(r) {
             const cid = selectedWpClientId, L = r.days.flatMap(d => [...(d.exercises || []), ...(d.hasShift2 ? d.exercisesShift2 || [] : [])]);
-            const n = L.filter(e => woHist(cid, { id: e.id, name: e.name, nw: e.nw })).length; if (!n) return '';
-            return `<div class="wo-box"><p><b>${n}/${L.length} bài khách từng tập</b><small>${woHint(wpaFresh())}</small></p>${woSegHtml('wpaWo', wpaFresh(), 'wpaWoSet')}</div>`;
+            const n = L.filter(e => woHist(cid, { id: e.id, name: e.name, nw: e.nw })).length;
+            return `<div class="wo-box"><p><b>${n}/${L.length} bài khách từng tập</b><small>${n ? woHint(wpaFresh()) : 'Plan này toàn bài mới nên chưa có tạ cũ để nối.'}</small></p>${woSegHtml('wpaWo', wpaFresh(), 'wpaWoSet')}</div>`;
         }
         function wpaApply() {
             if (wpBlocked()) return;
