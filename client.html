@@ -190,6 +190,21 @@ h1{margin:12px 0 0;font-size:23px;font-weight:800;line-height:1.2}
 .rc-ok li{list-style:none;display:flex;gap:10px}.rc-ok i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid #9fb3ad;font-style:normal;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;color:#fff}
 .rc-ok .on i{background:var(--acc2);border-color:var(--acc2)}.rc-ok small{display:block;font-size:12px;font-weight:700;color:var(--acc)}
 .rc .rc-red{padding-left:18px}.rc.red{border-color:#fecdd3}.rc.red .h2{color:#be123c}
+/* Thực đơn theo bữa + xem cả plan tập */
+.ml-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ml-h .h2{font-size:16px;overflow-wrap:anywhere}.ml-k{font-size:15px;font-weight:800;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ml-now{display:inline-block;font-size:11px;font-weight:700;color:var(--acc);background:var(--tint);border-radius:999px;padding:3px 9px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.ml-l{display:flex;align-items:stretch;border-top:1px solid #e8efec;min-height:52px}
+.ml-t{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:8px 0;text-align:left;font-size:14.5px;font-weight:600;line-height:1.35}
+.ml-t i{flex:none;width:28px;height:28px;border-radius:9px;border:1.5px solid #9fb3ad;color:transparent;display:flex;align-items:center;justify-content:center}.ml-t i svg{width:16px;height:16px}
+.ml-t span{min-width:0;overflow-wrap:anywhere}.ml-t small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.ml-l.on .ml-t i{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.ml-g{flex:none;min-width:64px;border:0;background:none;padding:0 0 0 10px;text-align:right;font-size:15px;font-weight:800;color:var(--acc);font-variant-numeric:tabular-nums}
+button.ml-g span{border-bottom:1.5px dotted #7fae9d;padding-bottom:1px}
+.ml-x{display:flex;gap:8px;align-items:center;padding:4px 0 12px}.ml-x .num{flex:1;min-width:0}
+.wa-s{gap:0}.wa-l{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #e8efec}.wa-h{padding-bottom:12px}
+.wa-l .wt-code{width:26px;height:26px;font-size:12px;border-radius:8px}.wa-l .wt-n{font-size:14px;font-weight:700}.wa-l .wt-note{margin-top:6px;font-weight:500}
+.wa-s .btn{margin-top:4px}
 .wt-days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px;scroll-padding:0 16px}
 .wt-days::-webkit-scrollbar{display:none}
 .wt-day{flex:none;max-width:190px;min-height:52px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 14px;line-height:1.3}
@@ -394,6 +409,7 @@ const S = {
     phUp: {},              // ảnh tiến độ đang gửi / gửi lỗi: { góc: { state: 'busy'|'err', src, blob, msg } }
     prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
     steps: null, sleepH: null, fold: {},
+    byMeal: true, mlEd: '', wkAll: false, /* thực đơn xem theo bữa, dòng đang sửa gram, đang xem cả plan tập */
     tab: 'meal', wkSel: '', wk: null, /* tab đang xem, buổi tập đang chọn, số tạ hôm nay (xem khối TẬP LUYỆN) */
     openId: null, addVal: '', slot: defaultSlot(),
     oName: '', oG: '', oK: '', oSlot: defaultSlot(),
@@ -529,6 +545,7 @@ async function load() {
         }
     } catch (e) {}
     if (S.mode === 'cardio' && !hasCardio()) S.mode = 'main';
+    try { S.byMeal = localStorage.getItem('pt_k_bymeal') !== '0'; } catch (e) {}
     wkInit();
     render();
     greetInit();
@@ -697,9 +714,12 @@ function render() {
     h += '<div class="bar"><i style="width:' + Math.min(100, t.pct) + '%"></i></div>';
     h += '<div class="macros"><div style="background:#eff6ff"><b style="color:#1d4ed8">Đạm</b>' + Math.round(t.P) + '<span> / ' + Math.round(t.pP) + 'g</span></div><div style="background:#fffbeb"><b style="color:#92400e">Bột</b>' + Math.round(t.C) + '<span> / ' + Math.round(t.pC) + 'g</span></div><div style="background:#fff1f2"><b style="color:#be123c">Mỡ</b>' + Math.round(t.F) + '<span> / ' + Math.round(t.pF) + 'g</span></div></div>';
     h += '<div class="note">' + (t.oK > 0 ? 'Đã gồm ' + fmt(t.oK) + ' kcal từ món khác (chỉ tính kcal, chưa chia đạm bột mỡ).' : 'Chưa có món khác.') + '</div></div>';
-    h += '<div><div class="h2">Món trong ngày (tính theo gram)</div><div class="note" style="margin-top:2px">Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.</div></div>';
+    const byM = mlHas() && S.byMeal;
+    if (mlHas()) h += '<div class="seg"><button data-act="mlview" data-v="1" aria-pressed="' + byM + '" class="' + (byM ? 'on' : '') + '">Theo bữa</button><button data-act="mlview" data-v="" aria-pressed="' + !byM + '" class="' + (byM ? '' : 'on') + '">Cả ngày</button></div>';
+    if (byM) h += mlHtml(t);
+    else h += '<div><div class="h2">Món trong ngày (tính theo gram)</div><div class="note" style="margin-top:2px">Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.</div></div>';
     if (!t.rows.length) h += '<div class="card note">Thực đơn này chưa có món nào. Hãy báo HLV.</div>';
-    t.rows.forEach((r) => {
+    if (!byM) t.rows.forEach((r) => {
         const open = S.openId === r.it.id;
         const done = r.eaten >= r.it.g && r.it.g > 0;
         const left = r.it.g - r.eaten;
@@ -750,6 +770,63 @@ function render() {
     root.innerHTML = h;
     paintStatus();
     if (PH) PH.fill(root);
+}
+
+/* =====================================================================
+   THỰC ĐƠN THEO BỮA: share.split = { main: [{ n: tên bữa, it: [{ i: id món, g }] }], cardio } (buildShareSplit trong index.html). Chưa có thì chỉ hiện danh sách cả ngày.
+   - Đánh dấu 1 dòng = ghi { s: tên bữa, g, m: 'số bữa' } vào logs như nút Bổ sung, nên tổng kcal và bảng của HLV không đổi cách tính.
+   - Món ghi bằng nút Bổ sung (không có m) đủ gram của dòng nào thì dòng đó coi như đã ăn, để không ghi trùng.
+   ===================================================================== */
+const mlHas = () => mlMeals().length > 0;
+/* Các bữa đã khớp với món trong thực đơn; phần gram chưa xếp vào bữa nào gom vào mục cuối */
+function mlMeals() {
+    const sp = S.share && S.share.split && S.share.split[S.mode]; if (!Array.isArray(sp) || !sp.length) return [];
+    const by = {}, left = {}; plansOf(S.mode).forEach((x) => { by[x.id] = x; left[x.id] = x.g; });
+    const out = sp.map((m, k) => ({ k: String(k), n: String(m.n || 'Bữa'), it: (m.it || []).filter((x) => by[x.i] && x.g > 0).map((x) => { left[x.i] -= x.g; return { x: by[x.i], g: x.g }; }) })).filter((m) => m.it.length);
+    const rest = plansOf(S.mode).filter((x) => left[x.id] >= 1).map((x) => ({ x, g: Math.round(left[x.id] * 10) / 10 }));
+    if (out.length && rest.length) out.push({ k: 'x', n: 'Ăn lúc nào cũng được', it: rest, any: true });
+    return out;
+}
+const mlSlot = (n) => { const t = n.toLowerCase(); return /phụ|snack/.test(t) ? 'Phụ' : /sáng|breakfast/.test(t) ? 'Sáng' : /trưa|lunch/.test(t) ? 'Trưa' : /tối|dinner/.test(t) ? 'Tối' : ''; };
+/* Mỗi dòng: at = gram đã ghi ở bữa này (null = chưa), cov = đã đủ nhờ phần ghi bằng nút Bổ sung */
+function mlState() {
+    const L = mlMeals(), logs = S.logs[S.mode] || {}, free = {};
+    L.forEach((m) => m.it.forEach((r) => {
+        const a = logs[r.x.id] || [], e = a.find((l) => l.m === m.k); r.at = e ? e.g : null;
+        if (!free[r.x.id]) free[r.x.id] = a.filter((l) => l.m == null).map((l) => ({ s: l.s, g: l.g }));
+    }));
+    [true, false].forEach((same) => L.forEach((m) => m.it.forEach((r) => {
+        if (r.at != null || r.cov) return;
+        const f = free[r.x.id].filter((l) => !same || l.s === mlSlot(m.n)); if (f.reduce((t, l) => t + l.g, 0) < r.g) return;
+        let need = r.g; f.forEach((l) => { const t = Math.min(l.g, need); l.g -= t; need -= t; }); r.cov = true;
+    })));
+    L.forEach((m) => { m.done = m.it.every((r) => r.at != null || r.cov); });
+    return L;
+}
+function mlHtml() {
+    const L = mlState(), next = L.find((m) => !m.done && !m.any), g1 = (n) => String(n).replace('.', ',');
+    return L.map((m) => {
+        const sum = (k) => m.it.reduce((t, r) => t + r.g / 100 * (r.x[k] || 0), 0);
+        return '<div class="food' + (m.done ? ' done' : '') + '" data-meal="' + m.k + '"><div class="ml-h"><div style="min-width:0"><div class="h2"><span>' + esc(m.n) + '</span>' + (m === next ? '<span class="ml-now">Bữa tiếp theo</span>' : '') + '</div><div class="fmeta">Đạm ' + Math.round(sum('p')) + 'g · Bột ' + Math.round(sum('c')) + 'g · Mỡ ' + Math.round(sum('f')) + 'g</div></div><div class="ml-k">' + fmt(sum('k')) + ' kcal</div></div><div>' +
+            m.it.map((r) => { const on = r.at != null || r.cov, key = m.k + '|' + r.x.id, ed = S.mlEd === key, at = ' data-m="' + m.k + '" data-id="' + esc(r.x.id) + '"';
+                return '<div class="ml-l' + (on ? ' on' : '') + '"><button class="ml-t" data-act="mltick"' + at + ' aria-pressed="' + on + '"' + (r.cov ? ' disabled' : '') + '><i>' + I_CHECK + '</i><span><span>' + esc(r.x.name) + '</span>' + (r.cov ? '<small>Đã ghi ở mục Cả ngày</small>' : r.at != null && r.at !== r.g ? '<small>Thực đơn: ' + g1(r.g) + ' g</small>' : '') + '</span></button>' +
+                    (r.cov ? '<div class="ml-g" style="align-self:center">' + g1(r.g) + ' g</div>' : '<button class="ml-g" data-act="mledit"' + at + ' aria-expanded="' + ed + '" aria-label="Sửa số gram đã ăn"><span>' + g1(r.at != null ? r.at : r.g) + ' g</span></button>') + '</div>' +
+                    (ed ? '<div class="ml-x"><div class="num"><input id="mlg" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Số gram đã ăn" placeholder="' + Math.round(r.g) + '"><span>g</span></div><button class="btn" data-act="mlsave"' + at + '>Lưu</button></div>' : ''); }).join('') +
+            '</div>' + (m.done ? '' : '<button class="btn' + (m === next ? '' : ' ghost') + '" data-act="mlall" data-m="' + m.k + '">Đã ăn đủ bữa này</button>') + '</div>';
+    }).join('') + '<div class="note" style="text-align:center">Chạm vào món để đánh dấu đã ăn. Ăn ít hoặc nhiều hơn thì chạm vào số gram để sửa.</div>';
+}
+/* g = null: bỏ đánh dấu */
+function mlLog(m, id, g) {
+    const o = S.logs[S.mode] || (S.logs[S.mode] = {}), a = (o[id] || []).filter((l) => l.m !== m.k); if (g != null) a.push({ s: m.n, g, m: m.k }); o[id] = a;
+}
+function mlClick(a, b) {
+    if (a === 'mlview') { S.byMeal = !!b.dataset.v; S.openId = null; S.mlEd = ''; try { localStorage.setItem('pt_k_bymeal', S.byMeal ? '1' : '0'); } catch (e) {} return render(); }
+    const m = mlState().find((x) => x.k === b.dataset.m), r = m && m.it.find((x) => x.x.id === b.dataset.id); if (!m) return;
+    if (a === 'mledit') { const k = m.k + '|' + r.x.id; S.mlEd = S.mlEd === k ? '' : k; render(); const i = $('mlg'); if (i) i.focus({ preventScroll: true }); return; }
+    if (a === 'mltick') mlLog(m, r.x.id, r.at != null ? null : r.g);
+    if (a === 'mlsave') { const v = $('mlg').value.trim(); if (v !== '') mlLog(m, r.x.id, num(v) || null); }
+    if (a === 'mlall') m.it.forEach((x) => { if (x.at == null && !x.cov) mlLog(m, x.x.id, x.g); });
+    S.mlEd = ''; if (navigator.vibrate) navigator.vibrate(6); queueSave(); render();
 }
 
 /* =====================================================================
@@ -870,7 +947,9 @@ function wkHeadHtml(d) {
 }
 function wkHtml() {
     const d = wkCur(), a = wkSess(), fb = (S.wk && S.wk.fb && S.wk.fb[d.id]) || {}, at = S.wk && S.wk.done && S.wk.done[d.id];
-    let h = '<div class="body"><div class="wt-days">' + a.map((x) => { const dd = wkDoneDay(x);
+    const seg = '<div class="seg"><button data-act="wkview" data-v="" aria-pressed="' + !S.wkAll + '" class="' + (S.wkAll ? '' : 'on') + '">Từng buổi</button><button data-act="wkview" data-v="1" aria-pressed="' + S.wkAll + '" class="' + (S.wkAll ? 'on' : '') + '">Cả plan</button></div>';
+    if (S.wkAll) return '<div class="body">' + seg + wkAllHtml(a) + '</div>';
+    let h = '<div class="body">' + seg + '<div class="wt-days">' + a.map((x) => { const dd = wkDoneDay(x);
         return '<button class="wt-day' + (x.id === d.id ? ' on' : '') + '" data-act="wkday" data-v="' + esc(x.id) + '" aria-pressed="' + (x.id === d.id) + '"><b>Buổi ' + x.no + (x.ca ? ' · Ca ' + x.ca : '') + (dd ? ' <i>✓ ' + (ymd(dd) === S.day ? 'Hôm nay' : dm(dd)) + '</i>' : '') + '</b><span>' + esc(x.t) + '</span></button>'; }).join('') + '</div>';
     h += '<div class="card" id="wkHead">' + wkHeadHtml(d) + '</div>';
     d.ex.forEach((e) => {
@@ -887,6 +966,16 @@ function wkHtml() {
     });
     h += '<div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
     return h + '<div class="note" style="text-align:center">' + (EMB ? 'Số tạ tự lưu và vào thẳng bảng Tăng tạ.' : 'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.') + '</div></div>';
+}
+/* Cả plan: mọi buổi trên 1 trang, chỉ để xem; bấm nút cuối mỗi buổi để vào ghi tạ */
+function wkAllHtml(a) {
+    const n = a.reduce((t, d) => t + d.ex.length, 0), st = a.reduce((t, d) => t + wkCount(d).all, 0);
+    return '<div class="card"><div class="h2" style="font-size:18px">Toàn bộ plan tập</div><div class="wt-sum"><div><b>' + a.length + '</b>Số buổi</div><div><b>' + n + '</b>Số bài</div><div><b>' + st + '</b>Số set</div></div></div>' + a.map((d) => {
+        const dd = wkDoneDay(d);
+        return '<div class="card wa-s"><div class="row wa-h" style="align-items:flex-start"><div style="min-width:0"><div class="note" style="font-weight:700">Buổi ' + d.no + (d.ca ? ' · Ca ' + d.ca : '') + '</div><div class="h2" style="font-size:17px;overflow-wrap:anywhere">' + esc(d.t) + '</div><div class="note">' + d.ex.length + ' bài · ' + wkCount(d).all + ' set</div></div>' + (dd ? '<span class="ml-now">✓ ' + (ymd(dd) === S.day ? 'Hôm nay' : dm(dd)) + '</span>' : '') + '</div>' + d.ex.map((e) => {
+            const vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
+            return '<div class="wa-l"><div class="wt-code" data-no-tr>' + esc(String(e.c || '').slice(0, 3)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div>' + (e.note ? '<div class="wt-note"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></div>' : '') + '</div>' + (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>'; }).join('') +
+            '<button class="btn ghost" data-act="wkopen" data-v="' + esc(d.id) + '">Mở buổi này để ghi tạ</button></div>'; }).join('');
 }
 const wkSentTxt = (at) => S.save === 'err' ? 'Đã lưu trên máy, chưa gửi được cho HLV.' : S.save === 'busy' ? 'Đang gửi…' : (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5);
 function wkDoneHtml(d, at) {
@@ -985,6 +1074,8 @@ function wkClick(a, b) {
     const v = b.dataset.v, id = b.dataset.id, d = wkCur();
     if (a === 'tab') return tabGo(v);
     if (a === 'wkday') { S.wkSel = v; return render(); }
+    if (a === 'wkview') { S.wkAll = !!v; return render(); }
+    if (a === 'wkopen') { S.wkSel = v; S.wkAll = false; render(); return scrollTo(0, 0); }
     if (a === 'wkok') {
         const sn = b.dataset.sn, e = wkEx(id); restBeep.unlock();
         if (wkChg.k === id + '|' + sn && Date.now() - wkChg.at < 600) return; /* vừa gõ số rồi bấm ✓: ô đã được ghi lúc rời ô nhập */
@@ -1248,7 +1339,8 @@ document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
     if (a === 'rhsel') { S.rhSel = v; return render(); }
-    if (a === 'tab' || /^wk(day|ok|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
+    if (a === 'tab' || /^wk(day|view|open|ok|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
+    if (/^ml(view|tick|edit|save|all)$/.test(a)) return mlClick(a, b);
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
     if (a === 'fold') { S.fold[v] = v === 'photo' ? !photoOpen() : !S.fold[v]; return render(); }
