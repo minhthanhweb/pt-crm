@@ -2220,6 +2220,12 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             html[data-pal][data-pal] #appLogo > i { font-size: 16px !important; }
             html[data-pal][data-pal] #appLogo::after { width: 10px; height: 10px; right: -2px; bottom: -2px; box-shadow: 0 0 0 2px var(--page-bg); }
         }
+        /* Chọn màu trang khách (bảng Gửi cho khách): 7 ô tròn, viền = đang chọn */
+        .share-pal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+        .share-pal > button { display: grid; place-items: center; height: 48px; border-radius: 14px; border: 2px solid transparent; cursor: pointer; }
+        .share-pal > button[aria-checked="true"] { border-color: #111; background: rgba(0,0,0,.05); }
+        html.dark .share-pal > button[aria-checked="true"] { border-color: #fff; background: rgba(255,255,255,.08); }
+        .share-pal i { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(128,128,128,.45); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%) !important; }
         /* Nút Hướng dẫn thao tác trong từng mục */
         #tourHere { display: flex; justify-content: flex-end; }
         #tourHere button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 10px; color: #525252; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -5381,7 +5387,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info', 0, themePref === 'auto' ? 'fa-circle-half-stroke' : themePref === 'dark' ? 'fa-moon ti-sky' : 'fa-sun ti-amber');
         }
         /* Bảng màu: 'goc' = Emerald gốc; 'do' / 'cam' / 'volt' / 'hong' / 'tim' = tone trắng kiểu web gym (chỉ đổi chế độ sáng, CSS ở khối "BẢNG MÀU TONE TRẮNG") */
-        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh'], ['hong', 'Hồng phấn pastel'], ['tim', 'Tím lavender pastel']];
+        /* mã, tên, 2 màu của ô xem trước (cùng danh sách với THM_PALS ở client.html) */
+        const PALETTES = [['goc', 'Gốc (xanh ngọc)', '#0f2a43', '#059669'], ['gs', 'Đen trắng tối giản', '#111111', '#ffffff'], ['do', 'Trắng + Đỏ power', '#111111', '#E11D2E'], ['cam', 'Trắng + Cam năng lượng', '#111111', '#FF7A1A'], ['volt', 'Trắng + Đen + Xanh chanh', '#111111', '#CCFF00'], ['hong', 'Hồng phấn pastel', '#FDEEF4', '#F4AFC8'], ['tim', 'Tím lavender pastel', '#F5F0FE', '#C9B0F3']];
         function applyPalette(id) {
             if (!PALETTES.some(p => p[0] === id)) id = 'goc';
             document.documentElement.setAttribute('data-pal', id);   /* Gốc cũng gắn data-pal="goc" để dùng chung kiểu phẳng mới */
@@ -13109,10 +13116,11 @@ service cloud.firestore {
             (window.crypto || window.msCrypto).getRandomValues(a);
             return Array.from(a, x => al[x % al.length]).join('');
         }
-        function shareUrl(token) {
+        function shareUrl(token, pal) { /* pal: màu HLV chọn sẵn, để trang khách lên đúng màu ngay lần mở đầu */
             let base = CLIENT_PAGE_FALLBACK;
             if (/^https?:$/.test(location.protocol)) { try { base = new URL('client.html', location.href).href.split('#')[0]; } catch (e) {} }
-            return base + (appLang() === 'en' ? '?lang=en' : '') + '#' + token; /* app tiếng Anh: trang khách cũng tiếng Anh */
+            const q = [appLang() === 'en' ? 'lang=en' : '', pal ? 'pal=' + pal : ''].filter(Boolean).join('&');
+            return base + (q ? '?' + q : '') + '#' + token; /* app tiếng Anh: trang khách cũng tiếng Anh */
         }
         function r2(n) { return Math.round(n * 100) / 100; }
         // Số đo toàn thân khách điền (chỉ vào Thứ 7 / Chủ nhật) theo giới tính
@@ -13405,7 +13413,7 @@ service cloud.firestore {
         function todayNudge(cid, ev) {
             if (ev) ev.stopPropagation();
             const c = appState.clients.find(x => x.id === cid), sh = ckShares()[cid]; if (!c || !sh) return;
-            const nm = String(c.name || '').trim().split(/\s+/).pop(), url = shareUrl(sh.token);
+            const nm = String(c.name || '').trim().split(/\s+/).pop(), url = shareUrl(sh.token, sh.pal);
             const text = appLang() === 'en' ? `Hi ${nm}, I haven't seen your meal log for a few days. Could you take a minute to check in? ${url}` : `Chào ${nm}, mấy hôm nay mình chưa thấy bạn ghi bữa ăn. Bạn dành 1 phút check-in giúp mình nhé: ${url}`;
             const copy = () => { const ok = () => showToast('Đã chép lời nhắc, dán vào Zalo hoặc Messenger cho khách.', 'info', 0, 'fa-copy ti-green'), bad = () => prompt('Chép lời nhắc:', text); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, bad); else bad(); };
             if (navigator.share && window.matchMedia('(pointer: coarse)').matches) navigator.share({ text }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy();
@@ -13454,18 +13462,18 @@ service cloud.firestore {
                 else h += '<p class="leading-relaxed">Tạo một <b>link riêng</b> cho khách. Khách mở link trên điện thoại để xem thực đơn (đúng các món và gram bạn đã chốt), ghi số gram đã ăn mỗi bữa và cập nhật thể trạng. Bạn xem lại ở tab <b>Check-in Khách</b>.</p>';
                 h += '<p class="text-slate-500">Thực đơn hiện có <b>' + mealCount + '</b> món' + (cfg.mode === 2 ? ' (Ngày tập + Ngày cardio)' : cfg.mode === 3 ? ' (Thi đấu)' : '') + '.</p>';
                 { const nw = shareWorkoutDays(cid).length; if (nw) h += '<p class="text-slate-500">Plan tập hiện có <b>' + nw + '</b> buổi: ' + (client.self ? 'bạn' : 'khách') + ' xem bài, video và tự ghi tạ từng set.</p>'; }
-                h += shareSplitHtml(cid, client) + shareRehabHtml(cid, client) + shareGenderHtml(client);
+                h += shareSplitHtml(cid, client) + shareRehabHtml(cid, client) + shareGenderHtml(client) + sharePalHtml(cid, client);
                 h += '<button type="button" onclick="shareCreate()" ' + ((client.gender === 'M' || client.gender === 'F') ? '' : 'disabled ') + 'class="w-full py-3 rounded-xl text-white font-extrabold ' + ((client.gender === 'M' || client.gender === 'F') ? 'bg-indigo-600 hover:bg-indigo-700 cursor-pointer' : 'bg-slate-400 cursor-not-allowed') + '">' + (client.self ? 'Tạo trang check-in của tôi' : 'Tạo link cho ' + esc(client.name)) + '</button>';
                 body.innerHTML = h; return;
             }
-            const url = shareUrl(sh.token);
+            const url = shareUrl(sh.token, sh.pal);
             const active = sh.active !== false;
             const changed = sh.pubHash && sh.pubHash !== sharePlanHash(cid);
             h += '<div class="flex gap-2"><input id="shareUrlInp" readonly value="' + esc(url) + '" onclick="this.select()" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-[11px]">';
             h += '<button type="button" onclick="shareCopy()" class="px-4 rounded-xl bg-slate-900 hover:bg-slate-700 text-white font-bold cursor-pointer whitespace-nowrap" id="shareCopyBtn">Chép link</button></div>';
             if (client.self) h += '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="block text-center w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Mở trang check-in của tôi</a><p class="text-[11px] text-slate-500 leading-relaxed">Trang riêng của bạn, không ai khác thấy. Ghi gram đã ăn, cân nặng, bước chân, thể trạng… số liệu hiện ở tab Check-in giống như khách. Có thể thêm trang này ra màn hình chính.</p>';
             if (navigator.share) h += '<button type="button" onclick="shareNative()" class="w-full py-2.5 rounded-xl border-2 border-indigo-200 text-indigo-700 font-bold cursor-pointer"><i class="fa-solid fa-paper-plane mr-1"></i>Gửi qua Zalo, Messenger…</button>';
-            h += shareGenderHtml(client) + shareWkHtml(cid, client) + shareSplitHtml(cid, client) + shareRehabHtml(cid, client);
+            h += sharePalHtml(cid, client) + shareGenderHtml(client) + shareWkHtml(cid, client) + shareSplitHtml(cid, client) + shareRehabHtml(cid, client);
             h += '<div class="p-3 rounded-xl ' + (active ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-rose-50 border border-rose-200 text-rose-800') + ' leading-relaxed">';
             h += active ? ('Link đang <b>bật</b>. Đã đăng thực đơn lần cuối: <b>' + (sh.publishedAt ? fmtDT(sh.publishedAt) : 'chưa đăng') + '</b>.') : 'Link đang <b>tắt</b>, khách mở sẽ thấy thông báo hết hiệu lực.';
             h += '</div>';
@@ -13484,6 +13492,25 @@ service cloud.firestore {
         /* Dòng báo trong bảng Gửi cho khách, chỉ hiện khi khách có kế hoạch phục hồi */
         function shareRehabHtml(cid, client) {
             return rehabSig(cid) ? `<div class="text-[11px] text-slate-500 leading-relaxed"><i class="fa-solid fa-person-walking mr-1"></i>Kế hoạch phục hồi tự lên link này, ${client.self ? 'bạn' : 'khách'} xem ở mục Phục hồi.</div>` : '';
+        }
+        /* Màu ban đầu của trang khách: HLV chọn sẵn, lưu shares/{token}.pal. Khách tự đổi màu trên máy họ thì theo khách (thmApply ở client.html).
+           Chưa tạo link: nhớ tạm ở sharePalNew, shareCreate ghi vào link mới. Trang của chính HLV luôn theo màu app nên không có mục này */
+        const sharePalNew = {};
+        const sharePalOf = (cid) => (ckShares()[cid] || {}).pal || sharePalNew[cid] || 'goc';
+        function sharePalHtml(cid, client) {
+            if (client.self) return '';
+            const cur = PALETTES.find(p => p[0] === sharePalOf(cid)) || PALETTES[0];
+            return `<div class="space-y-1.5"><div class="font-extrabold text-slate-900">Màu trang của khách</div><div class="share-pal" role="radiogroup" aria-label="Màu trang của khách">${PALETTES.map(p =>
+                `<button type="button" role="radio" aria-checked="${p === cur}" aria-label="${p[1]}" title="${p[1]}" onclick="shareSetPal('${p[0]}')"><i style="--a:${p[2]};--b:${p[3]}"></i></button>`).join('')}</div>` +
+                `<div class="text-[11px] text-slate-500 leading-relaxed"><b>${cur[1]}</b>. <span>Khách mở link thấy màu này đầu tiên, vẫn tự đổi được. Khách đã tự chọn màu thì giữ màu của khách.</span></div></div>`;
+        }
+        async function shareSetPal(id) {
+            const cid = selectedMealClientId, sh = ckShares()[cid];
+            if (!sh) { sharePalNew[cid] = id; return renderShareModal(); }
+            const old = sh.pal; if ((old || 'goc') === id) return;
+            sh.pal = id; renderShareModal();
+            try { await window.FB.setSharePal(sh.token, id); saveState(); }
+            catch (e) { if (sh.pal === id) { if (old) sh.pal = old; else delete sh.pal; } renderShareModal(); showToast('Chưa đổi được màu trang khách. Kiểm tra mạng rồi thử lại.', 'error'); }
         }
         /* Bật/tắt cho khách xem plan tập + tự ghi tạ (mặc định bật khi khách có plan) */
         function shareWkHtml(cid, client) {
@@ -13515,7 +13542,7 @@ service cloud.firestore {
             if (!(window.FB && window.FB.user())) return showToast('Cần đăng nhập Cloud trước.', 'error');
             const cl = appState.clients.find(c => c.id === cid);
             if (!cl || !(cl.gender === 'M' || cl.gender === 'F')) return showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước.', 'error');
-            ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: 0, old: [] };
+            ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: 0, old: [], ...(sharePalNew[cid] ? { pal: sharePalNew[cid] } : {}) };
             const ok = await sharePublish(true);
             if (!ok) delete ckShares()[cid];
             saveState(); renderShareModal(); ckUpdateBadge();
@@ -13530,7 +13557,7 @@ service cloud.firestore {
             if (!snap.plans.main.length && !(snap.plans.cardio || []).length && !snap.workout && !rehab.length) { showToast('Meal Plan và Plan tập của khách đang trống, hãy thêm trước khi đăng.', 'error'); return false; }
             const now = Date.now(), today = localYMD(new Date()), remind = buildRemind(cid, today), split = buildShareSplit(cid), kgLast = buildShareKg(cid);
             try {
-                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind, rehab, split, kgLast }, snap.workout ? { workout: snap.workout } : {}));
+                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind, rehab, split, kgLast }, sh.pal ? { pal: sh.pal } : {}, snap.workout ? { workout: snap.workout } : {}));
             } catch (e) {
                 showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
                 return false;
@@ -13557,14 +13584,14 @@ service cloud.firestore {
             if (!sh) return;
             try { await window.FB.setShareActive(sh.token, false); } catch (e) { return showToast('Không thu hồi được link cũ. Kiểm tra mạng và Rules.', 'error'); }
             const old = (sh.old || []).concat([sh.token]);
-            ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: sh.seenAt || 0, old, imp: sh.imp || {}, wkOff: !!sh.wkOff };
+            ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: sh.seenAt || 0, old, imp: sh.imp || {}, wkOff: !!sh.wkOff, ...(sh.pal ? { pal: sh.pal } : {}) };
             const ok = await sharePublish(true);
             if (ok) showToast('Đã thu hồi link cũ và tạo link mới.');
             saveState(); renderShareModal();
         }
         function shareCopy() {
             const sh = ckShares()[selectedMealClientId]; if (!sh) return;
-            const url = shareUrl(sh.token);
+            const url = shareUrl(sh.token, sh.pal);
             const done = () => { const b = document.getElementById('shareCopyBtn'); if (b) b.textContent = 'Đã chép'; showToast('Đã chép link cho khách.'); };
             if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => { const i = document.getElementById('shareUrlInp'); if (i) { i.select(); document.execCommand('copy'); done(); } });
             else { const i = document.getElementById('shareUrlInp'); if (i) { i.select(); try { document.execCommand('copy'); } catch (e) {} done(); } }
@@ -13572,7 +13599,7 @@ service cloud.firestore {
         function shareNative() {
             const cid = selectedMealClientId, sh = ckShares()[cid], client = appState.clients.find(c => c.id === cid);
             if (!sh || !navigator.share) return;
-            navigator.share({ title: 'Meal Plan của bạn', text: 'Chào ' + (client ? client.name : '') + (sh.wkPub ? ', đây là link thực đơn, plan tập và check-in hằng ngày của bạn:' : ', đây là link thực đơn và check-in hằng ngày của bạn:'), url: shareUrl(sh.token) }).catch(() => {});
+            navigator.share({ title: 'Meal Plan của bạn', text: 'Chào ' + (client ? client.name : '') + (sh.wkPub ? ', đây là link thực đơn, plan tập và check-in hằng ngày của bạn:' : ', đây là link thực đơn và check-in hằng ngày của bạn:'), url: shareUrl(sh.token, sh.pal) }).catch(() => {});
         }
 
         /* ---- Nhận check-in của khách (theo dõi realtime) ---- */
@@ -14895,6 +14922,7 @@ window.FB = {
     setShareRehab: (token, rehab) => setDoc(doc(db, 'shares', token), { rehab }, { merge: true }),
     setShareSplit: (token, split) => setDoc(doc(db, 'shares', token), { split }, { mergeFields: ['split'] }),
     setShareKg: (token, kgLast) => setDoc(doc(db, 'shares', token), { kgLast }, { mergeFields: ['kgLast'] }),
+    setSharePal: (token, pal) => setDoc(doc(db, 'shares', token), { pal }, { mergeFields: ['pal'] }),
     setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
     watchCheckins: (token, cb, onErr, max) => onSnapshot(
         query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(max || 60)),

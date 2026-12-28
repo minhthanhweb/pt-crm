@@ -28,11 +28,11 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
 (function () {
     /* nhúng trong app HLV (Check-in của tôi): ?embed=1 */
     if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
-    /* Giao diện: gắn bảng màu + sáng/tối trước khi vẽ để không nháy. Khách: tự chọn (pt_k_pal, pt_k_theme), chưa chọn = Gốc + theo máy.
+    /* Giao diện: gắn bảng màu + sáng/tối trước khi vẽ để không nháy. Khách: tự chọn (pt_k_pal, pt_k_theme), chưa chọn = màu HLV đặt sẵn cho link (pt_k_pal0, lần mở đầu lấy ?pal= trên link), không có thì Gốc; sáng/tối theo máy.
        Nhúng trong app HLV: dùng luôn lựa chọn của app HLV. Phần chọn: khối GIAO DIỆN (thm...) phía dưới, mã màu: <style id="thmCss"> */
     window.thmApply = function () {
         var R = document.documentElement, em = R.classList.contains('embed'), g = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-        var pal = em ? g('pt_crm_pal') || 'gs' : g('pt_k_pal'), mode = g(em ? 'pt_crm_theme_mode' : 'pt_k_theme');
+        var pal = em ? g('pt_crm_pal') || 'gs' : g('pt_k_pal') || g('pt_k_pal0') || (/[?&]pal=(\w+)/.exec(location.search) || [])[1] || '', mode = g(em ? 'pt_crm_theme_mode' : 'pt_k_theme');
         if (!/^(goc|gs|do|cam|volt|hong|tim)$/.test(pal)) pal = 'goc';
         if (mode !== 'dark' && mode !== 'light') mode = 'auto';
         var dark = mode === 'dark' || (mode === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -734,6 +734,7 @@ async function load() {
         S.share = snap.data();
         try { localStorage.setItem(shKey, JSON.stringify(S.share)); } catch (e) {}
     }
+    if (!EMB) { try { if (S.share.pal) localStorage.setItem('pt_k_pal0', S.share.pal); else localStorage.removeItem('pt_k_pal0'); } catch (e) {} thmApply(); } /* màu HLV đặt sẵn */
     setTimeout(a2hsShow, 2500);
     S.mode = 'main';
 
