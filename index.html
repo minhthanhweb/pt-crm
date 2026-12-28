@@ -722,12 +722,14 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         .td-ob .td-ico { font-weight: 800; }
         html[data-ui="simple"] .tab-panel:not([data-cv]) > .cl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
         html[data-ui="simple"] #tab1:not([data-cv]) > #clientForm, html[data-ui="simple"] #tab1:not([data-cv]) > #clientListCard { display: none !important; }
-        /* Meal, chế độ Đơn giản: thanh chọn khách + Gửi / Xuất. Điện thoại: ô chọn 1 hàng, 2 nút hàng dưới; màn rộng: cùng 1 hàng */
-        #mealQuick { display: none; grid-column: 1 / -1; }
-        html[data-ui="simple"]:not([data-work]) #tab2:not([data-cv]) > #mealQuick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; }
-        @media (max-width: 400px) { #mealQuick > button { padding-left: 6px; padding-right: 6px; } }
-        #mealQuickSel { grid-column: 1 / -1; width: 100%; min-width: 0; }
-        @media (min-width: 640px) { html[data-ui="simple"]:not([data-work]) #tab2:not([data-cv]) > #mealQuick { grid-template-columns: minmax(0, 1fr) auto auto; } #mealQuickSel { grid-column: auto; } }
+        /* Meal + Plan tập + Lịch, chế độ Đơn giản: thanh chọn khách + Gửi / Xuất. Điện thoại: ô chọn 1 hàng, 2 nút hàng dưới; màn rộng: cùng 1 hàng */
+        .cl-quick { display: none; grid-column: 1 / -1; }
+        html[data-ui="simple"]:not([data-work]) .tab-panel:not([data-cv]) > .cl-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px; order: -3; }
+        .cl-quick > select { grid-column: 1 / -1; width: 100%; min-width: 0; }
+        html[data-ui="simple"]:not([data-work]) .tab-panel:not([data-cv]) > .cl-quick-1 { grid-template-columns: minmax(0, 1fr) auto; } /* Lịch: chỉ 1 nút, luôn cùng hàng */
+        .cl-quick-1 > select { grid-column: auto; }
+        @media (max-width: 400px) { .cl-quick > button { padding-left: 6px; padding-right: 6px; } .cl-quick-1 > button { padding-left: 10px; padding-right: 10px; } .cl-quick-1 > select { padding-left: 10px; } }
+        @media (min-width: 640px) { html[data-ui="simple"]:not([data-work]) .tab-panel:not([data-cv]) > .cl-quick:not(.cl-quick-1) { grid-template-columns: minmax(0, 1fr) auto auto; } .cl-quick > select { grid-column: auto; } }
         html[data-ui="simple"] .tab-panel[data-cv] > .cl-back { display: flex; align-items: center; gap: 10px; }
         html[data-ui="simple"] #tab1[data-cv="form"] > #clientListCard, html[data-ui="simple"] #tab1[data-cv="list"] > #clientForm { display: none !important; }
         html[data-ui="simple"] #tab1[data-cv="form"] > #clientForm { display: block !important; grid-column: 1 / -1; max-width: 640px; width: 100%; margin: 0 auto; }
@@ -1609,11 +1611,9 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         .whl-it.dis { color: #94a3b8; }
         /* Giữ lâu trên Android không bôi đen chữ / không hiện menu Sao chép, Tìm kiếm */
         .whl-ov, .whl-ov *, select, #appNav, #appNav * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-        .whl-it.on { font-weight: 900; }
         .whl-hl { position: absolute; left: 6px; right: 6px; top: 90px; height: 40px; border-radius: 12px; pointer-events: none;
             background: linear-gradient(160deg, rgba(255,255,255,0.55), rgba(255,255,255,0.15)); background-color: rgba(var(--acc-rgb, 16,185,129), 0.14);
             border: 1px solid rgba(255,255,255,0.8); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 6px 18px rgba(15,23,42,0.12); backdrop-filter: blur(4px) saturate(180%); -webkit-backdrop-filter: blur(4px) saturate(180%); }
-        .whl-hl.whl-pop { animation: lqSquish .45s cubic-bezier(.3,.7,.4,1); }
         html.dark .whl { color: #f1f5f9; text-shadow: 0 1px 6px rgba(0,0,0,0.6); background: linear-gradient(160deg, rgba(30,41,59,0.22), rgba(15,23,42,0.06)); border-color: rgba(255,255,255,0.14); box-shadow: 0 14px 36px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12); }
         html.dark .whl-hl { background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03)); background-color: rgba(52,211,153,0.16); border-color: rgba(255,255,255,0.14); }
         /* Điền thông minh tạ (Tăng tạ): nút đũa phép + bánh xe 2 cột */
@@ -2598,8 +2598,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
              ========================================================================= -->
         <section id="tab2" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <!-- Chế độ đơn giản: chọn khách + gửi / xuất nhanh, ngay trên 2 ô, không cần vào Thực đơn khách -->
-            <div id="mealQuick" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
-                <select id="mealQuickSel" aria-label="Chọn khách" onchange="pickClient(this.value); renderMealPlan();" class="px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+            <div id="mealQuick" class="cl-quick bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <select id="mealQuickSel" aria-label="Chọn khách" onchange="quickPick(this.value, renderMealPlan)" class="px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                 <button type="button" onclick="openShareModal()" class="relative px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
                     <i class="fa-solid fa-share-nodes"></i><span>Gửi cho khách</span>
                     <span id="shareDot4" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-white" title="Thực đơn đã sửa, chưa đăng cho khách"></span>
@@ -2775,6 +2775,17 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
              MỤC 3: PLAN TẬP (CẤU HÌNH 1 CA / 2 CA • XÓA CA 2 • KÉO THẢ • LINK VID)
              ========================================================================= -->
         <section id="tab3" class="tab-panel hidden space-y-5">
+            <!-- Chế độ đơn giản: chọn khách + gửi / xuất nhanh, giống Meal -->
+            <div id="wpQuick" class="cl-quick bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <select id="wpQuickSel" aria-label="Chọn khách" onchange="quickPick(this.value, renderWp)" class="px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                <button type="button" onclick="openShareModal(selectedWpClientId)" class="relative px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-share-nodes"></i><span>Gửi cho khách</span>
+                    <span id="shareDot5" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 border-2 border-white" title="Plan đã sửa, chưa đăng cho khách"></span>
+                </button>
+                <button type="button" onclick="wpExportExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                </button>
+            </div>
             <!-- Chế độ đơn giản: 2 ô lớn (Thư viện bài tập / Plan tập khách) -->
             <div class="cl-tiles">
                 <button type="button" class="cl-tile cl-tile-e" data-kind="lib" onclick="wpView('lib')">
@@ -2993,6 +3004,13 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
              MỤC 5: LỊCH TẬP & LÙI BUỔI TỰ ĐỘNG
              ========================================================================= -->
         <section id="tab5" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- Chế độ đơn giản: chọn khách + xuất Excel lịch tập nhanh (chỉ khách đang điểm danh) -->
+            <div id="schedQuick" class="cl-quick cl-quick-1 bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <select id="schedQuickSel" aria-label="Chọn khách" onchange="quickPick(this.value, renderSchedule)" class="px-3.5 py-2.5 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
+                <button type="button" onclick="exportScheduleExcel()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                </button>
+            </div>
             <!-- Chế độ đơn giản: 2 ô lớn (Lịch làm việc / Cấu hình lịch khách) -->
             <div class="cl-tiles lg:col-span-12">
                 <button type="button" class="cl-tile cl-tile-j" data-kind="cfg" onclick="schedView('cfg')">
@@ -4661,6 +4679,9 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             try { selectedCkClientId = id; } catch (e) {}
             selSave();
         }
+        /* Thanh chọn khách nhanh ở Meal, Plan tập, Lịch (chế độ Đơn giản): đổi khách ngay, vẽ lại sau khi bánh xe thu xong để không khựng giữa chừng */
+        function quickPick(id, draw) { pickClient(id); clearTimeout(quickPick.t); quickPick.t = setTimeout(draw, 240); }
+        function quickFill(selId, cur, list = appState.clients) { document.getElementById(selId).innerHTML = list.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}</option>`).join(''); }
         function progPickDay(n) { progDayPick = n; renderProgression(); selSave(); }
         /* Nhớ chỗ đang làm (khách, buổi ở Bảng ghi tạ, tab + trang con) để mở lại app (máy tự tải lại khi chuyển app) vẫn đúng chỗ cũ */
         function selSave() {
@@ -5226,17 +5247,16 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 W.items.forEach((el, i) => { const d = i - c, a = Math.min(1, Math.abs(d) / 3);
                     el.style.transform = `rotateX(${Math.max(-70, Math.min(70, -d * 20))}deg) scale(${1 - a * 0.12})`; el.style.opacity = String(1 - a * 0.65); });
                 const k = Math.max(0, Math.min(W.items.length - 1, Math.round(c)));
-                if (k !== W.cur) { if (W.items[W.cur]) W.items[W.cur].classList.remove('on'); W.cur = k; W.items[k].classList.add('on');
-                    W.hl.classList.remove('whl-pop'); void W.hl.offsetWidth; W.hl.classList.add('whl-pop'); if (navigator.vibrate) navigator.vibrate(4); }
+                if (k !== W.cur) { const first = W.cur < 0; if (!first) W.items[W.cur].classList.remove('on'); W.cur = k; W.items[k].classList.add('on'); if (!first && navigator.vibrate) navigator.vibrate(4); }
             }
             function nearestOk(i) { const o = opts(W.sel); for (let d = 0; d < o.length; d++) { if (o[i + d] && !o[i + d].disabled) return i + d; if (o[i - d] && !o[i - d].disabled) return i - d; } return i; }
-            function commit() {
-                if (!W) return; const i = nearestOk(W.cur), o = opts(W.sel)[i];
+            function commit(at) {
+                if (!W) return; const i = nearestOk(at == null ? W.cur : at), o = opts(W.sel)[i];
                 if (o && W.sel.selectedIndex !== i) { W.sel.selectedIndex = i; W.sel.dispatchEvent(new Event('input', { bubbles: true })); W.sel.dispatchEvent(new Event('change', { bubbles: true })); }
             }
             window.whlClose = () => { if (W) { close(false); return true; } return false; };
-            function close(save) {
-                if (!W) return; const w = W; if (save) commit(); W = null;
+            function close(save, at) { /* at: mục vừa bấm, chốt đúng mục đó dù bánh xe chưa cuộn tới nơi */
+                if (!W) return; const w = W; if (save) commit(at); W = null;
                 w.ov.classList.add('whl-out'); setTimeout(() => w.ov.remove(), 220);
             }
             function open(sel) {
@@ -5254,7 +5274,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 list.scrollTop = Math.max(0, sel.selectedIndex) * IH; render();
                 list.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
                 list.addEventListener('click', (e) => { const it = e.target.closest('.whl-it'); if (!it || !W) return; const i = +it.dataset.i; if (W.sel.options[i].disabled) return;
-                    if (i === W.cur) { close(true); return; } list.scrollTo({ top: i * IH, behavior: 'smooth' }); setTimeout(() => close(true), 260); });
+                    if (i === W.cur) { close(true); return; } const w = W; list.scrollTo({ top: i * IH, behavior: 'smooth' }); setTimeout(() => { if (W === w) close(true, i); }, 260); });
                 ov.addEventListener('pointerdown', (e) => { if (e.target === ov) close(true); });
                 return W;
             }
@@ -7450,7 +7470,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const client = appState.clients.find(c => c.id === selectedMealClientId) || appState.clients[0];
             if (!client) return;
             selectedMealClientId = client.id;
-            document.getElementById('mealQuickSel').innerHTML = appState.clients.map(c => `<option value="${c.id}" ${c.id === client.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+            quickFill('mealQuickSel', client.id);
             { const n = document.getElementById('mlTileClient'); if (n) n.innerHTML = `<b>${esc(client.name)}</b> • macro, chia bữa, quy đổi`; }
 
             const cfg = getMealCfg(client.id);
@@ -10499,6 +10519,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         }
 
         function renderWp() {
+            quickFill('wpQuickSel', selectedWpClientId);
             document.getElementById('wpClientSelect').innerHTML = appState.clients.map(c => {
                 const pl = getWpPlan(c.id);
                 return `<option value="${c.id}" ${c.id === selectedWpClientId ? 'selected' : ''}>${esc(c.name)} (Chế độ ${pl.shiftMode} Ca • ${pl.days.length} ngày)</option>`;
@@ -10784,7 +10805,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                     items.forEach((el, i) => { const dd = i - c, a = Math.min(1, Math.abs(dd) / 3);
                         el.style.transform = `rotateX(${Math.max(-70, Math.min(70, -dd * 20))}deg) scale(${1 - a * 0.12})`; el.style.opacity = String(1 - a * 0.65); });
                     const k = Math.max(0, Math.min(items.length - 1, Math.round(c)));
-                    if (k !== idx[ci]) { items[idx[ci]]?.classList.remove('on'); idx[ci] = k; hl.classList.remove('whl-pop'); void hl.offsetWidth; hl.classList.add('whl-pop'); if (navigator.vibrate) navigator.vibrate(4); cap(); }
+                    if (k !== idx[ci]) { items[idx[ci]]?.classList.remove('on'); idx[ci] = k; if (navigator.vibrate) navigator.vibrate(4); cap(); }
                     items[k].classList.add('on'); };
                 list.scrollTop = idx[ci] * IH; render();
                 list.addEventListener('scroll', () => requestAnimationFrame(render), { passive: true });
@@ -11731,6 +11752,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             const client = attClients().find(c => c.id === selectedSchedClientId) || attClients()[0];
             if (!client) return;
             selectedSchedClientId = client.id;
+            quickFill('schedQuickSel', client.id, attClients());
             const sc = getSched(client.id);
 
             document.getElementById('schedClientTitle').textContent = client.name;
@@ -13438,7 +13460,7 @@ service cloud.firestore {
         }
 
         function updateShareDot() {
-            { const c3 = ckShares()[selectedWpClientId], d3 = document.getElementById('shareDot3'); if (d3) d3.classList.toggle('hidden', !(c3 && c3.active !== false && c3.pubHash && c3.pubHash !== sharePlanHash(selectedWpClientId))); }
+            { const c3 = ckShares()[selectedWpClientId], on3 = !!(c3 && c3.active !== false && c3.pubHash && c3.pubHash !== sharePlanHash(selectedWpClientId)); ['shareDot3', 'shareDot5'].forEach(id => { const d = document.getElementById(id); if (d) d.classList.toggle('hidden', !on3); }); }
             const dot = document.getElementById('shareDot'); if (!dot) return;
             const sh = ckShares()[selectedMealClientId];
             const on = !!(sh && sh.active !== false && sh.pubHash && sh.pubHash !== sharePlanHash(selectedMealClientId));
