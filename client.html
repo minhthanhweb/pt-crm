@@ -256,6 +256,74 @@ html.has-nav:not(.embed) :is(.wt-tm,.a2hs){bottom:calc(84px + env(safe-area-inse
 html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 @media (max-height:500px){html:not(.embed) .hd-tabs{width:min(420px,calc(100% - 20px));padding:4px}html:not(.embed) .hd-tabs>i{top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/var(--n))}html:not(.embed) .hd-tabs button{height:40px;flex-direction:row;gap:7px;font-size:13px}html.has-nav:not(.embed) .wrap{padding-bottom:62px}html.has-nav:not(.embed) :is(.wt-tm,.a2hs){bottom:66px}}
 @media (prefers-reduced-motion:reduce){html:not(.embed) .hd-tabs.slide>i{animation:none}}
+/* Khối trang (grp trong JS): điện thoại dọc coi như không có */
+.g{display:contents}
+.body .foot{margin:2px -16px -16px}html.wt-on .body .foot{padding-bottom:18px}
+/* ===== MÀN NGANG =====
+   Điện thoại xoay ngang (rộng dưới 1000): menu kính lỏng dựng dọc bên phải, tóm tắt đứng yên bên trái, danh sách cuộn bên phải.
+   Laptop, máy tính bảng nằm ngang (từ 1000): menu bên trái; từ 1240 thành 3 cột. Trang nhúng trong app HLV (embed) giữ 1 cột.
+   --gl, --gr: lề trái, phải của trang (đã chừa menu, tai thỏ); --sd: rộng cột tóm tắt; --gp: khe giữa các cột */
+@media (min-width:1000px),(orientation:landscape) and (min-width:640px){
+html:not(.embed){--sl:var(--sal,env(safe-area-inset-left));--sr:var(--sar,env(safe-area-inset-right));--gl:calc(14px + var(--sl));--gr:calc(14px + var(--sr));--sd:clamp(200px,34vw,320px);--gp:12px}
+html.has-nav:not(.embed){--gr:calc(86px + var(--sr))}
+html:not(.embed) .wrap,html.has-nav:not(.embed) .wrap{max-width:none;padding-bottom:0}
+html:not(.embed) .hdr-c{padding:calc(8px + env(safe-area-inset-top)) var(--gr) 8px var(--gl)}
+html:not(.embed) .hdr-c .logo{width:36px;height:36px}
+html:not(.embed) .hdr-c h1{font-size:16px}
+html:not(.embed) .body{display:grid;flex:none;grid-template-columns:var(--sd) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:var(--gp);row-gap:0;align-items:start;padding:12px var(--gr) calc(16px + env(safe-area-inset-bottom)) var(--gl)}
+html:not(.embed) .g{display:flex;flex-direction:column;gap:12px;min-width:0}
+html:not(.embed) .g-a{grid-column:1;grid-row:1/4;position:sticky;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:none;border-radius:16px}
+html:not(.embed) .g-a>.card{padding:12px 14px;gap:9px}
+html:not(.embed) .g::-webkit-scrollbar{display:none}
+html:not(.embed) .g>*{flex:none}
+html:not(.embed) .g-t{grid-column:2;grid-row:1}
+html:not(.embed) .g-b{grid-column:2;grid-row:2}
+html:not(.embed) .g-c{grid-column:2;grid-row:3}
+html:not(.embed) .g-t~.g-b,html:not(.embed) .g-c{margin-top:12px}
+html:not(.embed) .body .foot{margin:0;padding:0}
+html:not(.embed) .g-a .wt-days{margin:0;padding:0}
+html.wt-on:not(.embed) .body{padding-bottom:86px}
+/* menu dựng dọc */
+html:not(.embed) .hd-tabs{left:auto;right:calc(8px + var(--sr));top:50%;bottom:auto;translate:0 -50%;margin:0;width:66px;padding:5px;border-radius:26px;grid-template-columns:none;grid-template-rows:repeat(var(--n),minmax(0,1fr))}
+html:not(.embed) .hd-tabs>i{top:5px;left:5px;right:5px;bottom:auto;width:auto;height:calc((100% - 10px)/var(--n));transform:translateY(var(--to))}
+html:not(.embed) .hd-tabs.slide>i{animation:hdSlideY .55s cubic-bezier(.34,1.45,.5,1),lqSquishY .55s cubic-bezier(.3,.7,.4,1)}
+html:not(.embed) .hd-tabs button,html:not(.embed) .hd-tabs.t3 button{height:62px;flex-direction:column;gap:4px;padding:0;font-size:10.5px;letter-spacing:-.01em}
+html.has-nav:not(.embed) :is(.wt-tm,.a2hs),html:not(.embed) :is(.wt-tm,.a2hs){left:calc(var(--gl) + var(--sd) + var(--gp));right:var(--gr);bottom:calc(10px + env(safe-area-inset-bottom))}
+html:not(.embed) .gr-bub:not(.tuck){left:var(--gl)}html:not(.embed) .gr-bub{bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+/* máy nhỏ: đồng hồ nghỉ, bảng ghi tạ, nút chọn bữa thu gọn cho vừa cột */
+@media (orientation:landscape) and (min-width:640px) and (max-width:999px){html:not(.embed) .wt-tm{padding-left:12px;gap:6px}html:not(.embed) .wt-tm button{min-width:42px;padding:0 9px;font-size:13px}html:not(.embed) .wt-tm .t{font-size:11px}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:760px){html:not(.embed) .wt-g{grid-template-columns:20px minmax(40px,1fr) 66px 50px 44px;gap:6px}html:not(.embed) .g .pills button{font-size:11.5px;padding:0 2px}html:not(.embed) .g-a .macros{gap:6px}html:not(.embed) .g-a .macros div{padding:7px 8px;font-size:14px}}
+@keyframes hdSlideY{from{transform:translateY(var(--from))}}
+@keyframes lqSquishY{0%{scale:1 1}35%{scale:.86 1.12}70%{scale:1.04 .97}100%{scale:1 1}}
+@media (min-width:1000px){
+html:not(.embed){--w:max(0px,(100vw - 1480px)/2);--gl:calc(28px + var(--w) + var(--sl));--gr:calc(28px + var(--w) + var(--sr));--sd:320px;--gp:18px}
+html.has-nav:not(.embed){--gl:calc(120px + var(--w) + var(--sl));--gr:calc(28px + var(--w) + var(--sr))}
+html:not(.embed) .hdr-c{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
+html:not(.embed) .hdr-c .logo{width:44px;height:44px}
+html:not(.embed) .hdr-c h1{font-size:21px}html:not(.embed) .hdr-c .sub{font-size:13px}
+html:not(.embed) .body{padding-top:18px;padding-bottom:28px}
+html:not(.embed) .g{gap:14px}
+html:not(.embed) .g-a{top:18px;max-height:calc(100vh - 36px)}html:not(.embed) .g-a>.card{padding:16px;gap:12px}
+html:not(.embed) .g-t~.g-b,html:not(.embed) .g-c{margin-top:14px}
+html:not(.embed) .g-a .wt-days{flex-direction:column;overflow:visible}html:not(.embed) .g-a .wt-day{max-width:none}
+html:not(.embed) .hd-tabs{left:calc(18px + var(--w) + var(--sl));right:auto;width:84px;padding:6px;border-radius:28px}
+html:not(.embed) .hd-tabs>i{top:6px;left:6px;right:6px;height:calc((100% - 12px)/var(--n))}
+html:not(.embed) .hd-tabs button,html:not(.embed) .hd-tabs.t3 button{height:76px;gap:6px;font-size:12px}
+html:not(.embed) .hd-tabs svg{width:24px;height:24px}
+html:not(.embed) .gr-bub{bottom:22px}
+/* nhiều chỗ: món ăn, bài tập, buổi tập xếp 2–3 cột khi đủ rộng */
+html:not(.embed) .g-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));align-items:start}
+html:not(.embed) .g-b>:is(.g-hd,.ml-tb,.note){grid-column:1/-1}
+}
+@media (min-width:1240px){
+html:not(.embed) .body:not(.wk-all){grid-template-columns:var(--sd) minmax(0,1fr) 340px;grid-template-rows:auto 1fr}
+html:not(.embed) .body:not(.wk-all) .g-a{grid-row:1/3}
+html:not(.embed) .g-c{grid-column:3;grid-row:1/3;margin-top:0;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;scrollbar-width:none;border-radius:16px}
+html:not(.embed) :is(.wt-tm,.a2hs){right:calc(var(--gr) + 340px + var(--gp))!important}
+}
+@media (hover:hover){.btn:hover,.wt-ok:hover,.pills button:hover,.chips button:hover,.scale button:hover,.stepper>button:hover,.wt-day:hover,.fd-h:hover,.bell:hover{filter:brightness(.96)}.hd-tabs button:not(.on):hover{color:var(--nav-on)}}
+@media (prefers-reduced-motion:reduce){html:not(.embed) .hd-tabs.slide>i{animation:none}}
 .rc-ph{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:12px;font-weight:700;line-height:1.3;color:var(--mute)}
 .rc-ph i{font-style:normal;width:30px;height:30px;margin:0 auto 5px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}
 .rc-ph .full i{background:var(--tint);border-color:var(--acc2);color:var(--acc)}.rc-ph .now{color:var(--ink)}.rc-ph .now i{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
@@ -770,7 +838,13 @@ document.addEventListener('click', (e) => {
     else if (k === 'pal') thmSet('pt_k_pal', b.dataset.v);
     else if (k === 'close' || e.target === b) $('thmOv').remove();
 });
-function render() { draw(); navPaint(); }
+/* Trang chia 4 khối: t = nhắc / tổng kết tuần / cân, a = tóm tắt, b = danh sách chính, c = phần ghi thêm.
+   Điện thoại dọc: 4 khối như không có, nội dung xếp 1 cột. Điện thoại ngang, laptop: xếp cột (CSS "MÀN NGANG"). */
+const grp = (k, html) => html ? '<div class="g g-' + k + '">' + html + '</div>' : '';
+function render() {
+    const y = ['.g-a', '.g-c'].map((q) => { const e = document.querySelector(q); return [q, e ? e.scrollTop : 0]; }); draw(); navPaint();
+    y.forEach((p) => { const e = p[1] && document.querySelector(p[0]); if (e) e.scrollTop = p[1]; }); /* cột đang cuộn dở thì giữ chỗ */
+}
 function draw() {
     const root = $('root');
     if (S.fatal) {
@@ -798,9 +872,7 @@ function draw() {
     if (wkTab) { root.innerHTML = h + wkHtml(); paintStatus(); return wkAfter(); }
     if (rhTab) { root.innerHTML = h + rhHtml(); paintStatus(); return wkAfter(); }
     h += '<div class="body">';
-    h += remCard();
-    h += weekCard();
-    h += weighHtml();
+    h += grp('t', remCard() + weekCard() + weighHtml()) + '<div class="g g-a">';
     if (hasC) h += segHtml('mode', [['main', 'Ngày tập'], ['cardio', 'Ngày cardio']], S.mode);
     // tổng kết
     h += '<div class="card"><div class="row" style="align-items:flex-end"><div><div class="note" style="font-weight:600">Đã ăn hôm nay</div><div class="eaten">' + fmt(t.total) + ' <small>/ ' + fmt(t.pK) + ' kcal</small></div></div><div style="font-size:13px;font-weight:700;background:var(--tint);border-radius:999px;padding:6px 12px">' + t.pct + '%</div></div>';
@@ -809,8 +881,9 @@ function draw() {
     h += '<div class="note">' + (t.oK > 0 ? 'Đã gồm ' + fmt(t.oK) + ' kcal từ món khác (chỉ tính kcal, chưa chia đạm bột mỡ).' : 'Chưa có món khác.') + '</div></div>';
     const byM = mlHas() && S.byMeal;
     if (mlHas()) h += segHtml('mlview', [['', 'Ghi món đã ăn'], ['1', 'Chia theo bữa']], byM ? '1' : '');
+    h += '</div><div class="g g-b">';
     if (byM) h += mlHtml();
-    else h += '<div><div class="h2">Món trong ngày (tính theo gram)</div><div class="note" style="margin-top:2px">Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.</div></div>';
+    else h += '<div class="g-hd"><div class="h2">Món trong ngày (tính theo gram)</div><div class="note" style="margin-top:2px">Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.</div></div>';
     if (!t.rows.length) h += '<div class="card note">Thực đơn này chưa có món nào. Hãy báo HLV.</div>';
     if (!byM) t.rows.forEach((r) => {
         const open = S.openId === r.it.id;
@@ -832,6 +905,7 @@ function draw() {
         }
         h += '</div>';
     });
+    h += '</div><div class="g g-c">';
     // bước chân (không bắt buộc, tự lưu)
     h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="steps">Bước chân hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/></svg></div><input id="steps" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + (S.steps ? fmt(S.steps) : '') + '"><span>bước</span></div></div>';
     // giờ ngủ đêm qua (không bắt buộc, tự lưu): nghiên cứu khuyên 7–9 giờ, nhất là khi tập nặng hoặc ăn thâm hụt
@@ -858,8 +932,7 @@ function draw() {
     if (fb) h += '<div class="card fd-body"><div class="h2">Hôm nay bạn thấy thế nào?</div>' + scales.map((s) => '<div style="display:flex;flex-direction:column;gap:8px"><div class="row" style="font-size:13px"><b>' + s[1] + '</b><span class="note">' + s[2] + '</span></div><div class="scale">' + [1, 2, 3, 4, 5].map((n) => '<button data-act="scale" data-k="' + s[0] + '" data-v="' + n + '" aria-label="' + s[1] + ' ' + n + ' trên 5" class="' + (S.body[s[0]] === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>').join('') + '</div>';
     if (fb) h += '<div class="card fd-body"><label class="h2" for="bnote">Ghi chú cho HLV</label><div class="field"><textarea id="bnote" maxlength="500" placeholder="Ví dụ: thèm ngọt buổi chiều, tập chân xong mỏi nhiều…">' + esc(S.body.note) + '</textarea></div></div>';
     h += '<div class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Thực đơn: đã ghi <strong>' + fmt(t.total) + ' kcal</strong> hôm nay. Phần ăn được lưu tự động, HLV thấy ngay.</span></div>';
-    h += '</div>';
-    h += '<div class="foot"><button class="btn block" data-act="submit"><span id="subLbl">' + (EMB ? 'Cập nhật' : S.sent ? 'Cập nhật lại thể trạng' : 'Gửi thể trạng cho HLV') + '</span></button><div class="msg' + (S.msgErr ? ' err' : '') + '" id="msg">' + esc(S.msg || (S.sent ? (EMB ? 'Đã cập nhật lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '.' : 'Đã gửi lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '. Bạn có thể sửa và gửi lại.') : '')) + '</div></div>';
+    h += '<div class="foot"><button class="btn block" data-act="submit"><span id="subLbl">' + (EMB ? 'Cập nhật' : S.sent ? 'Cập nhật lại thể trạng' : 'Gửi thể trạng cho HLV') + '</span></button><div class="msg' + (S.msgErr ? ' err' : '') + '" id="msg">' + esc(S.msg || (S.sent ? (EMB ? 'Đã cập nhật lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '.' : 'Đã gửi lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '. Bạn có thể sửa và gửi lại.') : '')) + '</div></div></div></div>';
     root.innerHTML = h;
     paintStatus();
     if (PH) PH.fill(root);
@@ -1015,10 +1088,10 @@ function wkHeadHtml(d) {
 function wkHtml() {
     const d = wkCur(), a = wkSess(), fb = (S.wk && S.wk.fb && S.wk.fb[d.id]) || {}, at = S.wk && S.wk.done && S.wk.done[d.id];
     const seg = segHtml('wkview', [['', 'Từng buổi'], ['1', 'Cả plan']], S.wkAll ? '1' : '');
-    if (S.wkAll) return '<div class="body">' + seg + wkAllHtml(a) + '</div>';
-    let h = '<div class="body">' + seg + '<div class="wt-days">' + a.map((x) => { const dd = wkDoneDay(x);
+    if (S.wkAll) return '<div class="body wk-all"><div class="g g-a">' + seg + wkAllHtml(a) + '</div></div>';
+    let h = '<div class="body"><div class="g g-a">' + seg + '<div class="wt-days">' + a.map((x) => { const dd = wkDoneDay(x);
         return '<button class="wt-day' + (x.id === d.id ? ' on' : '') + '" data-act="wkday" data-v="' + esc(x.id) + '" aria-pressed="' + (x.id === d.id) + '"><b>Buổi ' + x.no + (x.ca ? ' · Ca ' + x.ca : '') + (dd ? ' <i>✓ ' + (ymd(dd) === S.day ? 'Hôm nay' : dm(dd)) + '</i>' : '') + '</b><span>' + esc(x.t) + '</span></button>'; }).join('') + '</div>';
-    h += '<div class="card" id="wkHead">' + wkHeadHtml(d) + '</div>';
+    h += '<div class="card" id="wkHead">' + wkHeadHtml(d) + '</div></div><div class="g g-b">';
     d.ex.forEach((e) => {
         const n = wkSets(e), vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
         const noNum = !Array.from({ length: n }, (_, i) => i + 1).some((i) => wkVal(e.id, i) || wkLast(e, i));
@@ -1031,13 +1104,13 @@ function wkHtml() {
         if (noNum) h += '<button class="wt-bw" data-act="wkbw" data-id="' + esc(e.id) + '">Bài này không dùng tạ</button>';
         h += '</div>';
     });
-    h += '<div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
-    return h + '<div class="note" style="text-align:center">' + (EMB ? 'Số tạ tự lưu và vào thẳng bảng Tăng tạ.' : 'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.') + '</div></div>';
+    h += '</div><div class="g g-c"><div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
+    return h + '<div class="note" style="text-align:center">' + (EMB ? 'Số tạ tự lưu và vào thẳng bảng Tăng tạ.' : 'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.') + '</div></div></div>';
 }
 /* Cả plan: mọi buổi trên 1 trang, chỉ để xem */
 function wkAllHtml(a) {
     const n = a.reduce((t, d) => t + d.ex.length, 0), st = a.reduce((t, d) => t + wkCount(d).all, 0);
-    return '<div class="card"><div class="h2" style="font-size:18px">Toàn bộ plan tập</div><div class="wt-sum"><div><b>' + a.length + '</b>Số buổi</div><div><b>' + n + '</b>Số bài</div><div><b>' + st + '</b>Số set</div></div></div>' + a.map((d) => {
+    return '<div class="card"><div class="h2" style="font-size:18px">Toàn bộ plan tập</div><div class="wt-sum"><div><b>' + a.length + '</b>Số buổi</div><div><b>' + n + '</b>Số bài</div><div><b>' + st + '</b>Số set</div></div></div></div><div class="g g-b">' + a.map((d) => {
         const dd = wkDoneDay(d);
         return '<div class="card wa-s"><div class="row wa-h" style="align-items:flex-start"><div style="min-width:0"><div class="note" style="font-weight:700">Buổi ' + d.no + (d.ca ? ' · Ca ' + d.ca : '') + '</div><div class="h2" style="font-size:17px;overflow-wrap:anywhere">' + esc(d.t) + '</div><div class="note">' + d.ex.length + ' bài · ' + wkCount(d).all + ' set</div></div>' + (dd ? '<span class="ml-now">✓ ' + (ymd(dd) === S.day ? 'Hôm nay' : dm(dd)) + '</span>' : '') + '</div>' + d.ex.map((e) => {
             const vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
@@ -1062,18 +1135,19 @@ const rhT = (s) => { s = String(s == null ? '' : s); const i = s.indexOf('|'); r
 function rhHtml() {
     const L = rhList(), x = L.find((p) => p.k === S.rhSel) || L[0], sym = x.sym, lv = (a, b) => rhT(sym ? 'Tăng thêm|Rise of' : 'Đau|Pain') + ' ' + (a === b ? a : a + '–' + b);
     const card = (t, body, cls) => '<div class="card rc' + (cls || '') + '"><div class="h2">' + rhT(t) + '</div>' + body + '</div>';
-    let h = '<div class="body" data-no-tr>';
+    let h = '<div class="body" data-no-tr><div class="g g-a">';
     if (L.length > 1) h += '<div class="wt-days">' + L.map((p) => '<button class="wt-day' + (p === x ? ' on' : '') + '" data-act="rhsel" data-v="' + esc(p.k) + '" aria-pressed="' + (p === x) + '"><b>' + rhT(p.n) + '</b><span>' + (rhT(p.side) || rhT('Giai đoạn|Phase') + ' ' + (p.ph + 1)) + '</span></button>').join('') + '</div>';
     h += '<div class="card"><div><div class="h2" style="font-size:18px;overflow-wrap:anywhere">' + rhT(x.n) + (x.side ? ' (' + rhT(x.side) + ')' : '') + '</div><div class="note" style="margin-top:2px">' + rhT(x.time) + '</div></div>' +
         '<ol class="rc-ph">' + x.phs.map((p, i) => '<li class="' + (i < x.ph ? 'full' : i === x.ph ? 'now' : '') + '"' + (i === x.ph ? ' aria-current="step"' : '') + '><i>' + (i < x.ph ? '✓' : i + 1) + '</i>' + rhT(p) + '</li>').join('') + '</ol><div class="rc-p">' + rhT(x.goal) + '</div></div>';
     if (x.note) h += '<div class="wt-note"><b>' + rhT(EMB ? 'Ghi chú:|Note:' : 'HLV dặn:|Coach’s note:') + '</b> <span style="white-space:pre-line">' + esc(x.note) + '</span></div>';
-    h += '<div><div class="h2">' + rhT(x.ease ? 'Bài nhẹ cho 1–2 ngày này|Gentle exercises for the next 1–2 days' : 'Bài tập giai đoạn này|Exercises for this phase') + '</div></div>';
+    h += '</div><div class="g g-b"><div class="g-hd"><div class="h2">' + rhT(x.ease ? 'Bài nhẹ cho 1–2 ngày này|Gentle exercises for the next 1–2 days' : 'Bài tập giai đoạn này|Exercises for this phase') + '</div></div>';
     x.ex.forEach((e, i) => { h += '<div class="wt-ex"><div class="wt-top"><div class="wt-code">' + (i + 1) + '</div><div class="wt-n">' + rhT(e.n) + '</div>' + (/^https:\/\//.test(e.v || '') ? '<a class="wt-vid" href="' + esc(e.v) + '" target="_blank" rel="noopener" aria-label="' + rhT(e.f ? 'Xem video|Watch video' : 'Tìm video|Find a video') + ': ' + rhT(e.n) + '">' + I_PLAY + rhT(e.f ? 'Video|Video' : 'Tìm video|Search') + '</a>' : '') + '</div><div class="rc-p">' + rhT(e.h) + '</div><div class="note">' + rhT(e.d) + '</div></div>'; });
+    h += '</div><div class="g g-c">';
     h += card(sym ? 'Sau khi tập, triệu chứng tăng thêm bao nhiêu (0–10)?|After exercise, how much did symptoms rise (0–10)?' : 'Đau bao nhiêu khi tập (0–10)?|How much did it hurt (0–10)?', '<div class="rc-lv g"><b>' + lv(0, x.a) + '</b>' + rhT('Ổn, tập tiếp được|Fine, carry on') + '</div><div class="rc-lv y"><b>' + lv(x.a + 1, x.b) + '</b>' + rhT('Giữ nguyên mức này, chưa tăng|Hold this level, do not add yet') + '</div><div class="rc-lv r"><b>' + rhT(sym ? 'Tăng trên|Rise above' : 'Đau trên|Pain above') + ' ' + x.b + '</b>' + rhT(EMB ? 'Giảm tải 1–2 ngày|Ease off for 1–2 days' : 'Giảm tải 1–2 ngày và báo HLV|Ease off for 1–2 days and tell your coach') + '</div>');
     h += card(x.ph < 3 ? 'Đạt đủ các mốc này thì sang giai đoạn sau|Meet all of these to move on' : 'Đạt đủ các mốc này là hồi phục|Meet all of these to finish', '<ul class="rc-ok">' + x.ok.map((o) => '<li class="' + (o.on ? 'on' : '') + '"><i aria-hidden="true">' + (o.on ? '✓' : '') + '</i><span>' + rhT(o.t) + (o.on ? '<small>' + rhT('Đã đạt|Done') + '</small>' : '') + '</span></li>').join('') + '</ul>');
     h += card('Tạm tránh|Avoid for now', '<div class="rc-p">' + rhT(x.no) + '</div>') + card('Vẫn tập được|Still fine to train', '<div class="rc-p">' + rhT(x.keep) + '</div>');
     h += card('Ngừng và đi khám ngay nếu có|Stop and get checked if you have', '<ul class="rc-red">' + x.red.map((r) => '<li>' + rhT(r) + '</li>').join('') + '</ul>', ' red');
-    return h + '<div class="note" style="text-align:center">' + rhT('Đây là hướng dẫn tham khảo, không thay cho khám và chỉ định của bác sĩ hoặc kỹ thuật viên vật lý trị liệu.|This is reference guidance. It does not replace assessment or advice from a doctor or physiotherapist.') + '</div></div>';
+    return h + '<div class="note" style="text-align:center">' + rhT('Đây là hướng dẫn tham khảo, không thay cho khám và chỉ định của bác sĩ hoặc kỹ thuật viên vật lý trị liệu.|This is reference guidance. It does not replace assessment or advice from a doctor or physiotherapist.') + '</div></div></div>';
 }
 /* Chỉ vẽ lại đúng dòng vừa ghi (không vẽ cả trang, để bàn phím không bị đóng) */
 function wkPaint(id, sn) {
@@ -1121,14 +1195,17 @@ function flickTo(t, n) {
     return Math.max(0, Math.min(n - 1, t.at + t.dir));
 }
 let tabDrag = null, tabDragEnd = 0;
-document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (box) tabDrag = { box, x: e.clientX, lx: e.clientX, w: box.firstChild.offsetWidth, at: tabList().indexOf(S.tab), p: null }; });
+document.addEventListener('pointerdown', (e) => { const box = e.target.closest && e.target.closest('.hd-tabs'); if (!box) return;
+    const v = box.offsetHeight > box.offsetWidth, x = v ? e.clientY : e.clientX; /* v: menu đang là cột dọc (màn ngang) */
+    tabDrag = { box, v, x, lx: x, w: v ? box.firstChild.offsetHeight : box.firstChild.offsetWidth, at: tabList().indexOf(S.tab), p: null };
+});
 document.addEventListener('pointermove', (e) => {
-    const t = tabDrag; if (!t || !flickMove(t, e.clientX, tabList().length)) return;
+    const t = tabDrag; if (!t || !flickMove(t, t.v ? e.clientY : e.clientX, tabList().length)) return;
     t.box.classList.remove('slide'); t.box.classList.add('drag'); t.box.style.setProperty('--to', t.p * 100 + '%');
     t.box.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === Math.round(t.p)));
 });
 document.addEventListener('pointerup', (e) => {
-    const t = tabDrag; if (t) { t.box.classList.remove('drag'); flickMove(t, e.clientX, tabList().length); } tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
+    const t = tabDrag; if (t) { t.box.classList.remove('drag'); flickMove(t, t.v ? e.clientY : e.clientX, tabList().length); } tabDrag = null; if (!t || t.p == null) return; tabDragEnd = Date.now();
     const v = tabList()[flickTo(t, tabList().length)]; if (v !== S.tab) return tabGo(v, t.p * 100 + '%');
     t.box.style.setProperty('--from', t.p * 100 + '%'); t.box.style.setProperty('--to', t.at * 100 + '%'); t.box.classList.add('slide');
 });
