@@ -574,7 +574,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .wo-box { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); color: #e2e8f0; } html.dark .wo-box p small { color: #94a3b8; }
         @media (max-width: 480px) { .wo-box .wo-seg { flex: 1 1 100%; } }
         .wo-chip { display: inline-flex; align-items: center; gap: 5px; margin: 3px 0 0 2px; padding: 4px 9px; border: 1px solid var(--wpt-muted); border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.2; color: inherit; background: transparent; cursor: pointer; white-space: nowrap; }
-        .wo-chip b { font-weight: 800; } .wo-chip i { font-size: 9px; } .wo-chip.new { border-style: dashed; }
+        .wo-chip i { font-size: 9px; } .wo-chip.new { border-style: dashed; }
         .wp-locked .wo-chip { pointer-events: none; }
         .wo-ref { margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--wpt-muted); }
         .wpt-muted { color: var(--wpt-muted); }
@@ -7720,17 +7720,16 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (ex.fr && !woHist(cid, ex)) woKeep(cid, ex); else woFresh(cid, ex);
             saveState(); renderWp();
         }
-        const woKg = (v) => { const L = Object.values(v), k = L.map(progKg).filter(x => x != null); return k.length ? String(Math.max(...k)).replace('.', appLang() === 'en' ? '.' : ',') + ' kg' : esc(L[0] || ''); };
+        /* Nhãn ở từng bài: chỉ hiện khi bài đang Làm mới (người dùng không cần nhãn "Tạ cũ") */
         function woChip(cid, ex) {
-            const h = woHist(cid, ex); if (!h && !ex.fr) return '';
-            return h ? `<button type="button" class="wo-chip" onclick="woTap('${ex.id}')" title="Đang giữ tạ cũ. Bấm để làm mới riêng bài này"><i class="fa-solid fa-dumbbell"></i><span>Tạ cũ</span> <b data-no-tr>${woKg(h.v)}</b></button>`
-                : `<button type="button" class="wo-chip new" onclick="woTap('${ex.id}')" title="Bài này bắt đầu trống. Bấm để giữ tạ cũ"><i class="fa-solid fa-rotate-left"></i><span>Làm mới tạ</span></button>`;
+            if (!ex.fr || woHist(cid, ex)) return '';
+            return `<button type="button" class="wo-chip new" onclick="woTap('${ex.id}')" title="Bài này bắt đầu trống. Bấm để giữ tạ cũ"><i class="fa-solid fa-rotate-left"></i><span>Làm mới tạ</span></button>`;
         }
         /* Thanh gạt Giữ tạ cũ / Làm mới (trên bảng Plan tập và trong Xem trước plan) */
         function woSegHtml(key, fresh, fn) {
             return lqSegHtml(key, fresh, `<button type="button" class="${fresh ? '' : 'on'}" onclick="${fn}(false)">Giữ tạ cũ</button>`, `<button type="button" class="${fresh ? 'on' : ''}" onclick="${fn}(true)">Làm mới tạ</button>`, 'lq-sm wo-seg');
         }
-        const WO_NONE = 'Khách chưa có số tạ nào. Ghi ở Tăng tạ là bài hiện nhãn Tạ cũ.';
+        const WO_NONE = 'Khách chưa có số tạ nào. Ghi số tạ ở mục Tăng tạ.';
         const woHint = (fresh) => fresh ? 'Mọi bài bắt đầu trống. Số cũ vẫn được nhớ, gạt lại là có.' : 'Bài khách từng tập sẽ nối tiếp số tạ cũ.';
         function woBar(pl) {
             const el = document.getElementById('wpWoBar'), on = !pl.done && !!selectedWpClientId;
