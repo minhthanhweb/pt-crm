@@ -563,6 +563,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html.dark .wpt-shiftdel { color: #fda4af; border-color: rgba(253,164,175,.35); }
         .wpt-shiftdel:hover, .wpt-daydel:hover { background: #e11d48; color: #fff; border-color: #e11d48; }
         .wpt-code, .wpt-num { font-weight: 700; font-variant-numeric: tabular-nums; }
+        /* Giữ tạ cũ / Làm mới */
+        .wo-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 14px; background: #f8fafc; color: #0f172a; }
+        .wo-box.hidden { display: none; }
+        .wo-box p { flex: 1 1 200px; min-width: 0; } .wo-box p b { display: block; font-size: 13px; font-weight: 700; } .wo-box p small { display: block; font-size: 12px; line-height: 1.4; color: #64748b; }
+        .wo-box .wo-seg { flex: 0 1 240px; min-width: 210px; }
+        html.dark .wo-box { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); color: #e2e8f0; } html.dark .wo-box p small { color: #94a3b8; }
+        @media (max-width: 480px) { .wo-box .wo-seg { flex: 1 1 100%; } }
+        .wo-chip { display: inline-flex; align-items: center; gap: 5px; margin: 3px 0 0 2px; padding: 4px 9px; border: 1px solid var(--wpt-muted); border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.2; color: inherit; background: transparent; cursor: pointer; white-space: nowrap; }
+        .wo-chip b { font-weight: 800; } .wo-chip i { font-size: 9px; } .wo-chip.new { border-style: dashed; }
+        .wp-locked .wo-chip { pointer-events: none; }
+        .wo-ref { margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--wpt-muted); }
         .wpt-muted { color: var(--wpt-muted); }
         .wpt-muted:hover { color: var(--wpt-accent); }
         .wpt-del { color: var(--wpt-muted); }
@@ -2737,6 +2748,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                         </button>
                     </div>
                 </div>
+                <div id="wpWoBar" class="wo-box hidden"></div>
                 <div id="wpDoneBar" class="wp-donebar hidden"></div>
             </div>
 
@@ -7600,13 +7612,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (wpBlocked()) return;
             const c = appState.clients.find(x => x.id === selectedWpClientId), pl = getWpPlan(selectedWpClientId);
             const nEx = pl.days.reduce((n, d) => n + wpGetExList(d, 1).length + wpGetExList(d, 2).length, 0);
-            document.getElementById('wpResetText').innerHTML = `Toàn bộ plan tập của <strong>${esc(c ? c.name : '')}</strong> (${pl.days.length} ngày, ${nEx} bài) sẽ bị xóa và đưa về trạng thái trống (Chế độ 1 Ca). Thư viện bài tập và dữ liệu khách khác không bị ảnh hưởng. Không thể hoàn tác.`;
+            document.getElementById('wpResetText').innerHTML = `Toàn bộ plan tập của <strong>${esc(c ? c.name : '')}</strong> (${pl.days.length} ngày, ${nEx} bài) sẽ bị xóa và đưa về trạng thái trống (Chế độ 1 Ca). Số tạ cũ vẫn được nhớ để dùng cho plan mới. Có 10 giây để hoàn tác.`;
             document.getElementById('wpResetModal').classList.replace('hidden', 'flex');
         }
         function wpCloseResetModal() { document.getElementById('wpResetModal').classList.replace('flex', 'hidden'); }
         function wpConfirmReset() {
             if (wpBlocked()) { wpCloseResetModal(); return; }
-            appState.workoutPlans[selectedWpClientId] = { shiftMode: 1, isShiftModeLocked: false, planLocked: false, days: [] };
+            woNote(selectedWpClientId);
+            const { wh, wNew } = getWpPlan(selectedWpClientId); // sổ nhớ tạ cũ đi theo khách, không mất khi làm lại plan
+            appState.workoutPlans[selectedWpClientId] = { shiftMode: 1, isShiftModeLocked: false, planLocked: false, days: [], ...(wh ? { wh } : {}), ...(wNew ? { wNew } : {}) };
             saveState();
             wpCloseResetModal();
             renderWp();
@@ -7616,6 +7630,108 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (sNum === 2) { if (!Array.isArray(day.exercisesShift2)) day.exercisesShift2 = []; return day.exercisesShift2; }
             if (!Array.isArray(day.exercises)) day.exercises = [];
             return day.exercises;
+        }
+
+        /* =========================================================================
+           GIỮ TẠ CŨ / LÀM MỚI khi đổi plan (tiền tố wo*)
+           - Số tạ nằm ở clientWeights["khách_idBài_sSet"]. Giữ tạ cũ = bài trùng tên dùng lại id cũ; Làm mới = bài nhận id mới nên bắt đầu trống.
+             Làm mới KHÔNG xóa số nào: ex.oid nhớ id cũ, bấm Giữ tạ cũ là quay lại.
+           - pl.wh = sổ nhớ tạ của mọi bài khách từng tập: [{ id, n: tên bỏ dấu, d: ngày T2 của tuần gần nhất, v: { set: kg } }],
+             còn cả khi bài đã rời plan hoặc số đã quá 4 tuần (bảng Tăng tạ chỉ giữ 4 tuần).
+           - ex.fr = ngày làm mới của bài. pl.wNew = ngày chọn Làm mới cho cả plan, có hiệu lực 7 ngày rồi tự về Giữ tạ cũ.
+           - Hàm nào làm bài rời plan thì gọi woNote() trước; hàm nào thêm bài thì gọi woLink() sau khi bài đã nằm trong plan.
+           ========================================================================= */
+        const WO_MAX = 150; // số bài nhớ tối đa mỗi khách
+        const woKey = (n) => normVN(n || '').trim();
+        const woNewId = () => 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+        function woAll(pl) { return pl.days.flatMap(d => [...wpGetExList(d, 1), ...wpGetExList(d, 2)]); }
+        function woIsNew(pl) { return !!pl.wNew && (ymdParse(localYMD(new Date())) - ymdParse(pl.wNew)) / 864e5 < 7; }
+        /* Số tạ của tuần gần nhất có ghi, theo đúng id bài: { d, v: { set: kg } } hoặc null */
+        function woLast(cid, id) {
+            let w = 0, v = {};
+            for (let sn = 1; sn <= 10; sn++) {
+                const m = (appState.clientWeights || {})[`${cid}_${id}_s${sn}`]; if (!m) continue;
+                Object.keys(m).forEach(k => { const x = String(m[k] || '').trim(), n = parseInt(k, 10); if (!x || n < w) return; if (n > w) { w = n; v = {}; } v[sn] = x; });
+            }
+            return w ? { d: localYMD(progWkMon(w, cid)), v } : null;
+        }
+        /* Chép số tạ gần nhất của các bài đang có trong plan vào sổ nhớ */
+        function woNote(cid) {
+            const pl = getWpPlan(cid), wh = pl.wh || [], by = new Map(wh.map(x => [x.id, x]));
+            woAll(pl).forEach(e => {
+                const n = woKey(e.name), l = n && !e.nw && woLast(cid, e.id), o = by.get(e.id);
+                if (l) by.set(e.id, { id: e.id, n, d: l.d, v: l.v }); else if (o && n) o.n = n;
+            });
+            if (by.size) pl.wh = [...by.values()].sort((a, b) => (a.d < b.d ? 1 : -1)).slice(0, WO_MAX);
+        }
+        /* Tạ cũ của 1 bài: { d, v, own }. own = số của chính bài này; không có thì lấy bài trùng tên mới nhất (bài đã làm mới thì không lấy) */
+        function woHist(cid, ex) {
+            const pl = getWpPlan(cid), wh = pl.wh || [], own = woLast(cid, ex.id) || wh.find(x => x.id === ex.id);
+            if (own) return { d: own.d, v: own.v, own: true };
+            const n = woKey(ex.name); if (!n || ex.fr || ex.nw) return null;
+            const L = woAll(pl).filter(e => e.id !== ex.id && woKey(e.name) === n).map(e => woLast(cid, e.id)).concat(wh.filter(x => x.n === n)).filter(Boolean);
+            const b = L.sort((a, c) => (a.d < c.d ? 1 : -1))[0];
+            return b ? { d: b.d, v: b.v, own: false } : null;
+        }
+        /* Bài vừa vào plan: theo lựa chọn của plan mà nối tạ cũ (nhận lại id của bài đã rời plan) hoặc đánh dấu làm mới */
+        function woLink(cid, ex) {
+            const pl = getWpPlan(cid); delete ex.fr; delete ex.oid;
+            if (!woHist(cid, ex)) return;
+            if (woIsNew(pl)) { ex.fr = localYMD(new Date()); return; }
+            const used = new Set(woAll(pl).flatMap(e => [e.id, e.oid])), n = woKey(ex.name), o = (pl.wh || []).find(x => x.n === n && !used.has(x.id)); // wh xếp mới nhất trước
+            if (o) ex.id = o.id;
+        }
+        function woFresh(cid, ex) {
+            if (!woHist(cid, ex)) return;
+            ex.oid = ex.id; ex.id = woNewId(); ex.fr = localYMD(new Date());
+        }
+        /* Bỏ làm mới: quay về id cũ, số đã ghi sau khi làm mới được gộp vào */
+        function woKeep(cid, ex) {
+            const oid = ex.oid, id = ex.id, W = appState.clientWeights, imp = (ckShares()[cid] || {}).imp || {};
+            if (!oid) { if (woLast(cid, id)) delete ex.fr; else { const pl = getWpPlan(cid), w = pl.wNew; delete pl.wNew; woLink(cid, ex); if (w) pl.wNew = w; } return; }
+            delete ex.fr; delete ex.oid; ex.id = oid;
+            for (let sn = 1; sn <= 10; sn++) {
+                const a = `${cid}_${id}_s${sn}`, b = `${cid}_${oid}_s${sn}`; if (!W[a]) continue;
+                Object.keys(W[a]).forEach(k => { if (String(W[a][k] || '').trim()) (W[b] = W[b] || {})[k] = W[a][k]; });
+                delete W[a];
+            }
+            Object.keys(imp).forEach(k => { const [w, i, sn] = k.split('|'); if (i === id) { imp[`${w}|${oid}|${sn}`] = imp[k]; delete imp[k]; } });
+        }
+        /* Áp lựa chọn cho cả plan */
+        function woApply(cid, fresh) {
+            const pl = getWpPlan(cid), was = woIsNew(pl), from = pl.wNew;
+            woNote(cid);
+            if (fresh) { if (!was) pl.wNew = localYMD(new Date()); woAll(pl).forEach(e => { if (!(was && e.fr >= from)) woFresh(cid, e); }); }
+            else { delete pl.wNew; if (was) woAll(pl).forEach(e => { if (e.fr >= from) woKeep(cid, e); }); }
+        }
+        function woSet(fresh) {
+            if (wpBlocked() || woIsNew(getWpPlan(selectedWpClientId)) === fresh) return;
+            woApply(selectedWpClientId, fresh); saveState(); renderWp();
+        }
+        /* Bấm nhãn tạ ở 1 bài: đổi riêng bài đó */
+        function woTap(exId) {
+            if (wpBlocked()) return;
+            const cid = selectedWpClientId, ex = woAll(getWpPlan(cid)).find(e => e.id === exId); if (!ex) return;
+            woNote(cid);
+            if (ex.fr && !woHist(cid, ex)) woKeep(cid, ex); else woFresh(cid, ex);
+            saveState(); renderWp();
+        }
+        const woKg = (v) => { const L = Object.values(v), k = L.map(progKg).filter(x => x != null); return k.length ? String(Math.max(...k)).replace('.', appLang() === 'en' ? '.' : ',') + ' kg' : esc(L[0] || ''); };
+        function woChip(cid, ex) {
+            const h = woHist(cid, ex); if (!h && !ex.fr) return '';
+            return h ? `<button type="button" class="wo-chip" onclick="woTap('${ex.id}')" title="Đang giữ tạ cũ. Bấm để làm mới riêng bài này"><i class="fa-solid fa-dumbbell"></i><span>Tạ cũ</span> <b data-no-tr>${woKg(h.v)}</b></button>`
+                : `<button type="button" class="wo-chip new" onclick="woTap('${ex.id}')" title="Bài này bắt đầu trống. Bấm để giữ tạ cũ"><i class="fa-solid fa-rotate-left"></i><span>Làm mới tạ</span></button>`;
+        }
+        /* Thanh gạt Giữ tạ cũ / Làm mới (trên bảng Plan tập và trong Xem trước plan) */
+        function woSegHtml(key, fresh, fn) {
+            return lqSegHtml(key, fresh, `<button type="button" class="${fresh ? '' : 'on'}" onclick="${fn}(false)">Giữ tạ cũ</button>`, `<button type="button" class="${fresh ? 'on' : ''}" onclick="${fn}(true)">Làm mới tạ</button>`, 'lq-sm wo-seg');
+        }
+        const woHint = (fresh) => fresh ? 'Mọi bài bắt đầu trống. Số cũ vẫn được nhớ, gạt lại là có.' : 'Bài khách từng tập sẽ nối tiếp số tạ cũ.';
+        function woBar(pl) {
+            const el = document.getElementById('wpWoBar'), on = !pl.done && !!selectedWpClientId && ((pl.wh || []).length > 0 || woAll(pl).some(e => woLast(selectedWpClientId, e.id)));
+            el.classList.toggle('hidden', !on); if (!on) { el.innerHTML = ''; return; }
+            const f = woIsNew(pl);
+            el.innerHTML = `<p><b>Khi đổi plan</b><small>${woHint(f)}</small></p>${woSegHtml('wpWo', f, 'woSet')}`; lqSegSync(el);
         }
 
         function wpSetShiftMode(mode) {
@@ -7654,10 +7770,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const pl = getWpPlan(selectedWpClientId), di = pl.days.findIndex(d => d.id === dayId), si = pl.days.findIndex(d => d.id === srcId);
             if (di < 0 || si < 0) return;
             const snap = JSON.stringify(appState), sel = { meal: selectedMealClientId, wp: selectedWpClientId, sched: selectedSchedClientId, prog: selectedProgOwnerId };
+            woNote(selectedWpClientId);
             const dst = pl.days[di], src = JSON.parse(JSON.stringify(pl.days[si])), t = Date.now();
             const reId = (arr) => (arr || []).map((e, k) => (e && typeof e === 'object') ? Object.assign(e, { id: 'ex_' + t + '_' + k + '_' + Math.floor(Math.random() * 999) }) : e);
             dst.exercises = reId(src.exercises);
             dst.hasShift2 = !!src.hasShift2; dst.exercisesShift2 = reId(src.exercisesShift2);
+            [...dst.exercises, ...dst.exercisesShift2].forEach(e => woLink(selectedWpClientId, e));
             if (src.shift1Title) dst.shift1Title = src.shift1Title; if (src.shift2Title) dst.shift2Title = src.shift2Title;
             if (!(dst.dayTitle || '').trim()) dst.dayTitle = src.dayTitle || '';
             saveState(); renderWp();
@@ -7666,6 +7784,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function wpRemoveDay(dayId) {
             if (wpBlocked()) return;
+            woNote(selectedWpClientId);
             const pl = getWpPlan(selectedWpClientId);
             pl.days = pl.days.filter(d => d.id !== dayId);
             saveState();
@@ -7676,6 +7795,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
+            woNote(selectedWpClientId);
             day.hasShift2 = false;
             day.exercisesShift2 = [];
             saveState();
@@ -7733,6 +7853,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             };
             if (index == null || index >= list.length) list.push(item);
             else list.splice(Math.max(0, index), 0, item);
+            woNote(selectedWpClientId); woLink(selectedWpClientId, item);
             wpRelabel(list);
             saveState();
             renderWp();
@@ -7777,6 +7898,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (wpBlocked()) return;
             const day = getWpPlan(selectedWpClientId).days.find(d => d.id === dayId);
             if (!day) return;
+            woNote(selectedWpClientId);
             if (sNum === 2) day.exercisesShift2 = wpGetExList(day, 2).filter(e => e.id !== exId);
             else day.exercises = wpGetExList(day, 1).filter(e => e.id !== exId);
             wpRelabel(wpGetExList(day, sNum));
@@ -7800,10 +7922,18 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 saveState();
                 return;
             }
+            const cid = selectedWpClientId, was = field === 'name' ? woKey(ex.name) : '', chip = ex.id + woChip(cid, ex);
+            if (field === 'name') woNote(cid);
             ex[field] = val;
-            if (field === 'name') { delete ex.ax; delete ex.nw; } // gõ tên bài khác: thành bài tập thường
+            if (field === 'name') {
+                delete ex.ax; delete ex.nw; // gõ tên bài khác: thành bài tập thường
+                const now = woKey(val), inLib = (n) => appState.exLibrary.some(x => woKey(x.name) === n), had = !!(woHist(cid, ex) || {}).own;
+                /* Đổi sang bài khác hẳn (cả 2 tên đều có trong Thư viện, hoặc không có chữ nào giống nhau) thì tạ tính riêng; chỉ sửa chữ trong tên thì giữ nguyên số tạ */
+                const heads = (n) => n.split(/\s+/).map(t => t.slice(0, 3)), other = (inLib(was) && inLib(now)) || !heads(now).some(t => heads(was).includes(t));
+                if (now !== was && (!had || other)) { if (had) ex.id = woNewId(); woLink(cid, ex); }
+            }
             saveState();
-            if (field === 'vid') renderWp();
+            if (field === 'vid' || (field === 'name' && ex.id + woChip(cid, ex) !== chip)) renderWp();
         }
 
         function wpMoveEx(dayId, sNum, exId, dir) {
@@ -8388,6 +8518,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                             <input value="${esc(ex.name)}" placeholder="Tên bài tập..." onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','name',this.value)" class="flex-1 min-w-0 w-full wpt-in wpt-name rounded px-2 py-0.5 text-xs">
                             ${auto ? `<button type="button" onclick="wpaSwap('${day.id}',${sNum},'${ex.id}')" title="Đổi sang bài khác cùng nhóm cơ" aria-label="Đổi bài" class="wpa-rb ${ex.locked ? 'opacity-30' : ''}"><i class="fa-solid fa-shuffle"></i></button><button type="button" onclick="wpaLock('${day.id}',${sNum},'${ex.id}')" title="${ex.locked ? 'Đang khóa: Xếp lại sẽ giữ bài này. Bấm để mở' : 'Khóa bài: Xếp lại sẽ giữ bài này'}" aria-label="Khóa bài" class="wpa-rb ${ex.locked ? 'on' : ''}"><i class="fa-solid fa-${ex.locked ? 'lock' : 'lock-open'}"></i></button>` : ''}
                             </div>
+                            ${woChip(selectedWpClientId, ex)}
                         </td>
                         <td class="py-1.5 px-1 text-center w-12">
                             <input value="${esc(ex.sets)}" onchange="wpUpdateEx('${day.id}',${sNum},'${ex.id}','sets',this.value)" class="w-10 text-center wpt-in wpt-num rounded py-0.5 text-xs">
@@ -9902,6 +10033,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             body.innerHTML = `<div class="space-y-3">
                 ${wpaBarHtml()}
                 <div class="wpa-sum"><b>${esc(r.split)}</b> • ${cfg.sex === 'F' ? 'Nữ' : 'Nam'} • ${wpaAge(cfg).n} tuổi • ${r.days.length} ${cfg.ca === 2 ? 'ngày × 2 ca' : 'buổi'} • ${WPA_DURS.find(d => d[0] === cfg.dur)[1]}/${cfg.ca === 2 ? 'ca' : 'buổi'}${cfg.prio.length ? ' • ưu tiên ' + cfg.prio.map(p => WPA_MUS[p].n).join(', ') : ''}</div>
+                ${wpaWoHtml(r)}
                 ${wpaFavNote(cfg, r)}
                 ${r.outPrio && r.outPrio.length ? `<div class="wpa-note"><i class="fa-solid fa-circle-info mr-1"></i>Nhóm ưu tiên <b>${esc(r.outPrio.join(', '))}</b> không thuộc phần tập đã chọn nên chưa xếp. Thêm phần tương ứng nếu muốn tập.</div>` : ''}
                 ${r.swapped.length || r.miss.length ? `<div class="wpa-note"><i class="fa-solid fa-shield-heart mr-1"></i>${cfg.inj.length ? 'Tránh chấn thương' : 'Theo dụng cụ đã chọn'}: bài ${esc([...r.swapped, ...r.miss].join(', '))} được thay bằng bài an toàn cùng vùng cơ.</div>` : ''}
@@ -9923,7 +10055,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <details class="wpa-why"><summary><i class="fa-solid fa-book-open mr-1"></i>Vì sao xếp như vậy</summary>${(wpaAge(cfg).why ? [wpaAge(cfg).why] : []).concat(wpaLess(cfg) ? WPA_WHY_LESS : [], WPA_WHY.filter(w => !wpaLess(cfg) || !w[2]), cfg.sex === 'F' ? [['S', 'Nữ hồi phục giữa set nhanh hơn nên nghỉ ngắn hơn; mông và đùi sau nhiều set hơn, thân trên thiên lưng và vai.'], ['S', 'Nữ thường chênh sức với nam nhiều nhất ở thân trên và chuộng bài thân dưới, nên app chọn máy, cáp, tạ đơn trước; hít xà, dips, tạ đòn nặng thân trên chỉ dùng khi hết bài khác.'], ['V', 'Hip thrust, squat và bài 1 khớp đều làm mông to lên, nên trong tuần app đổi nhiều kiểu bài mông.']] : []).map(w => `<div><span class="wpa-evi">${WPA_EVI[w[0]]}</span><span>${w[1]}</span></div>`).join('')}</details>
                 <details class="wpa-why"><summary><i class="fa-solid fa-list-ol mr-1"></i>Thứ tự bài từng vùng cơ</summary>${Object.keys(WPA_ZONE).map(m => `<div><span class="wpa-evi">${WPA_MUS[m].n}</span><span>${WPA_ZONE[m].t} <small>(<span>${WPA_EVI[WPA_ZONE[m].ev]}</span>)</small></span></div>`).join('')}</details></div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${dayHtml}</div>
-                ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác. Bài trùng tên giữ nguyên số tạ đã ghi.</div>` : ''}
+                ${nOld ? `<div class="wpa-note"><i class="fa-solid fa-rotate-left mr-1"></i>Plan hiện tại (${nOld} bài) sẽ được thay bằng plan này${nLock ? `, giữ ${nLock} bài đã khóa` : ''}. Có 10 giây để hoàn tác.</div>` : ''}
             </div>`;
             foot.innerHTML = `<button type="button" onclick="wpaStep='form';wpaRender()" class="px-3 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"><i class="fa-solid fa-chevron-left mr-1"></i>Sửa nhu cầu</button>
                 <button type="button" onclick="wpaApply()" class="flex-1 px-4 py-2.5 rounded-xl wpa-go text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Dùng plan này</button>`;
@@ -9935,7 +10067,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         }
         function wpaPreview() {
             if (wpaCfg.fav && !wpaFavIds().length) { showToast('Thêm ít nhất 1 bài ưa thích trước đã', 'error'); document.getElementById('wpaBody').scrollTop = 0; return; }
-            wpaOpts = wpaOptions(wpaCfg, getWpPlan(selectedWpClientId)); wpaOi = 0; wpaBar = false;
+            wpaOpts = wpaOptions(wpaCfg, getWpPlan(selectedWpClientId)); wpaOi = 0; wpaBar = false; wpaWo = null;
             wpaRes = wpaOpts[0].r; wpaStep = 'preview'; wpaRender(); document.getElementById('wpaBody').scrollTop = 0;
         }
         /* ----- Các plan để so sánh (23/12, thay nút xáo bài) -----
@@ -10118,6 +10250,15 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             document.getElementById('wpaFoot').innerHTML = `<button type="button" onclick="wpReopen()" class="px-3 py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer"><i class="fa-solid fa-lock-open mr-1"></i>Sửa lại</button>
                 <button type="button" onclick="wpaClose()" class="flex-1 px-4 py-2.5 rounded-xl wpa-go text-xs font-extrabold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Giữ plan này</button>`;
         }
+        /* Lựa chọn Giữ tạ cũ / Làm mới trong Xem trước plan (null = theo lựa chọn đang có của khách); chỉ áp khi bấm Dùng plan này */
+        let wpaWo = null;
+        function wpaFresh() { return wpaWo === null ? woIsNew(getWpPlan(selectedWpClientId)) : wpaWo; }
+        function wpaWoSet(v) { wpaWo = v; wpaRender(); }
+        function wpaWoHtml(r) {
+            const cid = selectedWpClientId, L = r.days.flatMap(d => [...(d.exercises || []), ...(d.hasShift2 ? d.exercisesShift2 || [] : [])]);
+            const n = L.filter(e => woHist(cid, { id: e.id, name: e.name, nw: e.nw })).length; if (!n) return '';
+            return `<div class="wo-box"><p><b>${n}/${L.length} bài khách từng tập</b><small>${woHint(wpaFresh())}</small></p>${woSegHtml('wpaWo', wpaFresh(), 'wpaWoSet')}</div>`;
+        }
         function wpaApply() {
             if (wpBlocked()) return;
             const pl = getWpPlan(selectedWpClientId);
@@ -10125,7 +10266,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             if (wpaOpts[wpaOi]) wpaCfg = wpaOpts[wpaOi].c; // lưu đúng nhu cầu của plan đang xem
             pl.shiftMode = wpaCfg.ca === 2 ? 2 : 1; pl.isShiftModeLocked = false;
             days.forEach(d => { d.hasShift2 = pl.shiftMode === 2; wpRelabel(d.exercises); if (d.hasShift2) wpRelabel(d.exercisesShift2); });
+            const cid = selectedWpClientId; woNote(cid);
+            const old = new Map(woAll(pl).map(e => [e.id, e])), fresh = wpaFresh();
             pl.days = days;
+            woAll(pl).forEach(e => { const o = old.get(e.id); if (!o) woLink(cid, e); else if (o.fr) { e.fr = o.fr; if (o.oid) e.oid = o.oid; } });
+            woApply(cid, fresh);
             pl.auto = JSON.parse(JSON.stringify(wpaCfg));
             saveState(); renderWp(); wpaClose();
             showToast(`Đã xếp ${days.length} ${pl.shiftMode === 2 ? 'ngày × 2 ca' : 'buổi tập'}. Kéo thả để chỉnh, bấm 🔒 để giữ bài khi xếp lại.`, 'success', 4500, 'fa-solid fa-wand-magic-sparkles');
@@ -10166,7 +10311,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             for (let i = 1; i <= opts.length; i++) { const o = opts[(Math.max(cur, 0) + i) % opts.length]; if (!inDay.has(normVN(o.x.name))) { nx = o; break; } }
             if (!nx) { showToast(`Thư viện chưa có bài ${(WPA_MUS[mk] || {}).n || ''} khác để đổi`, 'error'); return; }
             const old = ex.name;
-            ex.id = 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 999); // bài mới → số tạ ghi riêng
+            woNote(selectedWpClientId); ex.id = woNewId(); // bài mới → số tạ ghi riêng (woLink bên dưới nối lại nếu khách từng tập bài này)
             // reps theo bài mới (bài chính 5 reps thì vẫn 5, trừ bài dây); HLV đã tự sửa reps thì giữ nguyên
             if (pl.auto && !ex.heavy) {
                 const main5 = cfg.goal === 'str' && !!ex.grow && String(ex.reps) === WPA_HEAVY_REPS;
@@ -10174,6 +10319,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 if (ex.grow) ex.grow = wpaGrowTxt(nx.x);
             }
             ex.name = nx.x.name; ex.note = [ex.grow, nx.x.note].filter(Boolean).join(' • '); ex.vid = nx.x.vid || ''; ex.mk = mk;
+            woLink(selectedWpClientId, ex);
             saveState(); renderWp();
             showToast(`Đã đổi ${old} → ${ex.name}`, 'success', 2500, 'fa-solid fa-shuffle');
         }
@@ -10188,7 +10334,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             const isM2 = pl.shiftMode === 2, isL = false;
             { const n = document.getElementById('wpTileClient'), c = appState.clients.find(x => x.id === selectedWpClientId); if (n) n.innerHTML = c ? `<b>${esc(c.name)}</b> • ${pl.days.length} ngày tập • ${pl.shiftMode} ca` : 'Ngày tập, ca tập, bài tập'; }
             pl.planLocked = false; if (pl.done && !wpgHasEx(pl)) delete pl.done;
-            const planL = !!pl.done; wpgBar(pl);
+            const planL = !!pl.done; wpgBar(pl); woBar(pl);
             document.getElementById('wpDayCount').textContent = pl.days.length; { const c2 = document.getElementById('wpDayCount2'); if (c2) c2.textContent = pl.days.length; }
             updateShareDot();
             { const rd = document.getElementById('wpBtnRedo'); if (rd) rd.classList.toggle('hidden', !pl.auto); const od = document.getElementById('wpBtnOrder'); if (od) od.classList.toggle('hidden', !pl.days.some(d => (d.exercises || []).length > 1)); }
@@ -10356,11 +10502,12 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 });
             });
             const ids = appState.clients.map(c => c.id).sort((x, y) => y.length - x.length);
+            const noted = new Set();
             Object.keys(appState.clientWeights || {}).forEach(ck => {
                 const map = appState.clientWeights[ck]; if (!map) return;
                 const cid = ids.find(id => ck.startsWith(id + '_'));
                 const cw = cid ? progWkOf(cid) : mp, mw = Math.max(1, cw.currentWeek - 3);
-                Object.keys(map).forEach(wk => { if (parseInt(wk, 10) < mw) delete map[wk]; });
+                Object.keys(map).forEach(wk => { if (parseInt(wk, 10) >= mw) return; if (cid && !noted.has(cid)) { noted.add(cid); woNote(cid); } delete map[wk]; }); // nhớ tạ cũ trước khi xóa
             });
             if (mp.viewingWeek < minW) mp.viewingWeek = mp.currentWeek;
             const w = progWk(); if (w.viewingWeek < Math.max(1, w.currentWeek - 3) || w.viewingWeek > progMaxW(w)) w.viewingWeek = w.currentWeek;
@@ -10801,14 +10948,20 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                                         const num = (v) => /^\s*\d/.test(String(v || ''));
                                         for (let w = vw; w >= minW; w--) {
                                             if (w < vw) { const v = getW(w, sn); if (num(v)) return v; }
-                                            for (const o of progTwins(ex)) { const v = progRawW(o, w, sn); if (num(v)) return v; }
+                                            for (const o of progTwins(ex)) { if (ex.fr && !o.fr) continue; // bài đã làm mới: không lấy số cũ của bài trùng tên
+                                                const v = progRawW(o, w, sn); if (num(v)) return v; }
                                         }
-                                        return '';
+                                        return hist && num(hist.v[sn]) ? hist.v[sn] : '';
                                     };
+                                    const hist = selectedProgOwnerId === 'PT_SELF' ? null : woHist(selectedProgOwnerId, ex);
+                                    /* 2 tuần trước chưa có số nào: ghi mức tạ cũ dưới tên bài để so */
+                                    const seenW = Array.from({ length: progSetCount(ex) }, (_, k) => getW(w1, k + 1) || getW(w2, k + 1)).some(Boolean);
+                                    const oldW = !seenW && hist && hist.d < localYMD(progWkMon(vw)) ? `<div class="wo-ref"><span>Tạ cũ</span> <b data-no-tr>${Object.keys(hist.v).map(k => `S${k} ${esc(hist.v[k])}`).join(' · ')}</b> <span data-no-tr>(${progDM(ymdParse(hist.d))})</span></div>`
+                                        : ex.fr && !hist ? '<div class="wo-ref"><span>Làm mới, ghi lại từ đầu</span></div>' : '';
                                     return `
                                         <tr class="wpt-row">
-                                            <td class="p-2 text-center"><span class="wpt-codetag">${esc(ex.code)}</span></td>
-                                            <td class="p-2 font-bold">${esc(ex.name)}</td>
+                                            <td class="p-2 text-center"><span class="wpt-codetag" data-no-tr>${esc(ex.code)}</span></td>
+                                            <td class="p-2 font-bold">${esc(ex.name)}${oldW}</td>
                                             <td class="p-2 text-center font-semibold">${esc(ex.sets)}</td>
                                             <td class="p-2 text-center font-semibold">${esc(ex.reps)}</td>
                                             <td class="p-2 text-center font-semibold">${esc(ex.rir)}</td>
@@ -12636,7 +12789,7 @@ service cloud.firestore {
             const sh = ckShares()[cid]; if (sh && sh.wkOff) return [];
             return shareWorkoutDays(cid).map(({ d, no, ca, list }) => ({
                 id: String(d.id) + (ca === 2 ? '_ca2' : ''), no, ca, t: String(d.dayTitle || 'Buổi ' + no),
-                ex: list.map(e => ({ id: String(e.id), c: String(e.code || ''), n: String(e.name || ''), s: progSetCount(e), ...(e.nw ? { x: 1 } : {}), r: String(e.reps || ''), rir: String(e.rir || ''), rest: String(e.rest || ''), note: String(e.note || ''), v: exVidFromSearch(e.vid, e.name) || normVidUrl(e.vid) || (EX_VID_IDS[normVN(e.name || '')] ? exVidUrl(e.name) : '') }))
+                ex: list.map(e => ({ id: String(e.id), c: String(e.code || ''), n: String(e.name || ''), s: progSetCount(e), ...(e.nw ? { x: 1 } : {}), ...(e.fr ? { f: e.fr } : {}), r: String(e.reps || ''), rir: String(e.rir || ''), rest: String(e.rest || ''), note: String(e.note || ''), v: exVidFromSearch(e.vid, e.name) || normVidUrl(e.vid) || (EX_VID_IDS[normVN(e.name || '')] ? exVidUrl(e.name) : '') }))
             }));
         }
         /* Đổ số tạ khách ghi vào bảng Tăng tạ. Trả về số ô vừa đổi */
@@ -12652,7 +12805,7 @@ service cloud.firestore {
                 seen[d.day] = 1;
                 Object.entries(d.logs.wk.ex || {}).forEach(([id, x]) => {
                     if (!x || !x.w) return; let ex = byId[id];
-                    if (!ex) { const same = plan.filter(e => normVN(e.name) === normVN(x.n || '')); if (same.length === 1) ex = same[0]; } /* HLV vừa xếp lại plan: khớp theo tên */
+                    if (!ex) { const same = plan.filter(e => normVN(e.name) === normVN(x.n || '')); if (same.length === 1 && !(same[0].fr && d.day <= same[0].fr)) ex = same[0]; } /* HLV vừa xếp lại plan: khớp theo tên (bài đã làm mới thì bỏ số ghi trước ngày làm mới) */
                     if (!ex) return;
                     Object.entries(x.w).forEach(([sn, v]) => { v = String(v == null ? '' : v).trim().slice(0, 12); if (v && /^([1-9]|10)$/.test(sn)) now[`${w}|${ex.id}|${sn}`] = { v, d: d.day, r: String((x.r || {})[sn] || '').slice(0, 4) }; });
                 });
@@ -12666,6 +12819,7 @@ service cloud.firestore {
             Object.keys(imp).forEach(k => {
                 if (now[k]) return;
                 if (+k.split('|')[0] < min) { delete imp[k]; dirty = true; return; } /* quá 4 tuần */
+                if (!byId[k.split('|')[1]]) return; /* bài đã rời plan hoặc đã làm mới: giữ số cũ để còn nối lại */
                 if (seen[imp[k].d] || ckDocsOf(cid).some(d => d.day === imp[k].d)) { const c = cell(k); if (c.get() === imp[k].v) { c.set(''); n++; } delete imp[k]; dirty = true; } /* khách bỏ ghi set này */
             });
             if (dirty) saveState();
@@ -13689,6 +13843,7 @@ service cloud.firestore {
         wpDelLib = withUndo(wpDelLib, (old, id) => 'bài "' + ((old.exLibrary.find(x => x.id === id) || {}).name || '') + '" khỏi thư viện');
         wpConfirmReset = withUndo(wpConfirmReset, 'toàn bộ Plan Tập của khách');
         wpaApply = withUndo(wpaApply, 'plan tập cũ');
+        woSet = (function (f) { return function (fresh) { undoIcon = 'fa-circle-check'; undoVerb = 'Đã '; try { return withUndo(f, fresh ? 'làm mới tạ cả plan' : 'giữ lại tạ cũ')(fresh); } finally { undoIcon = ''; undoVerb = ''; } }; })(woSet);
         wpoApply = (function (f) { const g = withUndo(f, 'sắp lại thứ tự bài'); return function () { undoIcon = 'fa-circle-check'; undoVerb = 'Đã '; try { return g.apply(this, arguments); } finally { undoIcon = ''; undoVerb = ''; } }; })(wpoApply);
         payDelete = withUndo(payDelete, 'lần đóng tiền');
         confirmResetData = withUndo(confirmResetData, 'dữ liệu (Reset mẫu)');

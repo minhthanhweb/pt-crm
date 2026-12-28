@@ -939,7 +939,7 @@ function wkLast(ex, sn) {
     const nk = vnKey(ex.n), by = wkDays();
     for (const day of Object.keys(by).sort().reverse()) {
         if (day >= S.day) continue;
-        const m = by[day], own = m[ex.id] && m[ex.id].w && m[ex.id].w[sn] ? m[ex.id] : Object.values(m).find((e) => e && vnKey(e.n) === nk && e.w && e.w[sn]);
+        const m = by[day], own = m[ex.id] && m[ex.id].w && m[ex.id].w[sn] ? m[ex.id] : (ex.f && day <= ex.f ? null : Object.values(m).find((e) => e && vnKey(e.n) === nk && e.w && e.w[sn])); /* ex.f = ngày HLV làm mới tạ của bài: không lấy số ghi trước đó theo tên */
         if (own) return { v: String(own.w[sn]), r: own.r && own.r[sn], d: day };
     }
     return null;
