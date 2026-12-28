@@ -36,7 +36,7 @@
         'Đổi màu và sáng tối': 'Change colors and light/dark',
         'Nền sáng': 'Light',
         'Nền tối': 'Dark',
-        'Vị trí menu khi xoay ngang, laptop': 'Menu position in landscape and on laptop',
+        'Vị trí menu khi xoay ngang': 'Menu position in landscape',
         'Bên trái': 'Left',
         'Hồng phấn pastel': 'Pastel pink',
         'Thêm lịch dạy vào điện thoại': 'Add training schedule to phone',

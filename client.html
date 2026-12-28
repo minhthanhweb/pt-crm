@@ -889,7 +889,7 @@ function thmPaint() {
     if (first) { ov = document.createElement('div'); ov.id = 'thmOv'; ov.className = 'rm-ov'; ov.dataset.thm = 'bg'; document.body.appendChild(ov); }
     ov.innerHTML = '<div class="rm-sheet" role="dialog" aria-modal="true" aria-label="Giao diện"' + (first ? '' : ' style="animation:none"') + '><div class="rm-h"><h2>Giao diện</h2><button type="button" data-thm="close" aria-label="Đóng">×</button></div>' +
         segHtml('thm', [['auto', 'Tự động'], ['light', 'Nền sáng'], ['dark', 'Nền tối']], c.mode) +
-        (tabList().length > 1 ? '<div class="field"><div class="lbl">Vị trí menu khi xoay ngang, laptop</div>' + segHtml('navside', [['l', 'Bên trái'], ['r', 'Bên phải']], navSide()) + '</div>' : '') +
+        (tabList().length > 1 ? '<div class="field"><div class="lbl">Vị trí menu khi xoay ngang</div>' + segHtml('navside', [['l', 'Bên trái'], ['r', 'Bên phải']], navSide()) + '</div>' : '') +
         '<div class="field"><div class="lbl"><span data-no-tr>Ngôn ngữ · Language</span></div>' + segHtml('lang', [['vi', '<span data-no-tr>Tiếng Việt</span>'], ['en', 'English']], document.documentElement.lang === 'en' ? 'en' : 'vi') + '</div>' +
         '<div class="rm-list" role="radiogroup" aria-label="Bảng màu">' + THM_PALS.map((p) => '<button type="button" role="radio" aria-checked="' + (p[0] === c.pal) + '" class="rm-r thm-r" data-thm="pal" data-v="' + p[0] + '"><i class="thm-sw" style="background:linear-gradient(135deg,' + p[2] + ' 50%,' + p[3] + ' 50%)"></i><b>' + p[1] + '</b>' + (p[0] === c.pal ? I_CHECK : '') + '</button>').join('') + '</div>' +
         '<div class="note">Tự động đổi theo chế độ sáng, tối của máy. Lựa chọn được nhớ trên máy này.</div></div>';
