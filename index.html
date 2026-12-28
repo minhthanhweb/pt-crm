@@ -1853,7 +1853,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         .lq-seg.ch-seg { grid-template-columns: repeat(2, minmax(0, 1fr)); width: max-content; min-width: 190px; max-width: 100%; }
         .lq-seg.ch-seg > button { font-size: 12px; min-height: 32px; padding: 4px 8px; white-space: nowrap; }
         /* ====== BẢNG MÀU TONE TRẮNG KIỂU WEB GYM (thử 15/12) — chỉ áp ở chế độ SÁNG, chế độ tối giữ nguyên.
-           Bật bằng <html data-pal="gs|do|cam|volt"> (nút 🎨 ở đầu trang, lưu localStorage pt_crm_pal). Đổi mã màu: sửa 3 khối biến ngay dưới. ====== */
+           Bật bằng <html data-pal="gs|do|cam|volt|hong"> (nút 🎨 ở đầu trang, lưu localStorage pt_crm_pal). Đổi mã màu: sửa 3 khối biến ngay dưới. ====== */
         html[data-pal="do"]:not(.dark) {   /* Trắng + Đỏ power (kiểu Under Armour / Gold's Gym) */
             --acc: #E11D2E; --acc2: #F0323F; --acc-d: #B5121F; --acc-dd: #7F0D16;
             --acc-text: #B5121F; --acc-l: #FCA5AE; --acc-tint: #FFF0F1; --acc-rgb: 225, 29, 46;
@@ -1863,6 +1863,11 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             --acc: #EA5A0C; --acc2: #FF7A1A; --acc-d: #C2410C; --acc-dd: #8A2E06;
             --acc-text: #C2410C; --acc-l: #FDBA74; --acc-tint: #FFF4EC; --acc-rgb: 234, 90, 12;
             --pal-hi: #EA5A0C; --pal-hi-ink: #ffffff; --pal-thumb: rgba(234, 90, 12, .13);
+        }
+        html[data-pal="hong"]:not(.dark) { /* Hồng phấn pastel (28/12): nền, viền, ô chọn ngả hồng dịu; nút hồng phấn, chữ mận (--acc-ink). Phần nền và chữ trên nút xem khối "HỒNG PHẤN" */
+            --acc: #F7BFD3; --acc2: #FAD0DF; --acc-d: #F2A9C3; --acc-dd: #B5446E;
+            --acc-text: #A83D65; --acc-l: #F7C6D8; --acc-tint: #FDEEF4; --acc-rgb: 240, 160, 188;
+            --pal-hi: #F7BFD3; --pal-hi-ink: #5E1F3A; --pal-thumb: #FBDCE7;
         }
         html[data-pal="volt"]:not(.dark) { /* Trắng + Đen + Xanh chanh volt (kiểu Nike Training) */
             --acc: #111111; --acc2: #2B2B2B; --acc-d: #000000; --acc-dd: #000000;
@@ -1934,11 +1939,33 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         html[data-pal="volt"]:not(.dark) #appHeader nav#appNav > .nav-thumb { border-color: #B8E600 !important; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-thumb::after { display: none; }
         html[data-pal]:not(.dark) #appHeader nav#appNav > .nav-side-btn { color: #777777; border-color: #DDDDDD; }
+        /* HỒNG PHẤN (hong), chế độ sáng: thay các mã xám / đen dùng chung ở trên bằng tông hồng dịu */
+        html[data-pal="hong"][data-pal]:not(.dark) { --head: #A15A77; --chip: #B06C88; --chip-line: #C58BA3; --card-grad: linear-gradient(135deg, #B96E8B, #A15A77); --page-bg: #FFF6F9; --flat-bg: #FFF6F9; --hdr-line: #F5DCE6; --hdr-ink: #3B2430; --hdr-mute: #7C5F6C; }
+        html[data-pal="hong"][data-pal]:not(.dark) body { background-color: #FFF6F9 !important; color: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) body::before { background: rgba(255,246,249,.88); }
+        html[data-pal="hong"][data-pal]:not(.dark) .bg-slate-50 { background-color: #FFF8FA !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) .bg-slate-100 { background-color: #FCEDF3 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.border-slate-100, .border-slate-200) { border-color: #F5DCE6 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.text-slate-900, .text-slate-800) { color: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) .lq-seg.lq-light { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) .wpt { --wpt-accent: #A83D65; --wpt-btn: var(--acc); --wpt-day: #A15A77; --wpt-hover: #FFF8FA; --wpt-line: #F5DCE6; --wpt-th: #FDF1F6; --wpt-text: #3B2430; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader .lq-seg.hdr-mode { background: #FCEAF1; border-color: #F5DCE6; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader nav#appNav { border-color: #F5DCE6 !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn:is(.tab-active, .nav-hov) .tab-ico { color: var(--acc-text) !important; }
+        html[data-pal="hong"][data-pal]:not(.dark) :is(.wpt-daytag, .wpt-shift-tag) { background: var(--acc); }
+        html[data-pal="hong"][data-pal]:not(.dark) [style="color:var(--acc)"] { color: var(--acc-text) !important; }
+        /* Hồng phấn, cả sáng và tối: nền nút nhạt nên chữ trên nút là màu mận */
+        html[data-pal="hong"] { --acc-ink: #5E1F3A; }
+        html[data-pal="hong"][data-pal] :is(.tab-active, .tab-active *, #appLogo, #toTopBtn, #appHeader .hdr-acc, .wpt-daytag, .wpt-shift-tag, .pc-mg.on, .lib-head-ico, .lq-chips > .lq-chip.on, .lq-chips > .lq-chip.on *, [style*="var(--acc-grad)"], [style*="var(--acc-grad)"] *),
+        html[data-pal="hong"][data-pal] :is(.bg-indigo-500, .bg-indigo-600, .bg-blue-600, .bg-emerald-500, .bg-emerald-600, .bg-gradient-to-br.from-indigo-500, .bg-gradient-to-r.from-indigo-600):not([class*="text-slate"]) { color: var(--acc-ink) !important; }
+        html[data-pal="hong"][data-pal] :is(.bg-indigo-500, .bg-indigo-600, .bg-blue-600, .bg-emerald-500, .bg-emerald-600, .bg-gradient-to-br.from-indigo-500, .bg-gradient-to-r.from-indigo-600):not([class*="text-slate"]) * { color: inherit !important; }
+        html[data-pal="hong"][data-pal] :is(#appHeader .lq-seg.hdr-mode, .lq-seg.lq-light, .lq-chips) > button.on { color: var(--acc-ink) !important; text-shadow: none; }
         /* Điện thoại xoay ngang/dọc: tab dạng lưới cũ (màn rộng dọc không có thanh kính) */
         html[data-pal]:not(.dark) #appHeader nav#appNav > .tab-btn.bg-slate-800 { background-color: #F4F4F4; }
         /* ====== CHẾ ĐỘ TỐI CỦA BẢNG MÀU GYM: ngả ĐEN thay cho xanh than (15/12). Đổi tông: sửa các mã #0A0A0A / #141414 / #1C1C1C ====== */
         html.dark[data-pal="do"]   { --acc: #E11D2E; --acc2: #F0323F; --acc-d: #B5121F; --acc-dd: #7F0D16; --acc-btn: #C8102E; --acc-text: #FF6B76; --acc-l: #FCA5AE; --acc-tint: rgba(225,29,46,.16); --acc-rgb: 240, 50, 63; --pal-hi: #F0323F; }
         html.dark[data-pal="cam"]  { --acc: #EA5A0C; --acc2: #FF7A1A; --acc-d: #C2410C; --acc-dd: #8A2E06; --acc-btn: #C2410C; --acc-text: #FF9A4D; --acc-l: #FDBA74; --acc-tint: rgba(255,122,26,.16); --acc-rgb: 255, 122, 26; --pal-hi: #FF7A1A; }
+        html.dark[data-pal="hong"] { --acc: #F0B3C8; --acc2: #F5C4D5; --acc-d: #E796B3; --acc-dd: #7A2E4B; --acc-btn: #F0B3C8; --acc-text: #F5B5CB; --acc-l: #F7C6D8; --acc-tint: rgba(240,160,188,.15); --acc-rgb: 240, 160, 188; --pal-hi: #F0B3C8; }
         html.dark[data-pal="goc"]  { --acc: #10b981; --acc2: #34d399; --acc-d: #059669; --acc-dd: #064e3b; --acc-btn: #059669; --acc-text: #34d399; --acc-l: #6ee7b7; --acc-tint: rgba(52,211,153,.14); --acc-rgb: 52, 211, 153; --pal-hi: #34d399; }
         html.dark[data-pal="gs"]   { --acc: #FFFFFF; --acc2: #FFFFFF; --acc-d: #E5E5E5; --acc-dd: #262626; --acc-btn: #FFFFFF; --acc-text: #FFFFFF; --acc-l: #E5E5E5; --acc-tint: rgba(255,255,255,.10); --acc-rgb: 255, 255, 255; --pal-hi: #FFFFFF; }
         html.dark[data-pal="volt"] { --acc: #CCFF00; --acc2: #D8FF3D; --acc-d: #A8D400; --acc-dd: #3D4D00; --acc-btn: #CCFF00; --acc-text: #D8FF3D; --acc-l: #E6FF80; --acc-tint: rgba(204,255,0,.12); --acc-rgb: 204, 255, 0; --pal-hi: #CCFF00; }
@@ -2913,6 +2940,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                     <label for="schedOvClientSel" class="shrink-0 text-[11px] font-bold uppercase text-indigo-600"><i class="fa-solid fa-user-check mr-1"></i>Khách</label>
                     <select id="schedOvClientSel" onchange="pickClient(this.value); if (schedOvMode !== 'one') setSchedOvMode('one'); renderSchedule();" class="flex-1 min-w-0 sm:flex-none sm:w-80 px-3 py-2 text-xs font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40"></select>
                 </div>
+                <button type="button" id="coachCalBtn" onclick="openCoachCal()" class="w-full sm:w-auto px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold cursor-pointer"></button>
                 <div id="schedOvLegend" class="flex flex-wrap gap-1.5"></div>
                 <div id="schedOvGrid"></div>
             </div>
@@ -3594,6 +3622,17 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
                 <button type="button" onclick="closeShareModal()" aria-label="Đóng" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">&times;</button>
             </div>
             <div id="shareModalBody" class="space-y-3 text-xs text-slate-700"></div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm lịch dạy vào điện thoại (renderCoachCal) -->
+    <div id="coachCalModal" class="fixed inset-0 bg-slate-900/70 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3">
+                <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2"><i class="fa-solid fa-calendar-plus text-indigo-600"></i> <span>Thêm lịch dạy vào điện thoại</span></h3>
+                <button type="button" onclick="closeCoachCal()" aria-label="Đóng" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">&times;</button>
+            </div>
+            <div id="coachCalBody" class="space-y-3 text-xs text-slate-700"></div>
         </div>
     </div>
 
@@ -5238,8 +5277,8 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
             safeSet('pt_crm_theme_mode', themePref); applyThemePref();
             showToast(themePref === 'auto' ? 'Giao diện: Tự động theo điện thoại' : themePref === 'dark' ? 'Giao diện: Tối' : 'Giao diện: Sáng', 'info', 0, themePref === 'auto' ? 'fa-circle-half-stroke' : themePref === 'dark' ? 'fa-moon ti-sky' : 'fa-sun ti-amber');
         }
-        /* Bảng màu: 'goc' = Emerald gốc; 'do' / 'cam' / 'volt' = tone trắng kiểu web gym (chỉ đổi chế độ sáng, CSS ở khối "BẢNG MÀU TONE TRẮNG") */
-        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh']];
+        /* Bảng màu: 'goc' = Emerald gốc; 'do' / 'cam' / 'volt' / 'hong' = tone trắng kiểu web gym (chỉ đổi chế độ sáng, CSS ở khối "BẢNG MÀU TONE TRẮNG") */
+        const PALETTES = [['goc', 'Gốc (xanh ngọc)'], ['gs', 'Đen trắng tối giản'], ['do', 'Trắng + Đỏ power'], ['cam', 'Trắng + Cam năng lượng'], ['volt', 'Trắng + Đen + Xanh chanh'], ['hong', 'Hồng phấn pastel']];
         function applyPalette(id) {
             if (!PALETTES.some(p => p[0] === id)) id = 'goc';
             document.documentElement.setAttribute('data-pal', id);   /* Gốc cũng gắn data-pal="goc" để dùng chung kiểu phẳng mới */
@@ -11198,7 +11237,72 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         function schedPickClient(cid) { pickClient(cid); renderSchedule(); }
 
         /* ---- Bảng lịch làm việc cả tuần (dạng lịch tuần, khối màu theo khách) ---- */
+        /* ---- Thêm lịch dạy vào điện thoại: file .ics gồm mọi buổi sắp tới của các khách đang điểm danh, máy tự báo trước giờ dạy ----
+           Mã buổi (UID) theo khách + gói + số thứ tự buổi: buổi bị lùi ngày thì thêm lại là lịch dời theo, không nhân đôi.
+           pt_crm_cal (lưu trên máy này): lead = báo trước mấy phút (-1 = không báo), sig + from = dấu của lịch lần thêm gần nhất, để biết lịch đã đổi. */
+        function coachCalCfg() { let c = {}; try { c = JSON.parse(localStorage.getItem('pt_crm_cal') || '{}') || {}; } catch (e) {} return Object.assign({ lead: 30 }, c); }
+        function coachCalSave(o) { safeSet('pt_crm_cal', JSON.stringify(Object.assign(coachCalCfg(), o))); }
+        function coachCalList(from) {
+            const res = [];
+            attClients().forEach(c => {
+                const sc = appState.schedules[c.id]; if (!sc) return;
+                generateTimeline(sc).forEach(x => { if (x.st !== 'absent' && x.ds >= from) res.push({ cid: c.id, name: c.name, ds: x.ds, slot: x.slot, num: x.num, total: sc.target || 12, pack: sc.start || '' }); });
+            });
+            return res.sort((a, b) => (a.ds + a.slot).localeCompare(b.ds + b.slot));
+        }
+        const coachCalSig = (from) => strHash(JSON.stringify(coachCalList(from).map(x => [x.cid, x.name, x.ds, x.slot, x.num])));
+        function coachCalOld() { const c = coachCalCfg(); return !!c.sig && c.sig !== coachCalSig(c.from); }
+        function coachCalIcs(list, lead) {
+            const en = appLang() === 'en', stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, ''), seq = Math.floor(Date.now() / 6e4 - 29e6), out = [];
+            const at = (ds, m) => { const d = ymdToDate(ds); d.setHours(0, m, 0, 0); return d.toISOString().replace(/[-:]|\.\d{3}/g, ''); };
+            const txt = (t) => String(t).replace(/\\/g, '\\\\').replace(/([;,])/g, '\\$1').replace(/\r?\n/g, ' ');
+            list.forEach(x => {
+                const p = parseSlot(x.slot), title = txt((en ? 'Training: ' : 'Dạy: ') + x.name);
+                out.push('BEGIN:VEVENT', 'UID:day-' + x.cid + '-' + x.pack + '-' + x.num + '@coaching', 'DTSTAMP:' + stamp, 'SEQUENCE:' + seq, 'DTSTART:' + at(x.ds, p.s), 'DTEND:' + at(x.ds, Math.max(p.e, p.s + 15)), 'SUMMARY:' + title, 'DESCRIPTION:' + (en ? 'Session ' : 'Buổi ') + x.num + '/' + x.total);
+                if (lead >= 0) out.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'TRIGGER:-PT' + lead + 'M', 'END:VALARM');
+                out.push('END:VEVENT');
+            });
+            /* chuẩn .ics: mỗi dòng tối đa 75 byte, dài hơn thì gập xuống dòng */
+            const enc = new TextEncoder(), fold = (l) => { let r = '', n = 0; for (const ch of l) { const b = enc.encode(ch).length; if (n + b > 73) { r += '\r\n '; n = 1; } r += ch; n += b; } return r; };
+            return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Coaching//Schedule//VI', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...out, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+        }
+        let coachCalMsg = '';
+        const isIosDevice = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        async function coachCalAdd() {
+            const from = localYMD(new Date()), list = coachCalList(from), ios = isIosDevice(); if (!list.length) return;
+            const name = appLang() === 'en' ? 'training-schedule.ics' : 'lich-day.ics', file = new File([coachCalIcs(list, coachCalCfg().lead)], name, { type: 'text/calendar' });
+            try {
+                if (ios && navigator.standalone && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] }); /* mở từ icon: iPhone không tải file được, đưa qua bảng Chia sẻ */
+                else {
+                    const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; if (!ios) a.download = name;
+                    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+                }
+            } catch (e) { if (e && e.name === 'AbortError') return; coachCalMsg = 'Không tạo được file lịch trên trình duyệt này.'; return renderCoachCal(); }
+            coachCalSave({ sig: coachCalSig(from), from });
+            coachCalMsg = ios ? 'Chọn "Thêm tất cả" để lưu vào Lịch.' : 'Đã tải file lịch. Mở file rồi chọn Lưu để thêm vào lịch.';
+            renderCoachCal(); coachCalBtnPaint();
+        }
+        function coachCalBtnPaint() {
+            const b = document.getElementById('coachCalBtn'); if (!b) return;
+            b.innerHTML = coachCalOld() ? '<i class="fa-solid fa-calendar-plus mr-1.5"></i><span>Lịch dạy đã đổi, thêm lại vào điện thoại</span>' : '<i class="fa-solid fa-calendar-plus mr-1.5"></i><span>Thêm lịch dạy vào điện thoại</span>';
+        }
+        function openCoachCal() { coachCalMsg = ''; document.getElementById('coachCalModal').classList.replace('hidden', 'flex'); renderCoachCal(); }
+        function closeCoachCal() { document.getElementById('coachCalModal').classList.replace('flex', 'hidden'); }
+        function renderCoachCal() {
+            const c = coachCalCfg(), list = coachCalList(localYMD(new Date())), n = list.length, done = !!c.sig, old = coachCalOld();
+            const opts = [[-1, 'Không báo'], [0, 'Đúng giờ'], [15, '15 phút'], [30, '30 phút'], [60, '1 giờ'], [120, '2 giờ']];
+            document.getElementById('coachCalBody').innerHTML = !n ? '<div class="py-6 text-center text-slate-500 font-semibold">Chưa có buổi tập nào sắp tới</div>' : `
+                <div class="sk-box"><div class="flex items-center justify-between gap-3"><span class="min-w-0"><b class="block text-[13px] text-slate-900"><span>${n} buổi sắp tới</span></b><small class="block text-[11px] text-slate-500 font-semibold"><span>${new Set(list.map(x => x.cid)).size} khách</span> • <span>${fmtDM(list[0].ds)} - ${fmtDM(list[n - 1].ds)}</span></small></span></div>
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200"><label for="coachCalLead" class="font-bold text-slate-900">Báo trước giờ dạy</label>
+                <select id="coachCalLead" onchange="coachCalSave({ lead: Number(this.value) })" class="px-2 py-2 rounded-lg border border-slate-300 bg-white font-bold text-xs flex-none">${opts.map(o => `<option value="${o[0]}" ${o[0] === c.lead ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>
+                ${old ? '<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold">Lịch tập đã đổi. Thêm lại để cập nhật, buổi đã hủy thì xóa trong Lịch.</div>' : ''}
+                <button type="button" onclick="coachCalAdd()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm cursor-pointer">${done ? 'Thêm lại vào lịch điện thoại' : 'Thêm vào lịch điện thoại'}</button>
+                <div class="text-center text-[11px] text-slate-500 font-semibold" aria-live="polite">${coachCalMsg || 'Lịch của máy tự nhắc, không cần mạng.'}</div>
+                ${done ? '<div class="text-center text-[11px] text-slate-500 font-semibold">Chưa thấy trong Lịch? Bấm lại nút ở trên.</div>' : ''}`;
+        }
+
         function renderScheduleOverview() {
+            coachCalBtnPaint();
             const bAll = document.getElementById('schedOvAll'), bOne = document.getElementById('schedOvOne');
             bAll.className = schedOvMode === 'all' ? 'on' : ''; bOne.className = schedOvMode === 'one' ? 'on' : '';
             lqSegUpdate('schedOvSeg', 'schedOvThumb', schedOvMode, schedOvMode === 'one', false);
@@ -13904,7 +14008,7 @@ service cloud.firestore {
            Hết bước để lùi: báo "vuốt lần nữa để thoát". Trình duyệt chỉ giữ mốc quay lại tạo sau 1 lần chạm, nên mốc được đặt lại ở lần chạm kế tiếp. */
         (function appBackInit() {
             const vis = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none';
-            const MODALS = [['payImgView', 'closePayImg'], ['payModal', 'closePayModal'], ['renewModal', 'closeRenewModal'], ['shareModal', 'closeShareModal'], ['adminModal', 'closeAdminModal'], ['resetModal', 'closeResetModal'], ['wpResetModal', 'wpCloseResetModal'], ['bodyModal', 'bdBack'], ['accountModal', 'closeAccountModal'], ['settingsModal', 'closeSettingsModal']];
+            const MODALS = [['coachCalModal', 'closeCoachCal'], ['payImgView', 'closePayImg'], ['payModal', 'closePayModal'], ['renewModal', 'closeRenewModal'], ['shareModal', 'closeShareModal'], ['adminModal', 'closeAdminModal'], ['resetModal', 'closeResetModal'], ['wpResetModal', 'wpCloseResetModal'], ['bodyModal', 'bdBack'], ['accountModal', 'closeAccountModal'], ['settingsModal', 'closeSettingsModal']];
             function appBack() {
                 if (window.whlClose && whlClose()) return true;
                 if (window.TMR && TMR.ov) { TMR.close(); return true; }
