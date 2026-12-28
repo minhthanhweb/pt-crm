@@ -262,7 +262,7 @@ html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 .body .foot{margin:2px -16px -16px}html.wt-on .body .foot{padding-bottom:18px}
 /* ===== ĐẦU TRANG PHẲNG, cùng kiểu app HLV: không nền riêng, nằm thẳng trên nền trang; các nút gom vào 1 ô (.hdr-tools).
    Bản nhúng trong app HLV (embed) giữ dải đậm vì thanh mục nằm trong đó ===== */
-.hdr-tools{display:contents}
+.hdr-tools{display:contents}.h-s{display:none} /* .h-s: lời chào ngắn cho điện thoại dọc, .h-l: lời chào đủ */
 html:not(.embed) .hdr{background:none;color:var(--ink)}
 html:not(.embed) .hdr-c{padding:calc(10px + env(safe-area-inset-top)) 16px 0}
 html:not(.embed) .hdr-c .logo{width:38px;height:38px;border-radius:11px}
@@ -272,10 +272,15 @@ html:not(.embed) .hdr .sub{color:var(--mute)}html:not(.embed) .hdr-c .sub{margin
 html:not(.embed) .hdr-tools{display:flex;flex:none;gap:2px;padding:3px;border-radius:13px;background:var(--seg)}
 html:not(.embed) .hdr-tools:empty{display:none}
 html:not(.embed) .hdr-tools .bell{width:40px;height:36px;margin:0;border-radius:10px;background:none;color:var(--ink)}
-html:not(.embed) .hdr-tools .bell:hover{background:var(--card);filter:none}
+html:not(.embed) .hdr-tools .bell:hover{filter:none}
+@media (hover:hover){html:not(.embed) .hdr-tools .bell:hover{background:var(--card)}}
 html:not(.embed) .bell.new::after{top:5px;right:8px;border-color:var(--seg)}
 html:not(.embed) .hdr-c .chip{top:calc(100% + 4px)}
-@media (max-width:639px){html:not(.embed) .sub-x{display:none}} /* điện thoại dọc: chỉ thứ, ngày cho gọn */
+html:not(.fest-season) #festBtn{display:none}
+#festBtn svg{width:20px;height:20px}
+html.fest #festBtn{color:var(--fest-color,var(--ink))}
+html:not(.fest) #festBtn svg{opacity:.55;filter:grayscale(1)} /* đang tắt: hình mờ, xám */
+@media (max-width:639px){html:not(.embed) .sub-x{display:none}html:not(.embed) .hdr-tools .bell{width:36px}html:not(.embed) .bell.new::after{right:6px}html:not(.embed) .hdr-c h1{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html:not(.embed) .h-s{display:inline}html:not(.embed) .h-l{display:none}} /* điện thoại dọc: lời chào ngắn + thứ, ngày, luôn gọn 2 dòng */
 /* ===== MÀN RỘNG (từ 640) =====
    Điện thoại xoay ngang (dưới 1000): menu kính lỏng dựng dọc bên phải, tóm tắt đứng yên bên trái, danh sách cuộn bên phải.
    Máy tính bảng dọc: menu dưới đáy, 2 cột đầy màn (khối "2 cột xếp chồng").
@@ -874,6 +879,8 @@ const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.l
 const THM_PALS = [['goc', 'Gốc (xanh ngọc)', '#0f2a43', '#059669'], ['gs', 'Đen trắng tối giản', '#111111', '#ffffff'], ['do', 'Trắng + Đỏ power', '#111111', '#E11D2E'], ['cam', 'Trắng + Cam năng lượng', '#111111', '#FF7A1A'], ['volt', 'Trắng + Đen + Xanh chanh', '#111111', '#CCFF00']];
 const THM_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.5-1.2-1.7-1.2-2.9 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4.1C21 6.3 17 3 12 3z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/></svg>';
 function thmBtn() { return EMB ? '' : '<button type="button" class="bell" data-thm="open" aria-label="Đổi màu và sáng tối">' + THM_IC + '</button>'; }
+/* Nút bật / tắt trang trí dịp lễ: chỉ hiện trong mùa lễ (html.fest-season), hình đổi theo dịp. Hình + nhãn do festPaint() cạnh FEST_CFG điền */
+function festBtn() { return EMB ? '' : '<button type="button" class="bell" id="festBtn" data-thm="fest"></button>'; }
 function thmPaint() {
     let ov = $('thmOv'); const first = !ov, c = thmApply();
     if (first) { ov = document.createElement('div'); ov.id = 'thmOv'; ov.className = 'rm-ov'; ov.dataset.thm = 'bg'; document.body.appendChild(ov); }
@@ -891,6 +898,7 @@ document.addEventListener('click', (e) => {
     if (b.dataset.act) return thmSet('pt_k_theme', b.dataset.v);
     const k = b.dataset.thm;
     if (k === 'open') thmPaint();
+    else if (k === 'fest') { if (window.PTFest) PTFest.toggle(); }
     else if (k === 'pal') thmSet('pt_k_pal', b.dataset.v);
     else if (k === 'close' || e.target === b) $('thmOv').remove();
 });
@@ -898,7 +906,7 @@ document.addEventListener('click', (e) => {
    Điện thoại dọc: 4 khối như không có, nội dung xếp 1 cột. Điện thoại ngang, laptop: xếp cột (CSS "MÀN NGANG"). */
 const grp = (k, html) => html ? '<div class="g g-' + k + '">' + html + '</div>' : '';
 function render() {
-    const y = ['.g-a', '.g-c'].map((q) => { const e = document.querySelector(q); return [q, e ? e.scrollTop : 0]; }); draw(); navPaint();
+    const y = ['.g-a', '.g-c'].map((q) => { const e = document.querySelector(q); return [q, e ? e.scrollTop : 0]; }); draw(); navPaint(); if (window.festPaint) festPaint();
     y.forEach((p) => { const e = p[1] && document.querySelector(p[0]); if (e) e.scrollTop = p[1]; }); /* cột đang cuộn dở thì giữ chỗ */
 }
 function draw() {
@@ -922,8 +930,8 @@ function draw() {
     h += '<div class="hdr hdr-c"><div class="top"><div class="logo" aria-hidden="true">' + ICON_LOGO + '</div><div class="hc-t">';
     if (!tabList().includes(S.tab)) S.tab = 'meal';
     const wkTab = S.tab === 'wk', rhTab = S.tab === 'rh';
-    h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : rhTab ? ', hôm nay thấy thế nào?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + '<span class="sub-x"> · <span>' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : rhTab ? (EMB ? 'Kế hoạch phục hồi của bạn' : 'Kế hoạch phục hồi HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</span></span></div></div>';
-    h += '<div class="hdr-tools">' + remBell() + thmBtn() + '</div>';
+    h += '<h1><span class="h-s">Chào ' + esc(first) + '!</span><span class="h-l">Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : rhTab ? ', hôm nay thấy thế nào?' : ', hôm nay ăn gì?') + '</span></h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + '<span class="sub-x"> · <span>' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : rhTab ? (EMB ? 'Kế hoạch phục hồi của bạn' : 'Kế hoạch phục hồi HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</span></span></div></div>';
+    h += '<div class="hdr-tools">' + remBell() + festBtn() + thmBtn() + '</div>';
     h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div></div>';
     if (wkTab) { root.innerHTML = h + wkHtml(); paintStatus(); return wkAfter(); }
     if (rhTab) { root.innerHTML = h + rhHtml(); paintStatus(); return wkAfter(); }
@@ -1933,7 +1941,14 @@ document.addEventListener('selectstart',function(e){if(!ok(e))e.preventDefault()
 <script>/* Bàn phím không tự bật lại khi quay về app */(function(){var d=function(){var a=document.activeElement;if(a&&a!==document.body&&a.matches("input:not([type=checkbox]):not([type=radio]),textarea,select"))a.blur()};document.addEventListener("visibilitychange",function(){if(document.hidden)d()});window.addEventListener("blur",d);})();</script>
 <script>
 /* Giao diện lễ cho trang khách: hình nhỏ trên logo đầu trang. Khi trang nằm trong app coach (embed=1) thì không bật, vì app đã có. */
-window.FEST_CFG = { badgeSel: '.hdr .logo', navSel: '.hd-tabs' };
+window.FEST_CFG = { badgeSel: '.hdr .logo', navSel: '.hd-tabs', onApply: (f, on) => { window.festNowSt = { f, on }; festPaint(); } };
+/* Nút #festBtn: hình theo dịp lễ (Noel vẽ bông tuyết riêng vì trang khách không có bộ icon của app HLV) */
+function festPaint() {
+    const b = document.getElementById('festBtn'), st = window.festNowSt; if (!b || !st || !st.f) return;
+    const t = st.on ? 'Tắt trang trí dịp lễ' : 'Bật trang trí dịp lễ'; b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-pressed', !!st.on);
+    if (b.dataset.f === st.f.id) return; b.dataset.f = st.f.id;
+    b.innerHTML = st.f.id === 'xmas' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5M3 10.4l3.4-.9-.9-3.4M21 13.6l-3.4.9.9 3.4M5.5 17.9l.9-3.4-3.4-.9M18.5 6.1l-.9 3.4 3.4.9"/></svg>' : PTFest.badge(st.f);
+}
 if (!/[?&]embed=1/.test(location.search)) {
 /* ===== GIAO DIỆN LỄ (Noel, Năm mới, Tết, Valentine, 8/3, 30/4–1/5, Trung thu, 20/10, 20/11) =====
    Khối này DÙNG CHUNG cho index.html (app coach) và client.html (trang khách): sửa ở 1 file thì chép y nguyên sang file kia.
