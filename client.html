@@ -351,6 +351,8 @@ html:not(.embed) .body{padding-top:16px}html:not(.embed) .g{gap:14px}
 html:not(.embed) .g-a>.card{padding:16px;gap:12px}
 html.has-nav:not(.embed) .g-c{max-height:calc(100vh - 108px);max-height:calc(100dvh - 108px)}
 html.has-nav .gr-bub{bottom:calc(12px + env(safe-area-inset-bottom))} /* cạnh menu đáy, không che món ăn */
+html.has-nav:not(.embed) #festBottom>div{bottom:0;width:96px} /* hình Tết đứng 2 bên menu, không che nút bấm */
+html.has-nav:has(#festBottom>.fb-l) .gr-bub{bottom:calc(96px + env(safe-area-inset-bottom))}
 }
 @media (min-width:1240px) and (orientation:landscape){
 html:not(.embed) .body:not(.wk-all){grid-template-columns:var(--sd) minmax(0,1fr) 340px;grid-template-rows:auto 1fr}
