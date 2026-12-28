@@ -34,6 +34,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         if (mode !== 'dark' && mode !== 'light') mode = 'auto';
         var dark = mode === 'dark' || (mode === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         R.setAttribute('data-pal', pal); R.classList.toggle('dark', dark);
+        var side = em ? '' : g('pt_k_nav'); R.classList.toggle('nav-l', side === 'l'); R.classList.toggle('nav-r', side === 'r'); /* menu bên trái / phải khi màn ngang; chưa chọn: điện thoại bên phải, laptop bên trái */
         var m = document.getElementById('thmColor'); if (m) m.content = dark ? '#111111' : pal === 'goc' ? '#0f2a43' : '#111111';
         return { pal: pal, mode: mode };
     };
@@ -259,14 +260,14 @@ html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 /* Khối trang (grp trong JS): điện thoại dọc coi như không có */
 .g{display:contents}
 .body .foot{margin:2px -16px -16px}html.wt-on .body .foot{padding-bottom:18px}
-/* ===== MÀN NGANG =====
-   Điện thoại xoay ngang (rộng dưới 1000): menu kính lỏng dựng dọc bên phải, tóm tắt đứng yên bên trái, danh sách cuộn bên phải.
+/* ===== MÀN RỘNG (từ 640) =====
+   Điện thoại xoay ngang (dưới 1000): menu kính lỏng dựng dọc bên phải, tóm tắt đứng yên bên trái, danh sách cuộn bên phải.
+   Máy tính bảng dọc: menu dưới đáy, 2 cột đầy màn (khối "2 cột xếp chồng").
    Laptop, máy tính bảng nằm ngang (từ 1000): menu bên trái; từ 1240 thành 3 cột. Trang nhúng trong app HLV (embed) giữ 1 cột.
    --gl, --gr: lề trái, phải của trang (đã chừa menu, tai thỏ); --sd: rộng cột tóm tắt; --gp: khe giữa các cột */
-@media (min-width:1000px),(orientation:landscape) and (min-width:640px){
+@media (min-width:521px){html:not(.embed) .wrap{max-width:none}} /* máy tính bảng nhỏ: 1 cột nhưng đầy màn */
+@media (min-width:640px){
 html:not(.embed){--sl:var(--sal,env(safe-area-inset-left));--sr:var(--sar,env(safe-area-inset-right));--gl:calc(14px + var(--sl));--gr:calc(14px + var(--sr));--sd:clamp(200px,34vw,320px);--gp:12px}
-html.has-nav:not(.embed){--gr:calc(86px + var(--sr))}
-html:not(.embed) .wrap,html.has-nav:not(.embed) .wrap{max-width:none;padding-bottom:0}
 html:not(.embed) .hdr-c{padding:calc(8px + env(safe-area-inset-top)) var(--gr) 8px var(--gl)}
 html:not(.embed) .hdr-c .logo{width:36px;height:36px}
 html:not(.embed) .hdr-c h1{font-size:16px}
@@ -283,13 +284,23 @@ html:not(.embed) .g-t~.g-b,html:not(.embed) .g-c{margin-top:12px}
 html:not(.embed) .body .foot{margin:0;padding:0}
 html:not(.embed) .g-a .wt-days{margin:0;padding:0}
 html.wt-on:not(.embed) .body{padding-bottom:86px}
+html:not(.embed) .wt-tm{left:calc(var(--gl) + var(--sd) + var(--gp));right:var(--gr)}
+}
 /* menu dựng dọc */
+@media (min-width:1000px),(orientation:landscape) and (min-width:640px){
+html.has-nav:not(.embed){--gr:calc(86px + var(--sr))}
+html.has-nav:not(.embed) .wrap{padding-bottom:0}
 html:not(.embed) .hd-tabs{left:auto;right:calc(8px + var(--sr));top:50%;bottom:auto;translate:0 -50%;margin:0;width:66px;padding:5px;border-radius:26px;grid-template-columns:none;grid-template-rows:repeat(var(--n),minmax(0,1fr))}
 html:not(.embed) .hd-tabs>i{top:5px;left:5px;right:5px;bottom:auto;width:auto;height:calc((100% - 10px)/var(--n));transform:translateY(var(--to))}
 html:not(.embed) .hd-tabs.slide>i{animation:hdSlideY .55s cubic-bezier(.34,1.45,.5,1),lqSquishY .55s cubic-bezier(.3,.7,.4,1)}
 html:not(.embed) .hd-tabs button,html:not(.embed) .hd-tabs.t3 button{height:62px;flex-direction:column;gap:4px;padding:0;font-size:10.5px;letter-spacing:-.01em}
 html.has-nav:not(.embed) :is(.wt-tm,.a2hs),html:not(.embed) :is(.wt-tm,.a2hs){left:calc(var(--gl) + var(--sd) + var(--gp));right:var(--gr);bottom:calc(10px + env(safe-area-inset-bottom))}
 html:not(.embed) .gr-bub:not(.tuck){left:var(--gl)}html:not(.embed) .gr-bub{bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+/* khách chọn menu bên trái trên điện thoại ngang (nav-l); bên phải trên laptop: nav-r ở khối dưới */
+@media (orientation:landscape) and (min-width:640px) and (max-width:999px){
+html.has-nav.nav-l:not(.embed){--gl:calc(86px + var(--sl));--gr:calc(14px + var(--sr))}
+html.nav-l:not(.embed) .hd-tabs{left:calc(8px + var(--sl));right:auto}
 }
 /* máy nhỏ: đồng hồ nghỉ, bảng ghi tạ, nút chọn bữa thu gọn cho vừa cột */
 @media (orientation:landscape) and (min-width:640px) and (max-width:999px){html:not(.embed) .wt-tm{padding-left:12px;gap:6px}html:not(.embed) .wt-tm button{min-width:42px;padding:0 9px;font-size:13px}html:not(.embed) .wt-tm .t{font-size:11px}}
@@ -308,6 +319,8 @@ html:not(.embed) .g-a{top:18px;max-height:calc(100vh - 36px)}html:not(.embed) .g
 html:not(.embed) .g-t~.g-b,html:not(.embed) .g-c{margin-top:14px}
 html:not(.embed) .g-a .wt-days{flex-direction:column;overflow:visible}html:not(.embed) .g-a .wt-day{max-width:none}
 html:not(.embed) .hd-tabs{left:calc(18px + var(--w) + var(--sl));right:auto;width:84px;padding:6px;border-radius:28px}
+html.has-nav.nav-r:not(.embed){--gl:calc(28px + var(--w) + var(--sl));--gr:calc(120px + var(--w) + var(--sr))}
+html.nav-r:not(.embed) .hd-tabs{left:auto;right:calc(18px + var(--w) + var(--sr))}
 html:not(.embed) .hd-tabs>i{top:6px;left:6px;right:6px;height:calc((100% - 12px)/var(--n))}
 html:not(.embed) .hd-tabs button,html:not(.embed) .hd-tabs.t3 button{height:76px;gap:6px;font-size:12px}
 html:not(.embed) .hd-tabs svg{width:24px;height:24px}
@@ -316,7 +329,30 @@ html:not(.embed) .gr-bub{bottom:22px}
 html:not(.embed) .g-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));align-items:start}
 html:not(.embed) .g-b>:is(.g-hd,.ml-tb,.note){grid-column:1/-1}
 }
-@media (min-width:1240px){
+/* 2 cột xếp chồng (máy tính bảng dọc, máy tính bảng ngang dưới 1240): nhắc + tổng kết tuần nằm ngang trên cùng;
+   cột trái: tóm tắt rồi phần ghi thêm (đứng yên khi cuộn hết); cột phải: danh sách chính */
+@media (orientation:portrait) and (min-width:640px),(min-width:1000px) and (max-width:1239px){
+html:not(.embed) .body{grid-template-rows:auto auto 1fr}
+html:not(.embed) .g-t{grid-column:1/-1;grid-row:1;margin-bottom:var(--gp);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+html:not(.embed) .g-t>:not(.card),html:not(.embed) .g-t>#phCard{grid-column:1/-1}
+html:not(.embed) .g-a{grid-row:2;position:static;max-height:none;overflow:visible}
+html:not(.embed) .g-b,html:not(.embed) .g-t~.g-b{grid-row:2/4;margin-top:0}
+html:not(.embed) .g-c{grid-column:1;grid-row:3;margin-top:var(--gp);position:sticky;top:16px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;scrollbar-width:none;border-radius:16px}
+html:not(.embed) .g-a .wt-days{flex-direction:column;overflow:visible}html:not(.embed) .g-a .wt-day{max-width:none}
+/* Cả plan: tóm tắt nằm ngang trên, các buổi xếp 2 cột */
+html:not(.embed) .wk-all .g-a{grid-column:1/-1;display:grid;grid-template-columns:var(--sd) minmax(0,1fr);gap:var(--gp);align-items:center}
+html:not(.embed) .wk-all .g-b{grid-column:1/-1;grid-row:3;margin-top:var(--gp);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+@media (orientation:portrait) and (min-width:640px) and (max-width:999px){
+html:not(.embed){--gl:20px;--gr:20px;--sd:clamp(250px,39vw,350px);--gp:16px}
+html:not(.embed) .hdr-c{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
+html:not(.embed) .hdr-c .logo{width:44px;height:44px}html:not(.embed) .hdr-c h1{font-size:20px}html:not(.embed) .hdr-c .sub{font-size:13px}
+html:not(.embed) .body{padding-top:16px}html:not(.embed) .g{gap:14px}
+html:not(.embed) .g-a>.card{padding:16px;gap:12px}
+html.has-nav:not(.embed) .g-c{max-height:calc(100vh - 108px);max-height:calc(100dvh - 108px)}
+html.has-nav .gr-bub{bottom:calc(12px + env(safe-area-inset-bottom))} /* cạnh menu đáy, không che món ăn */
+}
+@media (min-width:1240px) and (orientation:landscape){
 html:not(.embed) .body:not(.wk-all){grid-template-columns:var(--sd) minmax(0,1fr) 340px;grid-template-rows:auto 1fr}
 html:not(.embed) .body:not(.wk-all) .g-a{grid-row:1/3}
 html:not(.embed) .g-c{grid-column:3;grid-row:1/3;margin-top:0;position:sticky;top:18px;max-height:calc(100vh - 36px);overflow-y:auto;scrollbar-width:none;border-radius:16px}
@@ -826,12 +862,15 @@ function thmPaint() {
     if (first) { ov = document.createElement('div'); ov.id = 'thmOv'; ov.className = 'rm-ov'; ov.dataset.thm = 'bg'; document.body.appendChild(ov); }
     ov.innerHTML = '<div class="rm-sheet" role="dialog" aria-modal="true" aria-label="Giao diện"' + (first ? '' : ' style="animation:none"') + '><div class="rm-h"><h2>Giao diện</h2><button type="button" data-thm="close" aria-label="Đóng">×</button></div>' +
         segHtml('thm', [['auto', 'Tự động'], ['light', 'Nền sáng'], ['dark', 'Nền tối']], c.mode) +
+        (tabList().length > 1 ? '<div class="field"><div class="lbl">Vị trí menu khi xoay ngang, laptop</div>' + segHtml('navside', [['l', 'Bên trái'], ['r', 'Bên phải']], navSide()) + '</div>' : '') +
         '<div class="rm-list" role="radiogroup" aria-label="Bảng màu">' + THM_PALS.map((p) => '<button type="button" role="radio" aria-checked="' + (p[0] === c.pal) + '" class="rm-r thm-r" data-thm="pal" data-v="' + p[0] + '"><i class="thm-sw" style="background:linear-gradient(135deg,' + p[2] + ' 50%,' + p[3] + ' 50%)"></i><b>' + p[1] + '</b>' + (p[0] === c.pal ? I_CHECK : '') + '</button>').join('') + '</div>' +
         '<div class="note">Tự động đổi theo chế độ sáng, tối của máy. Lựa chọn được nhớ trên máy này.</div></div>';
 }
+const navSide = () => { const c = document.documentElement.classList; return c.contains('nav-l') ? 'l' : c.contains('nav-r') ? 'r' : matchMedia('(min-width:1000px)').matches ? 'l' : 'r'; };
 function thmSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} thmPaint(); }
 document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-thm],[data-act="thm"]'); if (!b) return;
+    const b = e.target.closest && e.target.closest('[data-thm],[data-act="thm"],[data-act="navside"]'); if (!b) return;
+    if (b.dataset.act === 'navside') { thmSet('pt_k_nav', b.dataset.v); return dispatchEvent(new Event('resize')); } /* resize: hình trang trí lễ né chỗ mới của menu */
     if (b.dataset.act) return thmSet('pt_k_theme', b.dataset.v);
     const k = b.dataset.thm;
     if (k === 'open') thmPaint();
