@@ -12773,7 +12773,7 @@ service cloud.firestore {
         }
         /* =========================================================================
            KHÁCH XEM PLAN TẬP + TỰ GHI TẠ (trang khách: khối TẬP LUYỆN trong client.html)
-           - Đi: shareWorkout = plan tập gửi kèm thực đơn khi bấm Đăng.
+           - Đi: shareWorkout = plan tập gửi kèm thực đơn khi bấm Đăng. buildShareKg = số tạ các tuần trước, tự gửi.
            - Về: checkins/{ngày}.logs.wk → wkImport đổ vào clientWeights (bảng Tăng tạ).
              clientShares[cid].imp["tuần|bài|set"] = { v, d, r } là số khách ghi đã nhận: HLV sửa ô nào thì giữ số của HLV,
              chỉ ghi đè khi khách ghi số MỚI cho đúng ô đó.
@@ -12792,6 +12792,41 @@ service cloud.firestore {
                 id: String(d.id) + (ca === 2 ? '_ca2' : ''), no, ca, t: String(d.dayTitle || 'Buổi ' + no),
                 ex: list.map(e => ({ id: String(e.id), c: String(e.code || ''), n: String(e.name || ''), s: progSetCount(e), ...(e.nw ? { x: 1 } : {}), ...(e.fr ? { f: e.fr } : {}), r: String(e.reps || ''), rir: String(e.rir || ''), rest: String(e.rest || ''), note: String(e.note || ''), v: exVidFromSearch(e.vid, e.name) || normVidUrl(e.vid) || (EX_VID_IDS[normVN(e.name || '')] ? exVidUrl(e.name) : '') }))
             }));
+        }
+        /* ---- Mốc "Lần trước" cho trang khách: shares/{token}.kgLast = { id bài: { n: tên, w: { ngày T2 của tuần: { set: kg } } } } ----
+           Lấy bảng Tăng tạ (cả số HLV lẫn khách ghi, 4 tuần gần nhất); bài chưa có số thì lấy sổ nhớ tạ (woHist, tôn trọng Làm mới tạ).
+           Tự ghi lên link sau khi sửa số vài giây, không cần bấm Đăng và không tính vào "đã sửa". Tuần đang tập cũng gửi, trang khách chỉ dùng tuần đã qua. */
+        function buildShareKg(cid) {
+            const out = {}, sh = ckShares()[cid]; if (sh && sh.wkOff) return out;
+            const cw = progWkOf(cid).currentWeek, val = (v) => String(v == null ? '' : v).trim().slice(0, 12);
+            shareWorkoutDays(cid).flatMap(x => x.list).filter(e => !e.nw).forEach(e => {
+                const w = {};
+                for (let k = cw; k >= Math.max(1, cw - 3); k--) for (let sn = 1; sn <= 10; sn++) {
+                    const v = val((appState.clientWeights[`${cid}_${e.id}_s${sn}`] || {})[k]); if (!v) continue;
+                    const d = localYMD(progWkMon(k, cid)); (w[d] = w[d] || {})[sn] = v;
+                }
+                if (!Object.keys(w).length) { const h = woHist(cid, e); if (h) w[h.d] = Object.fromEntries(Object.entries(h.v).map(([sn, v]) => [sn, val(v)])); }
+                if (Object.keys(w).length) out[String(e.id)] = { n: String(e.name || ''), w };
+            });
+            return out;
+        }
+        let kgTimer = null, kgBusy = false;
+        const kgSent = {}; /* dấu của lần ghi gần nhất trong phiên này (nút Hoàn tác lùi cả sh.kgSig) */
+        function kgSyncSoon(ms) { clearTimeout(kgTimer); kgTimer = setTimeout(kgSync, ms || 5000); }
+        async function kgSync() {
+            if (!(window.FB && window.FB.setShareKg && window.FB.user && window.FB.user())) return;
+            if (kgBusy) return kgSyncSoon();
+            let n = 0; kgBusy = true;
+            try {
+                for (const cid of Object.keys(ckShares())) {
+                    const sh = ckShares()[cid]; if (!sh || !sh.token || sh.active === false || !sh.wkPub || !appState.clients.some(c => c.id === cid)) continue;
+                    const kg = buildShareKg(cid), sig = strHash(JSON.stringify(kg)), was = sh.token in kgSent ? kgSent[sh.token] : sh.kgSig;
+                    if (was === sig || (!was && !Object.keys(kg).length)) continue;
+                    await window.FB.setShareKg(sh.token, kg); kgSent[sh.token] = sig;
+                    const now = ckShares()[cid]; if (now && now.token === sh.token) now.kgSig = sig; n++;
+                }
+            } catch (e) { console.warn('kgLast', e); kgSyncSoon(60000); }
+            kgBusy = false; if (n) saveState();
         }
         /* Đổ số tạ khách ghi vào bảng Tăng tạ. Trả về số ô vừa đổi */
         function wkImport(cid) {
@@ -12880,7 +12915,7 @@ service cloud.firestore {
         }
         /* Đổi lịch tập hoặc giờ nhắc thì tự đăng lại (chỉ ghi khi có thay đổi thật; tính từ ngày đăng lần trước nên sang ngày mới không ghi thừa) */
         let remindTimer = null, remindStop = false;
-        function remindSyncSoon() { clearTimeout(remindTimer); remindTimer = setTimeout(remindSync, 2500); rehabSyncSoon(); splitSyncSoon(); }
+        function remindSyncSoon() { clearTimeout(remindTimer); remindTimer = setTimeout(remindSync, 2500); rehabSyncSoon(); splitSyncSoon(); kgSyncSoon(); }
         async function remindSync() {
             if (remindStop || !(window.FB && window.FB.setShareRemind && window.FB.user && window.FB.user())) return;
             const today = localYMD(new Date()); let n = 0;
@@ -13075,14 +13110,14 @@ service cloud.firestore {
             if (!snap.gender) { showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước khi đăng.', 'error'); return false; }
             const rhSig = rehabSig(cid); let rehab; try { rehab = await buildShareRehab(cid); } catch (e) { showToast('Không đăng được. Kiểm tra mạng rồi thử lại.', 'error'); return false; }
             if (!snap.plans.main.length && !(snap.plans.cardio || []).length && !snap.workout && !rehab.length) { showToast('Meal Plan và Plan tập của khách đang trống, hãy thêm trước khi đăng.', 'error'); return false; }
-            const now = Date.now(), today = localYMD(new Date()), remind = buildRemind(cid, today), split = buildShareSplit(cid);
+            const now = Date.now(), today = localYMD(new Date()), remind = buildRemind(cid, today), split = buildShareSplit(cid), kgLast = buildShareKg(cid);
             try {
-                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind, rehab, split }, snap.workout ? { workout: snap.workout } : {}));
+                await window.FB.publishShare(sh.token, Object.assign({ ownerUid: user.uid, clientId: cid, clientName: client.name, active: true, publishedAt: now, mode: snap.mode, plans: snap.plans, gender: snap.gender, meas: snap.meas, remind, rehab, split, kgLast }, snap.workout ? { workout: snap.workout } : {}));
             } catch (e) {
                 showToast(e && e.code === 'permission-denied' ? 'Firestore từ chối quyền. Hãy thêm Rules cho khách (xem hướng dẫn).' : 'Không đăng được. Kiểm tra mạng rồi thử lại.', 'error');
                 return false;
             }
-            sh.active = true; sh.publishedAt = now; sh.wkPub = !!snap.workout; sh.pubHash = strHash(JSON.stringify(snap)); sh.remFrom = today; sh.remSig = strHash(JSON.stringify(remind)); sh.rhSig = rehabSent[sh.token] = rhSig; sh.spSig = splitSent[sh.token] = strHash(JSON.stringify(split));
+            sh.active = true; sh.publishedAt = now; sh.wkPub = !!snap.workout; sh.pubHash = strHash(JSON.stringify(snap)); sh.remFrom = today; sh.remSig = strHash(JSON.stringify(remind)); sh.rhSig = rehabSent[sh.token] = rhSig; sh.spSig = splitSent[sh.token] = strHash(JSON.stringify(split)); sh.kgSig = kgSent[sh.token] = strHash(JSON.stringify(kgLast));
             saveState(); if (window.RH) RH.link();
             if (sharePublish.silent) {} else if (!quiet) showToast(snap.workout ? 'Đã đăng thực đơn và plan tập cho khách.' : 'Đã đăng thực đơn cho khách.');
             else showToast(snap.workout ? 'Đã tạo link, đăng thực đơn và plan tập.' : 'Đã tạo link và đăng thực đơn.');
@@ -14465,6 +14500,7 @@ window.FB = {
     setShareRemind: (token, remind) => setDoc(doc(db, 'shares', token), { remind }, { merge: true }),
     setShareRehab: (token, rehab) => setDoc(doc(db, 'shares', token), { rehab }, { merge: true }),
     setShareSplit: (token, split) => setDoc(doc(db, 'shares', token), { split }, { mergeFields: ['split'] }),
+    setShareKg: (token, kgLast) => setDoc(doc(db, 'shares', token), { kgLast }, { mergeFields: ['kgLast'] }),
     setShareActive: (token, active) => setDoc(doc(db, 'shares', token), { active }, { merge: true }),
     watchCheckins: (token, cb, onErr, max) => onSnapshot(
         query(collection(db, 'shares', token, 'checkins'), orderBy('day', 'desc'), limit(max || 60)),

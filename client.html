@@ -890,7 +890,7 @@ function mlHtml() {
 /* =====================================================================
    TẬP LUYỆN: khách xem plan tập HLV đã gửi và tự ghi tạ từng set
    - Plan: share.workout = [{ id, no, ca, t (tên buổi), ex: [{ id, c, n, s (số set), r, rir, rest, note, v (video) }] }]
-   - "Lần trước": CHỈ lấy số chính khách đã ghi (14 ngày check-in gần nhất + bản nhớ trên máy S.wkOld cho lần tập xa hơn). Chưa ghi bao giờ thì để trống, không lấy số HLV ghi.
+   - "Lần trước": số của lần tập gần nhất, dù khách hay HLV ghi. Khách ghi: 14 ngày check-in + bản nhớ trên máy S.wkOld. HLV ghi: share.kgLast (buildShareKg trong index.html), theo tuần.
    - Khách ghi: logs.wk = { ex: { id bài: { n, w: { set: kg }, r: { set: reps } } }, done: { id buổi: giờ xong }, fb: { id buổi: { e: 1–4, note } } }
      Set coi là "đã ghi" khi có w. App HLV tự đổ w vào bảng Tăng tạ (wkImport trong index.html).
    ===================================================================== */
@@ -934,8 +934,25 @@ function wkDoneDay(d) {
     }
     return '';
 }
-/* Số của lần tập trước (không tính hôm nay): { v, d } hoặc null. Tìm theo id bài, không có thì theo tên bài */
+/* Số của lần tập trước: { v, r, d } hoặc null. So số khách ghi (theo ngày) với bảng Tăng tạ của HLV (theo tuần), lấy lần mới hơn */
 function wkLast(ex, sn) {
+    const own = wkLastOwn(ex, sn), c = wkLastCoach(ex, sn); if (!own || !c) return own || c;
+    const mon = monOf(own.d); if (c.d !== mon) return c.d > mon ? c : own;
+    /* cùng tuần: bảng của HLV đã gồm số khách ghi, chỉ khác khi HLV sửa lại */
+    const by = wkDays(), same = Object.keys(by).some((d) => monOf(d) === mon && Object.values(by[d]).some((e) => e && e.w && String(e.w[sn]).trim() === c.v && vnKey(e.n) === vnKey(ex.n)));
+    return same ? own : c;
+}
+/* Ngày Thứ 2 của tuần chứa ngày đó */
+function monOf(day) { const p = day.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); }
+/* Bảng Tăng tạ chỉ biết số theo tuần nên chỉ lấy các tuần đã qua (tuần này có thể là số của chính buổi đang tập). Theo id bài, không có thì theo tên */
+function wkLastCoach(ex, sn) {
+    const K = S.share && S.share.kgLast; if (!K) return null;
+    const now = monOf(S.day), pick = (x, from) => { const d = Object.keys((x && x.w) || {}).filter((k) => k < now && k > from && x.w[k][sn]).sort().pop(); return d ? { v: String(x.w[d][sn]), d } : null; };
+    const nk = vnKey(ex.n);
+    return pick(K[ex.id], '') || Object.values(K).filter((x) => x && vnKey(x.n) === nk).map((x) => pick(x, ex.f || '')).filter(Boolean).sort((a, b) => (a.d < b.d ? 1 : -1))[0] || null;
+}
+/* Số chính khách đã ghi (không tính hôm nay). Tìm theo id bài, không có thì theo tên bài */
+function wkLastOwn(ex, sn) {
     const nk = vnKey(ex.n), by = wkDays();
     for (const day of Object.keys(by).sort().reverse()) {
         if (day >= S.day) continue;
