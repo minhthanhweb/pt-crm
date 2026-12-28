@@ -18,6 +18,8 @@ fit();window.addEventListener('resize',function(){clearTimeout(fit.t);fit.t=setT
 <script>/* Khóa tỉ lệ: chặn phóng to/thu nhỏ bằng 2 ngón và chạm đúp (touch-action chặn chạm đúp; iOS bỏ qua user-scalable=no nên chặn thêm bằng JS) */
 (function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
+<script>/* Android có cần gạt chuông / rung (OnePlus, OPPO): mỗi lần gạt, máy gửi phím tìm kiếm (F3) làm trình duyệt mở "Tìm trong trang" (dải trắng mép phải + bàn phím). Chặn phím đó; máy tính vẫn dùng F3 bình thường. */
+if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){window.addEventListener(t,function(e){if(e.key==='F3'||e.code==='F3'||e.keyCode===114||e.key==='BrowserSearch'||e.key==='Find')e.preventDefault()},true)});</script>
     <!-- PWA: cài lên màn hình điện thoại như app thật -->
     <meta name="theme-color" id="metaThemeColor" content="#0f2a43">
     <meta name="application-name" content="Coaching Management Pro">
