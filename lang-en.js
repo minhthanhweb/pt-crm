@@ -12,6 +12,24 @@
 (function () {
     'use strict';
     var EN = {
+        /* ---- Giữ tạ cũ / Làm mới khi đổi plan (28/12) ---- */
+        'Tạ của khách khi đổi plan': 'Client weights when the plan changes',
+        'Khách chưa có số tạ nào. Ghi ở Tăng tạ là bài hiện nhãn Tạ cũ.': 'No weights logged yet. Log them in Progress and each exercise shows its last weight.',
+        'Plan này toàn bài mới nên chưa có tạ cũ để nối.': 'Every exercise in this plan is new, so there are no old weights to carry over.',
+        'Giữ tạ cũ': 'Keep weights',
+        'Bài khách từng tập sẽ nối tiếp số tạ cũ.': 'Exercises the client has done carry on from their old weights.',
+        'Mọi bài bắt đầu trống. Số cũ vẫn được nhớ, gạt lại là có.': 'Every exercise starts blank. Old numbers are remembered, switch back to restore them.',
+        'Tạ cũ': 'Last weight',
+        'Làm mới tạ': 'Fresh start',
+        'Làm mới, ghi lại từ đầu': 'Fresh start, logging from zero',
+        'Đang giữ tạ cũ. Bấm để làm mới riêng bài này': 'Keeping old weights. Tap to start fresh for this exercise only',
+        'Bài này bắt đầu trống. Bấm để giữ tạ cũ': 'This exercise starts blank. Tap to keep the old weights',
+        '{n}/{n} bài khách từng tập': '{n}/{n} exercises the client has done before',
+        'Đã làm mới tạ cả plan': 'Weights reset for the whole plan',
+        'Đã giữ lại tạ cũ': 'Old weights restored',
+        '. Có {n} giây để hoàn tác.': '. You have {n} seconds to undo.',
+        'Plan hiện tại ({n} bài) sẽ được thay bằng plan này. Có {n} giây để hoàn tác.': 'This plan will replace the current one ({n} exercises). You have {n} seconds to undo.',
+        'bài) sẽ bị xóa và đưa về trạng thái trống (Chế độ {n} Ca). Số tạ cũ vẫn được nhớ để dùng cho plan mới. Có {n} giây để hoàn tác.': 'exercises) will be deleted and reset to empty ({n}-Shift Mode). Old weights are remembered for the new plan. You have {n} seconds to undo.',
         /* ---- Trang khách: thực đơn theo bữa, cả plan tập (28/12) ---- */
         'Ăn lúc nào cũng được': 'Eat any time',
         'Từng buổi': 'By session',
