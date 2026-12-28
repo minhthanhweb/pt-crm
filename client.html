@@ -855,6 +855,7 @@ function weekCardDay() {
     return true;
 }
 function weekCard() {
+    if (EMB) return ''; /* Check-in của tôi trong app HLV: người dùng không muốn khung tổng kết tuần (28/12) */
     const forced = /[?&]tk=1/.test(location.search);
     if (!forced && !weekCardDay()) return '';
     const w = weekSummary();
