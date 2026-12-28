@@ -35,7 +35,7 @@ document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length
         var dark = mode === 'dark' || (mode === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         R.setAttribute('data-pal', pal); R.classList.toggle('dark', dark);
         var side = em ? '' : g('pt_k_nav'); R.classList.toggle('nav-l', side === 'l'); R.classList.toggle('nav-r', side === 'r'); /* menu bên trái / phải khi màn ngang; chưa chọn: điện thoại bên phải, laptop bên trái */
-        var m = document.getElementById('thmColor'); if (m) m.content = dark ? '#111111' : pal === 'goc' ? '#0f2a43' : '#111111';
+        var m = document.getElementById('thmColor'); if (m) m.content = em ? '#111111' : dark ? '#0a0a0a' : pal === 'goc' ? '#f3f7f5' : '#f5f5f5'; /* cùng màu nền trang (--bg): đầu trang phẳng */
         return { pal: pal, mode: mode };
     };
     thmApply();
@@ -260,6 +260,22 @@ html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 /* Khối trang (grp trong JS): điện thoại dọc coi như không có */
 .g{display:contents}
 .body .foot{margin:2px -16px -16px}html.wt-on .body .foot{padding-bottom:18px}
+/* ===== ĐẦU TRANG PHẲNG, cùng kiểu app HLV: không nền riêng, nằm thẳng trên nền trang; các nút gom vào 1 ô (.hdr-tools).
+   Bản nhúng trong app HLV (embed) giữ dải đậm vì thanh mục nằm trong đó ===== */
+.hdr-tools{display:contents}
+html:not(.embed) .hdr{background:none;color:var(--ink)}
+html:not(.embed) .hdr-c{padding:calc(10px + env(safe-area-inset-top)) 16px 0}
+html:not(.embed) .hdr-c .logo{width:38px;height:38px;border-radius:11px}
+html[data-pal="gs"]:not(.embed):not(.dark) .hdr .logo{background:#111;color:#fff}
+html:not(.embed) .hdr-c h1{font-size:16px;letter-spacing:-.01em}
+html:not(.embed) .hdr .sub{color:var(--mute)}html:not(.embed) .hdr-c .sub{margin-top:1px}
+html:not(.embed) .hdr-tools{display:flex;flex:none;gap:2px;padding:3px;border-radius:13px;background:var(--seg)}
+html:not(.embed) .hdr-tools:empty{display:none}
+html:not(.embed) .hdr-tools .bell{width:40px;height:36px;margin:0;border-radius:10px;background:none;color:var(--ink)}
+html:not(.embed) .hdr-tools .bell:hover{background:var(--card);filter:none}
+html:not(.embed) .bell.new::after{top:5px;right:8px;border-color:var(--seg)}
+html:not(.embed) .hdr-c .chip{top:calc(100% + 4px)}
+@media (max-width:639px){html:not(.embed) .sub-x{display:none}} /* điện thoại dọc: chỉ thứ, ngày cho gọn */
 /* ===== MÀN RỘNG (từ 640) =====
    Điện thoại xoay ngang (dưới 1000): menu kính lỏng dựng dọc bên phải, tóm tắt đứng yên bên trái, danh sách cuộn bên phải.
    Máy tính bảng dọc: menu dưới đáy, 2 cột đầy màn (khối "2 cột xếp chồng").
@@ -268,9 +284,8 @@ html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 @media (min-width:521px){html:not(.embed) .wrap{max-width:none}} /* máy tính bảng nhỏ: 1 cột nhưng đầy màn */
 @media (min-width:640px){
 html:not(.embed){--sl:var(--sal,env(safe-area-inset-left));--sr:var(--sar,env(safe-area-inset-right));--gl:calc(14px + var(--sl));--gr:calc(14px + var(--sr));--sd:clamp(200px,34vw,320px);--gp:12px}
-html:not(.embed) .hdr-c{padding:calc(8px + env(safe-area-inset-top)) var(--gr) 8px var(--gl)}
+html:not(.embed) .hdr-c{padding:calc(8px + env(safe-area-inset-top)) var(--gr) 0 var(--gl)}
 html:not(.embed) .hdr-c .logo{width:36px;height:36px}
-html:not(.embed) .hdr-c h1{font-size:16px}
 html:not(.embed) .body{display:grid;flex:none;grid-template-columns:var(--sd) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:var(--gp);row-gap:0;align-items:start;padding:12px var(--gr) calc(16px + env(safe-area-inset-bottom)) var(--gl)}
 html:not(.embed) .g{display:flex;flex-direction:column;gap:12px;min-width:0}
 html:not(.embed) .g-a{grid-column:1;grid-row:1/4;position:sticky;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:none;border-radius:16px}
@@ -310,9 +325,9 @@ html.nav-l:not(.embed) .hd-tabs{left:calc(8px + var(--sl));right:auto}
 @media (min-width:1000px){
 html:not(.embed){--w:max(0px,(100vw - 1480px)/2);--gl:calc(28px + var(--w) + var(--sl));--gr:calc(28px + var(--w) + var(--sr));--sd:320px;--gp:18px}
 html.has-nav:not(.embed){--gl:calc(120px + var(--w) + var(--sl));--gr:calc(28px + var(--w) + var(--sr))}
-html:not(.embed) .hdr-c{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
-html:not(.embed) .hdr-c .logo{width:44px;height:44px}
-html:not(.embed) .hdr-c h1{font-size:21px}html:not(.embed) .hdr-c .sub{font-size:13px}
+html:not(.embed) .hdr-c{padding-top:calc(14px + env(safe-area-inset-top))}
+html:not(.embed) .hdr-c .logo{width:42px;height:42px}
+html:not(.embed) .hdr-c h1{font-size:19px}html:not(.embed) .hdr-c .sub{font-size:13px}
 html:not(.embed) .body{padding-top:18px;padding-bottom:28px}
 html:not(.embed) .g{gap:14px}
 html:not(.embed) .g-a{top:18px;max-height:calc(100vh - 36px)}html:not(.embed) .g-a>.card{padding:16px;gap:12px}
@@ -345,8 +360,8 @@ html:not(.embed) .wk-all .g-b{grid-column:1/-1;grid-row:3;margin-top:var(--gp);d
 }
 @media (orientation:portrait) and (min-width:640px) and (max-width:999px){
 html:not(.embed){--gl:20px;--gr:20px;--sd:clamp(250px,39vw,350px);--gp:16px}
-html:not(.embed) .hdr-c{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
-html:not(.embed) .hdr-c .logo{width:44px;height:44px}html:not(.embed) .hdr-c h1{font-size:20px}html:not(.embed) .hdr-c .sub{font-size:13px}
+html:not(.embed) .hdr-c{padding-top:calc(14px + env(safe-area-inset-top))}
+html:not(.embed) .hdr-c .logo{width:42px;height:42px}html:not(.embed) .hdr-c h1{font-size:19px}html:not(.embed) .hdr-c .sub{font-size:13px}
 html:not(.embed) .body{padding-top:16px}html:not(.embed) .g{gap:14px}
 html:not(.embed) .g-a>.card{padding:16px;gap:12px}
 html.has-nav:not(.embed) .g-c{max-height:calc(100vh - 108px);max-height:calc(100dvh - 108px)}
@@ -907,8 +922,8 @@ function draw() {
     h += '<div class="hdr hdr-c"><div class="top"><div class="logo" aria-hidden="true">' + ICON_LOGO + '</div><div class="hc-t">';
     if (!tabList().includes(S.tab)) S.tab = 'meal';
     const wkTab = S.tab === 'wk', rhTab = S.tab === 'rh';
-    h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : rhTab ? ', hôm nay thấy thế nào?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + ' · ' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : rhTab ? (EMB ? 'Kế hoạch phục hồi của bạn' : 'Kế hoạch phục hồi HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</div></div>';
-    h += remBell() + thmBtn();
+    h += '<h1>Chào ' + esc(first) + (wkTab ? ', hôm nay tập gì?' : rhTab ? ', hôm nay thấy thế nào?' : ', hôm nay ăn gì?') + '</h1><div class="sub">' + DOW[S.date.getDay()] + ', ' + dm(S.date) + '<span class="sub-x"> · <span>' + (wkTab ? (EMB ? 'Plan tập của bạn' : 'Plan tập HLV đã lên') : rhTab ? (EMB ? 'Kế hoạch phục hồi của bạn' : 'Kế hoạch phục hồi HLV đã lên') : EMB ? 'Thực đơn của bạn' : 'Thực đơn HLV đã chốt') + '</span></span></div></div>';
+    h += '<div class="hdr-tools">' + remBell() + thmBtn() + '</div>';
     h += '<button id="stat" class="chip" style="border:0;color:#fff" data-act="retry" hidden></button></div></div>';
     if (wkTab) { root.innerHTML = h + wkHtml(); paintStatus(); return wkAfter(); }
     if (rhTab) { root.innerHTML = h + rhHtml(); paintStatus(); return wkAfter(); }
