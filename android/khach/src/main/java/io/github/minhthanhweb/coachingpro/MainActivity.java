@@ -256,6 +256,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onStop() {
         shown = false;
+        web.evaluateJavascript(khachJs, null);       // ra khỏi app: chốt số mới nhất cho widget
         if (getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())
             web.evaluateJavascript(takeJs, r -> {
                 try { String v = new JSONArray("[" + r + "]").optString(0, ""); if (!shown && v.startsWith("{")) TimerBar.show(getApplicationContext(), v); }

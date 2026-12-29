@@ -8,7 +8,7 @@ const T={html:'text/html;charset=utf-8',js:'text/javascript;charset=utf-8',css:'
 (async()=>{const b=await chromium.launch();
 const mk=async(ok,mini)=>{const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
 await c.route('**/*',r=>{const u=new URL(r.request().url());if(/firebase-app/.test(u.href))return r.fulfill({contentType:T.js,body:app,headers:{'access-control-allow-origin':'*'}});if(/firebase-firestore/.test(u.href))return r.fulfill({contentType:T.js,body:fsj(ok),headers:{'access-control-allow-origin':'*'}});const f=R+u.pathname.slice(1);if(u.host!=='t.test'||!fs.existsSync(f))return r.abort();r.fulfill({contentType:T[f.split('.').pop()],body:fs.readFileSync(f)})});
-await c.addInitScript(m=>{window.L=[];window.PTKhach={eaten:s=>L.push(s),changeLink:()=>L.push('link'),bars:x=>L.push(x)};if(m)localStorage.pt_k_rest='{"r":0,"y":1,"m":1}'},mini);
+await c.addInitScript(m=>{window.L=[];window.PTKhach={eaten:s=>L.push(s),changeLink:()=>L.push('link'),bars:x=>L.push(x)};if(m)localStorage.pt_k_rest='{"r":0,"y":1,"m":1}'},mini);await c.addInitScript(kh);   /* như app: chèn khi trang vừa bắt đầu tải, chưa có <html> */
 await p.goto('http://t.test/client.html?tab=wk&tk=1&k=DEMOlanXk9pQ2rT7vW4y');await p.evaluate(kh);await p.waitForTimeout(1200);
 await p.evaluate(()=>{document.querySelectorAll('#grOv,#consentOv').forEach(e=>e.remove())});return p};
 const st=p=>p.evaluate(()=>{const e=document.querySelector('.wt-tm:not(.bye)');return e?e.className+' '+e.querySelector('b').textContent:'none'});
