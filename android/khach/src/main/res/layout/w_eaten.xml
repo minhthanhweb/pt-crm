@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget ô vuông: đã ăn hôm nay. Cỡ chữ dùng dp để máy đặt chữ to không bị cắt. Chữ mẫu ở đây hiện trong bảng chọn widget của máy. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:paddingHorizontal="16dp" android:paddingVertical="8dp">
+    <TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:text="@string/w_empty" android:textSize="15dp" android:textColor="@color/sub" android:visibility="gone"/>
+    <LinearLayout android:id="@+id/w_full" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center_vertical" android:orientation="vertical">
+        <TextView android:id="@+id/w_kcal" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="1.250" android:textSize="33dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1"/>
+        <TextView android:id="@+id/w_left" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="Còn 750 kcal" android:textSize="12dp" android:textColor="@color/w_ok" android:includeFontPadding="false" android:maxLines="1"/>
+        <TextView android:id="@+id/w_over" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="12dp" android:textColor="@color/w_f" android:includeFontPadding="false" android:maxLines="1" android:visibility="gone"/>
+        <ProgressBar android:id="@+id/w_bar" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="7dp" android:layout_marginBottom="8dp" android:max="100" android:progress="62" android:progressDrawable="@drawable/w_bar"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_p0" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đạm" android:textSize="11dp" android:textStyle="bold" android:textColor="@color/w_p" android:includeFontPadding="false" android:maxLines="1"/>
+                <TextView android:id="@+id/w_p" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="80" android:textSize="16dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1"/>
+                <TextView android:id="@+id/w_p2" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="/ 140g" android:textSize="11dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_c0" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Bột" android:textSize="11dp" android:textStyle="bold" android:textColor="@color/w_c" android:includeFontPadding="false" android:maxLines="1"/>
+                <TextView android:id="@+id/w_c" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="150" android:textSize="16dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1"/>
+                <TextView android:id="@+id/w_c2" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="/ 230g" android:textSize="11dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <TextView android:id="@+id/w_f0" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mỡ" android:textSize="11dp" android:textStyle="bold" android:textColor="@color/w_f" android:includeFontPadding="false" android:maxLines="1"/>
+                <TextView android:id="@+id/w_f" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="38" android:textSize="16dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1"/>
+                <TextView android:id="@+id/w_f2" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="/ 60g" android:textSize="11dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

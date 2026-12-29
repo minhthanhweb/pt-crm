@@ -60,6 +60,28 @@ public class KhachTest {
     @Test public void flowLight() throws Exception { flow("sang"); }
     @Test @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") public void flowDark() throws Exception { flow("toi"); }
 
+    View widget(java.util.Calendar now, String n) throws Exception {
+        View v = WidgetData.eaten(app, WidgetData.load(app, now), now).apply(app, new android.widget.FrameLayout(app));
+        int W = 2 * 146;      // cỡ nhỏ thường gặp của ô 2x2
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY)); v.layout(0, 0, W, W);
+        shot(v, "widget-" + n);
+        TextView cuoi = v.findViewById(R.id.w_c2); assertTrue("bị cắt chữ", v.findViewById(R.id.w_full).getVisibility() == View.GONE || cuoi.getHeight() >= cuoi.getLineHeight()); return v;
+    }
+    static String t(View v, int id) { return ((TextView) v.findViewById(id)).getText().toString(); }
+    void widgets(String n) throws Exception {
+        java.util.Calendar now = java.util.Calendar.getInstance(), mai = (java.util.Calendar) now.clone(); mai.add(java.util.Calendar.DATE, 1);
+        assertEquals(View.VISIBLE, widget(now, n + "-trong").findViewById(R.id.w_empty).getVisibility());
+        WidgetData.save(app, "{\"lang\":\"vi\",\"k\":[1104,3486],\"p\":[34,213],\"c\":[98,479],\"f\":[61,82]}", now);
+        View v = widget(now, n);
+        assertEquals("1.104", t(v, R.id.w_kcal)); assertEquals("Còn 2.382 kcal", t(v, R.id.w_left)); assertEquals("34", t(v, R.id.w_p)); assertEquals("/ 479g", t(v, R.id.w_c2));
+        v = widget(mai, n + "-mai"); assertEquals("0", t(v, R.id.w_kcal)); assertEquals("Còn 3.486 kcal", t(v, R.id.w_left)); assertEquals("0", t(v, R.id.w_f));
+        WidgetData.save(app, "{\"lang\":\"en\",\"k\":[3600,3486],\"p\":[213,213],\"c\":[500,479],\"f\":[90,82]}", now);
+        v = widget(now, n + "-du"); assertEquals("114 kcal over", t(v, R.id.w_over)); assertEquals(View.GONE, v.findViewById(R.id.w_left).getVisibility());
+        WidgetData.save(app, "", now); assertNull(WidgetData.load(app, now));
+    }
+    @Test public void widgetLight() throws Exception { widgets("sang"); }
+    @Test @Config(qualifiers = "w400dp-h800dp-night-xhdpi") public void widgetDark() throws Exception { widgets("toi"); }
+
     @Test public void notifies() {
         NotificationManager nm = app.getSystemService(NotificationManager.class); long now = System.currentTimeMillis();
         TimerBar.show(app, "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000,\"vib\":false,\"lang\":\"vi\"}");

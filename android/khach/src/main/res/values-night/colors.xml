@@ -1,4 +1,6 @@
 <resources>
     <color name="bg">#121212</color><color name="text">#F3F3F3</color><color name="sub">#B0B0B0</color><color name="line">#555555</color>
     <color name="btn">#F3F3F3</color><color name="btn_text">#111111</color><color name="err">#FF8A9E</color>
+    <color name="w_bg">#1A1A1A</color><color name="w_track">#333333</color><color name="w_ok">#3ECB97</color>
+    <color name="w_p">#93C5FD</color><color name="w_c">#FCD34D</color><color name="w_f">#FB7185</color>
 </resources>

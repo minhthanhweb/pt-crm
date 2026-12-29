@@ -15,4 +15,6 @@
     <string name="live_on">Mở cài đặt</string>
     <string name="live_no">Để sau</string>
     <string name="live_manual">Vào Cài đặt > Thông báo > Meal Plan > bật thông báo trực tiếp</string>
+    <string name="w_eaten">Đã ăn hôm nay</string>
+    <string name="w_empty">Mở app một lần để hiện số calo</string>
 </resources>

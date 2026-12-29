@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
     private void openLink(String s) {
         String u = PlanLink.parse(s);
         if (u == null) { bad(R.string.k_bad); return; }
+        if (!u.equals(link())) WidgetData.save(this, "", java.util.Calendar.getInstance());     // link khác: xóa số của plan cũ trên widget
         getSharedPreferences("khach", 0).edit().putString("link", u).apply();
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(key.getWindowToken(), 0);
         box.removeView(key); key = null; fresh = true;
@@ -291,6 +292,7 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
     /** khach.js gọi sang. */
     private final class Khach {
         @JavascriptInterface public void changeLink() { runOnUiThread(MainActivity.this::askLink); }
+        @JavascriptInterface public void eaten(String json) { runOnUiThread(() -> { if (!isDestroyed()) WidgetData.save(getApplicationContext(), json, java.util.Calendar.getInstance()); }); }
     }
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
