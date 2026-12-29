@@ -1,0 +1,73 @@
+package io.github.minhthanhweb.coachingpro;
+
+import static org.junit.Assert.*;
+
+import android.app.Application;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.widget.TextView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Calendar;
+import java.util.Locale;
+
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 35, qualifiers = "w400dp-h800dp-xhdpi")
+public class WidgetTest {
+    final Application app = RuntimeEnvironment.getApplication();
+
+    static String ymd(int add) { Calendar c = Calendar.getInstance(); c.add(Calendar.DATE, add); return String.format(Locale.US, "%tF", c); }
+    static String ses(String slot, String n, String b, String st) { return "{\"s\":\"" + slot + "\",\"n\":\"" + n + "\",\"b\":\"" + b + "\",\"st\":\"" + st + "\"}"; }
+    static String data() {
+        return "{\"from\":\"" + ymd(0) + "\",\"to\":\"" + ymd(13) + "\",\"lang\":\"vi\",\"alertDay\":\"" + ymd(0) + "\",\"alerts\":[\"Trần Văn Hùng: Gói còn 1 buổi\",\"Nguyễn Thị Lan: 1 check-in mới chưa xem\"],\"days\":{\"" + ymd(0) + "\":["
+                + ses("06:00 - 07:00", "Nguyễn Thị Lan", "5/12", "done") + "," + ses("09:30 - 10:30", "Trần Văn Hùng", "", "absent") + ","
+                + ses("17:00 - 18:00", "Lê Minh Anh", "3/24", "scheduled") + "," + ses("18:00 - 19:00", "Phạm Quốc Bảo", "8/12", "scheduled") + "],\""
+                + ymd(1) + "\":[" + ses("06:00 - 07:00", "Đỗ Thu Hà", "1/12", "scheduled") + "]}}";
+    }
+    View draw(int layout, int w, int h, String file) throws Exception {
+        Calendar now = Calendar.getInstance(); now.set(Calendar.HOUR_OF_DAY, 14); now.set(Calendar.MINUTE, 20);
+        org.json.JSONObject d = WidgetData.load(app, now);
+        View v = (layout == R.layout.w_small ? WidgetData.small(app, d, now) : WidgetData.list(app, d, now, layout == R.layout.w_large)).apply(app, new android.widget.FrameLayout(app));
+        int W = w * 2, H = h * 2;
+        v.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, W, H);
+        Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
+        File f = new File("build/widget/" + file + ".png"); f.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        return v;
+    }
+    static String t(View v, int id) { return ((TextView) v.findViewById(id)).getText().toString(); }
+
+    void three(String suffix) throws Exception {
+        WidgetData.save(app, data());
+        View s = draw(R.layout.w_small, 165, 165, "nho" + suffix);
+        assertEquals("Lê Minh Anh", t(s, R.id.name)); assertEquals("17:00", t(s, R.id.time));
+        View m = draw(R.layout.w_medium, 340, 180, "vua" + suffix);
+        assertEquals("Còn 2 / 4 buổi", t(m, R.id.count));
+        assertEquals(2, ((android.view.ViewGroup) m.findViewById(R.id.rows)).getChildCount());
+        View l = draw(R.layout.w_large, 340, 360, "lon" + suffix);
+        assertEquals(4, ((android.view.ViewGroup) l.findViewById(R.id.rows)).getChildCount());
+        assertEquals(View.VISIBLE, l.findViewById(R.id.alerts).getVisibility());
+    }
+    @Test public void light() throws Exception { three("-sang"); }
+    @Test @Config(qualifiers = "w400dp-h800dp-night-xhdpi") public void dark() throws Exception { three("-toi"); }
+
+    @Test public void emptyAndLogout() throws Exception {
+        WidgetData.save(app, data()); WidgetData.save(app, "");
+        View m = draw(R.layout.w_medium, 340, 180, "trong");
+        assertEquals("Mở app một lần để hiện lịch dạy", t(m, R.id.empty));
+        assertEquals(0, ((android.view.ViewGroup) m.findViewById(R.id.rows)).getChildCount());
+    }
+    @Test public void activityStarts() { Robolectric.buildActivity(MainActivity.class).setup().pause().stop().destroy(); }
+}

@@ -1,0 +1,181 @@
+package io.github.minhthanhweb.coachingpro;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+/** Mở app web đang chạy trên GitHub Pages: xuất web là app này có bản mới, không cần cài lại APK. */
+public class MainActivity extends Activity {
+    private static final String HOST = "minhthanhweb.github.io", HOME = "https://" + HOST + "/pt-crm/index.html";
+    private static final int PICK = 7;
+    private WebView web;
+    private FrameLayout box;
+    private String snapshotJs, bridgeJs;
+    private ValueCallback<Uri[]> picking;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() { @Override public void run() { snapshot(); h.postDelayed(this, 15000); } };
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        snapshotJs = asset("snapshot.js"); bridgeJs = asset("bridge.js");
+        box = new FrameLayout(this);
+        web = new WebView(this);
+        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(box);
+        bars();
+        // Chừa thanh trạng thái, thanh điều hướng và bàn phím
+        box.setOnApplyWindowInsetsListener((v, in) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in.consumeSystemWindowInsets();
+        });
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        web.addJavascriptInterface(new Bridge(), "PTNative");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if (!r.isForMainFrame() || (HOST.equals(u.getHost()) && "https".equals(u.getScheme()))) return false;
+                external(u); return true;       // YouTube, Zalo, link ngoài: mở bằng app tương ứng
+            }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) { v.evaluateJavascript(bridgeJs, null); }
+            @Override public void onPageFinished(WebView v, String url) { v.evaluateJavascript(bridgeJs, null); }
+            @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
+                if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:16px sans-serif;padding:32px'><p>Không mở được app. Kiểm tra mạng rồi thử lại.</p><p><a href='" + HOME + "'>Thử lại</a></p>", "text/html", "utf-8", null);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (picking != null) picking.onReceiveValue(null);
+                picking = cb;
+                Intent i = p.createIntent();
+                if (i.getType() == null || i.getType().startsWith(".")) i.setType("*/*");   // ".json" không phải kiểu file Android hiểu
+                try { startActivityForResult(i, PICK); } catch (ActivityNotFoundException e) { picking = null; return false; }
+                return true;
+            }
+            // target="_blank": lấy địa chỉ qua một WebView tạm rồi mở ra ngoài
+            @Override public boolean onCreateWindow(WebView v, boolean dialog, boolean gesture, android.os.Message msg) {
+                if (!gesture) return false;
+                WebView t = new WebView(MainActivity.this);
+                t.setWebViewClient(new WebViewClient() {
+                    @Override public boolean shouldOverrideUrlLoading(WebView x, WebResourceRequest r) { external(r.getUrl()); x.post(x::destroy); return true; }
+                });
+                ((WebView.WebViewTransport) msg.obj).setWebView(t); msg.sendToTarget();
+                return true;
+            }
+        });
+        s.setSupportMultipleWindows(true);
+        if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
+    }
+
+    private void bars() {
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        box.setBackgroundColor(getColor(R.color.w_bg));
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | (dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
+    }
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bars(); }
+
+    private void external(Uri u) {
+        String s = u.getScheme();
+        if (s == null || s.equals("javascript") || s.equals("file") || s.equals("content") || s.equals("data") || s.equals("blob") || s.equals("about")) return;
+        try {
+            Intent i = s.equals("intent") ? Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME) : new Intent(Intent.ACTION_VIEW, u);
+            i.setComponent(null); i.setSelector(null); i.addCategory(Intent.CATEGORY_BROWSABLE);
+            startActivity(i);
+        } catch (Exception e) { toast("Không có app nào mở được liên kết này"); }
+    }
+
+    private void snapshot() {
+        String u = web.getUrl();
+        if (u == null || !u.startsWith("https://" + HOST + "/")) return;
+        web.evaluateJavascript(snapshotJs, r -> {
+            try {
+                String v = new JSONArray("[" + r + "]").optString(0, "");
+                if (v.equals("OUT")) WidgetData.save(getApplicationContext(), "");
+                else if (v.startsWith("{")) WidgetData.save(getApplicationContext(), v);
+            } catch (Exception e) { /* giữ bản cũ */ }
+        });
+    }
+
+    @Override protected void onResume() { super.onResume(); web.onResume(); h.postDelayed(tick, 3000); }
+    @Override protected void onPause() { h.removeCallbacks(tick); snapshot(); super.onPause(); }
+    @Override protected void onStop() { web.onPause(); super.onStop(); }
+    @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
+    @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); box.removeAllViews(); web.destroy(); super.onDestroy(); }
+    @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
+
+    @Override protected void onActivityResult(int q, int code, Intent data) {
+        super.onActivityResult(q, code, data);
+        if (q != PICK || picking == null) return;
+        picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(code, data)); picking = null;
+    }
+
+    private void toast(String t) { runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show()); }
+
+    private String asset(String n) {
+        try (InputStream in = getAssets().open(n)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[8192]; int k;
+            while ((k = in.read(b)) > 0) o.write(b, 0, k);
+            return new String(o.toByteArray(), StandardCharsets.UTF_8);
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
+    private final class Bridge {
+        @JavascriptInterface public void file(String name, String mime, String b64, boolean share) {
+            try {
+                String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0];
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                v.put(MediaStore.MediaColumns.MIME_TYPE, type);
+                v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
+                if (share) chooser(new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                else toast("Đã lưu vào Tải về: " + name);
+            } catch (Exception e) { toast("Không lưu được file"); }
+        }
+        @JavascriptInterface public void share(String text) { chooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)); }
+        private void chooser(Intent i) { runOnUiThread(() -> startActivity(Intent.createChooser(i, null))); }
+    }
+}

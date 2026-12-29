@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingEnd="8dp">
+    <TextView android:id="@+id/r_time" android:layout_width="50dp" android:layout_height="wrap_content" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:textColor="@color/w_text" android:maxLines="1"/>
+    <TextView android:id="@+id/r_name" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginEnd="8dp" android:textSize="15sp" android:textColor="@color/w_text" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:id="@+id/r_num" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="@color/w_sub" android:maxLines="1"/>
+    <ImageView android:id="@+id/r_ok" android:layout_width="18dp" android:layout_height="18dp" android:layout_marginStart="8dp" android:src="@drawable/ic_check" android:visibility="gone"/>
+</LinearLayout>

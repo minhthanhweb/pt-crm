@@ -1,0 +1,5 @@
+<resources>
+    <string name="w_small">Buổi tiếp theo</string>
+    <string name="w_medium">Lịch dạy còn lại hôm nay</string>
+    <string name="w_large">Cả ngày + việc cần chú ý</string>
+</resources>

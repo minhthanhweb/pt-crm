@@ -1,0 +1,6 @@
+<resources>
+    <color name="icon_bg">#0F8A70</color>
+    <color name="w_bg">#FFFFFF</color><color name="w_text">#111111</color><color name="w_sub">#666666</color>
+    <color name="w_dim">#8A8A8A</color><color name="w_line">#22000000</color><color name="w_ok">#0B8F63</color>
+    <color name="w_next_bg">#111111</color><color name="w_next_text">#FFFFFF</color><color name="w_next_sub">#CCCCCC</color>
+</resources>

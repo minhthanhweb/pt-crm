@@ -1,0 +1,35 @@
+plugins { id 'com.android.application' }
+
+// Khóa ký KHÔNG để trong repo (repo công khai). Đường dẫn file key.properties truyền qua -PkeyProps=...
+def keyProps = new Properties()
+if (project.hasProperty('keyProps')) file(project.property('keyProps')).withInputStream { keyProps.load(it) }
+
+android {
+    namespace 'io.github.minhthanhweb.coachingpro'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.minhthanhweb.coachingpro'
+        minSdk 29          // Android 10 trở lên
+        targetSdk 36
+        versionCode 1      // tăng 1 mỗi lần phát hành APK mới
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (keyProps) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
+    buildTypes { release { signingConfig keyProps ? signingConfigs.release : null } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions { unitTests { includeAndroidResources = true } }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}
