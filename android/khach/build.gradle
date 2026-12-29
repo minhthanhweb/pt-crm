@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+// App cho KHÁCH. Dùng chung khóa ký và phần đồng hồ, cập nhật với app HLV (../app): sửa ở bên đó là bên này có theo.
+def keyProps = new Properties()
+if (project.hasProperty('keyProps')) file(project.property('keyProps')).withInputStream { keyProps.load(it) }
+
+def shared = tasks.register('sharedFromApp', Sync) {
+    from('../app/src/main/java') { include '**/TimerBar.java', '**/TimerPill.java', '**/TimerReceiver.java', '**/Updater.java', '**/InstallReceiver.java' }
+    into layout.buildDirectory.dir('shared/java')
+}
+def sharedJs = tasks.register('sharedJsFromApp', Sync) {
+    from('../app/src/main/assets') { include 'bridge.js' }
+    into layout.buildDirectory.dir('shared/assets')
+}
+
+android {
+    namespace 'io.github.minhthanhweb.coachingpro'            // trùng app HLV để dùng chung mã nguồn
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.minhthanhweb.coachingpro.khach'   // tên nhận dạng riêng: cài song song app HLV được
+        minSdk 29
+        targetSdk 36
+        versionCode 1      // tăng 1 mỗi lần phát hành APK mới
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            if (keyProps) {
+                storeFile file(keyProps['storeFile'])
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
+    buildTypes { release { signingConfig keyProps ? signingConfigs.release : null } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets { main {
+        java.srcDirs += layout.buildDirectory.dir('shared/java').get().asFile
+        assets.srcDirs += layout.buildDirectory.dir('shared/assets').get().asFile
+    } }
+    testOptions { unitTests { includeAndroidResources = true } }
+}
+tasks.named('preBuild') { dependsOn shared, sharedJs }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}

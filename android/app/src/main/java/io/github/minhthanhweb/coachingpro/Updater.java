@@ -21,7 +21,7 @@ import java.util.Calendar;
 
 /** Hỏi web xem có APK mới không (apk/version.json). Android chỉ cho cài đè nếu file ký cùng khóa. */
 final class Updater {
-    static final String BASE = "https://minhthanhweb.github.io/pt-crm/apk/", APK = BASE + "coaching-pro.apk";
+    static final String BASE = "https://minhthanhweb.github.io/pt-crm/apk/";      // tên file: res/values/strings.xml của từng app
     private static final long GAP = 3600000L, LATER = 24 * 3600000L;
 
     static final class Info { int code; String name, notes; }
@@ -41,7 +41,7 @@ final class Updater {
         if (now - p.getLong("checked", 0) < GAP || now < p.getLong("later", 0)) return;
         new Thread(() -> {
             try {
-                HttpURLConnection h = open(BASE + "version.json?t=" + now);
+                HttpURLConnection h = open(BASE + a.getString(R.string.version_file) + "?t=" + now);
                 ByteArrayOutputStream o = new ByteArrayOutputStream(); copy(h.getInputStream(), o);
                 Info i = newer(o.toString("UTF-8"), a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode);
                 if (i == null) p.edit().putLong("checked", now).apply();
@@ -66,7 +66,7 @@ final class Updater {
     }
 
     private static void install(Context c) throws Exception {
-        HttpURLConnection h = open(APK);
+        HttpURLConnection h = open(BASE + c.getString(R.string.apk_file));
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         sp.setAppPackageName(c.getPackageName());
@@ -80,7 +80,7 @@ final class Updater {
 
     /** Cách dự phòng: tải bằng trình duyệt. */
     static void browser(Context c) {
-        try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(APK)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { /* không có trình duyệt */ }
+        try { c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BASE + c.getString(R.string.apk_file))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e) { /* không có trình duyệt */ }
     }
 
     private static HttpURLConnection open(String u) throws Exception {

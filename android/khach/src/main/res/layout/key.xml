@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Màn dán link, hiện khi chưa có link hoặc khi bấm Đổi link -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:fillViewport="true">
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:id="@+id/k_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:orientation="vertical" android:padding="24dp">
+        <ImageView android:layout_width="72dp" android:layout_height="72dp" android:background="@drawable/k_logo" android:clipToOutline="true" android:src="@drawable/logo" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/k_title" android:textColor="@color/text" android:textSize="26sp" android:textStyle="bold" android:accessibilityHeading="true"/>
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/k_sub" android:textColor="@color/sub" android:textSize="16sp" android:lineSpacingMultiplier="1.15"/>
+        <Button android:id="@+id/k_paste" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="24dp" android:background="@drawable/k_btn" android:stateListAnimator="@null" android:text="@string/k_paste" android:textAllCaps="false" android:textColor="@color/btn_text" android:textSize="17sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/k_err" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="@color/err" android:textSize="15sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+        <EditText android:id="@+id/k_in" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="24dp" android:background="@drawable/k_line" android:hint="@string/k_hint" android:imeOptions="actionGo" android:importantForAutofill="no" android:inputType="textUri" android:maxLines="1" android:paddingHorizontal="14dp" android:textColor="@color/text" android:textColorHint="@color/sub" android:textSize="16sp"/>
+        <Button android:id="@+id/k_open" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:background="@drawable/k_line" android:stateListAnimator="@null" android:text="@string/k_open" android:textAllCaps="false" android:textColor="@color/text" android:textSize="17sp"/>
+    </LinearLayout>
+    </FrameLayout>
+</ScrollView>

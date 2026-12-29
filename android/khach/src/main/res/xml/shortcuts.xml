@@ -1,0 +1,6 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Giữ icon app: Đổi link plan -->
+    <shortcut android:shortcutId="link" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/change">
+        <intent android:action="link" android:targetPackage="io.github.minhthanhweb.coachingpro.khach" android:targetClass="io.github.minhthanhweb.coachingpro.MainActivity" />
+    </shortcut>
+</shortcuts>

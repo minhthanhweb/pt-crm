@@ -1,0 +1,8 @@
+<resources>
+    <!-- DayNight: để trang web biết máy đang nền sáng hay tối -->
+    <style name="App" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>

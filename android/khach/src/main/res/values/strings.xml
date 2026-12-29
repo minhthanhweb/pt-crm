@@ -1,0 +1,13 @@
+<resources>
+    <string name="app">Meal Plan</string>
+    <string name="apk_file">meal-plan.apk</string>
+    <string name="version_file">version-khach.json</string>
+    <string name="change">Đổi link plan</string>
+    <string name="k_title">Mở plan của bạn</string>
+    <string name="k_sub">Sao chép link HLV gửi cho bạn, rồi bấm nút Dán link. Chỉ cần làm một lần.</string>
+    <string name="k_hint">Link HLV gửi</string>
+    <string name="k_paste">Dán link</string>
+    <string name="k_open">Mở plan</string>
+    <string name="k_empty">Chưa có link nào được sao chép. Mở tin nhắn của HLV, giữ vào link rồi chọn Sao chép.</string>
+    <string name="k_bad">Đây không phải link plan. Hãy sao chép lại đúng link HLV gửi.</string>
+</resources>
