@@ -87,4 +87,22 @@ public class WidgetTest {
         app.getSharedPreferences("w", 0).edit().putString("d", "").commit();
         assertNull(Reminder.next(app, at(0, 14, 0)));                                                     // đăng xuất thì thôi nhắc
     }
+
+    @Test @Config(sdk = 36) public void timerBar() {
+        android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
+        long now = System.currentTimeMillis();
+        TimerBar.show(app, "{\"at\":" + now + ",\"sw\":65000,\"cd\":90000,\"vib\":true,\"lang\":\"vi\"}");
+        assertEquals(2, nm.getActiveNotifications().length);
+        for (android.service.notification.StatusBarNotification b : nm.getActiveNotifications()) {
+            android.app.Notification n = b.getNotification();
+            assertTrue(n.hasPromotableCharacteristics());                       // đủ điều kiện lên thanh của Android 16
+            assertEquals(b.getId() == TimerBar.ID_CD ? now + 90000 : now - 65000, n.when);
+        }
+        TimerBar.action(app, "stop_sw", now + 5000);
+        assertEquals(70000, TimerBar.stopped(app, "sw_ms")); assertEquals(1, nm.getActiveNotifications().length);
+        TimerBar.action(app, "done", now + 90000); TimerBar.action(app, "done", now + 90001);
+        assertEquals(1, nm.getActiveNotifications().length);
+        assertEquals(TimerBar.DONE_VIB, nm.getActiveNotifications()[0].getNotification().getChannelId());
+        TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length); assertEquals(-1, TimerBar.stopped(app, "sw_ms"));
+    }
 }

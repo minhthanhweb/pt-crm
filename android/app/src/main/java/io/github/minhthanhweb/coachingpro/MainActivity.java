@@ -41,14 +41,15 @@ public class MainActivity extends Activity {
     private static final int PICK = 7;
     private WebView web;
     private FrameLayout box;
-    private String snapshotJs, bridgeJs;
+    private String snapshotJs, bridgeJs, takeJs, giveJs;
+    private boolean shown;
     private ValueCallback<Uri[]> picking;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() { @Override public void run() { snapshot(); h.postDelayed(this, 15000); } };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        snapshotJs = asset("snapshot.js"); bridgeJs = asset("bridge.js");
+        snapshotJs = asset("snapshot.js"); bridgeJs = asset("bridge.js"); takeJs = asset("timer-take.js"); giveJs = asset("timer-give.js");
         box = new FrameLayout(this);
         setContentView(box);
         bars();
@@ -151,7 +152,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() { super.onResume(); web.onResume(); h.postDelayed(tick, 3000); }
     @Override protected void onPause() { h.removeCallbacks(tick); snapshot(); super.onPause(); }
-    @Override protected void onStop() { web.onPause(); super.onStop(); }
+    // App ẩn / hiện lại: chuyển đồng hồ qua lại giữa web và thanh thời gian của Android
+    @Override protected void onStart() {
+        super.onStart(); shown = true;
+        web.evaluateJavascript(giveJs + "(" + TimerBar.stopped(this, "sw_ms") + "," + TimerBar.stopped(this, "cd_ms") + ")", r -> {
+            if (r != null && r.contains("ok")) TimerBar.hide(getApplicationContext());
+        });
+    }
+    @Override protected void onStop() {
+        shown = false;
+        if (getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())
+            web.evaluateJavascript(takeJs, r -> {
+                try { String v = new JSONArray("[" + r + "]").optString(0, ""); if (!shown && v.startsWith("{")) TimerBar.show(getApplicationContext(), v); }
+                catch (Exception e) { /* không có đồng hồ */ }
+            });
+        web.onPause(); super.onStop();
+    }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); box.removeAllViews(); web.destroy(); super.onDestroy(); }
     @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
