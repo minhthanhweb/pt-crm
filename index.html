@@ -1165,13 +1165,14 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             #appHeader > div > * + * { margin-top: 0 !important; }
             /* Kính lỏng (đồng bộ với thanh điện thoại) */
             #appHeader { transform: none !important; opacity: 1 !important; will-change: auto !important; }
-            body { padding-left: 88px; }
-            html.nav-right body { padding-left: 0; padding-right: 88px; }
-            #appNav { top: 10px; bottom: 10px; left: 10px; border-radius: 26px; padding: 12px 10px; z-index: 60; overflow: hidden;
+            body { padding-left: calc(88px + var(--sal)); padding-right: var(--sar); }
+            html.nav-right body { padding-left: var(--sal); padding-right: calc(88px + var(--sar)); }
+            /* cộng safe-area: APK tràn toàn màn hình, cột menu phải nằm dưới giờ / pin */
+            #appNav { top: calc(10px + var(--sat)); bottom: max(10px, env(safe-area-inset-bottom, 0px)); left: calc(10px + var(--sal)); border-radius: 26px; padding: 12px 10px; z-index: 60; overflow: hidden;
                 background: linear-gradient(160deg, rgba(30,41,59,.66), rgba(15,23,42,.78));
                 -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
                 border: 1px solid rgba(255,255,255,.14) !important; box-shadow: 0 12px 34px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.16); }
-            html.nav-right #appNav { left: auto; right: 10px; }
+            html.nav-right #appNav { left: auto; right: calc(10px + var(--sar)); }
             #appNav.nav-open { box-shadow: 0 18px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.16); }
             html.nav-right #appNav.nav-open { box-shadow: 0 18px 44px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.16); }
             #appNav > .tab-btn { z-index: 1; background: transparent !important; box-shadow: none !important; color: #cbd5e1 !important; border-radius: 16px; }
@@ -1188,6 +1189,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             #appNav > .nav-thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.45), transparent 55%); opacity: .7; }
             #appNav > .nav-thumb.lq-move { animation: lqSquishV .55s cubic-bezier(.3,.7,.4,1); }
         }
+        /* Màn ngang thấp (máy gập, tablet nhỏ): dồn các mục lại cho đủ chỗ */
+        @media (orientation: landscape) and (min-height: 501px) and (max-height: 620px) { #appNav { gap: 0; padding-top: 6px; padding-bottom: 6px; } #appNav > .tab-btn, #appNav > .nav-side-btn { flex: 0 1 46px; min-height: 0; padding-top: 4px; padding-bottom: 4px; } }
         @media (orientation: landscape) and (min-height: 501px) and (prefers-reduced-motion: reduce) {
             #appNav, #appNav > * { transition: none !important; animation: none !important; opacity: 1 !important; scale: none !important; }
         }
@@ -1260,7 +1263,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         /* Điện thoại xoay ngang: menu kính lỏng cố định thành cột dọc ở mép phải; nội dung chừa chỗ tai thỏ / Dynamic Island (safe-area) */
         @media (max-height: 500px) and (orientation: landscape) {
             #appHeader { transform: none !important; opacity: 1 !important; will-change: auto !important; }
-            #appHeader nav#appNav { position: fixed !important; top: 8px; bottom: 8px; right: calc(8px + var(--sar)); width: 66px; z-index: 60; margin: 0 !important;
+            #appHeader nav#appNav { position: fixed !important; top: max(8px, var(--sat) + 2px); bottom: 8px; right: calc(8px + var(--sar)); width: 66px; z-index: 60; margin: 0 !important;
                 display: flex !important; flex-direction: column; gap: 0 !important; padding: 5px; overflow: visible; border-radius: 24px;
                 background: linear-gradient(160deg, rgba(30,41,59,.62), rgba(15,23,42,.74));
                 -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
@@ -1432,7 +1435,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         @media (max-height: 500px) and (orientation: landscape) {
             #schedMainCol { display: grid; grid-template-columns: minmax(230px, 36%) minmax(0, 1fr); gap: 10px; align-items: start; }
             #schedMainCol > * { margin-top: 0 !important; }
-            #sdDuo { grid-template-columns: minmax(0, 1fr); gap: 8px; position: sticky; top: 6px; }
+            #sdDuo { grid-template-columns: minmax(0, 1fr); gap: 8px; position: sticky; top: calc(6px + var(--sat)); }
             #sdDuo .sd-box { gap: 6px; padding: 10px 12px; }
             #schedMainCol > :last-child { grid-column: 2; min-width: 0; }
         }
@@ -1559,7 +1562,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         /* ====== ĐIỆN THOẠI XOAY NGANG: Plan Tập chia 2 cột (thư viện | plan) như bản web ====== */
         @media (orientation: landscape) and (max-width: 1023px) {
             #wpLayout { grid-template-columns: minmax(230px, 36%) minmax(0, 1fr); gap: 10px; }
-            #wpLibCol { position: sticky; top: 6px; max-height: calc(100vh - 12px); display: flex; flex-direction: column; }
+            #wpLibCol { position: sticky; top: calc(6px + var(--sat)); max-height: calc(100vh - 12px - var(--sat)); display: flex; flex-direction: column; }
             #wpLibCol > * { flex-shrink: 0; }
             #wpLibCol #wpLibBody { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
             #wpLibCol > div:first-child { padding: 8px 12px; }
@@ -1696,7 +1699,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         /* Điện thoại xoay ngang: Meal Plan có cột "Hay dùng" bên trái */
         @media (max-height: 500px) and (orientation: landscape) {
             #tab2:not(.hidden) { display: grid !important; grid-template-columns: 196px minmax(0, 1fr) !important; gap: 10px !important; align-items: start; }
-            #tab2 > #foodLibCard { display: block !important; position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+            #tab2 > #foodLibCard { display: block !important; position: sticky; top: calc(8px + var(--sat)); max-height: calc(100vh - 16px - var(--sat)); overflow-y: auto; }
             #tab2 > #foodLibCard > :first-child { padding: 8px 10px; }
             #tab2 > #foodLibCard > :first-child p, #foodViewBar, #foodLibToggle { display: none !important; }
             #tab2 > #foodLibCard > :first-child h2 > span { display: none; }
