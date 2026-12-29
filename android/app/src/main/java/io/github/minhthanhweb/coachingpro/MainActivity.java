@@ -50,8 +50,6 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         snapshotJs = asset("snapshot.js"); bridgeJs = asset("bridge.js");
         box = new FrameLayout(this);
-        web = new WebView(this);
-        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(box);
         bars();
         // Chừa thanh trạng thái, thanh điều hướng và bàn phím
@@ -65,6 +63,13 @@ public class MainActivity extends Activity {
             return in.consumeSystemWindowInsets();
         });
 
+        makeWeb();
+        if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
+    }
+
+    private void makeWeb() {
+        web = new WebView(this);
+        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
@@ -78,6 +83,12 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap f) { v.evaluateJavascript(bridgeJs, null); }
             @Override public void onPageFinished(WebView v, String url) { v.evaluateJavascript(bridgeJs, null); }
+            // Máy thiếu bộ nhớ có thể tắt phần hiển thị web: tạo lại thay vì để cả app văng
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v != web || isDestroyed()) return true;
+                box.removeView(v); v.destroy(); makeWeb(); web.loadUrl(HOME);
+                return true;
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:16px sans-serif;padding:32px'><p>Không mở được app. Kiểm tra mạng rồi thử lại.</p><p><a href='" + HOME + "'>Thử lại</a></p>", "text/html", "utf-8", null);
             }
@@ -103,7 +114,6 @@ public class MainActivity extends Activity {
             }
         });
         s.setSupportMultipleWindows(true);
-        if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
     }
 
     private void bars() {
