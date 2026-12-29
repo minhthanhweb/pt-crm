@@ -472,17 +472,20 @@ html.embed .wt-tm{position:relative;left:auto;right:auto;bottom:auto;width:100%}
 .wt-tm.end{background:var(--end)}
 /* đồng hồ nghỉ thu gọn: hình tròn, vòng ngoài là thời gian còn lại */
 html:not(.embed) .wt-tm{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html:not(.embed) .wt-tm.mini{left:var(--rx)!important;top:var(--ry)!important;right:auto!important;bottom:auto!important;width:68px;height:68px;margin:0;padding:0;border-radius:50%;justify-content:center;cursor:pointer;transition:left .28s cubic-bezier(.3,1.2,.5,1),top .28s cubic-bezier(.3,1.2,.5,1);animation:rmIn .24s ease-out}
-html:not(.embed) .wt-tm.at:not(.mini){left:var(--rl)!important;top:calc(var(--ry) + 2px)!important;right:auto!important;bottom:auto!important;width:var(--rw);max-width:none;margin:0;animation:rmOpen .28s cubic-bezier(.3,.9,.4,1)}
-html:not(.embed) .wt-tm.at.fr:not(.mini){animation-name:rmOpenR}
-@keyframes rmOpen{from{clip-path:inset(0 calc(100% - 66px) 0 0 round 33px)}to{clip-path:inset(0 round 18px)}}@keyframes rmOpenR{from{clip-path:inset(0 0 0 calc(100% - 66px) round 33px)}to{clip-path:inset(0 round 18px)}}
-@keyframes rmIn{from{transform:scale(.7);opacity:.3}}
+html:not(.embed) .wt-tm.mini{left:var(--rx)!important;top:var(--ry)!important;right:auto!important;bottom:auto!important;width:68px;height:68px;margin:0;padding:0;border-radius:50%;justify-content:center;cursor:pointer;transition:left .28s cubic-bezier(.3,1.2,.5,1),top .28s cubic-bezier(.3,1.2,.5,1)}
+html:not(.embed) .wt-tm.at:not(.mini){left:var(--rl)!important;top:calc(var(--ry) + 2px)!important;right:auto!important;bottom:auto!important;width:var(--rw);max-width:none;margin:0}
+html:not(.embed) .wt-tm .t{cursor:pointer}.wt-tm .t b{width:max-content}.wt-tm .rg{display:none}
 html:not(.embed) .wt-tm.mini.drag{transition:none;cursor:grabbing}
-.wt-tm.mini button,.wt-tm.mini .t span{display:none}.wt-tm.mini .t{flex:none}html:not(.embed) .wt-tm.mini .t b{font-size:18px}
-.wt-tm.mini i{inset:4px;width:auto;height:auto;border-radius:50%;transform:none!important;background:conic-gradient(var(--rg,var(--sel-hi)) calc(var(--p,1)*360deg),rgba(255,255,255,.18) 0)!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
-html.dark .wt-tm.mini{--rg:var(--acc2)}html .wt-tm.mini.pause{--rg:#fbbf24}
+.wt-tm.mini :is(button,i,.t span){display:none}.wt-tm.mini .t{flex:none}html:not(.embed) .wt-tm.mini .t b{font-size:18px}
+.wt-tm:is(.mini,.mv) .rg{display:block;position:absolute;left:4px;top:50%;width:60px;height:60px;margin-top:-30px;border-radius:50%;background:conic-gradient(var(--rg,var(--sel-hi)) calc(var(--p,1)*360deg),rgba(255,255,255,.18) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+html.dark .wt-tm{--rg:var(--acc2)}html .wt-tm.pause{--rg:#fbbf24}
+/* đang co / giãn: nội dung giữ nguyên cỡ, nép về phía hình tròn */
+html:not(.embed) .wt-tm.mv{max-width:none;margin:0;justify-content:flex-start;will-change:left,width}html:not(.embed) .wt-tm.mv.fr{justify-content:flex-end}.wt-tm.mv.fr .rg{left:auto;right:4px}
+.wt-tm.mv>*{flex:none}.wt-tm.mv :is(button,i,.t span){opacity:var(--bo)}.wt-tm.mv .t span{white-space:nowrap}.wt-tm.mv .rg{opacity:var(--ro)}
+html:not(.embed) .wt-tm.new{animation:rmNew .32s cubic-bezier(.2,.8,.3,1)}@keyframes rmNew{from{opacity:0;transform:translateY(14px) scale(.96)}}
+html:not(.embed) .wt-tm.bye{opacity:0;transform:scale(.94);transition:opacity .16s,transform .16s;pointer-events:none;animation:none}
 html:not(.embed) .wt-tm.mini.end{animation:rmEnd .7s ease-in-out infinite alternate}@keyframes rmEnd{to{transform:scale(1.1)}}
-@media (prefers-reduced-motion:reduce){html:not(.embed) .wt-tm.mini,html:not(.embed) .wt-tm.mini.end,html:not(.embed) .wt-tm.at:not(.mini){animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){html:not(.embed) .wt-tm:is(.mini,.mini.end,.new,.bye){animation:none;transition:none}}
 html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 @media (max-width:385px){.wt-g{grid-template-columns:26px minmax(44px,1fr) 88px 52px 44px;gap:6px}}
 @media (max-width:350px){.wt-g input{font-size:16px;letter-spacing:-.4px}.wt-g{grid-template-columns:22px minmax(36px,1fr) 82px 46px 44px;gap:6px}}
@@ -1474,7 +1477,7 @@ const restBeep = { ctx: null,
 function restStart(t, after) {
     const s = restSec(t); if (!s) return; restStop();
     const el = document.createElement('div'); el.className = 'wt-tm'; el.setAttribute('role', 'timer');
-    el.innerHTML = '<i></i><div class="t"><span>Nghỉ giữa set</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="p">Dừng</button><button data-rt="x">Bỏ qua</button>';
+    el.innerHTML = '<i></i><em class="rg"></em><div class="t"><span>Nghỉ giữa set</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="p">Dừng</button><button data-rt="x">Bỏ qua</button>';
     el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rt]'); if (!b || !REST) return; if (b.dataset.rt === 'x') return restStop(); if (b.dataset.rt === 'p') return restPause(b); if (REST.left != null) REST.left = Math.max(1000, REST.left + b.dataset.rt * 1000); REST.end += b.dataset.rt * 1000; REST.all = Math.max(REST.all, restLeft() / 1000); restTick(); });
     /* nhúng trong app HLV: khung cao hết trang nên không ghim đáy được, đặt ngay dưới bài đang tập */
     const card = EMB && after; if (card) card.after(el); else { document.body.appendChild(el); document.documentElement.classList.add('wt-on'); }
@@ -1502,14 +1505,39 @@ function restMini(on) {
     el.classList.toggle('mini', on); el.tabIndex = on ? 0 : -1; el.setAttribute('aria-label', on ? 'Mở đồng hồ nghỉ' : 'Nghỉ giữa set');
     if (on) { el.classList.remove('at'); restDock(el); } else restIdle();
 }
-function restIdle() { const me = REST; clearTimeout(me.idle); me.idle = setTimeout(() => { if (REST === me && !me.over && !me.drag) restMini(true); }, RM_IDLE); }
+/* Hình tròn <-> thanh dài liền một khối: lúc chạy luôn vẽ dạng thanh, khung co giãn, số giờ trượt theo, các nút hiện / ẩn dần. on = thu lại */
+function restMorph(on) {
+    const el = REST && REST.el; if (!el || REST.stop) return;
+    if (!el.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) { if (!on) el.classList.add('at'); return restMini(on); }
+    const b = el.querySelector('b'), t = el.querySelector('.t');
+    el.classList.remove('new');
+    if (on) restDock(el); else { el.classList.add('at'); restMini(false); }
+    const A = { x: parseFloat(el.style.getPropertyValue('--rx')), y: parseFloat(el.style.getPropertyValue('--ry')), w: RM_W, h: RM_W, r: RM_W / 2 }; /* hình tròn */
+    const z = el.getBoundingClientRect(), q = b.getBoundingClientRect(), B = { x: z.left, y: z.top, w: z.width, h: z.height, r: 18 }, right = !!restPos.r;
+    const cx = q.left + q.width / 2, cy = q.top + q.height / 2, sc = 18 / parseFloat(getComputedStyle(b).fontSize), mix = (a, c, k) => a + (c - a) * k;
+    t.style.width = t.offsetWidth + 'px'; el.classList.add('mv'); el.classList.toggle('fr', right);
+    const KEY = ['left', 'top', 'right', 'bottom', 'width', 'height', 'border-radius'], set = (k, v) => el.style.setProperty(k, v, 'important');
+    const draw = (k) => { /* k: 0 = tròn, 1 = thanh */
+        const x = mix(A.x, B.x, k), y = mix(A.y, B.y, k), w = mix(A.w, B.w, k), h = mix(A.h, B.h, k);
+        set('left', x + 'px'); set('top', y + 'px'); set('right', 'auto'); set('bottom', 'auto'); set('width', w + 'px'); set('height', h + 'px'); set('border-radius', mix(A.r, B.r, k) + 'px');
+        const sx = right ? x + w - B.x - B.w : x - B.x, sy = y + h / 2 - B.y - B.h / 2; /* phần khung đã tự dời */
+        b.style.transform = 'translate(' + (mix(A.x + A.w / 2, cx, k) - cx - sx) + 'px,' + (mix(A.y + A.h / 2, cy, k) - cy - sy) + 'px) scale(' + mix(sc, 1, k) + ')';
+        el.style.setProperty('--bo', Math.max(0, Math.min(1, right ? (k - .8) / .2 : (k - .45) / .5))); el.style.setProperty('--ro', Math.max(0, 1 - k * 4));
+    };
+    const ms = on ? 340 : 440, t0 = performance.now(), me = REST; let raf = 0;
+    const stop = REST.stop = () => { cancelAnimationFrame(raf); me.stop = null; KEY.forEach((k) => el.style.removeProperty(k)); b.style.transform = t.style.width = ''; el.classList.remove('mv'); if (on) restMini(true); };
+    const step = (now) => { if (REST !== me) return; const p = Math.max(0, Math.min(1, (now - t0) / ms)); if (p >= 1) return stop();
+        const e = on ? (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2) : 1 - Math.pow(1 - p, 3); draw(on ? 1 - e : e); raf = requestAnimationFrame(step); };
+    draw(on ? 1 : 0); raf = requestAnimationFrame(step);
+}
+function restIdle() { const me = REST; clearTimeout(me.idle); me.idle = setTimeout(() => { if (REST === me && !me.over && !me.drag) restMorph(true); }, RM_IDLE); }
 function restMiniInit(el) {
     let p = null, moved = false, dragEnd = 0;
     el.addEventListener('pointerdown', (e) => { if (e.button) return; const b = el.getBoundingClientRect(), mini = el.classList.contains('mini'); moved = false; p = { x: e.clientX, y: e.clientY, dx: mini ? e.clientX - b.left : RM_W / 2, dy: mini ? e.clientY - b.top : RM_W / 2 };
         addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
     const move = (e) => { /* nghe trên window: kéo nhanh ra khỏi thanh vẫn theo ngón tay / chuột */
         if (!p || !REST || REST.el !== el) return;
-        if (!moved) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return; moved = REST.drag = true; el.classList.add('mini', 'drag'); }
+        if (!moved) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return; moved = REST.drag = true; if (REST.stop) REST.stop(); clearTimeout(REST.idle); el.classList.remove('new'); el.classList.add('mini', 'drag'); }
         restPut(el, Math.max(0, Math.min(innerWidth - RM_W, e.clientX - p.dx)), Math.max(0, Math.min(innerHeight - RM_W, e.clientY - p.dy)));
     };
     const up = () => {
@@ -1519,10 +1547,10 @@ function restMiniInit(el) {
         restPos = { r: b.left + RM_W / 2 > innerWidth / 2 ? 1 : 0, y: Math.max(0, Math.min(1, (b.top - top) / (innerHeight - RM_W - 12 - top))), m: 1 }; restKeep(); restMini(true); dragEnd = Date.now();
     };
     /* bắt trước các nút: vừa kéo xong thì không tính là bấm; đang tròn thì chạm = mở (hết giờ rồi thì chạm = đóng) */
-    const open = () => { if (REST && REST.over) return restStop(); el.classList.add('at'); restMini(false); };
-    el.addEventListener('click', (e) => { if (Date.now() - dragEnd < 350) { dragEnd = 0; e.stopPropagation(); return; } if (el.classList.contains('mini')) { e.stopPropagation(); open(); } else if (REST && !REST.over) restIdle(); }, true);
+    const open = () => { if (REST && REST.over) return restStop(); restMorph(false); };
+    el.addEventListener('click', (e) => { if (Date.now() - dragEnd < 350) { dragEnd = 0; e.stopPropagation(); return; } if (REST && REST.stop) { e.stopPropagation(); return; } if (el.classList.contains('mini')) { e.stopPropagation(); open(); } else if (REST && !REST.over) { if (e.target.closest('.t')) { restPos.m = 1; restKeep(); restMorph(true); } else restIdle(); } }, true); /* bấm vào số giờ = thu lại */
     el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (el.classList.contains('mini')) open(); } });
-    restMini(!!restPos.m);
+    restMini(!!restPos.m); el.classList.add('new');
 }
 addEventListener('resize', () => { if (REST && REST.el.matches('.mini,.at')) restDock(REST.el); });
 /* Dừng: giữ nguyên số giây còn lại (REST.left, ms); Tiếp: đếm tiếp từ đó */
@@ -1547,7 +1575,7 @@ function restBuzz() {
     if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
     [0, 120, 240, 600, 720, 840].forEach((t) => setTimeout(() => { const l = document.createElement('label'); l.style.display = 'none'; l.innerHTML = '<input type="checkbox" switch>'; document.head.appendChild(l); l.click(); l.remove(); }, t));
 }
-function restStop() { if (!REST) return; clearInterval(REST.iv); clearTimeout(REST.idle); REST.el.remove(); REST = null; document.documentElement.classList.remove('wt-on'); }
+function restStop() { if (!REST) return; clearInterval(REST.iv); clearTimeout(REST.idle); const el = REST.el; REST = null; if (EMB) el.remove(); else { el.classList.add('bye'); setTimeout(() => el.remove(), 180); } document.documentElement.classList.remove('wt-on'); }
 
 /* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Hiện cùng phần cân cuối tuần (weighHtml), mở sẵn ---------- */
 /* đường dẫn ảnh hôm nay { front|side|back: ... } nằm trong S.logs.photos nên được lưu cùng phần ăn */
