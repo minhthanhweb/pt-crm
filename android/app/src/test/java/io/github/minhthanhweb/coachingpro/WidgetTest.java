@@ -70,4 +70,21 @@ public class WidgetTest {
         assertEquals(0, ((android.view.ViewGroup) m.findViewById(R.id.rows)).getChildCount());
     }
     @Test public void activityStarts() { Robolectric.buildActivity(MainActivity.class).setup().pause().stop().destroy(); }
+
+    static long at(int day, int h, int m) { Calendar c = Calendar.getInstance(); c.add(Calendar.DATE, day); c.set(Calendar.HOUR_OF_DAY, h); c.set(Calendar.MINUTE, m); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0); return c.getTimeInMillis(); }
+    @Test public void reminders() {
+        android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
+        app.getSharedPreferences("w", 0).edit().putString("d", data()).commit();
+        assertEquals(at(0, 16, 30), Reminder.next(app, at(0, 14, 20)).at);
+        Reminder.fire(app, at(0, 16, 29)); assertEquals(0, nm.getActiveNotifications().length);           // chưa tới giờ
+        Reminder.fire(app, at(0, 16, 30)); Reminder.fire(app, at(0, 16, 31));                              // chỉ báo một lần
+        assertEquals(1, nm.getActiveNotifications().length);
+        android.os.Bundle x = nm.getActiveNotifications()[0].getNotification().extras;
+        assertEquals("Buổi dạy lúc 17:00", x.getString("android.title"));
+        assertEquals("Lê Minh Anh (buổi 3/24)", x.getCharSequence("android.text").toString());
+        assertEquals(at(0, 17, 30), Reminder.next(app, at(0, 16, 31)).at);
+        assertEquals(at(1, 5, 30), Reminder.next(app, at(0, 17, 41)).at);                                  // trễ quá 10 phút thì bỏ
+        app.getSharedPreferences("w", 0).edit().putString("d", "").commit();
+        assertNull(Reminder.next(app, at(0, 14, 0)));                                                     // đăng xuất thì thôi nhắc
+    }
 }

@@ -1,5 +1,6 @@
 # Coaching Pro – app Android (APK) + widget
 - App mở thẳng https://minhthanhweb.github.io/pt-crm/ nên xuất web là app có bản mới. Chỉ dựng lại APK khi đổi phần trong thư mục này.
 - Widget: `snapshot.js` (assets) đọc lịch 14 ngày từ trang app, `WidgetData.java` vẽ 3 cỡ. Nếu web đổi tên `appState`, `generateTimeline`, `todayAlerts`, `localYMD`, `addDaysStr`, `appLang` thì sửa `snapshot.js`.
+- Nhắc giờ dạy: `Reminder.java`, số phút báo trước là `LEAD_MIN`. Chạy ngay trên máy, không cần máy chủ.
 - Dựng: `gradle assembleRelease -PkeyProps=<đường dẫn>/key.properties`. Tăng `versionCode` mỗi lần phát hành và luôn ký bằng cùng một khóa, nếu không máy sẽ không cho cài đè.
 - Thử widget: `gradle testReleaseUnitTest`, ảnh ra ở `app/build/widget/`.

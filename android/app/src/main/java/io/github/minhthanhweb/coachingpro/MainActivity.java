@@ -64,6 +64,8 @@ public class MainActivity extends Activity {
         });
 
         makeWeb();
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8);
         if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
     }
 

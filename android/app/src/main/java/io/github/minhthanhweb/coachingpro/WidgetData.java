@@ -41,7 +41,7 @@ final class WidgetData {
         catch (Exception e) { return -1; }
     }
 
-    private static List<Ses> day(JSONObject d, Calendar cal) {
+    static List<Ses> day(JSONObject d, Calendar cal) {
         List<Ses> out = new ArrayList<>();
         String key = ymd(cal);
         JSONObject days = d.optJSONObject("days");
@@ -66,6 +66,7 @@ final class WidgetData {
         m.updateAppWidget(new ComponentName(c, WidgetMedium.class), list(c, d, now, false));
         m.updateAppWidget(new ComponentName(c, WidgetLarge.class), list(c, d, now, true));
         schedule(c, d, now);
+        Reminder.schedule(c);
     }
 
     private static String ymd(Calendar x) { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(x.getTime()); }
@@ -79,7 +80,7 @@ final class WidgetData {
         } catch (Exception e) { return null; }
     }
 
-    private static boolean en(JSONObject d) { return d != null && "en".equals(d.optString("lang")); }
+    static boolean en(JSONObject d) { return d != null && "en".equals(d.optString("lang")); }
     private static int nowMin(Calendar n) { return n.get(Calendar.HOUR_OF_DAY) * 60 + n.get(Calendar.MINUTE); }
 
     static RemoteViews small(Context c, JSONObject d, Calendar now) {
@@ -164,7 +165,7 @@ final class WidgetData {
         return r;
     }
 
-    private static PendingIntent open(Context c) {
+    static PendingIntent open(Context c) {
         Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(c, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
