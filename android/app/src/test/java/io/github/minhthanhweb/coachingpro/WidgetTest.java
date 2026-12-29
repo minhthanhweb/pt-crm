@@ -115,6 +115,20 @@ public class WidgetTest {
         assertTrue(new org.json.JSONObject(web).getInt("code") <= app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode);
     }
 
+    org.robolectric.shadows.ShadowVibrator vib() { return org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.Vibrator.class)); }
+    @Test public void buzz() {
+        long sum = 0; for (long x : Buzz.pattern()) sum += x; assertEquals(60000, sum);
+        android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
+        long now = System.currentTimeMillis(); String j = "{\"at\":" + now + ",\"sw\":-1,\"cd\":1000}";
+        TimerBar.show(app, j); assertFalse(vib().isVibrating());
+        TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
+        android.app.Notification n = nm.getActiveNotifications()[0].getNotification();
+        assertEquals("Dừng", n.actions[0].title.toString()); assertNotNull(n.deleteIntent); assertFalse(nm.getNotificationChannel(n.getChannelId()).shouldVibrate());
+        TimerBar.action(app, "quiet", now + 5000); assertTrue(vib().isCancelled()); assertEquals(0, nm.getActiveNotifications().length);
+        TimerBar.show(app, j); TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
+        TimerBar.hide(app); assertTrue(vib().isCancelled());       // mở app
+    }
+
     static java.util.List<View> overlays() { return android.view.inspector.WindowInspector.getGlobalWindowViews(); }
     static void idle(long ms) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)); }
     @Test public void pill() throws Exception {
@@ -129,7 +143,9 @@ public class WidgetTest {
         Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
         new File("build/widget").mkdirs(); try (FileOutputStream o = new FileOutputStream("build/widget/pill.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
         TimerBar.action(app, "done", now + 90000); idle(10); assertEquals("Hết giờ nghỉ", t(v, R.id.p_time));
-        idle(7000); assertEquals(0, overlays().size());
+        assertTrue(vib().isVibrating()); idle(30000); assertEquals(1, overlays().size());       // vẫn đang báo
+        v.findViewById(R.id.p_stop).performClick(); idle(10); assertEquals(0, overlays().size()); assertTrue(vib().isCancelled());
+        TimerBar.show(app, j); idle(10); TimerBar.action(app, "done", now + 90000); idle(61000); assertEquals(0, overlays().size());
         TimerBar.show(app, "{\"at\":" + now + ",\"sw\":5000,\"cd\":-1}"); idle(10); assertEquals(1, overlays().size());
         overlays().get(0).findViewById(R.id.p_stop).performClick(); idle(10);
         assertEquals(0, overlays().size()); assertTrue(TimerBar.stopped(app, "sw_ms") >= 5000);

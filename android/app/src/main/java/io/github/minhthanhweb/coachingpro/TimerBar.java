@@ -19,8 +19,7 @@ import org.json.JSONObject;
 /** Thanh thời gian khi app ẩn: Android 16 hiện ở thanh trạng thái, máy cũ hơn là thông báo đếm giờ. Hết giờ thì kêu / rung. */
 final class TimerBar {
     static final int ID_CD = 1, ID_SW = 2, ID_DONE = 3;
-    static final String RUN = "dong_ho", DONE = "het_gio", DONE_VIB = "het_gio_rung";
-    private static final long[] BUZZ = {0, 400, 150, 400, 150, 400, 350, 400, 150, 400, 150, 700};
+    static final String RUN = "dong_ho", DONE = "het_gio_2", DONE_VIB = "het_gio_im";     // kênh không tự rung, Buzz lo phần rung
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("timer", 0); }
     private static NotificationManager nm(Context c) { return c.getSystemService(NotificationManager.class); }
@@ -32,7 +31,7 @@ final class TimerBar {
             long at = o.getLong("at"), sw = o.getLong("sw"), cd = o.getLong("cd");
             sp(c).edit().clear().putLong("start", sw < 0 ? 0 : at - sw).putLong("end", cd < 0 ? 0 : at + cd)
                     .putBoolean("vib", o.optBoolean("vib")).putBoolean("en", "en".equals(o.optString("lang"))).commit();
-            channels(c);
+            channels(c); Buzz.stop(c);
             if (cd >= 0) { nm(c).cancel(ID_DONE); nm(c).notify(ID_CD, bar(c, true, at + cd)); alarm(c, at + cd); }
             if (sw >= 0) nm(c).notify(ID_SW, bar(c, false, at - sw));
             TimerPill.sync(c);
@@ -41,6 +40,7 @@ final class TimerBar {
 
     /** App hiện lại. */
     static void hide(Context c) {
+        Buzz.stop(c);
         c.getSystemService(AlarmManager.class).cancel(send(c, "done"));
         nm(c).cancel(ID_CD); nm(c).cancel(ID_SW); nm(c).cancel(ID_DONE);
         sp(c).edit().clear().commit();
@@ -56,6 +56,7 @@ final class TimerBar {
             p.edit().putLong("end", 0).putLong("cd_ms", Math.max(0, end - now)).commit();
             c.getSystemService(AlarmManager.class).cancel(send(c, "done")); nm(c).cancel(ID_CD); TimerPill.sync(c);
         }
+        if ("quiet".equals(a)) { Buzz.stop(c); nm(c).cancel(ID_DONE); TimerPill.sync(c); }      // bấm Dừng hoặc gạt thông báo hết giờ
         if ("done".equals(a) && end > 0) {
             p.edit().putLong("end", 0).commit();
             boolean en = p.getBoolean("en", false);
@@ -63,7 +64,9 @@ final class TimerBar {
             nm(c).notify(ID_DONE, new Notification.Builder(c, p.getBoolean("vib", false) ? DONE_VIB : DONE)
                     .setSmallIcon(R.drawable.ic_timer).setColor(0xFF0F8A70)
                     .setContentTitle(en ? "Rest is over" : "Hết giờ nghỉ").setContentText(en ? "Start the next set." : "Vào hiệp tiếp theo.")
-                    .setCategory(Notification.CATEGORY_ALARM).setContentIntent(WidgetData.open(c)).setAutoCancel(true).setTimeoutAfter(120000).build());
+                    .setCategory(Notification.CATEGORY_ALARM).setContentIntent(WidgetData.open(c)).setAutoCancel(true).setTimeoutAfter(120000)
+                    .setDeleteIntent(send(c, "quiet")).addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_timer), en ? "Stop" : "Dừng", send(c, "quiet")).build()).build());
+            Buzz.start(c);
             TimerPill.done(c);
         }
     }
@@ -98,9 +101,10 @@ final class TimerBar {
         r.setSound(null, null); r.enableVibration(false);
         NotificationChannel d = new NotificationChannel(DONE, "Hết giờ nghỉ (kêu + rung)", NotificationManager.IMPORTANCE_HIGH);
         d.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
-        d.enableVibration(true); d.setVibrationPattern(BUZZ);
+        d.enableVibration(false);
         NotificationChannel v = new NotificationChannel(DONE_VIB, "Hết giờ nghỉ (chỉ rung)", NotificationManager.IMPORTANCE_HIGH);
-        v.setSound(null, null); v.enableVibration(true); v.setVibrationPattern(BUZZ);
+        v.setSound(null, null); v.enableVibration(false);
+        nm(c).deleteNotificationChannel("het_gio"); nm(c).deleteNotificationChannel("het_gio_rung");      // kênh cũ tự rung
         nm(c).createNotificationChannel(r); nm(c).createNotificationChannel(d); nm(c).createNotificationChannel(v);
     }
 }

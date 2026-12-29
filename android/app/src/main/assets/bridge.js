@@ -35,6 +35,13 @@
     };
   }
 
+  /* Web báo hết giờ bằng một chuỗi rung dài (trên 1,5 giây): đổi thành rung 1 phút của Android, chạm màn hình là tắt */
+  var vib = navigator.vibrate && navigator.vibrate.bind(navigator);
+  if (vib && PTNative.buzz) navigator.vibrate = function (p) {
+    if (Array.isArray(p) && p.reduce(function (a, b) { return a + b; }, 0) > 1500) { PTNative.buzz(); return true; }
+    return vib(p);
+  };
+
   /* Chữ giờ / pin sáng hay tối: nhìn nền đang nằm ở mép trên màn hình (app, màn đăng nhập, đồng hồ, xem ảnh...) */
   var last = null, wait = 0;
   function lum(c) { var m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?/.exec(c); return !m || (m[4] !== undefined && +m[4] < .5) ? -1 : (.299 * m[1] + .587 * m[2] + .114 * m[3]) / 255; }

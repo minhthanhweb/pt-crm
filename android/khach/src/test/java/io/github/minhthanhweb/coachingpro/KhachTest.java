@@ -82,6 +82,14 @@ public class KhachTest {
     @Test public void widgetLight() throws Exception { widgets("sang"); }
     @Test @Config(qualifiers = "w400dp-h800dp-night-xhdpi") public void widgetDark() throws Exception { widgets("toi"); }
 
+    @Test public void buzzInApp() {
+        app.getSharedPreferences("khach", 0).edit().putString("link", P).commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        org.robolectric.shadows.ShadowVibrator v = Shadows.shadowOf(app.getSystemService(android.os.Vibrator.class));
+        Buzz.start(app); assertTrue(v.isVibrating());
+        a.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, 5, 5, 0)); assertTrue(v.isCancelled());
+    }
+
     @Test public void notifies() {
         NotificationManager nm = app.getSystemService(NotificationManager.class); long now = System.currentTimeMillis();
         TimerBar.show(app, "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000,\"vib\":false,\"lang\":\"vi\"}");

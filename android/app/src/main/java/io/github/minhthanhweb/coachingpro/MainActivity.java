@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { h.removeCallbacks(tick); snapshot(); super.onPause(); }
     // App ẩn / hiện lại: chuyển đồng hồ qua lại giữa web và thanh thời gian của Android
     @Override protected void onStart() {
-        super.onStart(); shown = true;
+        super.onStart(); shown = true; Buzz.stop(this);
         Updater.check(this);
         web.evaluateJavascript(giveJs + "(" + TimerBar.stopped(this, "sw_ms") + "," + TimerBar.stopped(this, "cd_ms") + ")", r -> {
             if (r != null && r.contains("ok")) TimerBar.hide(getApplicationContext());
@@ -197,6 +197,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onStop() {
         shown = false;
+        if (getSystemService(android.os.PowerManager.class).isInteractive()) Buzz.stop(this);      // tự rời app thì tắt; màn hình tự tắt thì vẫn rung
         if (getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())
             web.evaluateJavascript(takeJs, r -> {
                 try { String v = new JSONArray("[" + r + "]").optString(0, ""); if (!shown && v.startsWith("{")) TimerBar.show(getApplicationContext(), v); }
@@ -214,6 +215,9 @@ public class MainActivity extends Activity {
         picking.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(code, data)); picking = null;
     }
 
+    /** Đang rung báo hết giờ: chạm vào đâu cũng tắt. */
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) Buzz.stop(this); return super.dispatchTouchEvent(e); }
+
     private void toast(String t) { runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show()); }
 
     private String asset(String n) {
@@ -226,6 +230,7 @@ public class MainActivity extends Activity {
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
     private final class Bridge {
+        @JavascriptInterface public void buzz() { Buzz.start(getApplicationContext()); }
         @JavascriptInterface public void bars(boolean dark) { runOnUiThread(() -> barText(dark)); }
         @JavascriptInterface public void file(String name, String mime, String b64, boolean share) {
             try {

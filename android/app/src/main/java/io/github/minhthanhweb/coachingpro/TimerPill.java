@@ -25,6 +25,7 @@ import java.util.Locale;
 final class TimerPill {
     private static final Handler H = new Handler(Looper.getMainLooper());
     private static View pill;
+    private static boolean over;          // đang báo hết giờ
     private static WindowManager.LayoutParams lp;
 
     static boolean allowed(Context c) { return Settings.canDrawOverlays(c); }
@@ -35,16 +36,15 @@ final class TimerPill {
     }
 
     /** Vẽ theo trạng thái đang lưu của TimerBar. Gọi lại được nhiều lần. */
-    static void sync(Context ctx) { Context c = ctx.getApplicationContext(); H.post(() -> { if (running(c) && allowed(c)) show(c); else hideNow(c); }); }
+    static void sync(Context ctx) { Context c = ctx.getApplicationContext(); H.post(() -> { if (over) hideNow(c); if (running(c) && allowed(c)) show(c); else hideNow(c); }); }
     static void done(Context ctx) {
         Context c = ctx.getApplicationContext();
         H.post(() -> {
             if (pill == null) return;
-            H.removeCallbacksAndMessages(null);
+            H.removeCallbacksAndMessages(null); over = true;
             ((TextView) pill.findViewById(R.id.p_time)).setText(TimerBar.sp(c).getBoolean("en", false) ? "Rest over" : "Hết giờ nghỉ");
-            pill.findViewById(R.id.p_stop).setVisibility(View.GONE);
             ((GradientDrawable) pill.getBackground()).setColor(0xFF0B8F63);
-            H.postDelayed(() -> { hideNow(c); sync(c); }, 6000);
+            H.postDelayed(() -> sync(c), Buzz.TOTAL);      // rung xong thì ẩn; bấm ô vuông hoặc chạm vào để tắt sớm
         });
     }
 
@@ -75,7 +75,7 @@ final class TimerPill {
     }
 
     private static void hideNow(Context c) {
-        H.removeCallbacksAndMessages(null);
+        H.removeCallbacksAndMessages(null); over = false;
         if (pill == null) return;
         try { c.getSystemService(WindowManager.class).removeView(pill); } catch (Exception e) { /* đã gỡ */ }
         pill = null;
@@ -93,7 +93,7 @@ final class TimerPill {
         b.addView(t);
         ImageView s = new ImageView(c); s.setId(R.id.p_stop); s.setImageResource(R.drawable.ic_stop); s.setPadding(dp(c, 14), dp(c, 14), dp(c, 14), dp(c, 14));
         s.setContentDescription(TimerBar.sp(c).getBoolean("en", false) ? "Stop" : "Dừng");
-        s.setOnClickListener(v -> TimerBar.action(c, TimerBar.sp(c).getLong("end", 0) > 0 ? "stop_cd" : "stop_sw", System.currentTimeMillis()));
+        s.setOnClickListener(v -> TimerBar.action(c, over ? "quiet" : TimerBar.sp(c).getLong("end", 0) > 0 ? "stop_cd" : "stop_sw", System.currentTimeMillis()));
         b.addView(s, new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44)));
         b.setOnClickListener(v -> c.startActivity(new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         drag(c, b);
