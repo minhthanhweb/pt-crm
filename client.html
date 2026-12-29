@@ -473,14 +473,18 @@ html.embed .wt-tm{position:relative;left:auto;right:auto;bottom:auto;width:100%}
 /* đồng hồ nghỉ thu gọn: hình tròn, vòng ngoài là thời gian còn lại */
 html:not(.embed) .wt-tm{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html:not(.embed) .wt-tm.mini{left:var(--rx)!important;top:var(--ry)!important;right:auto!important;bottom:auto!important;width:68px;height:68px;margin:0;padding:0;border-radius:50%;justify-content:center;cursor:pointer;transition:left .28s cubic-bezier(.3,1.2,.5,1),top .28s cubic-bezier(.3,1.2,.5,1);animation:rmIn .24s ease-out}
+html:not(.embed) .wt-tm.at:not(.mini){left:var(--rl)!important;top:calc(var(--ry) + 2px)!important;right:auto!important;bottom:auto!important;width:var(--rw);max-width:none;margin:0;animation:rmOpen .28s cubic-bezier(.3,.9,.4,1)}
+html:not(.embed) .wt-tm.at.fr:not(.mini){animation-name:rmOpenR}
+@keyframes rmOpen{from{clip-path:inset(0 calc(100% - 66px) 0 0 round 33px)}to{clip-path:inset(0 round 18px)}}@keyframes rmOpenR{from{clip-path:inset(0 0 0 calc(100% - 66px) round 33px)}to{clip-path:inset(0 round 18px)}}
 @keyframes rmIn{from{transform:scale(.7);opacity:.3}}
 html:not(.embed) .wt-tm.mini.drag{transition:none;cursor:grabbing}
 .wt-tm.mini button,.wt-tm.mini .t span{display:none}.wt-tm.mini .t{flex:none}html:not(.embed) .wt-tm.mini .t b{font-size:18px}
 .wt-tm.mini i{inset:4px;width:auto;height:auto;border-radius:50%;transform:none!important;background:conic-gradient(var(--rg,var(--sel-hi)) calc(var(--p,1)*360deg),rgba(255,255,255,.18) 0)!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
 html.dark .wt-tm.mini{--rg:var(--acc2)}html .wt-tm.mini.pause{--rg:#fbbf24}
 html:not(.embed) .wt-tm.mini.end{animation:rmEnd .7s ease-in-out infinite alternate}@keyframes rmEnd{to{transform:scale(1.1)}}
-@media (prefers-reduced-motion:reduce){html:not(.embed) .wt-tm.mini,html:not(.embed) .wt-tm.mini.end{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){html:not(.embed) .wt-tm.mini,html:not(.embed) .wt-tm.mini.end,html:not(.embed) .wt-tm.at:not(.mini){animation:none;transition:none}}
 html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
+@media (max-width:385px){.wt-g{grid-template-columns:26px minmax(44px,1fr) 88px 52px 44px;gap:6px}}
 @media (max-width:350px){.wt-g input{font-size:16px;letter-spacing:-.4px}.wt-g{grid-template-columns:22px minmax(36px,1fr) 82px 46px 44px;gap:6px}}
 /* Tổng kết tuần (hiện vào Thứ Hai) */
 .wk{position:relative;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--wkb);background:linear-gradient(160deg,var(--wk1),var(--wk2));overflow:hidden}
@@ -1476,7 +1480,7 @@ function restStart(t, after) {
     const card = EMB && after; if (card) card.after(el); else { document.body.appendChild(el); document.documentElement.classList.add('wt-on'); }
     REST = { el, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick(); if (!card) restMiniInit(el);
 }
-/* ---- Đồng hồ nghỉ thu gọn thành hình tròn: kéo thanh đi, hoặc để yên 5 giây. Chạm hình tròn = mở lại, kéo = đổi chỗ (tự nép vào mép gần nhất).
+/* ---- Đồng hồ nghỉ thu gọn thành hình tròn: kéo thanh đi, hoặc để yên 5 giây. Chạm hình tròn = mở thanh ngay tại chỗ đó, kéo = đổi chỗ (tự nép vào mép gần nhất).
    Nhớ trên máy (pt_k_rest): r = nép bên phải, y = vị trí dọc 0..1, m = khách đã tự kéo gọn thì set sau hiện sẵn hình tròn. Bản nhúng trong app HLV giữ thanh dài. */
 const RM_W = 68, RM_IDLE = 5000;
 let restPos = { r: 0, y: 1, m: 0 }; try { restPos = Object.assign(restPos, JSON.parse(localStorage.getItem('pt_k_rest') || '{}')); } catch (e) {}
@@ -1490,11 +1494,13 @@ function restDock(el) {
     const nav = hit('.hd-tabs'); if (nav) { if (nav.width > nav.height) y = nav.top - RM_W - 8; else x = nav.left > W / 2 ? nav.left - RM_W - 8 : nav.right + 8; }
     const gr = hit('#grBub'); if (gr) y = gr.top - RM_W - 8 > top ? gr.top - RM_W - 14 : gr.bottom + 8;
     restPut(el, x, y);
+    /* thanh mở ra: trải từ chính chỗ hình tròn vào phía trong */
+    const w = Math.min(440, W - 24); el.style.setProperty('--rw', w + 'px'); el.style.setProperty('--rl', Math.max(12, Math.min(W - 12 - w, restPos.r ? x + RM_W - w : x)) + 'px'); el.classList.toggle('fr', !!restPos.r);
 }
 function restMini(on) {
     const el = REST && REST.el; if (!el) return; clearTimeout(REST.idle);
     el.classList.toggle('mini', on); el.tabIndex = on ? 0 : -1; el.setAttribute('aria-label', on ? 'Mở đồng hồ nghỉ' : 'Nghỉ giữa set');
-    if (on) restDock(el); else restIdle();
+    if (on) { el.classList.remove('at'); restDock(el); } else restIdle();
 }
 function restIdle() { const me = REST; clearTimeout(me.idle); me.idle = setTimeout(() => { if (REST === me && !me.over && !me.drag) restMini(true); }, RM_IDLE); }
 function restMiniInit(el) {
@@ -1513,12 +1519,12 @@ function restMiniInit(el) {
         restPos = { r: b.left + RM_W / 2 > innerWidth / 2 ? 1 : 0, y: Math.max(0, Math.min(1, (b.top - top) / (innerHeight - RM_W - 12 - top))), m: 1 }; restKeep(); restMini(true); dragEnd = Date.now();
     };
     /* bắt trước các nút: vừa kéo xong thì không tính là bấm; đang tròn thì chạm = mở (hết giờ rồi thì chạm = đóng) */
-    const open = () => { if (REST && REST.over) return restStop(); restPos.m = 0; restKeep(); restMini(false); };
+    const open = () => { if (REST && REST.over) return restStop(); el.classList.add('at'); restMini(false); };
     el.addEventListener('click', (e) => { if (Date.now() - dragEnd < 350) { dragEnd = 0; e.stopPropagation(); return; } if (el.classList.contains('mini')) { e.stopPropagation(); open(); } else if (REST && !REST.over) restIdle(); }, true);
     el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (el.classList.contains('mini')) open(); } });
     restMini(!!restPos.m);
 }
-addEventListener('resize', () => { if (REST && REST.el.classList.contains('mini')) restDock(REST.el); });
+addEventListener('resize', () => { if (REST && REST.el.matches('.mini,.at')) restDock(REST.el); });
 /* Dừng: giữ nguyên số giây còn lại (REST.left, ms); Tiếp: đếm tiếp từ đó */
 const restLeft = () => REST.left != null ? REST.left : REST.end - Date.now();
 function restPause(b) {
