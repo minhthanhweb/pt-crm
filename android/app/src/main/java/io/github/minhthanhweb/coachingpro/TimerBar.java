@@ -22,7 +22,7 @@ final class TimerBar {
     static final String RUN = "dong_ho", DONE = "het_gio", DONE_VIB = "het_gio_rung";
     private static final long[] BUZZ = {0, 400, 150, 400, 150, 400, 350, 400, 150, 400, 150, 700};
 
-    private static SharedPreferences sp(Context c) { return c.getSharedPreferences("timer", 0); }
+    static SharedPreferences sp(Context c) { return c.getSharedPreferences("timer", 0); }
     private static NotificationManager nm(Context c) { return c.getSystemService(NotificationManager.class); }
 
     /** s = kết quả của timer-take.js. Giờ kết thúc và giờ bắt đầu tính theo đồng hồ máy. */
@@ -35,6 +35,7 @@ final class TimerBar {
             channels(c);
             if (cd >= 0) { nm(c).cancel(ID_DONE); nm(c).notify(ID_CD, bar(c, true, at + cd)); alarm(c, at + cd); }
             if (sw >= 0) nm(c).notify(ID_SW, bar(c, false, at - sw));
+            TimerPill.sync(c);
         } catch (Exception e) { /* không có đồng hồ đang chạy */ }
     }
 
@@ -43,16 +44,17 @@ final class TimerBar {
         c.getSystemService(AlarmManager.class).cancel(send(c, "done"));
         nm(c).cancel(ID_CD); nm(c).cancel(ID_SW); nm(c).cancel(ID_DONE);
         sp(c).edit().clear().commit();
+        TimerPill.sync(c);
     }
     static long stopped(Context c, String k) { return sp(c).getLong(k, -1); }
 
     static void action(Context c, String a, long now) {
         SharedPreferences p = sp(c);
         long start = p.getLong("start", 0), end = p.getLong("end", 0);
-        if ("stop_sw".equals(a) && start > 0) { p.edit().putLong("start", 0).putLong("sw_ms", now - start).commit(); nm(c).cancel(ID_SW); }
+        if ("stop_sw".equals(a) && start > 0) { p.edit().putLong("start", 0).putLong("sw_ms", now - start).commit(); nm(c).cancel(ID_SW); TimerPill.sync(c); }
         if ("stop_cd".equals(a) && end > 0) {
             p.edit().putLong("end", 0).putLong("cd_ms", Math.max(0, end - now)).commit();
-            c.getSystemService(AlarmManager.class).cancel(send(c, "done")); nm(c).cancel(ID_CD);
+            c.getSystemService(AlarmManager.class).cancel(send(c, "done")); nm(c).cancel(ID_CD); TimerPill.sync(c);
         }
         if ("done".equals(a) && end > 0) {
             p.edit().putLong("end", 0).commit();
@@ -62,6 +64,7 @@ final class TimerBar {
                     .setSmallIcon(R.drawable.ic_timer).setColor(0xFF0F8A70)
                     .setContentTitle(en ? "Rest is over" : "Hết giờ nghỉ").setContentText(en ? "Start the next set." : "Vào hiệp tiếp theo.")
                     .setCategory(Notification.CATEGORY_ALARM).setContentIntent(WidgetData.open(c)).setAutoCancel(true).setTimeoutAfter(120000).build());
+            TimerPill.done(c);
         }
     }
 

@@ -67,7 +67,22 @@ public class MainActivity extends Activity {
         makeWeb();
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8);
+        else h.postDelayed(this::askPill, 2500);
         if (b == null || web.restoreState(b) == null) web.loadUrl(HOME);
+    }
+
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { super.onRequestPermissionsResult(q, p, r); if (q == 8) askPill(); }
+
+    /** Hỏi một lần: cho thanh đồng hồ nổi trên màn hình chính. */
+    private void askPill() {
+        if (isFinishing() || isDestroyed() || TimerPill.allowed(this) || getSharedPreferences("pill", 0).getBoolean("asked", false)) return;
+        getSharedPreferences("pill", 0).edit().putBoolean("asked", true).apply();
+        new android.app.AlertDialog.Builder(this).setTitle("Đồng hồ nổi")
+                .setMessage("Khi đang bấm giờ mà bạn ra màn hình chính, đồng hồ sẽ nổi ở đầu màn hình. Bấm Bật, chọn Coaching Pro rồi gạt cho phép.")
+                .setPositiveButton("Bật", (d, w) -> {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+                    catch (ActivityNotFoundException e) { toast("Vào Cài đặt > Ứng dụng > Coaching Pro > Hiển thị trên ứng dụng khác"); }
+                }).setNegativeButton("Không", null).show();
     }
 
     private void makeWeb() {

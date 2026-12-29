@@ -22,7 +22,7 @@ import java.util.Calendar;
 /** Hỏi web xem có APK mới không (apk/version.json). Android chỉ cho cài đè nếu file ký cùng khóa. */
 final class Updater {
     static final String BASE = "https://minhthanhweb.github.io/pt-crm/apk/", APK = BASE + "coaching-pro.apk";
-    private static final long GAP = 6 * 3600000L, LATER = 24 * 3600000L;
+    private static final long GAP = 3600000L, LATER = 24 * 3600000L;
 
     static final class Info { int code; String name, notes; }
 

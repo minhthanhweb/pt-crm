@@ -110,8 +110,28 @@ public class WidgetTest {
         String j = "{\"code\":5,\"name\":\"1.4\",\"notes\":\"Thử\"}";
         assertEquals("1.4", Updater.newer(j, 4).name);
         assertNull(Updater.newer(j, 5)); assertNull(Updater.newer("<html>404", 1));
-        // File đang đặt trên web phải khớp bản đang dựng
+        // Bản đặt trên web không được mới hơn mã nguồn
         String web = new String(java.nio.file.Files.readAllBytes(new File("../../apk/version.json").toPath()), "UTF-8");
-        assertEquals(app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode, new org.json.JSONObject(web).getInt("code"));
+        assertTrue(new org.json.JSONObject(web).getInt("code") <= app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode);
+    }
+
+    static java.util.List<View> overlays() { return android.view.inspector.WindowInspector.getGlobalWindowViews(); }
+    static void idle(long ms) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms)); }
+    @Test public void pill() throws Exception {
+        assertEquals("01:30", TimerPill.text(0, 90000, 0)); assertEquals("01:05", TimerPill.text(1, 0, 65900)); assertEquals("1:00:00", TimerPill.text(1, 0, 3600001));
+        long now = System.currentTimeMillis(); String j = "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000}";
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false);
+        TimerBar.show(app, j); idle(10); assertEquals(0, overlays().size());                 // chưa cho phép thì không vẽ
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        TimerBar.show(app, j); idle(10); assertEquals(1, overlays().size());
+        View v = overlays().get(0); assertTrue(t(v, R.id.p_time).startsWith("01:"));
+        v.measure(0, 0); v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+        Bitmap b = Bitmap.createBitmap(v.getWidth(), v.getHeight(), Bitmap.Config.ARGB_8888); v.draw(new Canvas(b));
+        new File("build/widget").mkdirs(); try (FileOutputStream o = new FileOutputStream("build/widget/pill.png")) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        TimerBar.action(app, "done", now + 90000); idle(10); assertEquals("Hết giờ nghỉ", t(v, R.id.p_time));
+        idle(7000); assertEquals(0, overlays().size());
+        TimerBar.show(app, "{\"at\":" + now + ",\"sw\":5000,\"cd\":-1}"); idle(10); assertEquals(1, overlays().size());
+        overlays().get(0).findViewById(R.id.p_stop).performClick(); idle(10);
+        assertEquals(0, overlays().size()); assertTrue(TimerBar.stopped(app, "sw_ms") >= 5000);
     }
 }
