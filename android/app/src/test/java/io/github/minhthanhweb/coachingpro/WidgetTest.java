@@ -105,4 +105,13 @@ public class WidgetTest {
         assertEquals(TimerBar.DONE_VIB, nm.getActiveNotifications()[0].getNotification().getChannelId());
         TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length); assertEquals(-1, TimerBar.stopped(app, "sw_ms"));
     }
+
+    @Test public void updateInfo() throws Exception {
+        String j = "{\"code\":5,\"name\":\"1.4\",\"notes\":\"Thử\"}";
+        assertEquals("1.4", Updater.newer(j, 4).name);
+        assertNull(Updater.newer(j, 5)); assertNull(Updater.newer("<html>404", 1));
+        // File đang đặt trên web phải khớp bản đang dựng
+        String web = new String(java.nio.file.Files.readAllBytes(new File("../../apk/version.json").toPath()), "UTF-8");
+        assertEquals(app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode, new org.json.JSONObject(web).getInt("code"));
+    }
 }

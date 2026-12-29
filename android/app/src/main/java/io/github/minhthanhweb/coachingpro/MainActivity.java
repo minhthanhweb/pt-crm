@@ -155,6 +155,7 @@ public class MainActivity extends Activity {
     // App ẩn / hiện lại: chuyển đồng hồ qua lại giữa web và thanh thời gian của Android
     @Override protected void onStart() {
         super.onStart(); shown = true;
+        Updater.check(this);
         web.evaluateJavascript(giveJs + "(" + TimerBar.stopped(this, "sw_ms") + "," + TimerBar.stopped(this, "cd_ms") + ")", r -> {
             if (r != null && r.contains("ok")) TimerBar.hide(getApplicationContext());
         });
