@@ -4,6 +4,7 @@
 - Nhắc giờ dạy: `Reminder.java`, số phút báo trước là `LEAD_MIN`. Chạy ngay trên máy, không cần máy chủ.
 - Thanh thời gian: `TimerBar.java`. App ẩn thì `timer-take.js` giao đồng hồ `TMR` cho Android, hiện lại thì `timer-give.js` trả về web.
 - Hết giờ: `Buzz.java` rung 1 phút (đổi ở `ON`, `OFF`, `TOTAL`), tắt khi bấm Dừng, gạt thông báo, mở app hoặc chạm màn hình. App đang mở thì `bridge.js` đổi chuỗi rung dài trên 1,5 giây của web thành rung này; rung ngắn khi chạm giữ nguyên.
+- `TimerService.java` giữ app thức trong lúc đếm giờ nghỉ và lúc rung (máy OPPO, OnePlus đóng băng app ẩn). Kênh thông báo hết giờ cũng tự rung 1 phút để dự phòng; đổi kiểu rung của kênh thì phải đổi mã kênh.
 - Đồng hồ nổi: `TimerPill.java` (cần quyền Hiển thị trên ứng dụng khác), vì thanh Live Update của Android 16 tùy hãng máy.
 - Bản mới: `Updater.java` đọc `apk/version.json` trên web. Phát hành = dựng APK, chép vào `apk/coaching-pro.apk`, sửa `apk/version.json` (code = versionCode), đẩy main.
 - Dựng: `gradle assembleRelease -PkeyProps=<đường dẫn>/key.properties`. Tăng `versionCode` mỗi lần phát hành và luôn ký bằng cùng một khóa, nếu không máy sẽ không cho cài đè.

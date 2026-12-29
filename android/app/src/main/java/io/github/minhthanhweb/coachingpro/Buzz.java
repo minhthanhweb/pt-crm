@@ -2,6 +2,7 @@ package io.github.minhthanhweb.coachingpro;
 
 import android.content.Context;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -20,7 +21,9 @@ final class Buzz {
         Vibrator v = c.getSystemService(Vibrator.class);
         if (v == null || !v.hasVibrator()) return;
         on = true;
-        v.vibrate(VibrationEffect.createWaveform(pattern(), -1), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        // Máy để chế độ rung: rung như có cuộc gọi, chế độ này chắc chắn được phép. Còn lại: như báo thức.
+        boolean vibMode = c.getSystemService(AudioManager.class).getRingerMode() == AudioManager.RINGER_MODE_VIBRATE;
+        v.vibrate(VibrationEffect.createWaveform(pattern(), -1), new AudioAttributes.Builder().setUsage(vibMode ? AudioAttributes.USAGE_NOTIFICATION_RINGTONE : AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
     }
     static synchronized void stop(Context c) {
         if (!on) return;

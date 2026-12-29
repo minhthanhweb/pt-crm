@@ -123,10 +123,25 @@ public class WidgetTest {
         TimerBar.show(app, j); assertFalse(vib().isVibrating());
         TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
         android.app.Notification n = nm.getActiveNotifications()[0].getNotification();
-        assertEquals("Dừng", n.actions[0].title.toString()); assertNotNull(n.deleteIntent); assertFalse(nm.getNotificationChannel(n.getChannelId()).shouldVibrate());
+        assertEquals("Dừng", n.actions[0].title.toString()); assertNotNull(n.deleteIntent); assertArrayEquals(TimerBar.LONG, nm.getNotificationChannel(n.getChannelId()).getVibrationPattern());
         TimerBar.action(app, "quiet", now + 5000); assertTrue(vib().isCancelled()); assertEquals(0, nm.getActiveNotifications().length);
         TimerBar.show(app, j); TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
         TimerBar.hide(app); assertTrue(vib().isCancelled());       // mở app
+    }
+
+    @Test public void service() {
+        long sum = 0; for (long x : TimerBar.LONG) sum += x; assertEquals(60000, sum); assertTrue(TimerBar.LONG.length <= 17);
+        long now = System.currentTimeMillis(); android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
+        TimerBar.show(app, "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000}");
+        android.content.Intent i = org.robolectric.Shadows.shadowOf(app).getNextStartedService(); assertEquals(TimerService.class.getName(), i.getComponent().getClassName());
+        org.robolectric.android.controller.ServiceController<TimerService> s = Robolectric.buildService(TimerService.class, i).create().startCommand(0, 1);
+        org.robolectric.shadows.ShadowService ss = org.robolectric.Shadows.shadowOf(s.get());
+        assertEquals(TimerBar.ID_CD, ss.getLastForegroundNotificationId());
+        idle(80000); assertFalse(vib().isVibrating());
+        idle(11000); assertTrue("hết giờ phải rung", vib().isVibrating()); assertEquals(TimerBar.ID_DONE, ss.getLastForegroundNotificationId());      // không cần báo thức của máy
+        assertEquals(0, TimerBar.sp(app).getLong("end", 0)); assertFalse(ss.isStoppedBySelf());
+        idle(62000); assertTrue(ss.isStoppedBySelf());
+        s.destroy(); TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length);
     }
 
     static java.util.List<View> overlays() { return android.view.inspector.WindowInspector.getGlobalWindowViews(); }
