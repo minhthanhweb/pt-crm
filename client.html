@@ -473,7 +473,7 @@ html.embed .wt-tm{position:relative;left:auto;right:auto;bottom:auto;width:100%}
 /* đồng hồ nghỉ thu gọn: hình tròn, vòng ngoài là thời gian còn lại */
 html:not(.embed) .wt-tm{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html:not(.embed) .wt-tm.mini{left:var(--rx)!important;top:var(--ry)!important;right:auto!important;bottom:auto!important;width:68px;height:68px;margin:0;padding:0;border-radius:50%;justify-content:center;cursor:pointer;transition:left .28s cubic-bezier(.3,1.2,.5,1),top .28s cubic-bezier(.3,1.2,.5,1)}
-html:not(.embed) .wt-tm.at:not(.mini){left:var(--rl)!important;top:calc(var(--ry) + 2px)!important;right:auto!important;bottom:auto!important;width:var(--rw);max-width:none;margin:0}
+html:not(.embed) .wt-tm.at:not(.mini){left:var(--rl)!important;top:var(--rt)!important;right:auto!important;bottom:auto!important;width:var(--rw);max-width:none;margin:0}
 html:not(.embed) .wt-tm .t{cursor:pointer}.wt-tm .t b{width:max-content}.wt-tm .rg{display:none}
 html:not(.embed) .wt-tm.mini.drag{transition:none;cursor:grabbing}
 .wt-tm.mini :is(button,i,.t span){display:none}.wt-tm.mini .t{flex:none}html:not(.embed) .wt-tm.mini .t b{font-size:18px}
@@ -1498,7 +1498,9 @@ function restDock(el) {
     const gr = hit('#grBub'); if (gr) y = gr.top - RM_W - 8 > top ? gr.top - RM_W - 14 : gr.bottom + 8;
     restPut(el, x, y);
     /* thanh mở ra: trải từ chính chỗ hình tròn vào phía trong */
-    const w = Math.min(440, W - 24); el.style.setProperty('--rw', w + 'px'); el.style.setProperty('--rl', Math.max(12, Math.min(W - 12 - w, restPos.r ? x + RM_W - w : x)) + 'px'); el.classList.toggle('fr', !!restPos.r);
+    const w = Math.min(440, W - 24), l = Math.max(12, Math.min(W - 12 - w, restPos.r ? x + RM_W - w : x)), n = document.querySelector('.hd-tabs'), m = n && n.getBoundingClientRect();
+    const de = m && m.width > m.height && l < m.right && l + w > m.left && y < m.bottom + 6 && y + RM_W > m.top - 6; /* thanh dài đè menu đáy thì nằm ngay trên menu */
+    el.style.setProperty('--rw', w + 'px'); el.style.setProperty('--rl', l + 'px'); el.style.setProperty('--rt', (de ? m.top - RM_W - 8 : y + 2) + 'px'); el.classList.toggle('fr', !!restPos.r);
 }
 function restMini(on) {
     const el = REST && REST.el; if (!el) return; clearTimeout(REST.idle);
@@ -1548,7 +1550,7 @@ function restMiniInit(el) {
     };
     /* bắt trước các nút: vừa kéo xong thì không tính là bấm; đang tròn thì chạm = mở (hết giờ rồi thì chạm = đóng) */
     const open = () => { if (REST && REST.over) return restStop(); restMorph(false); };
-    el.addEventListener('click', (e) => { if (Date.now() - dragEnd < 350) { dragEnd = 0; e.stopPropagation(); return; } if (REST && REST.stop) { e.stopPropagation(); return; } if (el.classList.contains('mini')) { e.stopPropagation(); open(); } else if (REST && !REST.over) { if (e.target.closest('.t')) { restPos.m = 1; restKeep(); restMorph(true); } else restIdle(); } }, true); /* bấm vào số giờ = thu lại */
+    el.addEventListener('click', (e) => { if (Date.now() - dragEnd < 350) { dragEnd = 0; e.stopPropagation(); return; } if (REST && REST.stop && !(e.target.closest('[data-rt]') && +el.style.getPropertyValue('--bo') > .5)) { e.stopPropagation(); return; } if (el.classList.contains('mini')) { e.stopPropagation(); open(); } else if (REST && !REST.over) { if (e.target.closest('.t')) { restPos.m = 1; restKeep(); restMorph(true); } else restIdle(); } }, true); /* bấm vào số giờ = thu lại */
     el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (el.classList.contains('mini')) open(); } });
     restMini(!!restPos.m); el.classList.add('new');
 }
