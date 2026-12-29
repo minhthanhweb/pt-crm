@@ -34,4 +34,36 @@
       PTNative.share([d.text, d.url].filter(Boolean).join('\n')); return Promise.resolve();
     };
   }
+
+  /* Chữ giờ / pin sáng hay tối: nhìn nền đang nằm ở mép trên màn hình (app, màn đăng nhập, đồng hồ, xem ảnh...) */
+  var last = null, wait = 0;
+  function lum(c) { var m = /rgba?\(([\d.]+)[, ]+([\d.]+)[, ]+([\d.]+)(?:[, /]+([\d.]+))?/.exec(c); return !m || (m[4] !== undefined && +m[4] < .5) ? -1 : (.299 * m[1] + .587 * m[2] + .114 * m[3]) / 255; }
+  function topDark() {
+    var L = document.elementsFromPoint(innerWidth / 2, 3).concat(document.body, document.documentElement);
+    for (var i = 0; i < L.length; i++) {
+      var s = getComputedStyle(L[i]), v = lum(s.backgroundColor);
+      if (v >= 0) return v < .5;
+      if (/gradient/.test(s.backgroundImage)) { var g = lum(s.backgroundImage); if (g >= 0) return g < .5; }
+    }
+    return false;
+  }
+  /* Dải sau giờ / pin cùng màu nền trang, không thành một vạch riêng; vẫn mờ để chữ cuộn qua không chồng lên giờ */
+  var css = document.createElement('style'), bg = '';
+  css.textContent = 'body::before{background:color-mix(in srgb,var(--ptbg) 86%,transparent)!important}';
+  function band() {
+    var c = getComputedStyle(document.body).backgroundColor; if (lum(c) < 0) c = getComputedStyle(document.documentElement).backgroundColor;
+    if (lum(c) < 0 || c === bg) return;
+    bg = c; document.body.style.setProperty('--ptbg', c); if (!css.parentNode) document.head.appendChild(css);
+  }
+  window.__ptBars = function (force) {
+    clearTimeout(wait);
+    wait = setTimeout(function () { band(); var d = topDark(); if (force || d !== last) { last = d; PTNative.bars(d); } }, 150);
+  };
+  function watch() {
+    new MutationObserver(function () { __ptBars(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-pal'] });
+    new MutationObserver(function () { __ptBars(); }).observe(document.body, { childList: true });
+    setInterval(function () { if (!document.hidden) __ptBars(); }, 2000);
+    __ptBars(true);
+  }
+  if (document.body) watch(); else document.addEventListener('DOMContentLoaded', watch);
 })();
