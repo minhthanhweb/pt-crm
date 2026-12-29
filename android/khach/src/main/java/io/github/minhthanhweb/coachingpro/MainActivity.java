@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -57,16 +58,24 @@ public class MainActivity extends Activity {
         bridgeJs = asset("bridge.js"); khachJs = asset("khach.js"); takeJs = asset("rest-take.js"); giveJs = asset("rest-give.js");
         box = new FrameLayout(this);
         setContentView(box);
-        bars(getColor(R.color.bg));
-        // Chừa thanh trạng thái, thanh điều hướng và bàn phím
+        bars();
+        // Tràn toàn màn hình: web tự chừa chỗ cho giờ / pin bằng safe-area. WebView cũ không báo được safe-area thì chừa viền như trước.
+        boolean full = webMajor() >= 136;
         box.setOnApplyWindowInsetsListener((v, in) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
-                return WindowInsets.CONSUMED;
+            if (Build.VERSION.SDK_INT < 30) {
+                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                return in.consumeSystemWindowInsets();
             }
-            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
-            return in.consumeSystemWindowInsets();
+            int bars = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout(), ime = WindowInsets.Type.ime();
+            Insets i = in.getInsets(bars | ime);
+            if (!full) {
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return new WindowInsets.Builder(in).setInsets(bars, Insets.NONE).setInsets(ime, Insets.NONE).build();
+            }
+            if (!in.isVisible(ime)) { v.setPadding(0, 0, 0, 0); return in; }
+            Insets s = in.getInsets(bars);     // đang gõ: chỉ chừa bàn phím ở dưới
+            v.setPadding(0, 0, 0, i.bottom);
+            return new WindowInsets.Builder(in).setInsets(bars, Insets.of(s.left, s.top, s.right, 0)).setInsets(ime, Insets.NONE).build();
         });
 
         makeWeb();
@@ -81,7 +90,11 @@ public class MainActivity extends Activity {
     private void askLink() {
         if (key != null) return;
         key = getLayoutInflater().inflate(R.layout.key, box, false);
-        box.addView(key); bars(getColor(R.color.bg));
+        key.setOnApplyWindowInsetsListener((v, in) -> {      // chừa giờ / pin, thanh vuốt
+            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+            return in;
+        });
+        box.addView(key); key.requestApplyInsets(); barText(night());
         View in = key.findViewById(R.id.k_box);
         int max = Math.round(440 * getResources().getDisplayMetrics().density);      // máy tính bảng, xoay ngang: không kéo dài hết màn
         key.addOnLayoutChangeListener((v, l, t, r, bt, a, c, d, e) -> { int w = r - l > max ? max : -1; if (in.getLayoutParams().width != w) { in.getLayoutParams().width = w; in.post(in::requestLayout); } });
@@ -150,7 +163,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
-                if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='font:16px sans-serif;padding:32px'><p>Không mở được app. Kiểm tra mạng rồi thử lại.</p><p><a href='" + link() + "'>Thử lại</a></p><p><a href='#' onclick='PTKhach.changeLink()'>Đổi link plan</a></p>", "text/html", "utf-8", null);
+                if (r.isForMainFrame()) v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width,viewport-fit=cover'><body style='font:16px sans-serif;padding:calc(32px + env(safe-area-inset-top)) 32px 32px'><p>Không mở được app. Kiểm tra mạng rồi thử lại.</p><p><a href='" + link() + "'>Thử lại</a></p><p><a href='#' onclick='PTKhach.changeLink()'>Đổi link plan</a></p>", "text/html", "utf-8", null);
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -192,14 +205,28 @@ public class MainActivity extends Activity {
         } catch (Exception e) { photo = null; return pick; }
     }
 
-    /** Thanh trạng thái theo màu nền của trang. */
-    private void bars(int bg) {
-        boolean dark = Color.luminance(bg) < 0.4f;
-        box.setBackgroundColor(bg);
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
+    private static int webMajor() {
+        try { return Integer.parseInt(WebView.getCurrentWebViewPackage().versionName.split("\\.")[0]); } catch (Exception e) { return 0; }
+    }
+
+    /** Nền trong suốt sau giờ / pin và thanh vuốt; màu chữ giờ / pin theo nền app (bridge.js báo sang). */
+    private void bars() {
+        android.view.Window w = getWindow();
+        box.setBackgroundColor(getColor(R.color.bg));
+        w.setStatusBarColor(Color.TRANSPARENT); w.setNavigationBarColor(Color.TRANSPARENT);
+        w.setStatusBarContrastEnforced(false); w.setNavigationBarContrastEnforced(false);
+        android.view.WindowManager.LayoutParams lp = w.getAttributes();
+        lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        w.setAttributes(lp);
+        barText(night());
+    }
+    private boolean night() { return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+    private void barText(boolean dark) {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 | (dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
     }
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); pageBars(); }
+    private void pageBars() { web.evaluateJavascript("window.__ptBars&&__ptBars(true)", null); }
 
     private void external(Uri u) {
         String s = u.getScheme();
@@ -231,7 +258,7 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle o) { super.onSaveInstanceState(o); web.saveState(o); }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); box.removeAllViews(); web.destroy(); super.onDestroy(); }
-    @Override public void onBackPressed() { if (key != null && link() != null) { box.removeView(key); key = null; web.evaluateJavascript("getComputedStyle(document.body).backgroundColor", r -> { if (r != null) css(r.replace("\"", "")); }); } else if (key == null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
+    @Override public void onBackPressed() { if (key != null && link() != null) { box.removeView(key); key = null; pageBars(); } else if (key == null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
     @Override protected void onActivityResult(int q, int code, Intent data) {
         super.onActivityResult(q, code, data);
@@ -255,19 +282,14 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
         } catch (Exception e) { throw new RuntimeException(e); }
     }
 
-    private void css(String rgb) {
-        String[] n = rgb.replaceAll("[^0-9,]", "").split(",");
-        if (n.length == 3) bars(Color.rgb(Integer.parseInt(n[0]), Integer.parseInt(n[1]), Integer.parseInt(n[2])));
-    }
-
     /** khach.js gọi sang. */
     private final class Khach {
         @JavascriptInterface public void changeLink() { runOnUiThread(MainActivity.this::askLink); }
-        @JavascriptInterface public void bars(String rgb) { runOnUiThread(() -> { if (key == null && !isDestroyed()) css(rgb); }); }
     }
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
     private final class Bridge {
+        @JavascriptInterface public void bars(boolean dark) { runOnUiThread(() -> { if (key == null && !isDestroyed()) barText(dark); }); }
         @JavascriptInterface public void file(String name, String mime, String b64, boolean share) {
             try {
                 String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0];

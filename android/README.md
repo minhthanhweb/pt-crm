@@ -12,4 +12,5 @@
 - App riêng tên Meal Plan (`...coachingpro.khach`), cài song song app HLV được. Khách dán link plan một lần (`PlanLink.java` đọc link, màn dán là `res/layout/key.xml`), sau đó mở thẳng `client.html`. Đổi link: giữ icon app > Đổi link plan.
 - Dùng chung `TimerBar`, `TimerPill`, `TimerReceiver`, `Updater`, `InstallReceiver`, `bridge.js` của `app/` (chép lúc dựng, xem `khach/build.gradle`): sửa bên `app/` là đủ. `WidgetData.java` bên này chỉ là vài hàm cho phần chung gọi. `MainActivity.java` là bản riêng: sửa lỗi phần WebView thì sửa cả hai.
 - Đồng hồ nghỉ: `rest-take.js` / `rest-give.js` đọc `.wt-tm` và bấm nút `[data-rt="p"]`, `[data-rt="x"]` trong `client.html`. Đổi các tên này, hoặc chữ m:ss, thì sửa 2 file đó.
+- Thử phần JS bằng trang khách thật + Firebase giả: `node khach/thu/dong-ho-nghi.cjs` (cần Playwright).
 - Phát hành: dựng `:khach:assembleRelease`, chép vào `apk/meal-plan.apk`, sửa `apk/version-khach.json`.
