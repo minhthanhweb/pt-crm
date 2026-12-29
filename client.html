@@ -335,7 +335,7 @@ html.nav-l:not(.embed) .hd-tabs{left:calc(8px + var(--sl));right:auto}
 }
 /* máy nhỏ: đồng hồ nghỉ, bảng ghi tạ, nút chọn bữa thu gọn cho vừa cột */
 @media (orientation:landscape) and (min-width:640px) and (max-width:999px){html:not(.embed) .wt-tm{padding-left:12px;gap:6px}html:not(.embed) .wt-tm button{min-width:42px;padding:0 9px;font-size:13px}html:not(.embed) .wt-tm .t{font-size:11px}}
-@media (orientation:landscape) and (min-width:640px) and (max-width:760px){html:not(.embed) .wt-g{grid-template-columns:20px minmax(40px,1fr) 66px 50px 44px;gap:6px}html:not(.embed) .g .pills button{font-size:11.5px;padding:0 2px}html:not(.embed) .g-a .macros{gap:6px}html:not(.embed) .g-a .macros div{padding:7px 8px;font-size:14px}}
+@media (orientation:landscape) and (min-width:640px) and (max-width:760px){html:not(.embed) .wt-g{grid-template-columns:18px minmax(36px,1fr) 82px 44px 42px;gap:5px}html:not(.embed) .wt-g input{font-size:16px;letter-spacing:-.4px}html:not(.embed) .g .pills button{font-size:11.5px;padding:0 2px}html:not(.embed) .g-a .macros{gap:6px}html:not(.embed) .g-a .macros div{padding:7px 8px;font-size:14px}}
 @keyframes hdSlideY{from{transform:translateY(var(--from))}}
 @keyframes lqSquishY{0%{scale:1 1}35%{scale:.86 1.12}70%{scale:1.04 .97}100%{scale:1 1}}
 @media (min-width:1000px){
@@ -430,13 +430,28 @@ html:not(.embed) :is(.wt-tm,.a2hs){right:calc(var(--gr) + 340px + var(--gp))!imp
 .wt-m{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:2px}
 .wt-vid{flex:none;height:44px;min-width:44px;margin:-6px -4px -6px 0;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--red);text-decoration:none}
 .wt-note{font-size:13px;line-height:1.5;background:var(--yl-bg);color:var(--yl);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
-.wt-g{display:grid;grid-template-columns:30px minmax(52px,1fr) 84px 62px 46px;gap:8px;align-items:center}
+.wt-g{display:grid;grid-template-columns:30px minmax(48px,1fr) 94px 60px 46px;gap:8px;align-items:center}
 .wt-g.hd{font-size:11px;font-weight:700;color:var(--mute);text-align:center}
 .wt-g.hd span:nth-child(2){text-align:left}
 .wt-s{font-size:14px;font-weight:800;text-align:center;color:var(--mute)}
 .wt-p{font-size:13px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
 .wt-p em{display:block;font-style:normal;font-size:11.5px;font-weight:800;white-space:nowrap}.wt-p em.up{color:var(--acc)}.wt-p em.dn{color:var(--amb-t)}
 .wt-g input{width:100%;height:46px;border:1.5px solid var(--bd);border-radius:12px;text-align:center;font-size:17px;font-weight:800;background:var(--card);padding:0 4px;font-variant-numeric:tabular-nums}
+.wt-k{position:relative;min-width:0}.wt-k:has(.wt-pk:not([hidden])) input{padding:0 24px 0 2px}
+.wt-pk{position:absolute;right:2px;top:2px;bottom:2px;width:24px;border:0;border-radius:0 10px 10px 0;background:none;color:var(--acc);display:flex;align-items:center;justify-content:center;padding:0}
+.wt-pk[hidden]{display:none}.wt-pk::after{content:"";position:absolute;inset:-6px -3px -6px -4px}.wt-pk:active{transform:scale(.9)}
+/* Bánh xe chọn nhanh kg, reps */
+.pk-ov{position:fixed;inset:0;z-index:130;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pk{position:fixed;height:280px;border-radius:22px;overflow:hidden;color:var(--ink);background:var(--card);background:color-mix(in srgb,var(--card) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid var(--line);box-shadow:0 16px 44px rgba(0,0,0,.24);animation:pkIn .26s cubic-bezier(.3,1.2,.5,1) both}
+@keyframes pkIn{from{opacity:0;transform:scale(.94)}}
+.pk-ov.out{pointer-events:none}.pk-ov.out .pk{opacity:0;transform:scale(.96);transition:opacity .18s,transform .18s;animation:none}
+.pk-cap{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px;font-weight:600}.pk-d{font-weight:800}.pk-d.up{color:var(--acc)}.pk-d.dn{color:var(--amb-t)}
+.pk-body{position:relative;height:236px;display:grid;grid-template-columns:1.1fr .9fr 1.15fr}.pk-body.two{grid-template-columns:1.1fr .9fr}
+.pk-hl{position:absolute;left:8px;right:8px;top:96px;height:44px;border-radius:13px;background:var(--tint);border:1px solid var(--done-bd)}
+.pk-l{position:relative;overflow-y:auto;scroll-snap-type:y mandatory;padding:96px 0;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y;perspective:600px;-webkit-mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent);mask-image:linear-gradient(transparent,#000 32%,#000 68%,transparent)}
+.pk-l::-webkit-scrollbar{display:none}
+.pk-l>div{height:44px;line-height:44px;scroll-snap-align:center;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}.pk-l small{font-size:12px}
+@media (prefers-reduced-motion:reduce){.pk{animation:none}}
 .wt-g input::placeholder{color:var(--ph);font-weight:600}
 .wt-ok{width:46px;height:46px;border-radius:12px;border:1.5px solid var(--bd);background:var(--card);color:var(--bd);display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,transform .15s}
 .wt-ok:active{transform:scale(.92)}
@@ -455,8 +470,18 @@ html.embed .wt-tm{position:relative;left:auto;right:auto;bottom:auto;width:100%}
 .wt-tm.pause i{background:#fbbf24}.wt-tm.pause [data-rt="p"]{background:#fff;color:#111}
 @media (max-width:400px){.wt-tm{padding-left:12px;gap:6px}.wt-tm button{min-width:42px;padding:0 9px;font-size:13px}.wt-tm .t{font-size:11px}.wt-tm .t b{font-size:21px}}
 .wt-tm.end{background:var(--end)}
+/* đồng hồ nghỉ thu gọn: hình tròn, vòng ngoài là thời gian còn lại */
+html:not(.embed) .wt-tm{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html:not(.embed) .wt-tm.mini{left:var(--rx)!important;top:var(--ry)!important;right:auto!important;bottom:auto!important;width:68px;height:68px;margin:0;padding:0;border-radius:50%;justify-content:center;cursor:pointer;transition:left .28s cubic-bezier(.3,1.2,.5,1),top .28s cubic-bezier(.3,1.2,.5,1);animation:rmIn .24s ease-out}
+@keyframes rmIn{from{transform:scale(.7);opacity:.3}}
+html:not(.embed) .wt-tm.mini.drag{transition:none;cursor:grabbing}
+.wt-tm.mini button,.wt-tm.mini .t span{display:none}.wt-tm.mini .t{flex:none}html:not(.embed) .wt-tm.mini .t b{font-size:18px}
+.wt-tm.mini i{inset:4px;width:auto;height:auto;border-radius:50%;transform:none!important;background:conic-gradient(var(--rg,var(--sel-hi)) calc(var(--p,1)*360deg),rgba(255,255,255,.18) 0)!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+html.dark .wt-tm.mini{--rg:var(--acc2)}html .wt-tm.mini.pause{--rg:#fbbf24}
+html:not(.embed) .wt-tm.mini.end{animation:rmEnd .7s ease-in-out infinite alternate}@keyframes rmEnd{to{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){html:not(.embed) .wt-tm.mini,html:not(.embed) .wt-tm.mini.end{animation:none;transition:none}}
 html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
-@media (max-width:350px){.wt-g{grid-template-columns:22px minmax(44px,1fr) 72px 52px 44px;gap:6px}}
+@media (max-width:350px){.wt-g input{font-size:16px;letter-spacing:-.4px}.wt-g{grid-template-columns:22px minmax(36px,1fr) 82px 46px 44px;gap:6px}}
 /* Tổng kết tuần (hiện vào Thứ Hai) */
 .wk{position:relative;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;border:1px solid var(--wkb);background:linear-gradient(160deg,var(--wk1),var(--wk2));overflow:hidden}
 .wk.t1{--wk1:#ecfdf5;--wk2:#d1fae5;--wkb:#a7f3d0;--wkc:#047857}
@@ -1066,6 +1091,7 @@ const wkEx = (id) => { for (const d of wkSess()) { const x = d.ex.find((e) => e.
 const wkRaw = (id) => (S.wk && S.wk.ex && S.wk.ex[id]) || {};
 const wkVal = (id, sn, k) => { const m = wkRaw(id)[k || 'w']; return m && m[sn] != null ? String(m[sn]) : ''; };
 const wkSets = (ex) => ex.x ? 0 : Math.min( /* x = bài giãn, giữ: không ghi kg */ 10, Math.max(1, Number(ex.s) || 2));
+const I_WAND = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11M13 7l4 4"/><path d="M18 2.5v4M16 4.5h4M7 3v3M5.5 4.5h3M20 14v3M18.5 15.5h3"/></svg>';
 const kgN = (v) => { const m = String(v == null ? '' : v).replace(',', '.').match(/^\s*(\d+(\.\d+)?)/); return m ? parseFloat(m[1]) : null; };
 const kgS = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 const vnKey = (t) => String(t || '').toLowerCase().trim().replace(/\s+/g, ' ');
@@ -1176,10 +1202,61 @@ function wkPrevHtml(e, sn) {
     const p = kgN(l.v), df = p != null && v != null ? Math.round((v - p) * 100) / 100 : 0;
     return '<span data-no-tr>' + esc(p != null ? kgS(p) + ' kg' : l.v) + (l.r ? ' ×' + esc(l.r) : '') + '</span>' + (df ? '<em class="' + (df > 0 ? 'up' : 'dn') + '">' + (df > 0 ? '+' : '−') + kgS(Math.abs(df)) + ' kg</em>' : '');
 }
+/* ---- Chọn nhanh (giống Điền thông minh ở Tăng tạ của app HLV): bánh xe kg + số lẻ + reps, mốc là số đang có ----
+   Mốc: số trong ô, chưa có thì số lần trước, chưa có nữa thì set vừa ghi phía trên. Không có mốc hoặc ghi chữ (BW) thì ẩn nút, khách gõ tay. */
+function wkRef(e, sn) {
+    const v = wkVal(e.id, sn); if (v) return kgN(v) == null ? null : { kg: kgN(v), t: 'Đang điền', cur: 1 };
+    const l = wkLast(e, sn); if (l) return kgN(l.v) == null ? null : { kg: kgN(l.v), t: 'Lần trước', r: l.r };
+    for (let i = sn - 1; i > 0; i--) { const u = kgN(wkVal(e.id, i)); if (u != null) return { kg: u, t: 'Set trước', r: wkVal(e.id, i, 'r') }; }
+    return null;
+}
+function wkPick(id, sn, btn) {
+    const e = wkEx(id); if (document.activeElement) document.activeElement.blur(); /* số đang gõ dở được lưu trước */
+    const ref = e && wkRef(e, sn); if (!ref) return;
+    const IH = 44, FR = [0, .25, .5, .75], base = Math.floor(ref.kg), lo = Math.max(0, base - 10), seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const sec = /s$/i.test(String(e.r || '').trim()), rp = parseInt(wkVal(id, sn, 'r') || ref.r || e.r, 10); /* bài tính giây thì không có cột reps */
+    const cols = [{ a: seq(lo, base + 10), f: (k) => k + '<small> kg</small>', at: base - lo }, { a: FR, f: (k) => '+' + kgS(k), at: Math.round((ref.kg - base) * 4) % 4 }];
+    if (!sec) { const a = seq(1, Math.max(30, (rp || 0) + 5)); cols.push({ a, f: (k) => k + '<small> reps</small>', at: (rp > 0 ? rp : 10) - 1 }); }
+    const at = btn.getBoundingClientRect(), w = Math.min(innerWidth - 16, sec ? 250 : 330), h = 280, clamp = (v, m) => Math.max(8, Math.min(m, v));
+    const ov = document.createElement('div'); ov.className = 'pk-ov';
+    ov.innerHTML = '<div class="pk" role="dialog" aria-label="Chọn nhanh" style="width:' + w + 'px;left:' + clamp(at.left + at.width / 2 - w / 2, innerWidth - w - 8) + 'px;top:' + clamp(at.top + at.height / 2 - h / 2, innerHeight - h - 8) + 'px">' +
+        '<div class="pk-cap"><span>' + ref.t + ' <b>' + kgS(ref.kg) + '</b></span><span class="pk-d"></span></div>' +
+        '<div class="pk-body' + (sec ? ' two' : '') + '"><i class="pk-hl"></i>' + cols.map((c) => '<div class="pk-l" data-no-tr>' + c.a.map((k) => '<div>' + c.f(k) + '</div>').join('') + '</div>').join('') + '</div></div>';
+    document.body.appendChild(ov);
+    const d = ov.querySelector('.pk-d'), kg = () => cols[0].a[cols[0].at] + FR[cols[1].at];
+    const cap = () => { const x = Math.round((kg() - ref.kg) * 100) / 100; d.textContent = x ? (x > 0 ? '+' : '−') + kgS(Math.abs(x)) + ' kg' : ref.t === 'Lần trước' ? '= lần trước' : ''; d.className = 'pk-d' + (x > 0 ? ' up' : x < 0 ? ' dn' : ''); };
+    const close = (save) => {
+        if (ov.classList.contains('out')) return; ov.classList.add('out'); setTimeout(() => ov.remove(), 200); document.removeEventListener('keydown', key);
+        if (!save) return;
+        restBeep.unlock(); const v = String(kg()); if (kgN(wkVal(id, sn)) !== kg()) wkPut(id, sn, v);
+        if (!sec) { const n = String(cols[2].a[cols[2].at]); if (wkVal(id, sn, 'r') !== n) { wkSet(id, sn, 'r', n); wkPaint(id, sn); } }
+    };
+    const key = (ev) => { if (ev.key === 'Escape') close(false); if (ev.key === 'Enter') { ev.preventDefault(); close(true); } };
+    ov.querySelectorAll('.pk-l').forEach((list, ci) => {
+        const c = cols[ci], items = [...list.children], to = (i) => list.scrollTo({ top: Math.max(0, Math.min(items.length - 1, i)) * IH, behavior: 'smooth' });
+        const paint = () => { const p = list.scrollTop / IH, k = Math.max(0, Math.min(items.length - 1, Math.round(p)));
+            items.forEach((el, i) => { const q = i - p; if (Math.abs(q) > 4) return; el.style.transform = 'rotateX(' + -q * 20 + 'deg) scale(' + (1 - Math.min(1, Math.abs(q) / 3) * .12) + ')'; el.style.opacity = 1 - Math.min(1, Math.abs(q) / 3) * .7; });
+            if (k !== c.at) { c.at = k; if (navigator.vibrate) navigator.vibrate(4); cap(); } };
+        list.scrollTop = c.at * IH; paint();
+        list.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
+        /* bấm số đang nằm giữa = chốt và đóng; bấm số khác thì cuộn tới số đó */
+        let drag = false, acc = 0;
+        list.addEventListener('click', (ev) => { const i = items.indexOf(ev.target.closest('.pk-l>div')); if (i < 0 || drag) return; if (i === c.at) close(true); else to(i); });
+        /* chuột: mỗi nấc lăn = 1 số, hoặc nhấn giữ kéo */
+        list.addEventListener('wheel', (ev) => { ev.preventDefault(); acc += ev.deltaMode ? ev.deltaY * 50 : ev.deltaY; if (Math.abs(acc) >= 50) { to(c.at + Math.sign(acc)); acc = 0; } }, { passive: false });
+        list.addEventListener('mousedown', (ev) => { const y = ev.clientY, st = list.scrollTop; ev.preventDefault(); drag = false; list.style.scrollSnapType = 'none';
+            const mv = (m) => { if (Math.abs(m.clientY - y) > 4) drag = true; if (drag) list.scrollTop = st - (m.clientY - y); };
+            const up = () => { document.removeEventListener('mousemove', mv); document.removeEventListener('mouseup', up); if (drag) to(Math.round(list.scrollTop / IH)); setTimeout(() => { list.style.scrollSnapType = ''; }, 300); };
+            document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); });
+    });
+    cap(); document.addEventListener('keydown', key);
+    ov.addEventListener('click', (ev) => { if (ev.target === ov) close(true); }); /* chạm ra ngoài = chốt, giống app HLV */
+    ['touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach((n) => ov.addEventListener(n, (ev) => ev.stopPropagation(), { passive: true })); /* không kéo theo thao tác vuốt chuyển mục của trang */
+}
 function wkRow(e, sn) {
     const v = wkVal(e.id, sn), r = wkVal(e.id, sn, 'r'), l = wkLast(e, sn), txt = l && kgN(l.v) == null;
     return '<div class="wt-g' + (v ? ' on' : '') + '" data-row="' + esc(e.id) + '|' + sn + '"><div class="wt-s">' + sn + '</div><div class="wt-p">' + wkPrevHtml(e, sn) + '</div>' +
-        '<input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (l ? esc(kgN(l.v) != null ? kgS(kgN(l.v)) : l.v) : '') + '" value="' + esc(v.replace('.', ',')) + '">' +
+        '<div class="wt-k"><input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (l ? esc(kgN(l.v) != null ? kgS(kgN(l.v)) : l.v) : '') + '" value="' + esc(v.replace('.', ',')) + '"><button class="wt-pk" data-act="wkpick" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-label="Chọn nhanh số kg và reps, set ' + sn + '"' + (wkRef(e, sn) ? '' : ' hidden') + '>' + I_WAND + '</button></div>' +
         '<input data-wk="r" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="numeric" maxlength="4" enterkeyhint="done" autocomplete="off" aria-label="Số reps set ' + sn + '" placeholder="' + esc(String(e.r || '').slice(0, 6)) + '" value="' + esc(r) + '">' +
         '<button class="wt-ok" data-act="wkok" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-pressed="' + !!v + '" aria-label="Xong set ' + sn + '">' + I_CHECK + '</button></div>';
 }
@@ -1258,7 +1335,8 @@ function wkPaint(id, sn) {
     const row = Array.from(document.querySelectorAll('[data-row]')).find((x) => x.dataset.row === id + '|' + sn);
     if (row) { const v = wkVal(id, sn); row.classList.toggle('on', !!v); row.querySelector('.wt-p').innerHTML = wkPrevHtml(e, sn); row.querySelector('.wt-ok').setAttribute('aria-pressed', !!v);
         [['w', v.replace('.', ',')], ['r', wkVal(id, sn, 'r')]].forEach((p) => { const i = row.querySelector('[data-wk="' + p[0] + '"]'); if (i !== document.activeElement || p[0] === 'w') i.value = p[1]; });
-        const card = row.closest('.wt-ex'); card.classList.toggle('done', wkExDone(e)); const bw = card.querySelector('.wt-bw'); if (bw && v) bw.remove(); }
+        const card = row.closest('.wt-ex'); card.classList.toggle('done', wkExDone(e)); const bw = card.querySelector('.wt-bw'); if (bw && v) bw.remove();
+        card.querySelectorAll('.wt-pk').forEach((b) => { b.hidden = !wkRef(e, +b.dataset.sn); }); }
     $('wkHead').innerHTML = wkHeadHtml(d);
     if (S.wk && S.wk.done && S.wk.done[d.id]) $('wkEnd').innerHTML = wkDoneHtml(d, S.wk.done[d.id]);
 }
@@ -1357,13 +1435,14 @@ function wkClick(a, b) {
     if (a === 'tab') return tabGo(v);
     if (a === 'wkday') { S.wkSel = v; return render(); }
     if (a === 'wkview') { S.wkAll = !!v; return render(); }
+    if (a === 'wkpick') return wkPick(id, +b.dataset.sn, b);
     if (a === 'wkok') {
         const sn = b.dataset.sn, e = wkEx(id); restBeep.unlock();
         if (wkChg.k === id + '|' + sn && Date.now() - wkChg.at < 600) return; /* vừa gõ số rồi bấm ✓: ô đã được ghi lúc rời ô nhập */
         if (wkVal(id, sn)) return wkPut(id, sn, ''); /* bấm lại = bỏ ghi set này */
         const l = wkLast(e, sn), up = sn > 1 ? wkVal(id, sn - 1) : ''; /* ô trống: lấy số lần trước, chưa có thì lấy set vừa ghi */
         if (l || up) return wkPut(id, sn, l ? l.v : up);
-        const i = b.parentElement.querySelector('[data-wk="w"]'); return i.focus();
+        const i = b.closest('.wt-g').querySelector('[data-wk="w"]'); return i.focus();
     }
     if (a === 'wkbw') { wkPut(id, 1, 'BW'); return; }
     if (a === 'wkfeel') { const f = wkFb(d.id); f.e = f.e === +v ? 0 : +v; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.v === f.e)); return queueSave(); }
@@ -1395,8 +1474,51 @@ function restStart(t, after) {
     el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rt]'); if (!b || !REST) return; if (b.dataset.rt === 'x') return restStop(); if (b.dataset.rt === 'p') return restPause(b); if (REST.left != null) REST.left = Math.max(1000, REST.left + b.dataset.rt * 1000); REST.end += b.dataset.rt * 1000; REST.all = Math.max(REST.all, restLeft() / 1000); restTick(); });
     /* nhúng trong app HLV: khung cao hết trang nên không ghim đáy được, đặt ngay dưới bài đang tập */
     const card = EMB && after; if (card) card.after(el); else { document.body.appendChild(el); document.documentElement.classList.add('wt-on'); }
-    REST = { el, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick();
+    REST = { el, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick(); if (!card) restMiniInit(el);
 }
+/* ---- Đồng hồ nghỉ thu gọn thành hình tròn: kéo thanh đi, hoặc để yên 5 giây. Chạm hình tròn = mở lại, kéo = đổi chỗ (tự nép vào mép gần nhất).
+   Nhớ trên máy (pt_k_rest): r = nép bên phải, y = vị trí dọc 0..1, m = khách đã tự kéo gọn thì set sau hiện sẵn hình tròn. Bản nhúng trong app HLV giữ thanh dài. */
+const RM_W = 68, RM_IDLE = 5000;
+let restPos = { r: 0, y: 1, m: 0 }; try { restPos = Object.assign(restPos, JSON.parse(localStorage.getItem('pt_k_rest') || '{}')); } catch (e) {}
+const restKeep = () => { try { localStorage.setItem('pt_k_rest', JSON.stringify(restPos)); } catch (e) {} };
+function restPut(el, x, y) { el.style.setProperty('--rx', x + 'px'); el.style.setProperty('--ry', y + 'px'); }
+/* Chỗ đậu: nép mép, tránh menu và nút lời chúc */
+function restDock(el) {
+    const cs = getComputedStyle(document.documentElement), sf = (k) => parseFloat(cs.getPropertyValue(k)) || 0, W = document.documentElement.clientWidth, H = innerHeight, top = H > 500 ? 60 : 8;
+    let x = restPos.r ? W - RM_W - 10 - sf('--sr') : 10 + sf('--sl'), y = top + Math.max(0, Math.min(1, restPos.y)) * (H - RM_W - 12 - top);
+    const hit = (q) => { const n = document.querySelector(q), b = n && n.getBoundingClientRect(); return b && b.width && x < b.right + 6 && x + RM_W > b.left - 6 && y < b.bottom + 6 && y + RM_W > b.top - 6 ? b : null; };
+    const nav = hit('.hd-tabs'); if (nav) { if (nav.width > nav.height) y = nav.top - RM_W - 8; else x = nav.left > W / 2 ? nav.left - RM_W - 8 : nav.right + 8; }
+    const gr = hit('#grBub'); if (gr) y = gr.top - RM_W - 8 > top ? gr.top - RM_W - 14 : gr.bottom + 8;
+    restPut(el, x, y);
+}
+function restMini(on) {
+    const el = REST && REST.el; if (!el) return; clearTimeout(REST.idle);
+    el.classList.toggle('mini', on); el.tabIndex = on ? 0 : -1; el.setAttribute('aria-label', on ? 'Mở đồng hồ nghỉ' : 'Nghỉ giữa set');
+    if (on) restDock(el); else restIdle();
+}
+function restIdle() { const me = REST; clearTimeout(me.idle); me.idle = setTimeout(() => { if (REST === me && !me.over && !me.drag) restMini(true); }, RM_IDLE); }
+function restMiniInit(el) {
+    let p = null, moved = false, dragEnd = 0;
+    el.addEventListener('pointerdown', (e) => { if (e.button) return; const b = el.getBoundingClientRect(), mini = el.classList.contains('mini'); moved = false; p = { x: e.clientX, y: e.clientY, dx: mini ? e.clientX - b.left : RM_W / 2, dy: mini ? e.clientY - b.top : RM_W / 2 };
+        addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
+    const move = (e) => { /* nghe trên window: kéo nhanh ra khỏi thanh vẫn theo ngón tay / chuột */
+        if (!p || !REST || REST.el !== el) return;
+        if (!moved) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return; moved = REST.drag = true; el.classList.add('mini', 'drag'); }
+        restPut(el, Math.max(0, Math.min(innerWidth - RM_W, e.clientX - p.dx)), Math.max(0, Math.min(innerHeight - RM_W, e.clientY - p.dy)));
+    };
+    const up = () => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (!p) return; p = null; if (!moved || !REST || REST.el !== el) return;
+        const b = el.getBoundingClientRect(), top = innerHeight > 500 ? 60 : 8; el.classList.remove('drag'); REST.drag = false;
+        restPos = { r: b.left + RM_W / 2 > innerWidth / 2 ? 1 : 0, y: Math.max(0, Math.min(1, (b.top - top) / (innerHeight - RM_W - 12 - top))), m: 1 }; restKeep(); restMini(true); dragEnd = Date.now();
+    };
+    /* bắt trước các nút: vừa kéo xong thì không tính là bấm; đang tròn thì chạm = mở (hết giờ rồi thì chạm = đóng) */
+    const open = () => { if (REST && REST.over) return restStop(); restPos.m = 0; restKeep(); restMini(false); };
+    el.addEventListener('click', (e) => { if (Date.now() - dragEnd < 350) { dragEnd = 0; e.stopPropagation(); return; } if (el.classList.contains('mini')) { e.stopPropagation(); open(); } else if (REST && !REST.over) restIdle(); }, true);
+    el.addEventListener('keydown', (e) => { if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (el.classList.contains('mini')) open(); } });
+    restMini(!!restPos.m);
+}
+addEventListener('resize', () => { if (REST && REST.el.classList.contains('mini')) restDock(REST.el); });
 /* Dừng: giữ nguyên số giây còn lại (REST.left, ms); Tiếp: đếm tiếp từ đó */
 const restLeft = () => REST.left != null ? REST.left : REST.end - Date.now();
 function restPause(b) {
@@ -1407,13 +1529,19 @@ function restPause(b) {
 function restTick() {
     if (!REST || REST.over) return; const left = Math.max(0, Math.ceil(restLeft() / 1000));
     REST.el.querySelector('b').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-    REST.el.querySelector('i').style.transform = 'scaleX(' + Math.min(1, left / REST.all) + ')';
+    REST.el.querySelector('i').style.transform = 'scaleX(' + Math.min(1, left / REST.all) + ')'; REST.el.style.setProperty('--p', Math.min(1, left / REST.all));
     if (left) return;
     REST.over = true; clearInterval(REST.iv); REST.el.classList.add('end'); REST.el.querySelector('span').textContent = 'Hết giờ nghỉ, vào set tiếp!';
     REST.el.querySelectorAll('[data-rt]:not([data-rt="x"])').forEach((b) => b.remove()); REST.el.querySelector('[data-rt]').textContent = 'Đóng';
-    if (navigator.vibrate) navigator.vibrate([200, 100, 200]); restBeep.play(); const me = REST; setTimeout(() => { if (REST === me) restStop(); }, 6000);
+    restBuzz(); restBeep.play(); const me = REST; setTimeout(() => { if (REST === me) restStop(); }, 6000);
 }
-function restStop() { if (!REST) return; clearInterval(REST.iv); REST.el.remove(); REST = null; document.documentElement.classList.remove('wt-on'); }
+/* Rung lúc hết giờ: Android rung 3 nhịp dài. iPhone không cho web rung, chỉ có tiếng "tách" nhẹ của nút gạt hệ thống (có máy bỏ qua), nên vẫn cần tiếng bíp */
+function restBuzz() {
+    if (navigator.vibrate) return navigator.vibrate([400, 150, 400, 150, 600]);
+    if (!/iPhone|iPad|iPod/.test(navigator.userAgent)) return;
+    [0, 120, 240, 600, 720, 840].forEach((t) => setTimeout(() => { const l = document.createElement('label'); l.style.display = 'none'; l.innerHTML = '<input type="checkbox" switch>'; document.head.appendChild(l); l.click(); l.remove(); }, t));
+}
+function restStop() { if (!REST) return; clearInterval(REST.iv); clearTimeout(REST.idle); REST.el.remove(); REST = null; document.documentElement.classList.remove('wt-on'); }
 
 /* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Hiện cùng phần cân cuối tuần (weighHtml), mở sẵn ---------- */
 /* đường dẫn ảnh hôm nay { front|side|back: ... } nằm trong S.logs.photos nên được lưu cùng phần ăn */
@@ -1620,7 +1748,7 @@ document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
     if (a === 'rhsel') { S.rhSel = v; return render(); }
-    if (a === 'tab' || /^wk(day|view|ok|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
+    if (a === 'tab' || /^wk(day|view|ok|pick|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
     if (a === 'mlview') { S.byMeal = !!v; S.openId = null; return render(); }
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
