@@ -27,6 +27,8 @@ import java.util.Locale;
 public class WidgetTest {
     final Application app = RuntimeEnvironment.getApplication();
 
+    @org.junit.After public void quiet() { Buzz.stop(app); }
+
     static String ymd(int add) { Calendar c = Calendar.getInstance(); c.add(Calendar.DATE, add); return String.format(Locale.US, "%tF", c); }
     static String ses(String slot, String n, String b, String st) { return "{\"s\":\"" + slot + "\",\"n\":\"" + n + "\",\"b\":\"" + b + "\",\"st\":\"" + st + "\"}"; }
     static String data() {
@@ -103,7 +105,7 @@ public class WidgetTest {
         TimerBar.action(app, "done", now + 90000); TimerBar.action(app, "done", now + 90001);
         assertEquals(1, nm.getActiveNotifications().length);
         assertEquals(TimerBar.DONE_VIB, nm.getActiveNotifications()[0].getNotification().getChannelId());
-        TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length); assertEquals(-1, TimerBar.stopped(app, "sw_ms"));
+        TimerBar.action(app, "quiet", now); TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length); assertEquals(-1, TimerBar.stopped(app, "sw_ms"));
     }
 
     @Test public void updateInfo() throws Exception {
@@ -126,7 +128,10 @@ public class WidgetTest {
         assertEquals("Dừng", n.actions[0].title.toString()); assertNotNull(n.deleteIntent); assertArrayEquals(TimerBar.LONG, nm.getNotificationChannel(n.getChannelId()).getVibrationPattern());
         TimerBar.action(app, "quiet", now + 5000); assertTrue(vib().isCancelled()); assertEquals(0, nm.getActiveNotifications().length);
         TimerBar.show(app, j); TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
-        TimerBar.hide(app); assertTrue(vib().isCancelled());       // mở app
+        n = nm.getActiveNotifications()[0].getNotification();       // lên thanh của máy + màn hình khóa, không gạt mất
+        assertTrue(n.extras.getBoolean("android.requestPromotedOngoing")); assertTrue((n.flags & android.app.Notification.FLAG_ONGOING_EVENT) != 0); assertEquals(android.app.Notification.VISIBILITY_PUBLIC, n.visibility);
+        TimerBar.hide(app); assertTrue(Buzz.ringing()); assertEquals(1, nm.getActiveNotifications().length);       // mở app: vẫn rung, vẫn có nút Dừng
+        TimerBar.action(app, "quiet", now); assertFalse(Buzz.ringing()); assertEquals(0, nm.getActiveNotifications().length);
     }
 
     @Test public void service() {
@@ -141,7 +146,7 @@ public class WidgetTest {
         idle(11000); assertTrue("hết giờ phải rung", vib().isVibrating()); assertEquals(TimerBar.ID_DONE, ss.getLastForegroundNotificationId());      // không cần báo thức của máy
         assertEquals(0, TimerBar.sp(app).getLong("end", 0)); assertFalse(ss.isStoppedBySelf());
         idle(62000); assertTrue(ss.isStoppedBySelf());
-        s.destroy(); TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length);
+        s.destroy(); TimerBar.action(app, "quiet", now); TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length);
     }
 
     static java.util.List<View> overlays() { return android.view.inspector.WindowInspector.getGlobalWindowViews(); }

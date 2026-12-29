@@ -28,7 +28,7 @@ public class TimerService extends Service {
         if (s == null) return false;
         try { s.startForeground(TimerBar.ID_DONE, n); } catch (Exception e) { return false; }
         s.h.removeCallbacksAndMessages(null);
-        s.h.postDelayed(() -> { s.stopForeground(STOP_FOREGROUND_DETACH); s.stopSelf(); }, Buzz.TOTAL + 1000);
+        s.h.postDelayed(() -> { s.stopForeground(STOP_FOREGROUND_REMOVE); s.stopSelf(); }, Buzz.TOTAL + 1000);
         return true;
     }
 

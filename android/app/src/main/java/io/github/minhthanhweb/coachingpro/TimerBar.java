@@ -40,11 +40,11 @@ final class TimerBar {
         } catch (Exception e) { /* không có đồng hồ đang chạy */ }
     }
 
-    /** App hiện lại. */
+    /** App hiện lại. Đang rung thì để yên nút Dừng trên thông báo, RingBar hiện thêm nút trong app. */
     static void hide(Context c) {
-        Buzz.stop(c); TimerService.stop(c);
+        if (!Buzz.ringing()) { Buzz.stop(c); TimerService.stop(c); nm(c).cancel(ID_DONE); }
         c.getSystemService(AlarmManager.class).cancel(send(c, "done"));
-        nm(c).cancel(ID_CD); nm(c).cancel(ID_SW); nm(c).cancel(ID_DONE);
+        nm(c).cancel(ID_CD); nm(c).cancel(ID_SW);
         sp(c).edit().clear().commit();
         TimerPill.sync(c);
     }
@@ -61,18 +61,29 @@ final class TimerBar {
         if ("quiet".equals(a)) { Buzz.stop(c); TimerService.stop(c); nm(c).cancel(ID_DONE); TimerPill.sync(c); }      // bấm Dừng hoặc gạt thông báo hết giờ
         if ("done".equals(a) && end > 0) {
             p.edit().putLong("end", 0).commit();
-            boolean en = p.getBoolean("en", false);
-            channels(c); c.getSystemService(AlarmManager.class).cancel(send(c, "done"));
-            Notification n = new Notification.Builder(c, p.getBoolean("vib", false) ? DONE_VIB : DONE)
-                    .setSmallIcon(R.drawable.ic_timer).setColor(0xFF0F8A70)
-                    .setContentTitle(en ? "Rest is over" : "Hết giờ nghỉ").setContentText(en ? "Start the next set." : "Vào hiệp tiếp theo.")
-                    .setCategory(Notification.CATEGORY_ALARM).setContentIntent(WidgetData.open(c)).setAutoCancel(true).setTimeoutAfter(120000)
-                    .setDeleteIntent(send(c, "quiet")).addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_timer), en ? "Stop" : "Dừng", send(c, "quiet")).build()).build();
-            if (!TimerService.done(n)) nm(c).notify(ID_DONE, n);
-            nm(c).cancel(ID_CD);
-            Buzz.start(c);
-            TimerPill.done(c);
+            c.getSystemService(AlarmManager.class).cancel(send(c, "done"));
+            ring(c, false);
         }
+    }
+
+    /** Hết giờ: rung 1 phút, trong lúc đó đồng hồ nằm trên thanh của máy và màn hình khóa với nút Dừng. front = app đang mở (đã có RingBar nên không bật bảng thông báo). */
+    static void ring(Context c, boolean front) {
+        channels(c);
+        Notification n = ringing(c, front ? RUN : sp(c).getBoolean("vib", false) ? DONE_VIB : DONE);
+        if (!TimerService.done(n)) nm(c).notify(ID_DONE, n);
+        nm(c).cancel(ID_CD);
+        Buzz.start(c);
+        if (!front) TimerPill.done(c);
+    }
+    /** Đếm lên từ lúc hết giờ: cùng kiểu với bấm giờ, kiểu này đã thấy lên được thanh của máy. */
+    private static Notification ringing(Context c, String channel) {
+        boolean en = sp(c).getBoolean("en", false);
+        Bundle x = new Bundle(); x.putBoolean("android.requestPromotedOngoing", true);
+        return promote(new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_timer).setColor(0xFF0F8A70).addExtras(x)
+                .setContentTitle(en ? "Rest is over" : "Hết giờ nghỉ").setContentText(en ? "Start the next set." : "Vào hiệp tiếp theo.")
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setUsesChronometer(true).setOngoing(true)
+                .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(WidgetData.open(c)).setTimeoutAfter(Buzz.TOTAL + 1000)
+                .setDeleteIntent(send(c, "quiet")).addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_timer), en ? "Stop" : "Dừng", send(c, "quiet")).build()));
     }
 
     static Notification bar(Context c, boolean down, long when) {
@@ -86,6 +97,9 @@ final class TimerBar {
                 .setOngoing(true).setOnlyAlertOnce(true).setCategory(down ? Notification.CATEGORY_ALARM : Notification.CATEGORY_STOPWATCH)
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setContentIntent(WidgetData.open(c))
                 .addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_timer), en ? "Stop" : "Dừng", send(c, down ? "stop_cd" : "stop_sw")).build());
+        return promote(b);
+    }
+    private static Notification promote(Notification.Builder b) {
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         Notification n = b.build();
         // Android 16 bản đầu đòi setColorized(true) mới cho lên thanh, từ bản 16 QPR1 thì ngược lại: để máy tự trả lời

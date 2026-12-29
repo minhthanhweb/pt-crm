@@ -38,7 +38,7 @@
   /* Web báo hết giờ bằng một chuỗi rung dài (trên 1,5 giây): đổi thành rung 1 phút của Android, chạm màn hình là tắt */
   var vib = navigator.vibrate && navigator.vibrate.bind(navigator);
   if (vib && PTNative.buzz) navigator.vibrate = function (p) {
-    if (Array.isArray(p) && p.reduce(function (a, b) { return a + b; }, 0) > 1500) { PTNative.buzz(); return true; }
+    if (Array.isArray(p) && p.reduce(function (a, b) { return a + b; }, 0) > 1500) { PTNative.buzz(typeof appLang === 'function' ? appLang() === 'en' : document.documentElement.lang === 'en'); return true; }
     return vib(p);
   };
 

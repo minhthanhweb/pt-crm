@@ -1,1 +1,1 @@
-<resources><item name="p_time" type="id"/><item name="p_stop" type="id"/></resources>
+<resources><item name="p_time" type="id"/><item name="p_stop" type="id"/><item name="ring" type="id"/><item name="ring_text" type="id"/><item name="ring_stop" type="id"/></resources>

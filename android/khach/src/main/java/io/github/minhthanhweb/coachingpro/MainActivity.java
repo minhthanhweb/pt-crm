@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         bridgeJs = asset("bridge.js"); khachJs = asset("khach.js"); takeJs = asset("rest-take.js"); giveJs = asset("rest-give.js");
         box = new FrameLayout(this);
-        setContentView(box);
+        setContentView(box); RingBar.attach(this, box);
         bars();
         // Tràn toàn màn hình: web tự chừa chỗ cho giờ / pin bằng safe-area. WebView cũ không báo được safe-area thì chừa viền như trước.
         boolean full = webMajor() >= 136;
@@ -248,7 +248,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     // App ẩn / hiện lại: chuyển đồng hồ nghỉ qua lại giữa web và thanh thời gian của Android
     @Override protected void onStart() {
-        super.onStart(); shown = true; Buzz.stop(this);
+        super.onStart(); shown = true;
         Updater.check(this);
         web.evaluateJavascript(giveJs + "(" + TimerBar.stopped(this, "sw_ms") + "," + TimerBar.stopped(this, "cd_ms") + ")", r -> {
             if (r != null && r.contains("ok")) TimerBar.hide(getApplicationContext());
@@ -256,7 +256,6 @@ public class MainActivity extends Activity {
     }
     @Override protected void onStop() {
         shown = false;
-        if (getSystemService(android.os.PowerManager.class).isInteractive()) Buzz.stop(this);      // tự rời app thì tắt; màn hình tự tắt thì vẫn rung
         web.evaluateJavascript(khachJs, null);       // ra khỏi app: chốt số mới nhất cho widget
         if (getSystemService(android.app.NotificationManager.class).areNotificationsEnabled())
             web.evaluateJavascript(takeJs, r -> {
@@ -282,7 +281,7 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
     }
 
     /** Đang rung báo hết giờ: chạm vào đâu cũng tắt. */
-    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) Buzz.stop(this); return super.dispatchTouchEvent(e); }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && Buzz.ringing()) TimerBar.action(this, "quiet", System.currentTimeMillis()); return super.dispatchTouchEvent(e); }
 
     private void toast(String t) { runOnUiThread(() -> Toast.makeText(this, t, Toast.LENGTH_LONG).show()); }
 
@@ -302,7 +301,7 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
     private final class Bridge {
-        @JavascriptInterface public void buzz() { Buzz.start(getApplicationContext()); }
+        @JavascriptInterface public void buzz(boolean en) { runOnUiThread(() -> { TimerBar.sp(MainActivity.this).edit().putBoolean("en", en).commit(); TimerBar.ring(getApplicationContext(), shown); }); }
         @JavascriptInterface public void bars(boolean dark) { runOnUiThread(() -> { if (key == null && !isDestroyed()) barText(dark); }); }
         @JavascriptInterface public void file(String name, String mime, String b64, boolean share) {
             try {

@@ -23,6 +23,7 @@ import java.io.*;
 public class KhachTest {
     static final String K = "DEMOlanXk9pQ2rT7vW4y", P = PlanLink.PAGE + "?k=" + K;
     final Application app = RuntimeEnvironment.getApplication();
+    @org.junit.After public void quiet() { Buzz.stop(app); }
 
     @Test public void link() {
         assertEquals(P, PlanLink.parse("https://minhthanhweb.github.io/pt-crm/client.html#" + K));
@@ -82,12 +83,20 @@ public class KhachTest {
     @Test public void widgetLight() throws Exception { widgets("sang"); }
     @Test @Config(qualifiers = "w400dp-h800dp-night-xhdpi") public void widgetDark() throws Exception { widgets("toi"); }
 
-    @Test public void buzzInApp() {
+    @Test public void buzzInApp() throws Exception {
         app.getSharedPreferences("khach", 0).edit().putString("link", P).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         org.robolectric.shadows.ShadowVibrator v = Shadows.shadowOf(app.getSystemService(android.os.Vibrator.class));
-        Buzz.start(app); assertTrue(v.isVibrating());
-        a.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, 5, 5, 0)); assertTrue(v.isCancelled());
+        NotificationManager nm = app.getSystemService(NotificationManager.class);
+        View bar = a.findViewById(R.id.ring); assertEquals(View.GONE, bar.getVisibility());
+        for (int k = 0; k < 2; k++) {
+            TimerBar.ring(app, true); Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(3100));
+            assertTrue(v.isVibrating()); assertEquals(View.VISIBLE, bar.getVisibility()); assertEquals("Hết giờ nghỉ  0:03", t(bar, R.id.ring_text)); assertEquals(1, nm.getActiveNotifications().length);
+            if (k == 0) { shot(a.getWindow().getDecorView(), "dang-rung"); a.findViewById(R.id.ring_stop).performClick(); }
+            else a.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, 5, 5, 0));
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertTrue(v.isCancelled()); assertEquals(View.GONE, bar.getVisibility()); assertEquals(0, nm.getActiveNotifications().length);
+        }
     }
 
     @Test public void notifies() {
