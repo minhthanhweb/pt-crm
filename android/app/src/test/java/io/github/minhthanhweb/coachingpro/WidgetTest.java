@@ -125,7 +125,7 @@ public class WidgetTest {
         TimerBar.show(app, j); assertFalse(vib().isVibrating());
         TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
         android.app.Notification n = nm.getActiveNotifications()[0].getNotification();
-        assertEquals("Dừng", n.actions[0].title.toString()); assertNotNull(n.deleteIntent); assertArrayEquals(TimerBar.LONG, nm.getNotificationChannel(n.getChannelId()).getVibrationPattern());
+        assertEquals("Dừng", n.actions[0].title.toString()); assertNotNull(n.deleteIntent); assertArrayEquals(TimerBar.ONCE, nm.getNotificationChannel(n.getChannelId()).getVibrationPattern());
         TimerBar.action(app, "quiet", now + 5000); assertTrue(vib().isCancelled()); assertEquals(0, nm.getActiveNotifications().length);
         TimerBar.show(app, j); TimerBar.action(app, "done", now + 1000); assertTrue(vib().isVibrating());
         n = nm.getActiveNotifications()[0].getNotification();       // lên thanh của máy + màn hình khóa, không gạt mất
@@ -135,7 +135,6 @@ public class WidgetTest {
     }
 
     @Test public void service() {
-        long sum = 0; for (long x : TimerBar.LONG) sum += x; assertEquals(60000, sum); assertTrue(TimerBar.LONG.length <= 17);
         long now = System.currentTimeMillis(); android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
         TimerBar.show(app, "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000}");
         android.content.Intent i = org.robolectric.Shadows.shadowOf(app).getNextStartedService(); assertEquals(TimerService.class.getName(), i.getComponent().getClassName());
@@ -145,6 +144,10 @@ public class WidgetTest {
         idle(80000); assertFalse(vib().isVibrating());
         idle(11000); assertTrue("hết giờ phải rung", vib().isVibrating()); assertEquals(TimerBar.ID_DONE, ss.getLastForegroundNotificationId());      // không cần báo thức của máy
         assertEquals(0, TimerBar.sp(app).getLong("end", 0)); assertFalse(ss.isStoppedBySelf());
+        // bật từ dịch vụ, tắt từ nút thông báo / app: phải cùng một bộ rung, khác bộ thì máy thật không tắt
+        // (Robolectric dùng chung một bộ cho mọi nơi nên chỉ kiểm được là luôn hỏi Application)
+        android.content.Context other = new android.content.ContextWrapper(s.get()) { @Override public Object getSystemService(String n) { throw new AssertionError("phải lấy từ Application: " + n); } };
+        assertSame(Buzz.vib(app), Buzz.vib(other)); Buzz.stop(other); assertTrue(vib().isCancelled()); assertFalse(Buzz.ringing());
         idle(62000); assertTrue(ss.isStoppedBySelf());
         s.destroy(); TimerBar.action(app, "quiet", now); TimerBar.hide(app); assertEquals(0, nm.getActiveNotifications().length);
     }

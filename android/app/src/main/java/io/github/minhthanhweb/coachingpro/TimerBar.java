@@ -19,9 +19,9 @@ import org.json.JSONObject;
 /** Thanh thời gian khi app ẩn: Android 16 hiện ở thanh trạng thái, máy cũ hơn là thông báo đếm giờ. Hết giờ thì kêu / rung. */
 final class TimerBar {
     static final int ID_CD = 1, ID_SW = 2, ID_DONE = 3;
-    static final String RUN = "dong_ho", DONE = "het_gio_3", DONE_VIB = "het_gio_im_3";
-    /** Đường rung dự phòng: chính Android rung theo thông báo, đủ 1 phút (tối đa 17 số), tắt khi thông báo mất. Buzz đang rung thì máy bỏ qua cái này. */
-    static final long[] LONG = {0, 7000, 500, 7000, 500, 7000, 500, 7000, 500, 7000, 500, 7000, 500, 7000, 500, 7000, 500};
+    static final String RUN = "dong_ho", DONE = "het_gio_4", DONE_VIB = "het_gio_im_4";
+    /** Thông báo chỉ tự rung một nhịp; rung 1 phút là việc của Buzz, để bấm Dừng là tắt hẳn. */
+    static final long[] ONCE = {0, 700};
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("timer", 0); }
     private static NotificationManager nm(Context c) { return c.getSystemService(NotificationManager.class); }
@@ -120,10 +120,10 @@ final class TimerBar {
         r.setSound(null, null); r.enableVibration(false);
         NotificationChannel d = new NotificationChannel(DONE, "Hết giờ nghỉ (kêu + rung)", NotificationManager.IMPORTANCE_HIGH);
         d.setSound(Settings.System.DEFAULT_NOTIFICATION_URI, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
-        d.enableVibration(true); d.setVibrationPattern(LONG);
+        d.enableVibration(true); d.setVibrationPattern(ONCE);
         NotificationChannel v = new NotificationChannel(DONE_VIB, "Hết giờ nghỉ (chỉ rung)", NotificationManager.IMPORTANCE_HIGH);
-        v.setSound(null, null); v.enableVibration(true); v.setVibrationPattern(LONG);
-        for (String old : new String[]{"het_gio", "het_gio_rung", "het_gio_2", "het_gio_im"}) nm(c).deleteNotificationChannel(old);      // kênh đã tạo thì không đổi được kiểu rung
+        v.setSound(null, null); v.enableVibration(true); v.setVibrationPattern(ONCE);
+        for (String old : new String[]{"het_gio", "het_gio_rung", "het_gio_2", "het_gio_im", "het_gio_3", "het_gio_im_3"}) nm(c).deleteNotificationChannel(old);      // kênh đã tạo thì không đổi được kiểu rung
         nm(c).createNotificationChannel(r); nm(c).createNotificationChannel(d); nm(c).createNotificationChannel(v);
     }
 }
