@@ -53,15 +53,23 @@ public class MainActivity extends Activity {
         box = new FrameLayout(this);
         setContentView(box);
         bars();
-        // Chừa thanh trạng thái, thanh điều hướng và bàn phím
+        // Tràn toàn màn hình: web tự chừa chỗ cho giờ / pin bằng safe-area. WebView cũ không báo được safe-area thì chừa viền như trước.
+        boolean full = webMajor() >= 136;
         box.setOnApplyWindowInsetsListener((v, in) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
-                return WindowInsets.CONSUMED;
+            if (Build.VERSION.SDK_INT < 30) {
+                v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
+                return in.consumeSystemWindowInsets();
             }
-            v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom());
-            return in.consumeSystemWindowInsets();
+            int bars = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout(), ime = WindowInsets.Type.ime();
+            Insets i = in.getInsets(bars | ime);
+            if (!full) {
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return new WindowInsets.Builder(in).setInsets(bars, Insets.NONE).setInsets(ime, Insets.NONE).build();
+            }
+            if (!in.isVisible(ime)) { v.setPadding(0, 0, 0, 0); return in; }
+            Insets s = in.getInsets(bars);     // đang gõ: chỉ chừa bàn phím ở dưới
+            v.setPadding(0, 0, 0, i.bottom);
+            return new WindowInsets.Builder(in).setInsets(bars, Insets.of(s.left, s.top, s.right, 0)).setInsets(ime, Insets.NONE).build();
         });
 
         makeWeb();
@@ -134,14 +142,26 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(true);
     }
 
+    private static int webMajor() {
+        try { return Integer.parseInt(WebView.getCurrentWebViewPackage().versionName.split("\\.")[0]); } catch (Exception e) { return 0; }
+    }
+
+    /** Nền trong suốt sau giờ / pin và thanh vuốt; màu chữ giờ / pin theo nền app (bridge.js báo sang). */
     private void bars() {
-        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        android.view.Window w = getWindow();
         box.setBackgroundColor(getColor(R.color.w_bg));
-        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        w.setStatusBarColor(Color.TRANSPARENT); w.setNavigationBarColor(Color.TRANSPARENT);
+        w.setStatusBarContrastEnforced(false); w.setNavigationBarContrastEnforced(false);
+        android.view.WindowManager.LayoutParams lp = w.getAttributes();
+        lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30 ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        w.setAttributes(lp);
+        barText((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+    }
+    private void barText(boolean dark) {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 | (dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
     }
-    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); bars(); }
+    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); web.evaluateJavascript("window.__ptBars&&__ptBars(true)", null); }
 
     private void external(Uri u) {
         String s = u.getScheme();
@@ -206,6 +226,7 @@ public class MainActivity extends Activity {
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
     private final class Bridge {
+        @JavascriptInterface public void bars(boolean dark) { runOnUiThread(() -> barText(dark)); }
         @JavascriptInterface public void file(String name, String mime, String b64, boolean share) {
             try {
                 String type = mime == null || mime.isEmpty() ? "application/octet-stream" : mime.split(";")[0];
