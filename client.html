@@ -16,7 +16,7 @@ document.write('<script src="lang-en.js"><\/script>');}}catch(e){}</script>
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
 <script>/* Android có cần gạt chuông / rung (OnePlus, OPPO): mỗi lần gạt, máy gửi phím tìm kiếm (F3) làm trình duyệt mở "Tìm trong trang" (dải trắng mép phải + bàn phím). Chặn phím đó; máy tính vẫn dùng F3 bình thường. */
 if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){window.addEventListener(t,function(e){if(e.key==='F3'||e.code==='F3'||e.keyCode===114||e.key==='BrowserSearch'||e.key==='Find')e.preventDefault()},true)});</script>
-<meta name="theme-color" id="thmColor" content="#0f2a43">
+<meta name="theme-color" id="thmColor" content="#111111">
 <meta name="robots" content="noindex, nofollow">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,12 +28,12 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
 (function () {
     /* nhúng trong app HLV (Check-in của tôi): ?embed=1 */
     if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
-    /* Giao diện: gắn bảng màu + sáng/tối trước khi vẽ để không nháy. Khách: tự chọn (pt_k_pal, pt_k_theme), chưa chọn = màu HLV đặt sẵn cho link (pt_k_pal0, lần mở đầu lấy ?pal= trên link), không có thì Gốc; sáng/tối theo máy.
+    /* Giao diện: gắn bảng màu + sáng/tối trước khi vẽ để không nháy. Khách: tự chọn (pt_k_pal, pt_k_theme), chưa chọn = màu HLV đặt sẵn cho link (pt_k_pal0, lần mở đầu lấy ?pal= trên link), không có thì Đen trắng (giống PAL_DEF ở index.html); sáng/tối theo máy.
        Nhúng trong app HLV: dùng luôn lựa chọn của app HLV. Phần chọn: khối GIAO DIỆN (thm...) phía dưới, mã màu: <style id="thmCss"> */
     window.thmApply = function () {
         var R = document.documentElement, em = R.classList.contains('embed'), g = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
         var pal = em ? g('pt_crm_pal') || 'gs' : g('pt_k_pal') || g('pt_k_pal0') || (/[?&]pal=(\w+)/.exec(location.search) || [])[1] || '', mode = g(em ? 'pt_crm_theme_mode' : 'pt_k_theme');
-        if (!/^(goc|gs|do|cam|volt|hong|tim)$/.test(pal)) pal = 'goc';
+        if (!/^(goc|gs|do|cam|volt|hong|tim)$/.test(pal)) pal = 'gs';
         if (mode !== 'dark' && mode !== 'light') mode = 'auto';
         var dark = mode === 'dark' || (mode === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         R.setAttribute('data-pal', pal); R.classList.toggle('dark', dark);
@@ -60,7 +60,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             name: 'Meal Plan & Check-in', short_name: 'Meal Plan',
             description: 'Xem thực đơn, ghi gram đã ăn và cập nhật thể trạng cho HLV',
             lang: 'vi', id: abs('client.html'), start_url: abs('client.html?k=' + encodeURIComponent(t)), scope: abs('client.html'), /* chỉ nhận trang khách, để Android tách khỏi app HLV */
-            display: 'standalone', background_color: '#ffffff', theme_color: '#0f2a43',
+            display: 'standalone', background_color: '#ffffff', theme_color: '#111111',
             icons: [{ src: abs('client-icon-192.png'), sizes: '192x192', type: 'image/png', purpose: 'any' },
                     { src: abs('client-icon-512.png'), sizes: '512x512', type: 'image/png', purpose: 'any' }]
         };
@@ -921,7 +921,7 @@ const measList = () => (S.share && Array.isArray(S.share.meas) && S.share.meas.l
 
 /* ---------- giao diện ---------- */
 /* ===== GIAO DIỆN: khách chọn sáng / tối và bảng màu, cùng 5 bảng với app HLV. Mã màu ở <style id="thmCss">, thmApply() ở đầu trang ===== */
-const THM_PALS = [['goc', 'Gốc (xanh ngọc)', '#0f2a43', '#059669'], ['gs', 'Đen trắng tối giản', '#111111', '#ffffff'], ['do', 'Trắng + Đỏ power', '#111111', '#E11D2E'], ['cam', 'Trắng + Cam năng lượng', '#111111', '#FF7A1A'], ['volt', 'Trắng + Đen + Xanh chanh', '#111111', '#CCFF00'], ['hong', 'Hồng phấn pastel', '#FDEEF4', '#F4AFC8'], ['tim', 'Tím lavender pastel', '#F5F0FE', '#C9B0F3']];
+const THM_PALS = [['gs', 'Đen trắng tối giản', '#111111', '#ffffff'], ['goc', 'Gốc (xanh ngọc)', '#0f2a43', '#059669'], ['do', 'Trắng + Đỏ power', '#111111', '#E11D2E'], ['cam', 'Trắng + Cam năng lượng', '#111111', '#FF7A1A'], ['volt', 'Trắng + Đen + Xanh chanh', '#111111', '#CCFF00'], ['hong', 'Hồng phấn pastel', '#FDEEF4', '#F4AFC8'], ['tim', 'Tím lavender pastel', '#F5F0FE', '#C9B0F3']];
 const THM_IC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-1.5-1.2-1.7-1.2-2.9 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4.1C21 6.3 17 3 12 3z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/></svg>';
 function thmBtn() { return EMB ? '' : '<button type="button" class="bell" data-thm="open" aria-label="Đổi màu và sáng tối">' + THM_IC + '</button>'; }
 /* Nút bật / tắt trang trí dịp lễ: chỉ hiện trong mùa lễ (html.fest-season), hình đổi theo dịp. Hình + nhãn do festPaint() cạnh FEST_CFG điền */
