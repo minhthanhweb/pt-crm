@@ -65,6 +65,12 @@ public class KhachTest {
         TimerBar.show(app, "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000,\"vib\":false,\"lang\":\"vi\"}");
         assertEquals(1, nm.getActiveNotifications().length);
         assertEquals("Đang nghỉ", nm.getActiveNotifications()[0].getNotification().extras.getString("android.title"));
+        // Không còn đồng hồ nổi, kể cả khi máy đã cho quyền từ bản 1.0; thông báo đủ điều kiện lên thanh của máy
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true); Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertEquals(0, android.view.inspector.WindowInspector.getGlobalWindowViews().size());
+        android.app.Notification n = nm.getActiveNotifications()[0].getNotification();
+        assertTrue(n.extras.getBoolean("android.requestPromotedOngoing")); assertTrue(n.extras.getBoolean("android.chronometerCountDown"));
+        assertTrue((n.flags & android.app.Notification.FLAG_ONGOING_EVENT) != 0); assertFalse(n.extras.getBoolean("android.colorized"));
         TimerBar.action(app, "done", now + 90000);
         assertEquals("Hết giờ nghỉ", nm.getActiveNotifications()[0].getNotification().extras.getString("android.title"));
     }

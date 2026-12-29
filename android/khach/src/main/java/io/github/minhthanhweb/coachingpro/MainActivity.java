@@ -122,21 +122,27 @@ public class MainActivity extends Activity {
     private void askNotify() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 8);
-        else h.postDelayed(this::askPill, 2500);
+        else h.postDelayed(this::askLive, 2500);
     }
 
-    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { super.onRequestPermissionsResult(q, p, r); if (q == 8) askPill(); }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { super.onRequestPermissionsResult(q, p, r); if (q == 8) askLive(); }
 
-    /** Hỏi một lần: cho thanh đồng hồ nổi trên màn hình chính. */
-    private void askPill() {
-        if (isFinishing() || isDestroyed() || TimerPill.allowed(this) || getSharedPreferences("pill", 0).getBoolean("asked", false)) return;
-        getSharedPreferences("pill", 0).edit().putBoolean("asked", true).apply();
-        new android.app.AlertDialog.Builder(this).setTitle("Đồng hồ nổi")
-                .setMessage("Khi đang nghỉ giữa set mà bạn ra màn hình chính, đồng hồ sẽ nổi ở đầu màn hình. Bấm Bật, chọn Meal Plan rồi gạt cho phép.")
-                .setPositiveButton("Bật", (d, w) -> {
-                    try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
-                    catch (ActivityNotFoundException e) { toast("Vào Cài đặt > Ứng dụng > Meal Plan > Hiển thị trên ứng dụng khác"); }
-                }).setNegativeButton("Không", null).show();
+    /** Hỏi một lần: cho đồng hồ nghỉ lên thanh của máy (Android 16). OPPO / OnePlus / realme tắt sẵn công tắc này với từng app và có thể không báo cho app biết. */
+    private void askLive() {
+        android.content.SharedPreferences p = getSharedPreferences("khach", 0);
+        if (Build.VERSION.SDK_INT < 36 || isFinishing() || isDestroyed() || p.getBoolean("live_asked", false)) return;
+        android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+        boolean oplus = java.util.Arrays.asList("oppo", "oneplus", "realme").contains(Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT));
+        if (!nm.areNotificationsEnabled() || (nm.canPostPromotedNotifications() && !oplus)) return;
+        p.edit().putBoolean("live_asked", true).apply();
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.live_title).setMessage(R.string.live_msg)
+                .setPositiveButton(R.string.live_on, (d, w) -> {
+                    if (!settings("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS") && !settings(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)) toast(getString(R.string.live_manual));
+                }).setNegativeButton(R.string.live_no, null).show();
+    }
+    private boolean settings(String action) {
+        try { startActivity(new Intent(action).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())); return true; }
+        catch (ActivityNotFoundException | SecurityException e) { return false; }
     }
 
     private void makeWeb() {

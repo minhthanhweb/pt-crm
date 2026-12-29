@@ -10,4 +10,9 @@
     <string name="k_open">Mở plan</string>
     <string name="k_empty">Chưa có link nào được sao chép. Mở tin nhắn của HLV, giữ vào link rồi chọn Sao chép.</string>
     <string name="k_bad">Đây không phải link plan. Hãy sao chép lại đúng link HLV gửi.</string>
+    <string name="live_title">Hiện giờ nghỉ trên thanh trạng thái</string>
+    <string name="live_msg">Khi bạn ra khỏi app lúc đang nghỉ giữa set, giờ sẽ đếm ngay ở mép trên màn hình. Bấm Mở cài đặt rồi bật thông báo trực tiếp cho Meal Plan.</string>
+    <string name="live_on">Mở cài đặt</string>
+    <string name="live_no">Để sau</string>
+    <string name="live_manual">Vào Cài đặt > Thông báo > Meal Plan > bật thông báo trực tiếp</string>
 </resources>
