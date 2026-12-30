@@ -20,8 +20,8 @@ android {
         applicationId 'io.github.minhthanhweb.coachingpro.khach'   // tên nhận dạng riêng: cài song song app HLV được
         minSdk 29
         targetSdk 36
-        versionCode 9      // tăng 1 mỗi lần phát hành APK mới
-        versionName '1.8'
+        versionCode 10      // tăng 1 mỗi lần phát hành APK mới
+        versionName '1.9'
     }
     signingConfigs {
         release {

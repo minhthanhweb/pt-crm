@@ -23,6 +23,9 @@
     <string name="live_on">Mở cài đặt</string>
     <string name="live_no">Để sau</string>
     <string name="live_manual">Vào Cài đặt > Thông báo > Meal Plan > bật thông báo trực tiếp</string>
+    <string name="st_title">Số bước của bạn dùng để làm gì?</string>
+    <string name="st_why">Meal Plan chỉ đọc số bước mỗi ngày (7 ngày gần nhất), điền vào trang plan và gửi cho HLV của bạn để tính mức ăn. App không đọc dữ liệu sức khỏe nào khác, không bán hay chia sẻ cho ai khác. Muốn dừng, bấm Tắt ở ô Bước chân hoặc gỡ quyền trong Health Connect.</string>
+    <string name="st_ok">Đã hiểu</string>
     <string name="w_eaten">Đã ăn hôm nay</string>
     <string name="w_empty">Mở app một lần để hiện số calo</string>
 </resources>

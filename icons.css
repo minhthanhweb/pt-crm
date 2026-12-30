@@ -645,6 +645,7 @@ readers do not read off random characters that represent icons */
 .fa-moon::before { content: "\f186"; }
 .fa-shield-heart::before { content: "\e574"; }
 .fa-chart-column::before { content: "\e0e3"; }
+.fa-shoe-prints::before { content: "\f54b"; }
 .fa-circle-plus::before { content: "\f055"; }
 .fa-link-slash::before { content: "\f127"; }
 .fa-clone::before { content: "\f24d"; }

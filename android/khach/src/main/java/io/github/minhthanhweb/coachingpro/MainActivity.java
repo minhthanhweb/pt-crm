@@ -139,7 +139,10 @@ public class MainActivity extends Activity {
         else h.postDelayed(this::askLive, 2500);
     }
 
-    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { super.onRequestPermissionsResult(q, p, r); if (q == 8) askLive(); }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { super.onRequestPermissionsResult(q, p, r); if (q == 8) askLive();
+        if (q == Steps.ASK) { if (Steps.state(this).equals("ok")) Steps.read(this, this::steps); else steps("{\"no\":true}"); }
+    }
+    private void steps(String json) { if (!isDestroyed()) web.evaluateJavascript("window.__ptSteps&&__ptSteps(" + json + ")", null); }
 
     /** Hỏi một lần: cho đồng hồ nghỉ lên thanh của máy (Android 16). OPPO / OnePlus / realme tắt sẵn công tắc này với từng app và có thể không báo cho app biết. */
     private void askLive() {
@@ -310,6 +313,10 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
     private final class Khach {
         @JavascriptInterface public void changeLink() { runOnUiThread(MainActivity.this::askLink); }
         @JavascriptInterface public void logout(boolean en) { runOnUiThread(() -> askLogout(en)); }
+        @JavascriptInterface public String stepsState() { return Steps.state(MainActivity.this); }
+        @JavascriptInterface public void stepsAsk() { runOnUiThread(() -> requestPermissions(new String[]{Steps.READ}, Steps.ASK)); }
+        @JavascriptInterface public void stepsRead() { runOnUiThread(() -> { if (!isDestroyed()) Steps.read(MainActivity.this, MainActivity.this::steps); }); }
+        @JavascriptInterface public void stepsOpen() { runOnUiThread(() -> Steps.open(MainActivity.this)); }
         @JavascriptInterface public void eaten(String json) { runOnUiThread(() -> { if (!isDestroyed() && link() != null) WidgetData.save(getApplicationContext(), json, java.util.Calendar.getInstance()); }); }
     }
 

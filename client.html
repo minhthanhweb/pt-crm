@@ -520,6 +520,10 @@ html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 .steps .ic{width:40px;height:40px;border-radius:12px;background:var(--tint);display:flex;align-items:center;justify-content:center;flex:none}
 .steps input{flex:1;min-width:0;height:48px;border:2px solid var(--line);border-radius:12px;padding:0 14px;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc)}
 .steps input:focus{border-color:var(--acc);outline:none}
+.st-au{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;line-height:1.4;color:var(--mute)}
+.st-au>div{flex:1;min-width:0}
+.st-au .btn{height:40px;padding:0 14px;font-size:13px;flex:none}
+.st-au .st-x{height:40px;padding:0 10px;margin:-6px -10px -6px 0;border:0;background:none;font-size:13px;font-weight:700;color:var(--mute);text-decoration:underline;flex:none}
 .steps span{font-size:14px;font-weight:700;color:var(--mute)}
 .wk-steps{background:var(--wh);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mute)}
 .wk-steps .r{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -610,7 +614,7 @@ html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 <script src="photo-progress.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { initializeFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
     apiKey: "AIzaSyD5L-qrwPxPE7UIsYfuJHdp9W3RJNtsOSM",
@@ -649,7 +653,7 @@ const S = {
     prevMeas: {},          // số đo lần gần nhất (để gợi ý)
     phUp: {},              // ảnh tiến độ đang gửi / gửi lỗi: { góc: { state: 'busy'|'err', src, blob, msg } }
     prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
-    steps: null, sleepH: null, fold: {},
+    steps: null, stepsA: null, sleepH: null, fold: {}, /* stepsA: số bước lần cuối app tự lấy từ điện thoại */
     byMeal: false, wkAll: false, /* đang xem bảng chia bữa, đang xem cả plan tập */
     tab: 'meal', wkSel: '', wk: null, /* tab đang xem, buổi tập đang chọn, số tạ hôm nay (xem khối TẬP LUYỆN) */
     openId: null, addVal: '', slot: defaultSlot(),
@@ -703,7 +707,7 @@ let saveTimer = null, saving = false, dirty = false;
 function logsOut() {
     const rem = remState(); /* 'p' đã bật thông báo, 'c' đã thêm vào lịch máy: HLV biết khách có nhận nhắc không */
     if (S.steps == null && S.sleepH == null && !S.wk && !rem) return S.logs;
-    const o = Object.assign({}, S.logs); if (rem) o.rem = rem; if (S.wk) o.wk = S.wk; if (S.steps != null) o.steps = S.steps; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
+    const o = Object.assign({}, S.logs); if (rem) o.rem = rem; if (S.wk) o.wk = S.wk; if (S.steps != null) o.steps = S.steps; if (S.stepsA != null) o.stepsA = S.stepsA; if (S.sleepH != null) o.sleepH = S.sleepH; return o;
 }
 function payload() {
     const t = calc();
@@ -719,7 +723,7 @@ function payload() {
 
 function queueSave() {
     dirty = true; S.save = 'busy'; paintStatus();
-    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, sleepH: S.sleepH, wk: S.wk, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
+    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, stepsA: S.stepsA, sleepH: S.sleepH, wk: S.wk, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 350);
 }
@@ -739,6 +743,68 @@ async function flush() {
     saving = false; paintStatus();
     if (dirty && S.save === 'busy') saveTimer = setTimeout(flush, 200);
 }
+
+/* ---------- BƯỚC CHÂN TỰ ĐỘNG (chỉ có trong app Meal Plan trên Android, Steps.java) ----------
+   App đọc Health Connect (nơi Mi Fitness, Samsung Health... ghi số bước) rồi gọi __ptSteps với số bước 7 ngày gần nhất.
+   Khách bật riêng cho từng link: HLV mở thử link của khách trên máy mình thì số bước của HLV không bị gửi lên. */
+const stNat = () => { try { return window.PTKhach && PTKhach.stepsState ? PTKhach.stepsState() : ''; } catch (e) { return ''; } }; /* '' không phải app, none: máy không hỗ trợ, ask: chưa cho phép, ok */
+const stKey = () => 'pt_steps_' + S.token;
+const stOn = () => { try { return localStorage.getItem(stKey()) === '1'; } catch (e) { return false; } };
+function stepsHtml() {
+    const n = EMB ? '' : stNat(); if (!n) return '';
+    const row = (t, b) => '<div class="st-au"><div>' + t + '</div>' + (b || '') + '</div>', btn = (v, t) => '<button class="btn" data-act="steps" data-v="' + v + '">' + t + '</button>';
+    if (n === 'none') return row('Tự lấy số bước cần điện thoại Android 14 trở lên.');
+    if (S.stNo) return row('Điện thoại chưa cho app đọc số bước.', btn('open', 'Mở cài đặt'));
+    if (!stOn() || n !== 'ok') return row('Lấy số bước từ điện thoại hoặc vòng tay, mỗi ngày tự gửi cho HLV.', btn('on', 'Tự động'));
+    const off = '<button class="st-x" data-act="steps" data-v="off">Tắt</button>';
+    if (S.stErr) return row('Chưa đọc được số bước. Mở lại app để thử lại.', off);
+    if (S.stAt && !S.stN) return row('Chưa thấy số bước hôm nay. Nếu dùng Mi Fitness: vào Hồ sơ, Dữ liệu bên thứ ba, bật Health Connect.', off);
+    return row(S.stAt ? 'Tự cập nhật lúc ' + S.stAt : 'Đang lấy số bước…', off);
+}
+function stepsPaint() {
+    const b = $('stAuto'); if (b) b.innerHTML = stepsHtml();
+    const i = $('steps'); if (i && document.activeElement !== i) i.value = S.steps ? fmt(S.steps) : '';
+}
+function stepsAct(v) {
+    if (v === 'open') { S.stNo = false; S.stAsk = true; PTKhach.stepsOpen(); return; }
+    try { if (v === 'on') localStorage.setItem(stKey(), '1'); else localStorage.removeItem(stKey()); } catch (e) {}
+    S.stAt = ''; S.stErr = false;
+    if (v === 'on') { if (stNat() === 'ok') stepsRead(); else PTKhach.stepsAsk(); }
+    stepsPaint();
+}
+function stepsRead() { if (S.live && !EMB && stOn() && stNat() === 'ok') PTKhach.stepsRead(); }
+/* App gọi về: { ok, no: khách không cho phép, days: { '2026-12-30': 8432 } } */
+window.__ptSteps = (o) => {
+    if (o.no) { S.stNo = true; try { localStorage.removeItem(stKey()); } catch (e) {} return stepsPaint(); }
+    if (!S.live || !stOn()) return;
+    S.stNo = false; S.stErr = !o.ok; if (!o.ok) return stepsPaint();
+    S.stAt = new Date().toTimeString().slice(0, 5); S.stN = 0;
+    let past = false;
+    Object.keys(o.days || {}).forEach((day) => {
+        const n = Math.min(99999, Math.round(o.days[day])), today = day === S.day; if (!(n > 0)) return;
+        if (today) S.stN = n;
+        const l = today ? S : ((S.hist && S.hist[day] && S.hist[day].logs) || {});
+        /* số khách tự gõ chỉ bị thay khi số máy đếm lớn hơn */
+        if (l.steps === n || !(l.steps == null || l.steps === l.stepsA || n > l.steps)) return;
+        if (today) { S.steps = n; S.stepsA = n; }
+        else { const h = S.hist[day] || (S.hist[day] = stepsDoc(day)); h.logs = Object.assign({}, h.logs, { steps: n, stepsA: n }); past = true; }
+        stepsSave(day, n);
+    });
+    const f = document.activeElement;
+    if (past && !(f && /^(INPUT|TEXTAREA)$/.test(f.tagName))) render(); else stepsPaint();
+};
+const stepsDoc = (day, n) => ({ day, updatedAt: 0, name: S.share.clientName || '', planVer: S.share.publishedAt || 0, mode: 'main', logs: Object.assign({ main: {}, cardio: {} }, n ? { steps: n, stepsA: n } : {}), others: [], detail: [], kcal: 0, planKcal: 0, p: 0, c: 0, f: 0 });
+/* Chỉ sửa đúng số bước, giữ nguyên updatedAt: HLV không bị báo "vừa cập nhật meal". Ngày chưa có gì thì tạo mới với updatedAt = 0 */
+async function stepsSave(day, n) {
+    const ref = doc(db, 'shares', S.token, 'checkins', day);
+    try { await updateDoc(ref, { 'logs.steps': n, 'logs.stepsA': n }); }
+    catch (e) {
+        if (e.code !== 'not-found') return console.warn('steps', e); /* lần đọc sau gửi lại khi số đổi hoặc mở lại app */
+        if (day === S.day && (dirty || saving || S.save === 'ok')) { dirty = true; return flush(); }
+        try { await setDoc(ref, stepsDoc(day, n)); } catch (x) { console.warn('steps', x); }
+    }
+}
+setInterval(() => { if (document.visibilityState === 'visible') stepsRead(); }, 5 * 60000);
 
 function paintStatus() {
     { const w = $('wkSent'), d = w && wkCur(), at = d && S.wk && S.wk.done && S.wk.done[d.id]; if (at) w.textContent = wkSentTxt(at); }
@@ -782,7 +848,7 @@ async function load() {
     try {
         const o = JSON.parse(localStorage.getItem(lsKey()) || 'null');
         if (o && (o.synced === false || off) && (!today || o.at > (today.updatedAt || 0))) {
-            S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; if (o.sleepH !== undefined) S.sleepH = o.sleepH; if (o.wk) S.wk = o.wk; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
+            S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; if (o.stepsA !== undefined) S.stepsA = o.stepsA; if (o.sleepH !== undefined) S.sleepH = o.sleepH; if (o.wk) S.wk = o.wk; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
             dirty = true; flush();
         }
     } catch (e) {}
@@ -791,11 +857,13 @@ async function load() {
     render();
     greetInit();
     remSync();
+    if (!off) { S.live = true; stepsRead(); }
 }
 
 function applyDoc(d) {
     S.logs = { main: (d.logs && d.logs.main) || {}, cardio: (d.logs && d.logs.cardio) || {} };
     S.steps = d.logs && d.logs.steps > 0 ? d.logs.steps : null;
+    S.stepsA = d.logs && d.logs.stepsA > 0 ? d.logs.stepsA : null;
     S.sleepH = d.logs && d.logs.sleepH > 0 ? d.logs.sleepH : null;
     S.wk = d.logs && d.logs.wk && typeof d.logs.wk === 'object' ? d.logs.wk : null;
     S.others = Array.isArray(d.others) ? d.others : [];
@@ -877,7 +945,7 @@ function weighHtml() {
 }
 /* Ngày đó khách đã ghi chưa: xem check-in trên mạng, không có (mất mạng, chưa gửi kịp) thì xem bản lưu trên máy khách */
 function ckFilled(day) {
-    if (S.hist && S.hist[day]) return true;
+    if (S.hist && S.hist[day] && S.hist[day].updatedAt !== 0) return true; /* updatedAt = 0: ngày chỉ có số bước app tự lấy, khách chưa ghi gì */
     try { return !!localStorage.getItem('ck_' + S.token + '_' + day); } catch (e) { return false; }
 }
 /* Tổng kết tuần hiện vào Thứ 2. Nếu Thứ 2 khách không ghi meal thì hiện vào ngày đầu tiên trong tuần khách ghi meal
@@ -1025,7 +1093,7 @@ function draw() {
     });
     h += '</div><div class="g g-c">';
     // bước chân (không bắt buộc, tự lưu)
-    h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="steps">Bước chân hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/></svg></div><input id="steps" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + (S.steps ? fmt(S.steps) : '') + '"><span>bước</span></div></div>';
+    h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="steps">Bước chân hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/></svg></div><input id="steps" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + (S.steps ? fmt(S.steps) : '') + '"><span>bước</span></div><div id="stAuto">' + stepsHtml() + '</div></div>';
     // giờ ngủ đêm qua (không bắt buộc, tự lưu): nghiên cứu khuyên 7–9 giờ, nhất là khi tập nặng hoặc ăn thâm hụt
     { const sh = S.sleepH, low = sh != null && sh < 7;
       h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="sleeph">Ngủ đêm qua</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div><input id="sleeph" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (sh != null ? String(sh).replace('.', ',') : '') + '"><span>giờ</span></div><div id="sleepTip" class="sl-tip"' + (low ? ' style="color:var(--amb-t);font-weight:700"' : '') + '>' + (low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi đêm.') + '</div></div>'; }
@@ -1788,6 +1856,7 @@ document.addEventListener('click', (e) => {
     if (a === 'mlview') { S.byMeal = !!v; S.openId = null; return render(); }
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
+    if (a === 'steps') return stepsAct(v);
     if (a === 'fold') { S.fold[v] = v === 'photo' ? !photoOpen() : !S.fold[v]; return render(); }
     if (a === 'phretry') return photoSend(v);
     if (a === 'phview') return photoView();
@@ -1851,7 +1920,8 @@ async function submit() {
 }
 
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && S.share && ymd(new Date()) !== S.day) location.reload();
+    if (document.visibilityState === 'visible' && S.share && ymd(new Date()) !== S.day) return location.reload();
+    if (document.visibilityState === 'visible') { if (S.stAsk && stNat() === 'ok') { S.stAsk = false; stepsAct('on'); } else stepsRead(); }
 });
 window.addEventListener('hashchange', () => location.reload());
 /* Gợi ý thêm vào màn hình chính (ẩn khi đã mở từ icon hoặc khách đã bấm tắt) */
