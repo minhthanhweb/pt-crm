@@ -790,6 +790,7 @@ window.__ptSteps = (o) => {
         else { const h = S.hist[day] || (S.hist[day] = stepsDoc(day)); h.logs = Object.assign({}, h.logs, { steps: n, stepsA: n }); past = true; }
         stepsSave(day, n);
     });
+    if (!S.stN && !S.stTry) { S.stTry = true; setTimeout(stepsRead, 8000); } /* vừa cấp quyền, Health Connect có thể trả rỗng lần đầu: đọc lại một lần */
     const f = document.activeElement;
     if (past && !(f && /^(INPUT|TEXTAREA)$/.test(f.tagName))) render(); else stepsPaint();
 };
