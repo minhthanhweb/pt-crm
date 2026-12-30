@@ -57,7 +57,20 @@ public class KhachTest {
         assertEquals(P, Shadows.shadowOf(web((android.view.ViewGroup) a.getWindow().getDecorView())).getLastLoadedUrl());
         c.newIntent(new Intent("link")); assertNotNull(a.findViewById(R.id.k_paste));
         a.onBackPressed(); assertNull(a.findViewById(R.id.k_paste));
+        // Bấm logo: hỏi lại; Ở lại thì giữ plan, Đăng xuất thì quên link, xóa số trên widget, mở lại app vẫn ở màn dán
+        WebView w = web((android.view.ViewGroup) a.getWindow().getDecorView()); Object js = Shadows.shadowOf(w).getJavascriptInterface("PTKhach");
+        java.lang.reflect.Method out = js.getClass().getDeclaredMethod("logout", boolean.class); out.setAccessible(true);
+        SharedPreferences p = app.getSharedPreferences("khach", 0);
+        WidgetData.save(app, "{\"k\":[100,2000],\"p\":[1,2],\"c\":[1,2],\"f\":[1,2]}", java.util.Calendar.getInstance()); assertNotNull(WidgetData.load(app, java.util.Calendar.getInstance()));
+        out.invoke(js, true); ui(); android.app.AlertDialog d = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertEquals("Log out", d.getButton(-1).getText().toString()); d.getButton(-2).performClick(); ui(); assertEquals(P, p.getString("link", null)); assertNull(a.findViewById(R.id.k_paste));
+        out.invoke(js, false); ui(); d = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertEquals("Đăng xuất", d.getButton(-1).getText().toString()); shot(d.getWindow().getDecorView(), n + "-dang-xuat");
+        d.getButton(-1).performClick(); ui(); assertNull(p.getString("link", null)); assertNotNull(a.findViewById(R.id.k_paste)); assertEquals("about:blank", Shadows.shadowOf(w).getLastLoadedUrl());
+        assertNull(WidgetData.load(app, java.util.Calendar.getInstance()));
+        assertNotNull(Robolectric.buildActivity(MainActivity.class).setup().get().findViewById(R.id.k_paste));
+        a.findViewById(R.id.k_paste).performClick(); assertEquals(P, p.getString("link", null)); assertEquals(P, Shadows.shadowOf(w).getLastLoadedUrl());
     }
+    static void ui() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); }
     @Test public void flowLight() throws Exception { flow("sang"); }
     @Test @Config(qualifiers = "w800dp-h360dp-land-night-xhdpi") public void flowDark() throws Exception { flow("toi"); }
 

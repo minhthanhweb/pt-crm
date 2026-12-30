@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     private View key;                 // màn dán link, null = đang ẩn
     private String bridgeJs, khachJs, takeJs, giveJs;
     private boolean shown, fresh;
+    private android.app.AlertDialog out;     // hộp hỏi đăng xuất
     private ValueCallback<Uri[]> picking;
     private Uri photo;                // ảnh đang chụp cho mục Ảnh tiến độ
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -118,6 +119,18 @@ public class MainActivity extends Activity {
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(key.getWindowToken(), 0);
         box.removeView(key); key = null; fresh = true;
         web.loadUrl(u); askNotify();
+    }
+
+    /** Bấm logo trên trang: hỏi lại rồi quên link, về màn dán link. Số khách đã ghi (trong web) giữ nguyên, dán lại link là thấy. */
+    private void askLogout(boolean en) {
+        if (key != null || link() == null || isFinishing() || isDestroyed() || (out != null && out.isShowing())) return;
+        out = new android.app.AlertDialog.Builder(this).setTitle(en ? R.string.out_title_en : R.string.out_title).setMessage(en ? R.string.out_msg_en : R.string.out_msg)
+                .setPositiveButton(en ? R.string.out_yes_en : R.string.out_yes, (d, w) -> logout()).setNegativeButton(en ? R.string.out_no_en : R.string.out_no, null).show();
+    }
+    private void logout() {
+        getSharedPreferences("khach", 0).edit().remove("link").apply();
+        WidgetData.save(this, "", java.util.Calendar.getInstance());
+        fresh = true; web.loadUrl("about:blank"); askLink();
     }
 
     private void askNotify() {
@@ -296,7 +309,8 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
     /** khach.js gọi sang. */
     private final class Khach {
         @JavascriptInterface public void changeLink() { runOnUiThread(MainActivity.this::askLink); }
-        @JavascriptInterface public void eaten(String json) { runOnUiThread(() -> { if (!isDestroyed()) WidgetData.save(getApplicationContext(), json, java.util.Calendar.getInstance()); }); }
+        @JavascriptInterface public void logout(boolean en) { runOnUiThread(() -> askLogout(en)); }
+        @JavascriptInterface public void eaten(String json) { runOnUiThread(() -> { if (!isDestroyed() && link() != null) WidgetData.save(getApplicationContext(), json, java.util.Calendar.getInstance()); }); }
     }
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */

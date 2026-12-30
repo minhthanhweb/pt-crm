@@ -1,4 +1,4 @@
-/* Chạy trong trang khách khi mở bằng app: bỏ lời mời "Thêm ra màn hình chính", thêm nút Đổi link khi link hỏng, gửi số Đã ăn hôm nay cho widget. */
+/* Chạy trong trang khách khi mở bằng app: bỏ lời mời "Thêm ra màn hình chính", thêm nút Đổi link khi link hỏng, bấm logo để đăng xuất, gửi số Đã ăn hôm nay cho widget. */
 (function () {
   if (!window.PTKhach) return; if (window.__ptKhach) return window.__ptKhach();      /* gọi lại = đọc lại ngay */
   try { localStorage.setItem('pt_client_a2hs_off', '1'); } catch (e) {}
@@ -15,13 +15,18 @@
     if (!document.body) return;
     eaten();
     var ad = document.getElementById('a2hs'); if (ad) ad.remove();
+    var lg = document.querySelector('.hdr .logo');
+    if (lg && !lg.hasAttribute('role')) { lg.removeAttribute('aria-hidden'); lg.setAttribute('role', 'button'); lg.setAttribute('aria-label', en() ? 'Log out' : 'Đăng xuất'); lg.style.cursor = 'pointer'; }
     var bad = document.querySelector('#root > .center h2');
     if (bad && !document.getElementById('ptLink')) {
-      var b = document.createElement('button'); b.id = 'ptLink'; b.className = 'btn'; b.textContent = document.documentElement.lang === 'en' ? 'Paste another link' : 'Dán link khác';
+      var b = document.createElement('button'); b.id = 'ptLink'; b.className = 'btn'; b.textContent = en() ? 'Paste another link' : 'Dán link khác';
       b.style.marginTop = '14px'; b.onclick = function () { PTKhach.changeLink(); }; bad.parentNode.appendChild(b);
     }
   }
   window.__ptKhach = look;
+  function en() { return document.documentElement.lang === 'en'; }
+  /* bấm logo đầu trang = đăng xuất (app hỏi lại trước) */
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.hdr .logo')) PTKhach.logout(en()); });
   /* theo dõi document chứ không phải <html>: lúc trang vừa bắt đầu tải thì <html> chưa có */
   new MutationObserver(function () { clearTimeout(look.t); look.t = setTimeout(look, 60); }).observe(document, { childList: true, subtree: true, characterData: true });
   look();

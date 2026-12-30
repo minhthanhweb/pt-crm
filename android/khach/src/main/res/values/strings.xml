@@ -10,6 +10,14 @@
     <string name="k_open">Mở plan</string>
     <string name="k_empty">Chưa có link nào được sao chép. Mở tin nhắn của HLV, giữ vào link rồi chọn Sao chép.</string>
     <string name="k_bad">Đây không phải link plan. Hãy sao chép lại đúng link HLV gửi.</string>
+    <string name="out_title">Đăng xuất?</string>
+    <string name="out_msg">Muốn mở lại plan, bạn cần dán lại link HLV đã gửi. Số bạn đã ghi không bị xóa.</string>
+    <string name="out_yes">Đăng xuất</string>
+    <string name="out_no">Ở lại</string>
+    <string name="out_title_en">Log out?</string>
+    <string name="out_msg_en">To open your plan again, paste the link your coach sent. What you logged is kept.</string>
+    <string name="out_yes_en">Log out</string>
+    <string name="out_no_en">Stay</string>
     <string name="live_title">Hiện giờ nghỉ trên thanh trạng thái</string>
     <string name="live_msg">Khi bạn ra khỏi app lúc đang nghỉ giữa set, giờ sẽ đếm ngay ở mép trên màn hình. Bấm Mở cài đặt rồi bật thông báo trực tiếp cho Meal Plan.</string>
     <string name="live_on">Mở cài đặt</string>
