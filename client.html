@@ -534,6 +534,17 @@ html{--cs:66px}.ck{--nh:calc(var(--n)*76px + 14px);--cw:84px;left:calc(18px + va
 html.has-ck:not(.embed) .hd-tabs{width:84px;right:auto}
 html.nav-r .ck{left:auto;right:calc(18px + var(--w) + var(--sr) + 9px)}html.has-ck.nav-r:not(.embed) .hd-tabs{right:calc(18px + var(--w) + var(--sr))}
 }
+/* khách giữ rồi kéo / ném nút sang bên kia menu (ckDrag): html.ck-lt = nằm bên trái; menu dựng dọc thì ck-lt = nằm phía trên */
+.ck{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ck *{pointer-events:none}
+.ck.lift{z-index:75;scale:1.14!important;cursor:grabbing;box-shadow:0 14px 30px rgba(15,23,42,.34),0 0 0 1px rgba(var(--rgb),.45)}
+html.ck-lt .ck{left:calc(50% - var(--cs)/2 - 3px - min(500px,100% - var(--cs) - 26px)/2)}html.has-ck.ck-lt:not(.embed) .hd-tabs{left:calc(var(--cs) + 6px);right:0}
+@media (max-height:500px){html.ck-lt .ck{left:calc(50% - var(--cs)/2 - 3px - min(420px,100% - var(--cs) - 26px)/2)}}
+@media (min-width:1000px),(orientation:landscape) and (min-width:640px){
+html.ck-lt .ck{left:auto;top:calc(50% - var(--nh)/2 - var(--cs) + 26px)}
+html.has-ck.ck-lt:not(.embed) .hd-tabs{left:auto;right:calc(8px + var(--sr));translate:0 calc(-50% + 34px)}
+}
+@media (orientation:landscape) and (min-width:640px) and (max-width:999px){html.ck-lt.nav-l .ck{left:calc(8px + var(--sl) + 3px)}html.has-ck.ck-lt.nav-l:not(.embed) .hd-tabs{left:calc(8px + var(--sl));right:auto}}
+@media (min-width:1000px){html.ck-lt:not(.nav-r) .ck{left:calc(18px + var(--w) + var(--sl) + 9px)}html.has-ck.ck-lt:not(.embed):not(.nav-r) .hd-tabs{left:calc(18px + var(--w) + var(--sl));right:auto}html.has-ck.ck-lt.nav-r:not(.embed) .hd-tabs{right:calc(18px + var(--w) + var(--sr))}}
 .ck-t{text-align:center;font-size:64px;line-height:1.1;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;padding:10px 0 6px}.ck-t small{font-size:30px;font-weight:700;letter-spacing:0;color:var(--mute)}
 .ck-b{display:flex;align-items:center;justify-content:center;gap:26px;padding:4px 0 8px}.ck-b button.tb{width:62px;height:62px;background:var(--seg);color:var(--ink);font-size:14px}.ck-b button.tb-p{width:78px;height:78px;background:#2f7bff;color:#fff}.ck-b .tb-p svg{width:34px;height:34px}.ck-b .tb-x svg{width:26px;height:26px}.ck-b .tb:disabled{opacity:.45}
 .ck-l{max-height:190px;overflow-y:auto;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.ck-l:empty{display:none}
@@ -1803,8 +1814,44 @@ const ckTen = (ms) => '.' + Math.floor(ms / 100) % 10;
 function ckBtn(show, n) {
     document.documentElement.classList.toggle('has-ck', show);
     if (!show) { if (CK.el) CK.el.remove(); ckBar(false); return; }
-    if (!CK.el) { CK.el = document.createElement('button'); CK.el.type = 'button'; CK.el.className = 'ck'; CK.el.dataset.ck = 'open'; CK.el.innerHTML = '<u></u><span></span>'; }
+    if (!CK.el) { CK.el = document.createElement('button'); CK.el.type = 'button'; CK.el.className = 'ck'; CK.el.dataset.ck = 'open'; CK.el.innerHTML = '<u></u><span></span>'; ckDrag(CK.el); }
     CK.el.style.setProperty('--n', n); if (!CK.el.parentNode) document.body.appendChild(CK.el); ckRun();
+}
+/* ---- Đổi bên nút đồng hồ: giữ 0,3 giây (hoặc kéo luôn) thì nút nhấc lên theo ngón tay; qua giữa màn thì menu trượt sang nhường chỗ; ném nhanh thì theo hướng ném. Nhớ ở pt_k_ck (l / r) ---- */
+const ckLeft = () => document.documentElement.classList.contains('ck-lt');
+try { if (localStorage.getItem('pt_k_ck') === 'l') document.documentElement.classList.add('ck-lt'); } catch (e) {}
+function ckSide(l) { /* menu trượt từ chỗ cũ sang chỗ mới */
+    if (l === ckLeft()) return; const a = NAV && NAV.getBoundingClientRect();
+    document.documentElement.classList.toggle('ck-lt', l);
+    if (a && NAV.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) { const b = NAV.getBoundingClientRect(); NAV.getAnimations().forEach((x) => x.id === 'ck' && x.cancel()); NAV.animate([{ transform: 'translate(' + (a.left - b.left) + 'px,' + (a.top - b.top) + 'px)' }, { transform: 'none' }], { id: 'ck', duration: 380, easing: 'cubic-bezier(.3,1.25,.5,1)' }); }
+}
+function ckDrag(el) {
+    let p = null, end = 0;
+    const lift = () => { if (!p || p.up) return; p.up = true; el.classList.add('lift'); if (navigator.vibrate) navigator.vibrate(15); };
+    const put = (x, y) => { el.style.transform = 'translate(' + (x - el.offsetLeft) + 'px,' + (y - el.offsetTop) + 'px)'; };
+    const move = (e) => {
+        if (!p || e.pointerId !== p.id) return;
+        if (!p.mv) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10) return; p.mv = true; lift(); }
+        const now = performance.now(), v = p.col ? e.clientY : e.clientX; p.log.push([now, v]); while (p.log.length > 2 && now - p.log[0][0] > 90) p.log.shift();
+        const w = el.offsetWidth, x = Math.max(4, Math.min(innerWidth - w - 4, e.clientX - p.dx)), y = Math.max(4, Math.min(innerHeight - w - 4, e.clientY - p.dy));
+        ckSide(p.col ? y + w / 2 < innerHeight / 2 : x + w / 2 < innerWidth / 2); put(x, y);
+    };
+    const up = (e) => {
+        if (!p || e.pointerId !== p.id) return; const q = p; p = null; clearTimeout(q.t);
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        el.classList.remove('lift'); if (!q.mv) return; end = Date.now();
+        const a = el.getBoundingClientRect(), n = q.log.length, dt = n > 1 ? performance.now() - q.log[0][0] : 0, sp = dt ? (q.log[n - 1][1] - q.log[0][1]) / Math.max(dt, 16) : 0;
+        if (e.type === 'pointercancel') ckSide(q.was); else { const d = n ? q.log[n - 1][1] - (q.col ? q.y : q.x) : 0; ckSide(Math.abs(sp) > .5 ? sp < 0 : Math.abs(d) > 36 ? d < 0 : q.was); } /* ném: theo hướng ném; kéo chậm quá 36px: theo hướng kéo; nhích nhẹ: giữ chỗ cũ */
+        const dx = a.left - el.offsetLeft, dy = a.top - el.offsetTop; el.style.transform = '';
+        if (el.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+        try { localStorage.setItem('pt_k_ck', ckLeft() ? 'l' : 'r'); } catch (x) {}
+        if (ckLeft() !== q.was) { if (navigator.vibrate) navigator.vibrate(8); setTimeout(() => dispatchEvent(new Event('resize')), 430); } /* resize: đồng hồ nghỉ, hình lễ né chỗ mới */
+    };
+    el.addEventListener('pointerdown', (e) => { if (e.button || p) return; const n = NAV;
+        p = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - el.offsetLeft, dy: e.clientY - el.offsetTop, col: !!n && n.offsetHeight > n.offsetWidth, was: ckLeft(), log: [], t: setTimeout(lift, 300) };
+        addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => { if (Date.now() - end < 350) { e.stopPropagation(); e.preventDefault(); } }, true); /* vừa kéo xong không tính là chạm */
 }
 /* Vẽ lại nút tròn + số trong bảng; chỉ chạy đều khi đồng hồ đang chạy */
 function ckTick() {
