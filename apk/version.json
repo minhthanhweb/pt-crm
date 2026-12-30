@@ -1,5 +1,5 @@
 {
-  "code": 4,
-  "name": "1.3",
-  "notes": "Báo có bản mới ngay trong app, thanh thời gian ngoài màn hình chính, nhắc trước giờ dạy 30 phút."
+  "code": 11,
+  "name": "1.10",
+  "notes": "App tràn toàn màn hình, hết giờ nghỉ rung 1 phút và có nút Dừng ở màn hình khóa, xem được phiên bản trong Cài đặt."
 }
