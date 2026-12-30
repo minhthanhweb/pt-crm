@@ -767,7 +767,9 @@ function stepsHtml() {
 function stepsPaint() {
     const b = $('stAuto'); if (b) b.innerHTML = stepsHtml();
     const i = $('steps'); if (i && document.activeElement !== i) i.value = S.steps ? fmt(S.steps) : '';
+    if (window.__ptKhach) window.__ptKhach(); /* app: đưa số bước ra widget */
 }
+window.__ptStepsNow = () => S.steps || 0;
 function stepsAct(v) {
     if (v === 'open') { S.stNo = false; S.stAsk = true; PTKhach.stepsOpen(); return; }
     try { if (v === 'on') localStorage.setItem(stKey(), '1'); else localStorage.removeItem(stKey()); } catch (e) {}

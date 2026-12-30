@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /**
  * Giữ số "Đã ăn hôm nay" lấy từ trang khách (assets/khach.js) và vẽ widget ô vuông.
- * Bản lưu: {day, lang, k:[đã ăn, mục tiêu], p:[..], c:[..], f:[..]}. Sang ngày mới thì đã ăn = 0, giữ mục tiêu.
+ * Bản lưu: {day, lang, k:[đã ăn, mục tiêu], p:[..], c:[..], f:[..], s: số bước (có thể thiếu)}. Sang ngày mới thì đã ăn = 0, giữ mục tiêu.
  */
 final class WidgetData {
     static void save(Context c, String json, Calendar now) {
@@ -60,6 +60,10 @@ final class WidgetData {
         macro(v, d, today, "p", R.id.w_p, R.id.w_p2, R.id.w_p0, en ? "Protein" : "Đạm");
         macro(v, d, today, "c", R.id.w_c, R.id.w_c2, R.id.w_c0, en ? "Carbs" : "Bột");
         macro(v, d, today, "f", R.id.w_f, R.id.w_f2, R.id.w_f0, en ? "Fat" : "Mỡ");
+        boolean st = d.has("s"); int s = today ? d.optInt("s") : 0;
+        v.setViewVisibility(R.id.w_st, st ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.w_steps, fmt(s, en) + (en ? " steps" : " bước"));
+        v.setTextViewTextSize(R.id.w_kcal, android.util.TypedValue.COMPLEX_UNIT_DIP, st ? 27 : 33);      // có dòng số bước thì nhường chỗ
         return v;
     }
     private static void macro(RemoteViews v, JSONObject d, boolean today, String key, int now, int goal, int label, String name) {

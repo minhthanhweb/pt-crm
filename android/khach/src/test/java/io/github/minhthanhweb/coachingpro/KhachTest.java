@@ -98,7 +98,11 @@ public class KhachTest {
         WidgetData.save(app, "{\"lang\":\"vi\",\"k\":[1104,3486],\"p\":[34,213],\"c\":[98,479],\"f\":[61,82]}", now);
         View v = widget(now, n);
         assertEquals("1.104", t(v, R.id.w_kcal)); assertEquals("Còn 2.382 kcal", t(v, R.id.w_left)); assertEquals("34", t(v, R.id.w_p)); assertEquals("/ 479g", t(v, R.id.w_c2));
-        v = widget(mai, n + "-mai"); assertEquals("0", t(v, R.id.w_kcal)); assertEquals("Còn 3.486 kcal", t(v, R.id.w_left)); assertEquals("0", t(v, R.id.w_f));
+        v = widget(mai, n + "-mai"); assertEquals("0", t(v, R.id.w_kcal)); assertEquals("Còn 3.486 kcal", t(v, R.id.w_left)); assertEquals("0", t(v, R.id.w_f)); assertEquals(View.GONE, v.findViewById(R.id.w_st).getVisibility());
+        WidgetData.save(app, "{\"lang\":\"vi\",\"k\":[1104,3486],\"p\":[134,213],\"c\":[198,479],\"f\":[61,82],\"s\":12480}", now);
+        v = widget(now, n + "-buoc"); assertEquals("12.480 bước", t(v, R.id.w_steps)); TextView b = v.findViewById(R.id.w_steps); int[] y = new int[2]; android.graphics.Rect r = new android.graphics.Rect(0, 0, b.getWidth(), b.getHeight()); ((android.view.ViewGroup) v).offsetDescendantRectToMyCoords(b, r);
+        assertTrue("bị cắt chữ " + r, r.bottom <= 2 * 146 && b.getHeight() >= b.getLineHeight() - 2);
+        v = widget(mai, n + "-buoc-mai"); assertEquals("0 bước", t(v, R.id.w_steps));
         WidgetData.save(app, "{\"lang\":\"en\",\"k\":[3600,3486],\"p\":[213,213],\"c\":[500,479],\"f\":[90,82]}", now);
         v = widget(now, n + "-du"); assertEquals("114 kcal over", t(v, R.id.w_over)); assertEquals(View.GONE, v.findViewById(R.id.w_left).getVisibility());
         WidgetData.save(app, "", now); assertNull(WidgetData.load(app, now));
