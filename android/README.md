@@ -16,5 +16,5 @@
 - Đồng hồ nghỉ: `rest-take.js` / `rest-give.js` đọc `.wt-tm` và bấm nút `[data-rt="p"]`, `[data-rt="x"]` trong `client.html`. Đổi các tên này, hoặc chữ m:ss, thì sửa 2 file đó.
 - Thử phần JS bằng trang khách thật + Firebase giả: `node khach/thu/dong-ho-nghi.cjs` (cần Playwright).
 - Widget ô vuông "Đã ăn hôm nay": `khach.js` đọc `.eaten`, `.macros` và số bước (`__ptStepsNow`, ô `#steps`) ở `client.html`, `WidgetData.java` vẽ `w_eaten.xml`. Đổi 2 tên lớp đó thì sửa `khach.js`.
-- Bước chân tự động: `Steps.java` đọc Health Connect (có sẵn từ Android 14, không cần thư viện), gọi `__ptSteps` ở `client.html` (khối BƯỚC CHÂN TỰ ĐỘNG). Chỉ đọc khi app đang mở, mỗi lần lấy lại 7 ngày nên không sót ngày. Khách bật riêng cho từng link.
+- Bước chân tự động: `Steps.java` đọc Health Connect (có sẵn từ Android 14, không cần thư viện), gọi `__ptSteps` ở `client.html` (khối SỐ BƯỚC, GIỜ NGỦ TỰ ĐỘNG). Chỉ đọc khi app đang mở, mỗi lần lấy lại 7 ngày nên không sót ngày. Khách bật riêng cho từng link. Giờ ngủ đi cùng đường: `Sleep.java`, `__ptSleep`, tính theo ngày thức dậy.
 - Phát hành: dựng `:khach:assembleRelease`, chép vào `apk/meal-plan.apk`, sửa `apk/version-khach.json`.

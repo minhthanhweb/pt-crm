@@ -141,8 +141,10 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) { super.onRequestPermissionsResult(q, p, r); if (q == 8) askLive();
         if (q == Steps.ASK) { if (Steps.state(this).equals("ok")) Steps.read(this, this::steps); else steps("{\"no\":true}"); }
+        if (q == Sleep.ASK) { if (Sleep.state(this).equals("ok")) Sleep.read(this, this::sleep); else sleep("{\"no\":true}"); }
     }
     private void steps(String json) { if (!isDestroyed()) web.evaluateJavascript("window.__ptSteps&&__ptSteps(" + json + ")", null); }
+    private void sleep(String json) { if (!isDestroyed()) web.evaluateJavascript("window.__ptSleep&&__ptSleep(" + json + ")", null); }
 
     /** Hỏi một lần: cho đồng hồ nghỉ lên thanh của máy (Android 16). OPPO / OnePlus / realme tắt sẵn công tắc này với từng app và có thể không báo cho app biết. */
     private void askLive() {
@@ -316,6 +318,9 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
         @JavascriptInterface public String stepsState() { return Steps.state(MainActivity.this); }
         @JavascriptInterface public void stepsAsk() { runOnUiThread(() -> requestPermissions(new String[]{Steps.READ}, Steps.ASK)); }
         @JavascriptInterface public void stepsRead() { runOnUiThread(() -> { if (!isDestroyed()) Steps.read(MainActivity.this, MainActivity.this::steps); }); }
+        @JavascriptInterface public String sleepState() { return Sleep.state(MainActivity.this); }
+        @JavascriptInterface public void sleepAsk() { runOnUiThread(() -> requestPermissions(new String[]{Sleep.READ}, Sleep.ASK)); }
+        @JavascriptInterface public void sleepRead() { runOnUiThread(() -> { if (!isDestroyed()) Sleep.read(MainActivity.this, MainActivity.this::sleep); }); }
         @JavascriptInterface public void stepsOpen() { runOnUiThread(() -> Steps.open(MainActivity.this)); }
         @JavascriptInterface public void eaten(String json) { runOnUiThread(() -> { if (!isDestroyed() && link() != null) WidgetData.save(getApplicationContext(), json, java.util.Calendar.getInstance()); }); }
     }

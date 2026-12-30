@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
     <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
@@ -33,7 +34,7 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
-        <!-- Android 14+: thiếu mục này thì máy không hiện màn xin quyền đọc số bước -->
+        <!-- Android 14+: thiếu mục này thì máy không hiện màn xin quyền đọc số bước, giấc ngủ -->
         <activity android:name=".StepsWhy" android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
             <intent-filter>
