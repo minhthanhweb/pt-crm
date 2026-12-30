@@ -1,5 +1,5 @@
 {
-  "code": 11,
-  "name": "1.10",
-  "notes": "App tràn toàn màn hình, hết giờ nghỉ rung 1 phút và có nút Dừng ở màn hình khóa, xem được phiên bản trong Cài đặt."
+  "code": 12,
+  "name": "1.11",
+  "notes": "Thêm 3 widget: đếm ngược tới buổi sau, lịch hôm nay và ngày mai, lịch cả tuần."
 }
