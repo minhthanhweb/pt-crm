@@ -747,19 +747,22 @@ async function flush() {
 /* ---------- BƯỚC CHÂN TỰ ĐỘNG (chỉ có trong app Meal Plan trên Android, Steps.java) ----------
    App đọc Health Connect (nơi Mi Fitness, Samsung Health... ghi số bước) rồi gọi __ptSteps với số bước 7 ngày gần nhất.
    Khách bật riêng cho từng link: HLV mở thử link của khách trên máy mình thì số bước của HLV không bị gửi lên. */
-const stNat = () => { try { return window.PTKhach && PTKhach.stepsState ? PTKhach.stepsState() : ''; } catch (e) { return ''; } }; /* '' không phải app, none: máy không hỗ trợ, ask: chưa cho phép, ok */
+const stNat = () => { try { return !window.PTKhach ? '' : PTKhach.stepsState ? PTKhach.stepsState() : 'old'; } catch (e) { return 'none'; } }; /* '' không phải app, old: app cũ hơn 1.9, none: máy không hỗ trợ, ask: chưa cho phép, ok */
 const stKey = () => 'pt_steps_' + S.token;
 const stOn = () => { try { return localStorage.getItem(stKey()) === '1'; } catch (e) { return false; } };
 function stepsHtml() {
     const n = EMB ? '' : stNat(); if (!n) return '';
     const row = (t, b) => '<div class="st-au"><div>' + t + '</div>' + (b || '') + '</div>', btn = (v, t) => '<button class="btn" data-act="steps" data-v="' + v + '">' + t + '</button>';
+    if (n === 'old') return row('Cập nhật app Meal Plan để số bước tự điền mỗi ngày.', '<a class="btn" style="display:flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://minhthanhweb.github.io/pt-crm/apk/meal-plan.apk">Cập nhật</a>');
     if (n === 'none') return row('Tự lấy số bước cần điện thoại Android 14 trở lên.');
     if (S.stNo) return row('Điện thoại chưa cho app đọc số bước.', btn('open', 'Mở cài đặt'));
     if (!stOn() || n !== 'ok') return row('Lấy số bước từ điện thoại hoặc vòng tay, mỗi ngày tự gửi cho HLV.', btn('on', 'Tự động'));
     const off = '<button class="st-x" data-act="steps" data-v="off">Tắt</button>';
     if (S.stErr) return row('Chưa đọc được số bước. Mở lại app để thử lại.', off);
     if (S.stAt && !S.stN) return row('Chưa thấy số bước hôm nay. Nếu dùng Mi Fitness: vào Hồ sơ, Dữ liệu bên thứ ba, bật Health Connect.', off);
-    return row(S.stAt ? 'Tự cập nhật lúc ' + S.stAt : 'Đang lấy số bước…', off);
+    if (!S.stAt) return row('Đang lấy số bước…', off);
+    const at = 'Tự cập nhật lúc ' + S.stAt; /* stSrc: tên app vòng tay, '' = điện thoại, null = app cũ chưa báo nguồn */
+    return row(S.stSrc == null ? at : S.stSrc ? '<div>' + at + '</div><div>Nguồn: <b>' + esc(S.stSrc) + '</b></div>' : '<div>' + at + '</div><div>Nguồn: điện thoại. Có vòng tay thì bật Health Connect trong app vòng tay (Mi Fitness: Hồ sơ, Dữ liệu bên thứ ba).</div>', off);
 }
 function stepsPaint() {
     const b = $('stAuto'); if (b) b.innerHTML = stepsHtml();
@@ -778,7 +781,7 @@ window.__ptSteps = (o) => {
     if (o.no) { S.stNo = true; try { localStorage.removeItem(stKey()); } catch (e) {} return stepsPaint(); }
     if (!S.live || !stOn()) return;
     S.stNo = false; S.stErr = !o.ok; if (!o.ok) return stepsPaint();
-    S.stAt = new Date().toTimeString().slice(0, 5); S.stN = 0;
+    S.stAt = new Date().toTimeString().slice(0, 5); S.stN = 0; S.stSrc = o.src ? o.src[S.day] || '' : null;
     let past = false;
     Object.keys(o.days || {}).forEach((day) => {
         const n = Math.min(99999, Math.round(o.days[day])), today = day === S.day; if (!(n > 0)) return;
@@ -1922,8 +1925,20 @@ async function submit() {
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && S.share && ymd(new Date()) !== S.day) return location.reload();
+    freshCheck();
     if (document.visibilityState === 'visible') { if (S.stAsk && stNat() === 'ok') { S.stAsk = false; stepsAct('on'); } else stepsRead(); }
 });
+/* App / trang nằm sẵn trong bộ nhớ nhiều giờ thì không tự thấy bản web mới: quay lại trang thì hỏi, có bản mới thì tải lại (trừ khi đang gõ, chưa lưu xong hoặc đang đếm giờ nghỉ) */
+let freshAt = 0;
+async function freshCheck() {
+    if (EMB || document.visibilityState !== 'visible' || Date.now() - freshAt < 5 * 60000) return;
+    freshAt = Date.now();
+    try {
+        const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-cache' }), t = Date.parse(r.headers.get('last-modified'));
+        const f = document.activeElement, busy = dirty || saving || S.openId || document.querySelector('.wt-tm') || (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName));
+        if (r.ok && t > Date.parse(document.lastModified) + 2000 && !busy) location.reload();
+    } catch (e) {}
+}
 window.addEventListener('hashchange', () => location.reload());
 /* Gợi ý thêm vào màn hình chính (ẩn khi đã mở từ icon hoặc khách đã bấm tắt) */
 /* tên gọi: hồ sơ Cá nhân của HLV (nhúng trong app) thì gọi "bạn" */

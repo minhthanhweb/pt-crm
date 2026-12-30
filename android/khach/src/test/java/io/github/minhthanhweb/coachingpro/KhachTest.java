@@ -25,6 +25,16 @@ public class KhachTest {
     final Application app = RuntimeEnvironment.getApplication();
     @org.junit.After public void quiet() { Buzz.stop(app); }
 
+    @Test public void steps() throws Exception {
+        java.time.ZoneId z = java.time.ZoneId.systemDefault(); long d = java.time.LocalDate.of(2026, 12, 30).atStartOfDay(z).toInstant().toEpochMilli(), h = 3600000;
+        java.util.Map<String, Long> all = new java.util.TreeMap<>(); all.put("2026-12-29", 4000L); all.put("2026-12-30", 9000L);
+        java.util.List<Steps.Rec> r = new java.util.ArrayList<>();
+        r.add(new Steps.Rec("com.xiaomi.wearable", d + 8 * h, d + 10 * h, 1000)); r.add(new Steps.Rec("com.xiaomi.wearable", d + 7 * h, d + 9 * h, 2000));     // chồng 1 giờ: chỉ tính nửa sau
+        org.json.JSONObject o = new org.json.JSONObject(Steps.json(all, r));
+        assertEquals(2500, o.getJSONObject("days").getInt("2026-12-30")); assertEquals("Mi Fitness", o.getJSONObject("src").getString("2026-12-30"));
+        assertEquals(4000, o.getJSONObject("days").getInt("2026-12-29")); assertEquals("", o.getJSONObject("src").getString("2026-12-29"));
+    }
+
     @Test public void link() {
         assertEquals(P, PlanLink.parse("https://minhthanhweb.github.io/pt-crm/client.html#" + K));
         assertEquals(P + "&lang=en&pal=hp", PlanLink.parse("Plan của em nè https://minhthanhweb.github.io/pt-crm/client.html?lang=en&pal=hp#" + K + "\nmở thử nhé"));
