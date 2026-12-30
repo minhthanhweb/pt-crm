@@ -313,6 +313,7 @@ Uri[] got = WebChromeClient.FileChooserParams.parseResult(code, data);
 
     /** khach.js gọi sang. */
     private final class Khach {
+        @JavascriptInterface public String ver() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; } }
         @JavascriptInterface public void changeLink() { runOnUiThread(MainActivity.this::askLink); }
         @JavascriptInterface public void logout(boolean en) { runOnUiThread(() -> askLogout(en)); }
         @JavascriptInterface public String stepsState() { return Steps.state(MainActivity.this); }

@@ -3133,6 +3133,8 @@
         'Lấy giờ ngủ từ vòng tay, mỗi ngày tự gửi cho HLV.': 'Get your sleep from your band and send it to your coach every day.',
         'Chưa đọc được giờ ngủ. Mở lại app để thử lại.': 'Could not read your sleep. Reopen the app to try again.',
         'Đang lấy giờ ngủ…': 'Getting your sleep…',
+        'Phiên bản: app cũ hơn 1.13 · web {s}': 'Version: app older than 1.13 · web {s}',
+        'Phiên bản: {s}': 'Version: {s}',
         'Chưa thấy giấc ngủ đêm qua. Nếu dùng Mi Fitness: vào Hồ sơ, Dữ liệu bên thứ ba, Health Connect, cho phép Giấc ngủ.': 'No sleep for last night yet. If you use Mi Fitness: go to Profile, Third-party data, Health Connect and allow Sleep.',
         'Nguồn: app khác trên điện thoại.': 'Source: another app on your phone.',
         '{n} giờ {n} phút': '{n} h {n} min',

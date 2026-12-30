@@ -1065,6 +1065,13 @@ document.addEventListener('click', (e) => {
 /* Trang chia 4 khối: t = nhắc / tổng kết tuần / cân, a = tóm tắt, b = danh sách chính, c = phần ghi thêm.
    Điện thoại dọc: 4 khối như không có, nội dung xếp 1 cột. Điện thoại ngang, laptop: xếp cột (CSS "MÀN NGANG"). */
 const grp = (k, html) => html ? '<div class="g g-' + k + '">' + html + '</div>' : '';
+/* Dòng phiên bản cuối trang: app = bản APK đang cài (chỉ có trong app), web = lúc trang này được đưa lên mạng */
+function verHtml() {
+    if (EMB) return '';
+    let app = ''; try { if (window.PTKhach) app = PTKhach.ver ? 'app ' + PTKhach.ver() : 'app cũ hơn 1.13'; } catch (e) {}
+    const d = new Date(document.lastModified), p = (n) => String(n).padStart(2, '0');
+    return '<div class="note" id="ver" style="text-align:center">Phiên bản: ' + (app ? esc(app) + ' · ' : '') + 'web ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + '</div>';
+}
 function render() {
     const y = ['.g-a', '.g-c'].map((q) => { const e = document.querySelector(q); return [q, e ? e.scrollTop : 0]; }); draw(); navPaint(); if (window.festPaint) festPaint();
     y.forEach((p) => { const e = p[1] && document.querySelector(p[0]); if (e) e.scrollTop = p[1]; }); /* cột đang cuộn dở thì giữ chỗ */
@@ -1156,7 +1163,7 @@ function draw() {
     if (fb) h += '<div class="card fd-body"><div class="h2">Hôm nay bạn thấy thế nào?</div>' + scales.map((s) => '<div style="display:flex;flex-direction:column;gap:8px"><div class="row" style="font-size:13px"><b>' + s[1] + '</b><span class="note">' + s[2] + '</span></div><div class="scale">' + [1, 2, 3, 4, 5].map((n) => '<button data-act="scale" data-k="' + s[0] + '" data-v="' + n + '" aria-label="' + s[1] + ' ' + n + ' trên 5" class="' + (S.body[s[0]] === n ? 'on' : '') + '">' + n + '</button>').join('') + '</div></div>').join('') + '</div>';
     if (fb) h += '<div class="card fd-body"><label class="h2" for="bnote">Ghi chú cho HLV</label><div class="field"><textarea id="bnote" maxlength="500" placeholder="Ví dụ: thèm ngọt buổi chiều, tập chân xong mỏi nhiều…">' + esc(S.body.note) + '</textarea></div></div>';
     h += '<div class="ok"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>Thực đơn: đã ghi <strong>' + fmt(t.total) + ' kcal</strong> hôm nay. Phần ăn được lưu tự động, HLV thấy ngay.</span></div>';
-    h += '<div class="foot"><button class="btn block" data-act="submit"><span id="subLbl">' + (EMB ? 'Cập nhật' : S.sent ? 'Cập nhật lại thể trạng' : 'Gửi thể trạng cho HLV') + '</span></button><div class="msg' + (S.msgErr ? ' err' : '') + '" id="msg">' + esc(S.msg || (S.sent ? (EMB ? 'Đã cập nhật lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '.' : 'Đã gửi lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '. Bạn có thể sửa và gửi lại.') : '')) + '</div></div></div></div>';
+    h += '<div class="foot"><button class="btn block" data-act="submit"><span id="subLbl">' + (EMB ? 'Cập nhật' : S.sent ? 'Cập nhật lại thể trạng' : 'Gửi thể trạng cho HLV') + '</span></button><div class="msg' + (S.msgErr ? ' err' : '') + '" id="msg">' + esc(S.msg || (S.sent ? (EMB ? 'Đã cập nhật lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '.' : 'Đã gửi lúc ' + new Date(S.sent.submittedAt).toTimeString().slice(0, 5) + '. Bạn có thể sửa và gửi lại.') : '')) + '</div>' + verHtml() + '</div></div></div>';
     root.innerHTML = h;
     paintStatus();
     if (PH) PH.fill(root);
