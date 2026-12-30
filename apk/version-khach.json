@@ -1,5 +1,5 @@
 {
-  "code": 10,
-  "name": "1.9",
-  "notes": "Tự lấy số bước mỗi ngày từ điện thoại hoặc vòng tay (Mi Fitness qua Health Connect) và gửi cho HLV."
+  "code": 14,
+  "name": "1.13",
+  "notes": "Tự lấy giờ ngủ từ Mi Fitness, số bước ưu tiên lấy từ vòng tay, widget có thêm số bước, xem được phiên bản ở cuối trang."
 }
