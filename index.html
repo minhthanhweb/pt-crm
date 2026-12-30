@@ -3422,7 +3422,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             <div class="text-[11px] text-slate-500 leading-relaxed flex items-start gap-2">
                 <i class="fa-solid fa-stopwatch mt-0.5"></i><span>Chạm 2 lần vào logo để mở đồng hồ bấm giờ.</span>
             </div>
-            <div id="setVer" class="text-[10px] text-slate-400 text-center"></div>
+            <div id="setVer" class="text-xs text-slate-500 text-center"></div>
         </div>
     </div>
 
@@ -13133,7 +13133,12 @@ service cloud.firestore {
             langSegFill('setLangSeg', 'Tiếng Việt', 'English', 'w-full');
             const cs = document.getElementById('setCurSeg'); if (cs) { const u = appCur() === 'usd'; cs.innerHTML = lqSegHtml('cur', u, `<button type="button" onclick="setAppCur('vnd')" class="${!u ? 'on' : ''}">VND đ</button>`, `<button type="button" onclick="setAppCur('usd')" class="${u ? 'on' : ''}">USD $</button>`, 'lq-sm'); lqSegSync(cs); }
             const ms = document.getElementById('setMonSeg'); if (ms) { const mm = monthStyle() === 'M'; ms.innerHTML = lqSegHtml('mlbl', mm, `<button type="button" onclick="setMonthStyle('T')" class="${!mm ? 'on' : ''}">T1, T2…</button>`, `<button type="button" onclick="setMonthStyle('M')" class="${mm ? 'on' : ''}">M1, M2…</button>`, 'lq-sm'); lqSegSync(ms); }
-            const v = document.getElementById('setVer'), av = document.getElementById('appVer'); if (v && av) v.textContent = 'Coaching Management Pro · ' + av.textContent;
+            const v = document.getElementById('setVer'), av = document.getElementById('appVer'); if (v && av) {
+                /* app = bản APK đang cài (chỉ có khi mở bằng APK), web = lúc trang này được đưa lên mạng */
+                let app = ''; try { if (window.PTNative) app = PTNative.ver ? 'app ' + PTNative.ver() + ' · ' : 'app cũ hơn 1.10 · '; } catch (e) {}
+                const d = new Date(document.lastModified), p = (n) => String(n).padStart(2, '0');
+                v.textContent = 'Phiên bản: ' + app + 'web ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+            }
         }
         /* Ngôn ngữ: lưu pt_crm_lang ('vi' | 'en') rồi tải lại trang. Câu dịch nằm trong lang-en.js */
         function appLang() { try { return localStorage.getItem('pt_crm_lang') === 'en' ? 'en' : 'vi'; } catch (e) { return 'vi'; } }

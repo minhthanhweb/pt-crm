@@ -229,6 +229,7 @@ public class MainActivity extends Activity {
 
     /** Trang web gọi sang: lưu file vào Tải về, hoặc mở bảng Chia sẻ của máy. */
     private final class Bridge {
+        @JavascriptInterface public String ver() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; } }
         @JavascriptInterface public void buzz(boolean en) { runOnUiThread(() -> { TimerBar.sp(MainActivity.this).edit().putBoolean("en", en).commit(); TimerBar.ring(getApplicationContext(), shown); }); }
         @JavascriptInterface public void bars(boolean dark) { runOnUiThread(() -> barText(dark)); }
         @JavascriptInterface public void file(String name, String mime, String b64, boolean share) {
