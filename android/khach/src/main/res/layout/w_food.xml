@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ăn uống + bước chân, cách vẽ ở WidgetMore.food. Chữ mẫu ở đây hiện trong bảng chọn widget của máy. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:paddingHorizontal="16dp" android:paddingVertical="10dp">
+<TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/w_empty" android:textSize="15dp" android:textColor="@color/sub" android:includeFontPadding="false"  android:layout_gravity="center" android:gravity="center" android:visibility="gone" />
+<LinearLayout android:id="@+id/w_full" android:layout_width="match_parent" android:layout_height="match_parent" android:baselineAligned="false" android:orientation="horizontal" android:gravity="center_vertical">
+<FrameLayout android:layout_weight="5" android:layout_width="0dp" android:layout_height="match_parent">
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/w_ring_bg" android:contentDescription="@null"/>
+<ImageView android:id="@+id/ring_ok" android:tint="@color/w_ok" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/w_ring_mau" android:contentDescription="@null"/>
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:baselineAligned="false" android:layout_gravity="center" android:gravity="center_horizontal">
+<TextView android:id="@+id/w_kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="860" android:textSize="28dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/w_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="kcal còn lại" android:textSize="13dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="3dp" />
+<TextView android:id="@+id/w_over" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textSize="13dp" android:textColor="@color/w_f" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="3dp" android:visibility="gone" />
+</LinearLayout>
+</FrameLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:orientation="vertical" android:baselineAligned="false" android:layout_weight="6" android:layout_marginStart="18dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" >
+<TextView android:id="@+id/w_p0" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Đạm" android:textSize="13dp" android:textStyle="bold" android:textColor="@color/w_p" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" />
+<TextView android:id="@+id/w_p" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="98" android:textSize="13dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/w_p2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" / 160g" android:textSize="13dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
+<ProgressBar android:id="@+id/b_p" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:max="100" android:progress="61" android:progressDrawable="@drawable/w_bar_p"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="6dp" >
+<TextView android:id="@+id/w_c0" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Bột" android:textSize="13dp" android:textStyle="bold" android:textColor="@color/w_c" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" />
+<TextView android:id="@+id/w_c" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="128" android:textSize="13dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/w_c2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" / 220g" android:textSize="13dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
+<ProgressBar android:id="@+id/b_c" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:max="100" android:progress="58" android:progressDrawable="@drawable/w_bar_c"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:layout_marginTop="6dp" >
+<TextView android:id="@+id/w_f0" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Mỡ" android:textSize="13dp" android:textStyle="bold" android:textColor="@color/w_f" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" />
+<TextView android:id="@+id/w_f" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="37" android:textSize="13dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/w_f2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" / 64g" android:textSize="13dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
+<ProgressBar android:id="@+id/b_f" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:max="100" android:progress="58" android:progressDrawable="@drawable/w_bar_f"/>
+<LinearLayout android:id="@+id/w_st" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp" >
+<ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/w_steps" android:contentDescription="@null"/>
+<TextView android:id="@+id/w_steps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="8.240 bước" android:textSize="15dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginStart="6dp" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+</FrameLayout>

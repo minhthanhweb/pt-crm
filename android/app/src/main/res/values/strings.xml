@@ -4,4 +4,7 @@
     <string name="w_small">Buổi tiếp theo</string>
     <string name="w_medium">Lịch dạy còn lại hôm nay</string>
     <string name="w_large">Cả ngày + việc cần chú ý</string>
+    <string name="w_count">Đếm ngược tới buổi sau</string>
+    <string name="w_days">Hôm nay + ngày mai</string>
+    <string name="w_week">Lịch cả tuần</string>
 </resources>

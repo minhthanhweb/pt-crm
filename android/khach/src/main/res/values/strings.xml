@@ -28,4 +28,7 @@
     <string name="st_ok">Đã hiểu</string>
     <string name="w_eaten">Đã ăn hôm nay</string>
     <string name="w_empty">Mở app một lần để hiện số calo</string>
+    <string name="w_ring">Vòng calo</string>
+    <string name="w_food">Ăn uống + bước chân</string>
+    <string name="w_day">Cả ngày</string>
 </resources>

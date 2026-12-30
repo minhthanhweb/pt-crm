@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /**
  * Giữ số "Đã ăn hôm nay" lấy từ trang khách (assets/khach.js) và vẽ widget ô vuông.
- * Bản lưu: {day, lang, k:[đã ăn, mục tiêu], p:[..], c:[..], f:[..], s: số bước (có thể thiếu)}. Sang ngày mới thì đã ăn = 0, giữ mục tiêu.
+ * Bản lưu: {day, lang, k:[đã ăn, mục tiêu], p:[..], c:[..], f:[..], s: số bước, m: kcal đã ghi theo bữa [Sáng, Trưa, Tối, Phụ], w: tên buổi tập, sl: số giờ ngủ (4 mục sau có thể thiếu)}. Sang ngày mới thì đã ăn = 0, giữ mục tiêu.
  */
 final class WidgetData {
     static void save(Context c, String json, Calendar now) {
@@ -36,7 +36,9 @@ final class WidgetData {
 
     static void refreshAll(Context c) {
         Calendar now = Calendar.getInstance();
-        AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, WidgetEaten.class), eaten(c, load(c, now), now));
+        AppWidgetManager m = AppWidgetManager.getInstance(c); JSONObject d = load(c, now);
+        m.updateAppWidget(new ComponentName(c, WidgetEaten.class), eaten(c, d, now));
+        WidgetMore.refresh(c, m, d, now);
         // Qua nửa đêm thì vẽ lại về 0
         Calendar at = (Calendar) now.clone();
         at.add(Calendar.DATE, 1); at.set(Calendar.HOUR_OF_DAY, 0); at.set(Calendar.MINUTE, 1); at.set(Calendar.SECOND, 0);
@@ -69,8 +71,9 @@ final class WidgetData {
     private static void macro(RemoteViews v, JSONObject d, boolean today, String key, int now, int goal, int label, String name) {
         v.setTextViewText(label, name); v.setTextViewText(now, "" + num(d, key, 0, today)); v.setTextViewText(goal, "/ " + num(d, key, 1, true) + "g");
     }
-    private static int num(JSONObject d, String key, int i, boolean on) { JSONArray a = d.optJSONArray(key); return a == null || !on ? 0 : a.optInt(i); }
-    private static String fmt(int n, boolean en) { return String.format(en ? Locale.US : Locale.GERMANY, "%,d", n); }     // 1.104 hoặc 1,104
+    static boolean today(JSONObject d, Calendar now) { return ymd(now).equals(d.optString("day")); }
+    static int num(JSONObject d, String key, int i, boolean on) { JSONArray a = d.optJSONArray(key); return a == null || !on ? 0 : a.optInt(i); }
+    static String fmt(int n, boolean en) { return String.format(en ? Locale.US : Locale.GERMANY, "%,d", n); }     // 1.104 hoặc 1,104
 
     static PendingIntent open(Context c) {
         return PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

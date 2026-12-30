@@ -7,12 +7,12 @@
     if (!u) return (w.seen || (navigator.onLine && Date.now() - w.t > 20000)) ? 'OUT' : '';
     w.seen = true;
     if (!appState || !Array.isArray(appState.clients) || !appState.clients.length) return '';
-    var from = localYMD(new Date()), to = addDaysStr(from, 13), days = {};
+    var from = localYMD(new Date()), to = addDaysStr(from, 13), days = {}, w0 = addDaysStr(from, -((new Date().getDay() + 6) % 7));   /* w0: Thứ 2 tuần này, cho widget cả tuần */
     appState.clients.forEach(function (c) {
       var sc = appState.schedules && appState.schedules[c.id];
       if (c.noAtt || !sc || !sc.days) return;
       generateTimeline(Object.assign({ statuses: {} }, sc)).forEach(function (x) {
-        if (x.ds < from || x.ds > to) return;
+        if (x.ds < w0 || x.ds > to) return;
         (days[x.ds] = days[x.ds] || []).push({ s: x.slot || '', n: c.name || '', b: x.num == null ? '' : x.num + '/' + (sc.target || 12), st: x.st });
       });
     });

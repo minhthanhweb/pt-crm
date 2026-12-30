@@ -65,6 +65,7 @@ final class WidgetData {
         m.updateAppWidget(new ComponentName(c, WidgetSmall.class), small(c, d, now));
         m.updateAppWidget(new ComponentName(c, WidgetMedium.class), list(c, d, now, false));
         m.updateAppWidget(new ComponentName(c, WidgetLarge.class), list(c, d, now, true));
+        WidgetMore.refresh(c, m, d, now);
         schedule(c, d, now);
         Reminder.schedule(c);
     }
@@ -107,7 +108,7 @@ final class WidgetData {
         return v;
     }
 
-    private static String dayName(Calendar x, boolean en) {
+    static String dayName(Calendar x, boolean en) {
         return (en ? EN : VI)[x.get(Calendar.DAY_OF_WEEK) - 1] + ", "
                 + (en ? (x.get(Calendar.MONTH) + 1) + "/" + x.get(Calendar.DATE) : x.get(Calendar.DATE) + "/" + (x.get(Calendar.MONTH) + 1));
     }
@@ -170,16 +171,19 @@ final class WidgetData {
         return PendingIntent.getActivity(c, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Hẹn vẽ lại lúc buổi đang tới kết thúc, hoặc qua nửa đêm. Không cần giờ chính xác nên không xin thêm quyền. */
+    /** Hẹn vẽ lại lúc buổi kế tiếp bắt đầu, kết thúc, hoặc qua nửa đêm. Đúng giờ (quyền đã có từ Reminder) để widget đếm ngược không chạy quá 0. */
     private static void schedule(Context c, JSONObject d, Calendar now) {
         Calendar at = (Calendar) now.clone();
         at.add(Calendar.DATE, 1); at.set(Calendar.HOUR_OF_DAY, 0); at.set(Calendar.MINUTE, 1); at.set(Calendar.SECOND, 0);
-        if (d != null) for (Ses s : day(d, now)) if (s.open() && s.end > nowMin(now) && s.end < 24 * 60) {
+        if (d != null) for (Ses s : day(d, now)) if (s.open()) for (int t : new int[]{s.start, s.end}) {
+            if (t <= nowMin(now) || t >= 24 * 60) continue;
             Calendar e = (Calendar) now.clone();
-            e.set(Calendar.HOUR_OF_DAY, s.end / 60); e.set(Calendar.MINUTE, s.end % 60); e.set(Calendar.SECOND, 5);
+            e.set(Calendar.HOUR_OF_DAY, t / 60); e.set(Calendar.MINUTE, t % 60); e.set(Calendar.SECOND, 0); e.set(Calendar.MILLISECOND, 500);
             if (e.before(at)) at = e;
         }
         PendingIntent p = PendingIntent.getBroadcast(c, 2, new Intent(c, RefreshReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        c.getSystemService(AlarmManager.class).set(AlarmManager.RTC, at.getTimeInMillis(), p);
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, at.getTimeInMillis(), p);
+        else am.set(AlarmManager.RTC, at.getTimeInMillis(), p);
     }
 }

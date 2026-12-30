@@ -5,7 +5,7 @@ def keyProps = new Properties()
 if (project.hasProperty('keyProps')) file(project.property('keyProps')).withInputStream { keyProps.load(it) }
 
 def shared = tasks.register('sharedFromApp', Sync) {
-    from('../app/src/main/java') { include '**/TimerBar.java', '**/Buzz.java', '**/TimerService.java', '**/RingBar.java', '**/TimerReceiver.java', '**/Updater.java', '**/InstallReceiver.java' }
+    from('../app/src/main/java') { include '**/BaseWidget.java', '**/TimerBar.java', '**/Buzz.java', '**/TimerService.java', '**/RingBar.java', '**/TimerReceiver.java', '**/Updater.java', '**/InstallReceiver.java' }
     into layout.buildDirectory.dir('shared/java')
 }
 def sharedJs = tasks.register('sharedJsFromApp', Sync) {
@@ -20,8 +20,8 @@ android {
         applicationId 'io.github.minhthanhweb.coachingpro.khach'   // tên nhận dạng riêng: cài song song app HLV được
         minSdk 29
         targetSdk 36
-        versionCode 14      // tăng 1 mỗi lần phát hành APK mới
-        versionName '1.13'
+        versionCode 15      // tăng 1 mỗi lần phát hành APK mới
+        versionName '1.14'
     }
     signingConfigs {
         release {

@@ -14,6 +14,8 @@
     /* số bước: đúng số đang hiện trên trang (máy đếm hoặc khách gõ). Chưa có số và chưa bật Tự động thì widget không hiện dòng này */
     var i = document.getElementById('steps'), st = window.__ptStepsNow ? __ptStepsNow() : i ? n(i.value) : o.s;
     if (st || document.querySelector('#stAuto [data-v="off"]')) o.s = st || 0; else if (i) delete o.s;
+    /* theo bữa, buổi tập, giờ ngủ: __ptMore ở client.html */
+    if (window.__ptMore) { var x = __ptMore(); o.m = x.m; o.w = x.w; o.sl = x.sl; }
     var s = JSON.stringify(o); if (s !== last) { last = s; PTKhach.eaten(s); }
   }
   function look() {

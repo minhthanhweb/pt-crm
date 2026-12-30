@@ -44,6 +44,18 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large" />
         </receiver>
+        <receiver android:name=".WidgetCount" android:exported="false" android:label="@string/w_count">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_count" />
+        </receiver>
+        <receiver android:name=".WidgetDays" android:exported="false" android:label="@string/w_days">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_days" />
+        </receiver>
+        <receiver android:name=".WidgetWeek" android:exported="false" android:label="@string/w_week">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week" />
+        </receiver>
         <receiver android:name=".InstallReceiver" android:exported="false" />
         <receiver android:name=".TimerReceiver" android:exported="false" />
         <service android:name=".TimerService" android:exported="false" android:foregroundServiceType="specialUse">

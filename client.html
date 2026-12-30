@@ -792,6 +792,12 @@ function auPaint(k) {
     if (window.__ptKhach) window.__ptKhach(); /* app: đưa số bước ra widget */
 }
 window.__ptStepsNow = () => S.steps || 0;
+/* Widget "Cả ngày" của app Meal Plan: kcal đã ghi theo từng bữa (thứ tự SLOTS), tên buổi tập đang chọn, giờ ngủ */
+window.__ptMore = () => {
+    const m = [0, 0, 0, 0], add = (s, k) => { const i = SLOTS.indexOf(s); m[i < 0 ? 3 : i] += k; };
+    calc().rows.forEach((r) => r.arr.forEach((l) => add(l.s, l.g / 100 * (r.it.k || 0)))); S.others.forEach((o) => add(o.s, o.k || 0));
+    return { m: m.map(Math.round), w: wkHas() ? String(wkCur().t || 'Buổi ' + wkCur().no) : '', sl: S.sleepH || 0 };
+};
 function auAct(k, v) {
     const a = au[k];
     if (v === 'open') { a.no = false; a.ask = true; PTKhach.stepsOpen(); return; }

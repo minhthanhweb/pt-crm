@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hôm nay + ngày mai, cách vẽ ở WidgetMore.days. Chữ mẫu ở đây hiện trong bảng chọn widget của máy. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:orientation="horizontal" android:baselineAligned="false" android:paddingHorizontal="8dp" android:paddingVertical="10dp">
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:baselineAligned="false" android:layout_weight="1">
+<TextView android:id="@+id/d1" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Hôm nay" android:textSize="15dp" android:textStyle="bold" android:textColor="@color/w_text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:paddingStart="8dp" android:paddingBottom="4dp" />
+<LinearLayout android:id="@+id/rows1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+<TextView android:id="@+id/more1" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="và 3 buổi nữa" android:textSize="13dp" android:textColor="@color/w_sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:paddingStart="8dp" android:layout_marginTop="3dp" android:visibility="gone" />
+</LinearLayout>
+<LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:orientation="vertical" android:baselineAligned="false" android:layout_weight="1">
+<TextView android:id="@+id/d2" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ngày mai" android:textSize="15dp" android:textColor="@color/w_sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:paddingStart="8dp" android:paddingBottom="4dp" />
+<LinearLayout android:id="@+id/rows2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+<TextView android:id="@+id/more2" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="và 3 buổi nữa" android:textSize="13dp" android:textColor="@color/w_sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:paddingStart="8dp" android:layout_marginTop="3dp" android:visibility="gone" />
+</LinearLayout>
+</LinearLayout>

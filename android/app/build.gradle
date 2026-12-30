@@ -11,8 +11,8 @@ android {
         applicationId 'io.github.minhthanhweb.coachingpro'
         minSdk 29          // Android 10 trở lên
         targetSdk 36
-        versionCode 11      // tăng 1 mỗi lần phát hành APK mới
-        versionName '1.10'
+        versionCode 12      // tăng 1 mỗi lần phát hành APK mới
+        versionName '1.11'
     }
     signingConfigs {
         release {

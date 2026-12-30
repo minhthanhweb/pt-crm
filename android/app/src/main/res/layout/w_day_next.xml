@@ -1,0 +1,4 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="28dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="8dp" android:background="@drawable/w_next">
+<TextView android:id="@+id/r_time" android:layout_width="46dp" android:layout_height="wrap_content" android:text="17:00" android:textSize="15dp" android:textStyle="bold" android:textColor="@color/w_next_text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/r_name" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Minh Anh" android:textSize="15dp" android:textColor="@color/w_next_text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" />
+</LinearLayout>

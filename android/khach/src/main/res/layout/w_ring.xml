@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vòng calo, cách vẽ ở WidgetMore.ring. Chữ mẫu ở đây hiện trong bảng chọn widget của máy. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:padding="16dp">
+<TextView android:id="@+id/w_empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/w_empty" android:textSize="15dp" android:textColor="@color/sub" android:includeFontPadding="false"  android:layout_gravity="center" android:gravity="center" android:visibility="gone" />
+<LinearLayout android:id="@+id/w_full" android:layout_width="match_parent" android:layout_height="match_parent" android:baselineAligned="false" android:orientation="vertical" >
+<FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/w_ring_bg" android:contentDescription="@null"/>
+<ImageView android:id="@+id/ring_ok" android:tint="@color/w_ok" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:src="@drawable/w_ring_mau" android:contentDescription="@null"/>
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:baselineAligned="false" android:layout_gravity="center" android:gravity="center_horizontal">
+<TextView android:id="@+id/w_kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1.240" android:textSize="30dp" android:textStyle="bold" android:textColor="@color/text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+<TextView android:id="@+id/w_left" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="/ 2.100 kcal" android:textSize="13dp" android:textColor="@color/sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="3dp" />
+<TextView android:id="@+id/w_over" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textSize="13dp" android:textColor="@color/w_f" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_marginTop="3dp" android:visibility="gone" />
+</LinearLayout>
+</FrameLayout>
+</LinearLayout>
+</FrameLayout>

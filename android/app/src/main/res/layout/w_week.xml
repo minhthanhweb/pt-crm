@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lịch cả tuần, cách vẽ ở WidgetMore.week. Chữ mẫu ở đây hiện trong bảng chọn widget của máy. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="14dp" android:paddingBottom="8dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:baselineAligned="false" android:gravity="center_vertical">
+<ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/logo" android:background="@drawable/w_logo" android:clipToOutline="true" android:contentDescription="@null"/>
+<TextView android:id="@+id/date" android:layout_width="0dp" android:layout_height="wrap_content" android:text="28/12 - 3/1" android:textSize="15dp" android:textStyle="bold" android:textColor="@color/w_text" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:layout_weight="1" android:layout_marginStart="8dp" />
+<TextView android:id="@+id/count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Đã dạy 12/29 buổi" android:textSize="13dp" android:textColor="@color/w_sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>
+<LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="6dp" android:orientation="vertical"/>
+<TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mở app một lần để hiện lịch dạy" android:textSize="15dp" android:textColor="@color/w_sub" android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
+</LinearLayout>

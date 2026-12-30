@@ -9,6 +9,7 @@
 - Bản mới: `Updater.java` đọc `apk/version.json` trên web. Phát hành = dựng APK, chép vào `apk/coaching-pro.apk`, sửa `apk/version.json` (code = versionCode), đẩy main.
 - Dựng: `gradle assembleRelease -PkeyProps=<đường dẫn>/key.properties`. Tăng `versionCode` mỗi lần phát hành và luôn ký bằng cùng một khóa, nếu không máy sẽ không cho cài đè.
 - Thử widget: `gradle testReleaseUnitTest`, ảnh ra ở `app/build/widget/`.
+- 3 widget thêm (1.11): đếm ngược, hôm nay + ngày mai, cả tuần: `WidgetMore.java`, layout `w_count`, `w_days`, `w_week`. `snapshot.js` chụp từ Thứ 2 tuần này. Thêm widget mới: layout, `xml/widget_*.xml`, lớp `extends BaseWidget`, khai trong Manifest, gọi ở `WidgetMore.refresh`.
 
 ## App cho khách (`khach/`)
 - App riêng tên Meal Plan (`...coachingpro.khach`), cài song song app HLV được. Khách dán link plan một lần (`PlanLink.java` đọc link, màn dán là `res/layout/key.xml`), sau đó mở thẳng `client.html`. Đổi link: giữ icon app > Đổi link plan. Đăng xuất: bấm logo đầu trang (`khach.js`), app hỏi lại, quên link và xóa số trên widget; số khách đã ghi trong web giữ nguyên.
@@ -18,3 +19,4 @@
 - Widget ô vuông "Đã ăn hôm nay": `khach.js` đọc `.eaten`, `.macros` và số bước (`__ptStepsNow`, ô `#steps`) ở `client.html`, `WidgetData.java` vẽ `w_eaten.xml`. Đổi 2 tên lớp đó thì sửa `khach.js`.
 - Bước chân tự động: `Steps.java` đọc Health Connect (có sẵn từ Android 14, không cần thư viện), gọi `__ptSteps` ở `client.html` (khối SỐ BƯỚC, GIỜ NGỦ TỰ ĐỘNG). Chỉ đọc khi app đang mở, mỗi lần lấy lại 7 ngày nên không sót ngày. Khách bật riêng cho từng link. Giờ ngủ đi cùng đường: `Sleep.java`, `__ptSleep`, tính theo ngày thức dậy.
 - Phát hành: dựng `:khach:assembleRelease`, chép vào `apk/meal-plan.apk`, sửa `apk/version-khach.json`.
+- 3 widget thêm (1.14): vòng calo, ăn uống + bước chân, cả ngày: `khach/.../WidgetMore.java`, layout `w_ring`, `w_food`, `w_day`. Kcal theo bữa, tên buổi tập, giờ ngủ lấy từ `__ptMore` ở `client.html` (web chưa có hàm này thì widget Cả ngày để trống phần đó). Thử: `node khach/thu/widget-ca-ngay.cjs`.
