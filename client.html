@@ -7,7 +7,7 @@
    Khách tự chọn trong bảng Giao diện (thmLang) thì có pt_k_lang_me = 1: từ đó không theo ?lang= trên link nữa. */
 try{var lq=location.search;if(!localStorage.getItem('pt_k_lang_me')){if(/[?&]lang=en/.test(lq))localStorage.setItem('pt_k_lang','en');else if(/[?&]lang=vi/.test(lq))localStorage.setItem('pt_k_lang','vi');}
 if(/[?&]embed=1/.test(lq)?localStorage.getItem('pt_crm_lang')==='en':localStorage.getItem('pt_k_lang')==='en'){document.documentElement.lang='en';
-window.PT_LANG_EXTRA={'Sáng':'Breakfast','Trưa':'Lunch','Chiều':'Afternoon','Tối':'Dinner','Mông':'Hips','Bụng':'Belly','Đùi':'Thighs','Bắp tay':'Arms','Eo':'Waist'};
+window.PT_LANG_EXTRA={'Sáng':'Breakfast','Trưa':'Lunch','Chiều':'Afternoon','Tối':'Dinner','Mông':'Hips','Bụng':'Belly','Đùi':'Thighs','Bắp tay':'Arms','Eo':'Waist','Vòng':'Lap'};
 document.write('<script src="lang-en.js"><\/script>');}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y}</style>
@@ -499,6 +499,34 @@ html:not(.embed) .wt-tm.new{animation:rmNew .32s cubic-bezier(.2,.8,.3,1)}@keyfr
 html:not(.embed) .wt-tm.bye{opacity:0;transform:scale(.94);transition:opacity .16s,transform .16s;pointer-events:none;animation:none}
 html:not(.embed) .wt-tm.mini.end{animation:rmEnd .7s ease-in-out infinite alternate}@keyframes rmEnd{to{transform:scale(1.1)}}
 @media (prefers-reduced-motion:reduce){html:not(.embed) .wt-tm:is(.mini,.mini.end,.new,.bye){animation:none;transition:none}}
+/* ===== ĐỒNG HỒ BẤM GIỜ: nút tròn kính lỏng đứng cạnh menu (.ck, chỉ khi có plan tập: html.has-ck), chạm thì mở bảng #ckOv. Đang chạy thì nút hiện luôn số giờ.
+   --cs: cỡ nút; menu nhường chỗ --cs + 6px cho nút */
+html{--cs:66px}
+.ck{position:fixed;z-index:60;width:var(--cs);height:var(--cs);padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink2);background:var(--nav);-webkit-backdrop-filter:blur(18px) saturate(190%);backdrop-filter:blur(18px) saturate(190%);border:1px solid var(--nav-bd);box-shadow:var(--nav-sh);
+bottom:calc(max(8px,env(safe-area-inset-bottom) - 18px));left:calc(50% - var(--cs)/2 - 3px + min(500px,100% - var(--cs) - 26px)/2 + 6px)}
+.ck svg{width:26px;height:26px}.ck b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.3px;color:var(--ink)}.ck.h b{font-size:13px}
+.ck:active{scale:.94}
+.ck u{display:none;position:absolute;inset:3px;border-radius:50%;background:conic-gradient(var(--acc2) calc(var(--p,0)*360deg),var(--seg) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.ck.on u{display:block}.ck.pause u{background:#fbbf24}
+html.has-ck:not(.embed) .hd-tabs{width:min(500px,calc(100% - var(--cs) - 26px));right:calc(var(--cs) + 6px)}
+@media (max-height:500px){html{--cs:50px}.ck{left:calc(50% - var(--cs)/2 - 3px + min(420px,100% - var(--cs) - 26px)/2 + 6px)}html.has-ck:not(.embed) .hd-tabs{width:min(420px,calc(100% - var(--cs) - 26px))}.ck b{font-size:13px}.ck.h b{font-size:11px}}
+/* menu dựng dọc: nút nằm ngay dưới cột menu. --nh = cao cột menu, --n = số mục */
+@media (min-width:1000px),(orientation:landscape) and (min-width:640px){
+html{--cs:60px}.ck{--nh:calc(var(--n)*62px + 12px);--cw:66px;left:auto;right:calc(8px + var(--sr) + (var(--cw) - var(--cs))/2);bottom:auto;top:calc(50% + var(--nh)/2 - 26px)}.ck b{font-size:15px}
+html.has-ck:not(.embed) .hd-tabs{width:66px;right:calc(8px + var(--sr));translate:0 calc(-50% - 34px)}
+}
+@media (orientation:landscape) and (min-width:640px) and (max-width:999px){html.nav-l .ck{left:calc(8px + var(--sl) + 3px);right:auto}html.has-ck.nav-l:not(.embed) .hd-tabs{right:auto}}
+@media (min-width:1000px){
+html{--cs:66px}.ck{--nh:calc(var(--n)*76px + 14px);--cw:84px;left:calc(18px + var(--w) + var(--sl) + 9px);right:auto}
+html.has-ck:not(.embed) .hd-tabs{width:84px;right:auto}
+html.nav-r .ck{left:auto;right:calc(18px + var(--w) + var(--sr) + 9px)}html.has-ck.nav-r:not(.embed) .hd-tabs{right:calc(18px + var(--w) + var(--sr))}
+}
+.ck-t{text-align:center;font-size:64px;line-height:1.1;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;padding:10px 0 6px}.ck-t small{font-size:30px;font-weight:700;letter-spacing:0;color:var(--mute)}
+.ck-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ck-b .btn{height:54px;font-size:16px;width:100%}.ck-b .btn:disabled{opacity:.45}
+.ck-l{max-height:190px;overflow-y:auto;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.ck-l:empty{display:none}
+.ck-l div{display:grid;grid-template-columns:1fr auto 84px;gap:12px;padding:10px 2px;font-size:15px;border-bottom:1px solid var(--line)}.ck-l b{font-weight:800}.ck-l em{font-style:normal;color:var(--mute);text-align:right}
+.ck-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ck-g button{height:56px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:inherit;font-size:16px;font-weight:800}
+.ck-s b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}.ck-s>button{color:inherit;font-size:15px!important;font-weight:800!important;width:64px!important}
 html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 @media (max-width:385px){.wt-g{grid-template-columns:26px minmax(44px,1fr) 88px 52px 44px;gap:6px}}
 @media (max-width:350px){.wt-g input{font-size:16px;letter-spacing:-.4px}.wt-g{grid-template-columns:22px minmax(36px,1fr) 82px 46px 44px;gap:6px}}
@@ -1346,7 +1374,7 @@ const tabList = () => ['meal'].concat(wkHas() ? 'wk' : [], rhHas() ? 'rh' : []);
 /* Thanh menu là 1 phần tử giữ nguyên qua các lần render (kính mờ không chớp), chỉ đổi vị trí ô sáng */
 let NAV = null;
 function navPaint() {
-    const T = S.fatal ? [] : tabList(), show = T.length > 1; document.documentElement.classList.toggle('has-nav', show);
+    const T = S.fatal ? [] : tabList(), show = T.length > 1; document.documentElement.classList.toggle('has-nav', show); ckBtn(show && !EMB && wkHas(), T.length);
     if (!show) { if (NAV) NAV.remove(); return; }
     if (!NAV) { NAV = document.createElement('nav'); NAV.setAttribute('aria-label', 'Các mục'); }
     if (NAV.dataset.t !== T.join()) {
@@ -1634,14 +1662,14 @@ function restSec(t) {
 const restBeep = { ctx: null,
     unlock() { try { if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)(); if (this.ctx.state === 'suspended') this.ctx.resume(); } catch (e) {} },
     play() { try { const c = this.ctx; if (!c) return; [0, 0.25].forEach((t) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, c.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t + 0.2); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.21); }); } catch (e) {} } };
-function restStart(t, after) {
-    const s = restSec(t); if (!s) return; restStop();
+function restStart(t, after, free) { /* free: đếm ngược khách tự đặt ở bảng Đồng hồ, không phải nghỉ giữa set */
+    const s = free ? t : restSec(t); if (!s) return; restStop();
     const el = document.createElement('div'); el.className = 'wt-tm'; el.setAttribute('role', 'timer');
-    el.innerHTML = '<i></i><em class="rg"></em><div class="t"><span>Nghỉ giữa set</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="p">Dừng</button><button data-rt="x">Bỏ qua</button>';
+    el.innerHTML = '<i></i><em class="rg"></em><div class="t"><span>' + (free ? 'Đếm ngược' : 'Nghỉ giữa set') + '</span><b></b></div><button data-rt="-15">−15</button><button data-rt="15">+15</button><button data-rt="p">Dừng</button><button data-rt="x">Bỏ qua</button>';
     el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-rt]'); if (!b || !REST) return; if (b.dataset.rt === 'x') return restStop(); if (b.dataset.rt === 'p') return restPause(b); if (REST.left != null) REST.left = Math.max(1000, REST.left + b.dataset.rt * 1000); REST.end += b.dataset.rt * 1000; REST.all = Math.max(REST.all, restLeft() / 1000); restTick(); });
     /* nhúng trong app HLV: khung cao hết trang nên không ghim đáy được, đặt ngay dưới bài đang tập */
     const card = EMB && after; if (card) card.after(el); else { document.body.appendChild(el); document.documentElement.classList.add('wt-on'); }
-    REST = { el, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick(); if (!card) restMiniInit(el);
+    REST = { el, free, end: Date.now() + s * 1000, all: s, iv: setInterval(restTick, 250) }; restTick(); if (!card) restMiniInit(el);
 }
 /* ---- Đồng hồ nghỉ thu gọn thành hình tròn: kéo thanh đi, hoặc để yên 5 giây. Chạm hình tròn = mở thanh ngay tại chỗ đó, kéo = đổi chỗ (tự nép vào mép gần nhất).
    Nhớ trên máy (pt_k_rest): r = nép bên phải, y = vị trí dọc 0..1, m = khách đã tự kéo gọn thì set sau hiện sẵn hình tròn. Bản nhúng trong app HLV giữ thanh dài. */
@@ -1655,6 +1683,7 @@ function restDock(el) {
     let x = restPos.r ? W - RM_W - 10 - sf('--sr') : 10 + sf('--sl'), y = top + Math.max(0, Math.min(1, restPos.y)) * (H - RM_W - 12 - top);
     const hit = (q) => { const n = document.querySelector(q), b = n && n.getBoundingClientRect(); return b && b.width && x < b.right + 6 && x + RM_W > b.left - 6 && y < b.bottom + 6 && y + RM_W > b.top - 6 ? b : null; };
     const nav = hit('.hd-tabs'); if (nav) { if (nav.width > nav.height) y = nav.top - RM_W - 8; else x = nav.left > W / 2 ? nav.left - RM_W - 8 : nav.right + 8; }
+    const ck = !nav && hit('.ck'), m0 = ck && NAV ? NAV.getBoundingClientRect() : null; if (m0) { if (m0.width > m0.height) y = ck.top - RM_W - 8; else x = ck.left > W / 2 ? m0.left - RM_W - 8 : m0.right + 8; }
     const gr = hit('#grBub'); if (gr) y = gr.top - RM_W - 8 > top ? gr.top - RM_W - 14 : gr.bottom + 8;
     restPut(el, x, y);
     /* thanh mở ra: trải từ chính chỗ hình tròn vào phía trong */
@@ -1664,7 +1693,7 @@ function restDock(el) {
 }
 function restMini(on) {
     const el = REST && REST.el; if (!el) return; clearTimeout(REST.idle);
-    el.classList.toggle('mini', on); el.tabIndex = on ? 0 : -1; el.setAttribute('aria-label', on ? 'Mở đồng hồ nghỉ' : 'Nghỉ giữa set');
+    el.classList.toggle('mini', on); el.tabIndex = on ? 0 : -1; el.setAttribute('aria-label', on ? 'Mở đồng hồ nghỉ' : restName());
     if (on) { el.classList.remove('at'); restDock(el); } else restIdle();
 }
 /* Hình tròn <-> thanh dài liền một khối: lúc chạy luôn vẽ dạng thanh, khung co giãn, số giờ trượt theo, các nút hiện / ẩn dần. on = thu lại */
@@ -1716,18 +1745,19 @@ function restMiniInit(el) {
 }
 addEventListener('resize', () => { if (REST && REST.el.matches('.mini,.at')) restDock(REST.el); });
 /* Dừng: giữ nguyên số giây còn lại (REST.left, ms); Tiếp: đếm tiếp từ đó */
+const restName = () => REST.free ? 'Đếm ngược' : 'Nghỉ giữa set';
 const restLeft = () => REST.left != null ? REST.left : REST.end - Date.now();
 function restPause(b) {
     if (REST.left == null) REST.left = Math.max(1000, REST.end - Date.now()); else { REST.end = Date.now() + REST.left; REST.left = null; }
     const on = REST.left != null; REST.el.classList.toggle('pause', on); b.textContent = on ? 'Tiếp' : 'Dừng';
-    REST.el.querySelector('span').textContent = on ? 'Đang dừng' : 'Nghỉ giữa set'; restTick();
+    REST.el.querySelector('span').textContent = on ? 'Đang dừng' : restName(); restTick();
 }
 function restTick() {
     if (!REST || REST.over) return; const left = Math.max(0, Math.ceil(restLeft() / 1000));
     REST.el.querySelector('b').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
     REST.el.querySelector('i').style.transform = 'scaleX(' + Math.min(1, left / REST.all) + ')'; REST.el.style.setProperty('--p', Math.min(1, left / REST.all));
     if (left) return;
-    REST.over = true; clearInterval(REST.iv); REST.el.classList.add('end'); REST.el.querySelector('span').textContent = 'Hết giờ nghỉ, vào set tiếp!';
+    REST.over = true; clearInterval(REST.iv); REST.el.classList.add('end'); REST.el.querySelector('span').textContent = REST.free ? 'Hết giờ!' : 'Hết giờ nghỉ, vào set tiếp!';
     REST.el.querySelectorAll('[data-rt]:not([data-rt="x"])').forEach((b) => b.remove()); REST.el.querySelector('[data-rt]').textContent = 'Đóng';
     restBuzz(); restBeep.play(); const me = REST; setTimeout(() => { if (REST === me) restStop(); }, 6000);
 }
@@ -1738,6 +1768,61 @@ function restBuzz() {
     [0, 120, 240, 600, 720, 840].forEach((t) => setTimeout(() => { const l = document.createElement('label'); l.style.display = 'none'; l.innerHTML = '<input type="checkbox" switch>'; document.head.appendChild(l); l.click(); l.remove(); }, t));
 }
 function restStop() { if (!REST) return; clearInterval(REST.iv); clearTimeout(REST.idle); const el = REST.el; REST = null; if (EMB) el.remove(); else { el.classList.add('bye'); setTimeout(() => el.remove(), 180); } document.documentElement.classList.remove('wt-on'); }
+
+/* ---------- Đồng hồ: bấm giờ (đếm lên, có vòng) + đếm ngược. Nút tròn .ck cạnh menu, bảng #ckOv.
+   Bấm giờ tính theo giờ thật và nhớ trên máy (pt_k_sw) nên khóa màn, tải lại trang vẫn đúng. Đếm ngược dùng chung đồng hồ nghỉ (restStart) nên có sẵn hình tròn, rung và thông báo của app Android.
+   Nhúng trong app HLV thì không có, vì app HLV đã có đồng hồ riêng. ---------- */
+const CK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5M12 2.5V6M18.5 6l1.3 1.3"/></svg>';
+const CK_SETS = [30, 60, 90, 120, 180, 300];
+const CK = { el: null, iv: 0, mode: 'sw', cd: 90, sw: { run: false, t0: 0, acc: 0, laps: [] } };
+try { const o = JSON.parse(localStorage.getItem('pt_k_sw') || 'null'); if (o && Array.isArray(o.laps) && !(o.run && Date.now() - o.t0 > 6 * 3600e3)) CK.sw = o; } catch (e) {} /* quên tắt hơn 6 tiếng thì bỏ */
+const ckKeep = () => { try { localStorage.setItem('pt_k_sw', JSON.stringify(CK.sw)); } catch (e) {} };
+const ckNow = () => CK.sw.acc + (CK.sw.run ? Math.max(0, Date.now() - CK.sw.t0) : 0);
+const ckP2 = (n) => String(n).padStart(2, '0');
+const ckFmt = (ms) => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60; return (h ? h + ':' + ckP2(m) : m) + ':' + ckP2(t % 60); };
+const ckTen = (ms) => '.' + Math.floor(ms / 100) % 10;
+function ckBtn(show, n) {
+    document.documentElement.classList.toggle('has-ck', show);
+    if (!show) { if (CK.el) CK.el.remove(); return; }
+    if (!CK.el) { CK.el = document.createElement('button'); CK.el.type = 'button'; CK.el.className = 'ck'; CK.el.dataset.ck = 'open'; CK.el.innerHTML = '<u></u><span></span>'; }
+    CK.el.style.setProperty('--n', n); if (!CK.el.parentNode) document.body.appendChild(CK.el); ckRun();
+}
+/* Vẽ lại nút tròn + số trong bảng; chỉ chạy đều khi đồng hồ đang chạy */
+function ckTick() {
+    const ms = ckNow(), on = ms > 0 || CK.sw.run, el = CK.el, t = ckFmt(ms), put = (n, v) => { if (n && n.textContent !== v) n.textContent = v; };
+    if (el) {
+        const sp = el.lastChild; if (on !== !!sp.querySelector('b') || !sp.firstChild) { sp.innerHTML = on ? '<b data-no-tr></b>' : CK_IC; el.setAttribute('aria-label', on ? 'Mở đồng hồ bấm giờ đang chạy' : 'Mở đồng hồ bấm giờ'); }
+        if (on) put(sp.firstChild, t); el.classList.toggle('on', on); el.classList.toggle('h', t.length > 5); el.classList.toggle('pause', on && !CK.sw.run); el.style.setProperty('--p', Math.floor(ms / 1000) % 60 / 60);
+    }
+    put($('ckBig'), t); put($('ckSmall'), ckTen(ms));
+}
+function ckRun() { clearInterval(CK.iv); ckTick(); if (CK.sw.run) CK.iv = setInterval(ckTick, $('ckBig') ? 100 : 250); }
+function ckPaint() {
+    let ov = $('ckOv'); const first = !ov, sw = CK.sw, on = ckNow() > 0;
+    if (first) { ov = document.createElement('div'); ov.id = 'ckOv'; ov.className = 'rm-ov'; ov.dataset.ck = 'bg'; document.body.appendChild(ov); }
+    ov.innerHTML = '<div class="rm-sheet" role="dialog" aria-modal="true" aria-label="Đồng hồ"' + (first ? '' : ' style="animation:none"') + '><div class="rm-h"><h2>Đồng hồ</h2><button type="button" data-ck="close" aria-label="Đóng">×</button></div>' + segHtml('ckmode', [['sw', 'Bấm giờ'], ['cd', 'Đếm ngược']], CK.mode) + (CK.mode === 'sw' ?
+        '<div class="ck-t" role="timer" data-no-tr><span id="ckBig"></span><small id="ckSmall"></small></div>' +
+        '<div class="ck-b"><button type="button" class="btn ghost" data-ck="' + (sw.run || !on ? 'lap' : 'reset') + '"' + (on || sw.run ? '' : ' disabled') + '>' + (sw.run || !on ? 'Vòng' : 'Đặt lại') + '</button><button type="button" class="btn" data-ck="go">' + (sw.run ? 'Tạm dừng' : on ? 'Tiếp tục' : 'Bắt đầu') + '</button></div>' +
+        '<div class="ck-l">' + sw.laps.map((v, i) => '<div><span>Vòng ' + (i + 1) + '</span><b data-no-tr>' + ckFmt(v - (sw.laps[i - 1] || 0)) + ckTen(v - (sw.laps[i - 1] || 0)) + '</b><em data-no-tr>' + ckFmt(v) + '</em></div>').reverse().join('') + '</div>' :
+        '<div class="ck-g">' + CK_SETS.map((s) => '<button type="button" data-ck="cd" data-v="' + s + '">' + (s < 60 ? s + ' giây' : s % 60 ? ckFmt(s * 1000) : s / 60 + ' phút') + '</button>').join('') + '</div><div class="note">Chạm vào giờ là chạy ngay. Muốn giờ khác thì chỉnh ở dưới.</div>' +
+        '<div class="stepper ck-s"><button type="button" data-ck="add" data-v="-15">−15</button><b data-no-tr id="ckCd">' + ckFmt(CK.cd * 1000) + '</b><button type="button" data-ck="add" data-v="15">+15</button></div><button type="button" class="btn block" data-ck="cd">Bắt đầu</button>') + '</div>';
+    ckRun();
+}
+function ckClose() { const o = $('ckOv'); if (o) o.remove(); ckRun(); }
+document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-ck],[data-act="ckmode"]'); if (!b) return; const k = b.dataset.ck, sw = CK.sw;
+    if (b.dataset.act) { CK.mode = b.dataset.v; return ckPaint(); }
+    if (k === 'bg') { if (e.target === b) ckClose(); return; }
+    if (k === 'close') return ckClose();
+    if (k === 'open') { if (ckNow() > 0) CK.mode = 'sw'; return ckPaint(); }
+    if (k === 'add') { CK.cd = Math.max(15, Math.min(3600, CK.cd + +b.dataset.v)); $('ckCd').textContent = ckFmt(CK.cd * 1000); return; }
+    if (k === 'cd') { restBeep.unlock(); ckClose(); return restStart(+b.dataset.v || CK.cd, null, true); }
+    if (k === 'go') { if (sw.run) { sw.acc = ckNow(); sw.run = false; } else { sw.t0 = Date.now(); sw.run = true; } }
+    if (k === 'lap') { if (sw.laps.length < 99) sw.laps.push(ckNow()); }
+    if (k === 'reset') CK.sw = { run: false, t0: 0, acc: 0, laps: [] };
+    if (navigator.vibrate) navigator.vibrate(10); ckKeep(); ckPaint();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ckOv')) ckClose(); });
 
 /* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Hiện cùng phần cân cuối tuần (weighHtml), mở sẵn ---------- */
 /* đường dẫn ảnh hôm nay { front|side|back: ... } nằm trong S.logs.photos nên được lưu cùng phần ăn */
