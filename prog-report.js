@@ -18,7 +18,7 @@
     const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + num(Math.abs(v));
 
     /* ---------- Số liệu ---------- */
-    /* Mỗi chỉ số: các điểm { t: ngày T2 của tuần, v }, mỗi tuần lấy lần đo mới nhất, tối đa MAX_WK tuần tới tuần đang xem */
+    /* Mỗi chỉ số: các điểm { t: ngày T2 của tuần, v }, mỗi tuần lấy lần đo mới nhất (cân nặng: trung bình tuần), tối đa MAX_WK tuần tới tuần đang xem */
     function bodyData(cid, lastMon) {
         const c = appState.clients.find(x => x.id === cid) || {}, docs = ckDocsOf(cid), wk = {};
         const put = (mon, key, v) => { if (v == null || !isFinite(v) || v <= 0 || mon > lastMon) return; (wk[mon] = wk[mon] || {})[key] = v; };
@@ -26,6 +26,7 @@
         const keys = ckProgMetrics(cid, docs, MAX_WK).filter(m => m.kind === 'week').map(m => m.key);
         Object.values(wk).forEach(o => Object.keys(o).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
         docs.slice().reverse().forEach(d => { const mon = localYMD(ckWeekStart(d.day)); keys.forEach(k => put(mon, k, ckVal(d, k))); }); /* cũ trước, mới đè lên */
+        ckWeeksW(docs).forEach(w => put(w.mon, 'weight', w.avg));
         const mons = Object.keys(wk).sort().slice(-MAX_WK);
         const series = (k) => mons.filter(t => wk[t][k] != null).map(t => ({ t, v: wk[t][k] }));
         const start = clientStartWeight(c), cut = Object.keys(wk).length > MAX_WK;

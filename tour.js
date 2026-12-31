@@ -159,7 +159,7 @@
             { cv: 'cklog', m: 'fsw', s: [
                 ['try', '#ckClientSel', 'Chọn khách', 'Bấm vào đây, chọn khách muốn xem check-in.'],
                 ['see', '#ckHeadCard button[onclick="ckOpenShare()"]', 'Link khách', 'Bấm để tạo link và gửi cho khách. Khách mở link là ghi được, không cần tài khoản.'],
-                ['see', '#ckTiles', 'Tổng quan', 'Cân nặng mới nhất, thay đổi so với lần trước và mức ăn đủ kcal 7 ngày qua.'],
+                ['see', '#ckTiles', 'Tổng quan', 'Cân trung bình tuần, thay đổi so với tuần trước và mức ăn đủ kcal 7 ngày qua.'],
                 ['see', '#ckApplyW', 'Cập nhật cân nặng', 'Bấm để đưa cân nặng khách vừa ghi vào hồ sơ, khỏi nhập lại.'],
                 ['try', '#ckList button[onclick^="ckWkToggle"]', 'Lịch sử theo tuần', 'Bấm vào 1 tuần để mở hoặc gấp từng ngày khách đã ghi.']] },
             { cv: 'ckphoto', m: 'fs', s: [
