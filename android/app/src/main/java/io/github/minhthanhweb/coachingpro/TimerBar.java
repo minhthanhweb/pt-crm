@@ -58,7 +58,8 @@ final class TimerBar {
             p.edit().putLong("end", 0).putLong("cd_ms", Math.max(0, end - now)).commit();
             c.getSystemService(AlarmManager.class).cancel(send(c, "done")); TimerService.stop(c); nm(c).cancel(ID_CD); TimerPill.sync(c);
         }
-        if ("quiet".equals(a)) { Buzz.stop(c); TimerService.stop(c); nm(c).cancel(ID_DONE); TimerPill.sync(c); }      // bấm Dừng hoặc gạt thông báo hết giờ
+        // Máy vừa mở băng app: báo hết giờ bị dồn lại chạy ngay trước lệnh Dừng này, nên Dừng phải tắt luôn cả rung
+        if ("quiet".equals(a) || ("stop_cd".equals(a) && Buzz.ringing())) { Buzz.stop(c); TimerService.stop(c); nm(c).cancel(ID_DONE); TimerPill.sync(c); }      // bấm Dừng hoặc gạt thông báo hết giờ
         if ("done".equals(a) && end > 0) {
             p.edit().putLong("end", 0).commit();
             c.getSystemService(AlarmManager.class).cancel(send(c, "done"));
@@ -108,11 +109,12 @@ final class TimerBar {
     }
 
     private static PendingIntent send(Context c, String a) {
-        return PendingIntent.getBroadcast(c, 4, new Intent(c, TimerReceiver.class).setAction(a), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getBroadcast(c, 5, new Intent(c, TimerReceiver.class).setAction(a).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
+    /** Kiểu "đồng hồ báo thức": loại duy nhất OPPO / OnePlus ít dời khi app ẩn bị đóng băng (hiện hình chuông nhỏ trên thanh trạng thái). */
     private static void alarm(Context c, long at) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, send(c, "done"));
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, WidgetData.open(c)), send(c, "done"));
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, send(c, "done"));
     }
     private static void channels(Context c) {

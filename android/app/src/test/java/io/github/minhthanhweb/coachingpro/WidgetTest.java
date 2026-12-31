@@ -134,6 +134,19 @@ public class WidgetTest {
         TimerBar.action(app, "quiet", now); assertFalse(Buzz.ringing()); assertEquals(0, nm.getActiveNotifications().length);
     }
 
+    /** Máy đóng băng app ẩn: dịch vụ không chạy được, chỉ còn báo thức của máy. */
+    @Test public void frozen() {
+        android.app.AlarmManager am = app.getSystemService(android.app.AlarmManager.class); org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true);
+        long now = System.currentTimeMillis(); String j = "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000}";
+        TimerBar.show(app, j); assertEquals(now + 90000, am.getNextAlarmClock().getTriggerTime());
+        android.content.Intent i = org.robolectric.Shadows.shadowOf(org.robolectric.Shadows.shadowOf(am).peekNextScheduledAlarm().operation).getSavedIntent();
+        assertEquals("done", i.getAction()); assertTrue((i.getFlags() & android.content.Intent.FLAG_RECEIVER_FOREGROUND) != 0);
+        new TimerReceiver().onReceive(app, i); assertTrue(vib().isVibrating()); assertNull(am.getNextAlarmClock());
+        TimerBar.action(app, "stop_cd", now + 95000); assertFalse(Buzz.ringing()); assertTrue(vib().isCancelled());       // bấm Dừng lúc 00:00: không được bắt đầu rung
+        TimerBar.show(app, j); TimerBar.action(app, "stop_cd", now + 5000); assertNull(am.getNextAlarmClock()); assertFalse(Buzz.ringing());
+        TimerBar.show(app, j); TimerBar.hide(app); assertNull(am.getNextAlarmClock());
+    }
+
     @Test public void service() {
         long now = System.currentTimeMillis(); android.app.NotificationManager nm = app.getSystemService(android.app.NotificationManager.class);
         TimerBar.show(app, "{\"at\":" + now + ",\"sw\":-1,\"cd\":90000}");
