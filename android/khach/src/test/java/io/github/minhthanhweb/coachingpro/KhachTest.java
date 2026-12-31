@@ -39,11 +39,11 @@ public class KhachTest {
         java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 30); long t = d.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), h = 3600000; String mi = "com.xiaomi.wearable", op = "com.heytap.health";
         java.util.List<Sleep.Rec> r = new java.util.ArrayList<>();
         r.add(new Sleep.Rec(mi, t + 4 * h, t + 7 * h, 3 * h)); r.add(new Sleep.Rec(mi, t - h, t + 3 * h, 4 * h - h / 2));      // tỉnh 1 giờ giữa đêm: gộp một đêm
-        r.add(new Sleep.Rec(mi, t - h, t + 3 * h, 4 * h - h / 2)); r.add(new Sleep.Rec(mi, t + 13 * h, t + 14 * h, h));          // bản ghi trùng, ngủ trưa: bỏ
+        r.add(new Sleep.Rec(mi, t - h, t + 3 * h, 4 * h - h / 2)); r.add(new Sleep.Rec(mi, t + 13 * h, t + 14 * h, h));          // bản ghi trùng: bỏ, ngủ trưa: cộng thêm 1 giờ
         r.add(new Sleep.Rec(op, t - 2 * h, t + 8 * h, 10 * h)); r.add(new Sleep.Rec(op, t - 25 * h, t - 18 * h, 7 * h));         // có vòng tay thì bỏ nguồn khác; hôm trước chỉ có nguồn khác
         r.add(new Sleep.Rec(mi, t - 7 * 24 * h, t - 7 * 24 * h + 7 * h, 7 * h));                                               // quá 7 ngày
         org.json.JSONObject o = new org.json.JSONObject(Sleep.json(r, d.minusDays(6))), n = o.getJSONObject("days");
-        assertEquals(390, n.getInt("2026-12-30")); assertEquals("Mi Fitness", o.getJSONObject("src").getString("2026-12-30"));
+        assertEquals(450, n.getInt("2026-12-30")); assertEquals("Mi Fitness", o.getJSONObject("src").getString("2026-12-30"));
         assertEquals(420, n.getInt("2026-12-29")); assertEquals("", o.getJSONObject("src").getString("2026-12-29")); assertEquals(2, n.length());
     }
 

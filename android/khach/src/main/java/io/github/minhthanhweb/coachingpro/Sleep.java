@@ -24,13 +24,13 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * Giấc ngủ đêm từ Health Connect, cùng cách với Steps.java. Tính cho ngày thức dậy, đã trừ lúc tỉnh giữa đêm.
+ * Tổng giờ ngủ mỗi ngày từ Health Connect (giấc đêm + ngủ trưa, như số tổng trong Mi Fitness), cùng cách với Steps.java. Tính cho ngày thức dậy, đã trừ lúc tỉnh.
  * Phần hiện và gửi cho HLV nằm ở client.html (SỐ BƯỚC, GIỜ NGỦ TỰ ĐỘNG).
  */
 final class Sleep {
     static final String READ = "android.permission.health.READ_SLEEP";
     static final int ASK = 10;
-    private static final long MIN = 60000L, GAP = 120 * MIN, NIGHT = 120 * MIN;     // tỉnh dưới 2 giờ rồi ngủ tiếp: vẫn một đêm; ngủ dưới 2 giờ: coi là ngủ trưa, bỏ qua
+    private static final long MIN = 60000L, GAP = 120 * MIN;     // tỉnh dưới 2 giờ rồi ngủ tiếp: vẫn một giấc, nên giấc bắt đầu trước nửa đêm tính trọn cho ngày thức dậy
 
     static String state(Context c) {
         return Steps.state(c).equals("none") ? "none" : c.checkSelfPermission(READ) == PackageManager.PERMISSION_GRANTED ? "ok" : "ask";
@@ -66,7 +66,7 @@ final class Sleep {
         Rec(String pkg, long from, long to, long ms) { this.pkg = pkg; this.from = from; this.to = to; this.ms = ms; }
     }
 
-    /** days: số PHÚT ngủ theo ngày thức dậy. App vòng tay được ưu tiên như số bước; cùng loại thì lấy giấc dài nhất. */
+    /** days: số PHÚT ngủ theo ngày thức dậy. Mỗi app cộng riêng cả ngày; app vòng tay được ưu tiên như số bước, cùng loại thì lấy app có tổng lớn nhất. */
     static String json(List<Rec> recs, LocalDate first) {
         recs.sort(Comparator.comparingLong(r -> r.from));
         List<Rec> nights = new ArrayList<>(); Map<String, Rec> last = new HashMap<>();
@@ -76,16 +76,21 @@ final class Sleep {
             if (r.to <= g.to) continue;                                        // nằm trọn trong giấc đã tính
             g.ms += Math.round(r.ms * (double) (r.to - Math.max(r.from, g.to)) / (r.to - r.from)); g.to = r.to;
         }
-        Map<LocalDate, Rec> best = new HashMap<>();
+        Map<LocalDate, Map<String, Long>> sum = new HashMap<>();     // ngày > gói > tổng
         for (Rec g : nights) {
             LocalDate d = Instant.ofEpochMilli(g.to).atZone(ZoneId.systemDefault()).toLocalDate();
-            if (g.ms < NIGHT || d.isBefore(first)) continue;
-            Rec b = best.get(d); boolean x = Steps.BANDS.containsKey(g.pkg), y = b != null && Steps.BANDS.containsKey(b.pkg);
-            if (b == null || (x == y ? g.ms > b.ms : x)) best.put(d, g);
+            if (g.ms > 0 && !d.isBefore(first)) sum.computeIfAbsent(d, k -> new HashMap<>()).merge(g.pkg, g.ms, Long::sum);
         }
         try {
             JSONObject days = new JSONObject(), src = new JSONObject();
-            for (Map.Entry<LocalDate, Rec> e : best.entrySet()) { days.put(e.getKey().toString(), Math.round(e.getValue().ms / (double) MIN)); src.put(e.getKey().toString(), Steps.BANDS.getOrDefault(e.getValue().pkg, "")); }
+            for (Map.Entry<LocalDate, Map<String, Long>> e : sum.entrySet()) {
+                Map.Entry<String, Long> b = null;
+                for (Map.Entry<String, Long> a : e.getValue().entrySet()) {
+                    boolean x = Steps.BANDS.containsKey(a.getKey()), y = b != null && Steps.BANDS.containsKey(b.getKey());
+                    if (b == null || (x == y ? a.getValue() > b.getValue() : x)) b = a;
+                }
+                days.put(e.getKey().toString(), Math.round(b.getValue() / (double) MIN)); src.put(e.getKey().toString(), Steps.BANDS.getOrDefault(b.getKey(), ""));
+            }
             return new JSONObject().put("ok", true).put("days", days).put("src", src).toString();
         } catch (org.json.JSONException e) { return "{\"ok\":false}"; }
     }

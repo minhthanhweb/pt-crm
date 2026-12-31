@@ -827,8 +827,8 @@ const AU = {
         val: (n) => Math.min(14, Math.round(n / 6) / 10), show: (v) => String(v).replace('.', ','), sub: (n) => Math.floor(n / 60) + ' giờ ' + Math.round(n % 60) + ' phút',
         newer: () => false, /* số khách tự gõ thì giữ */
         old: 'Cập nhật app Meal Plan để giờ ngủ tự điền mỗi ngày.', none: 'Tự lấy giờ ngủ cần điện thoại Android 14 trở lên.', no: 'Điện thoại chưa cho app đọc giờ ngủ.',
-        ask: 'Lấy giờ ngủ từ vòng tay, mỗi ngày tự gửi cho HLV.', err: 'Chưa đọc được giờ ngủ. Mở lại app để thử lại.', wait: 'Đang lấy giờ ngủ…',
-        empty: 'Chưa thấy giấc ngủ đêm qua. Nếu dùng Mi Fitness: vào Hồ sơ, Dữ liệu bên thứ ba, Health Connect, cho phép Giấc ngủ.',
+        ask: 'Lấy tổng giờ ngủ cả ngày từ vòng tay, tự gửi cho HLV.', err: 'Chưa đọc được giờ ngủ. Mở lại app để thử lại.', wait: 'Đang lấy giờ ngủ…',
+        empty: 'Chưa thấy giấc ngủ hôm nay. Nếu dùng Mi Fitness: vào Hồ sơ, Dữ liệu bên thứ ba, Health Connect, cho phép Giấc ngủ.',
         phone: 'Nguồn: app khác trên điện thoại.',
     },
 };
@@ -911,7 +911,7 @@ async function auSave(k, day, n) {
 }
 setInterval(() => { if (document.visibilityState === 'visible') auReadAll(); }, 5 * 60000);
 function sleepTip() {
-    const tip = document.getElementById('sleepTip'); if (tip) { const low = S.sleepH != null && S.sleepH < 7; tip.textContent = low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi đêm.'; tip.style.color = low ? 'var(--amb-t)' : ''; tip.style.fontWeight = low ? '700' : ''; }
+    const tip = document.getElementById('sleepTip'); if (tip) { const low = S.sleepH != null && S.sleepH < 7; tip.textContent = low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi ngày.'; tip.style.color = low ? 'var(--amb-t)' : ''; tip.style.fontWeight = low ? '700' : ''; }
 }
 
 function paintStatus() {
@@ -1210,9 +1210,9 @@ function draw() {
     h += '</div><div class="g g-c">';
     // bước chân (không bắt buộc, tự lưu)
     h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="steps">Bước chân hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/></svg></div><input id="steps" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + (S.steps ? fmt(S.steps) : '') + '"><span>bước</span></div><div id="stAuto">' + auHtml('steps') + '</div></div>';
-    // giờ ngủ đêm qua (không bắt buộc, tự lưu): nghiên cứu khuyên 7–9 giờ, nhất là khi tập nặng hoặc ăn thâm hụt
+    // tổng giờ ngủ hôm nay, gồm ngủ trưa (không bắt buộc, tự lưu): nghiên cứu khuyên 7–9 giờ, nhất là khi tập nặng hoặc ăn thâm hụt
     { const sh = S.sleepH, low = sh != null && sh < 7;
-      h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="sleeph">Ngủ đêm qua</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div><input id="sleeph" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (sh != null ? String(sh).replace('.', ',') : '') + '"><span>giờ</span></div><div id="sleepTip" class="sl-tip"' + (low ? ' style="color:var(--amb-t);font-weight:700"' : '') + '>' + (low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi đêm.') + '</div><div id="slAuto">' + auHtml('sleep') + '</div></div>'; }
+      h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="sleeph">Giờ ngủ hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div><input id="sleeph" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (sh != null ? String(sh).replace('.', ',') : '') + '"><span>giờ</span></div><div id="sleepTip" class="sl-tip"' + (low ? ' style="color:var(--amb-t);font-weight:700"' : '') + '>' + (low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi ngày.') + '</div><div id="slAuto">' + auHtml('sleep') + '</div></div>'; }
     // khác (thu gọn, không bắt buộc)
     const fo = !!S.fold.other;
     h += '<div class="card' + (fo ? ' fd-on' : '') + '" style="border:2px solid var(--amber)"><button class="fd-h" data-act="fold" data-v="other" aria-expanded="' + fo + '"><div class="fd-t"><div class="h2" style="color:var(--yl)">Khác: ăn ngoài hoặc món không có trong thực đơn</div>' + (fo ? '<div class="note" style="margin-top:2px">Ghi lại để HLV nắm được. Số kcal có thể ước chừng.</div>' : '<div class="note" style="margin-top:2px">' + (S.others.length ? 'Đã ghi ' + S.others.length + ' món · ~' + fmt(t.oK) + ' kcal' : 'Không bắt buộc · chạm để mở') + '</div>') + '</div>' + CHEV + '</button>';
