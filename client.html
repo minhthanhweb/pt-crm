@@ -730,6 +730,7 @@ const S = {
     phUp: {},              // ảnh tiến độ đang gửi / gửi lỗi: { góc: { state: 'busy'|'err', src, blob, msg } }
     wDay: null, wBack: 0,  // ô cân: ngày trước đang điền (null = hôm nay), tuần đang xem (1 = tuần trước)
     steps: null, stepsA: null, sleepH: null, sleepA: null, fold: {}, /* stepsA, sleepA: số lần cuối app tự lấy từ điện thoại */
+    mBack: false, yd: null, /* đang điền bù bữa ăn hôm qua, số của hôm qua (xem mCur) */
     byMeal: false, wkAll: false, /* đang xem bảng chia bữa, đang xem cả plan tập */
     tab: 'meal', wkSel: '', wk: null, /* tab đang xem, buổi tập đang chọn, số tạ hôm nay (xem khối TẬP LUYỆN) */
     openId: null, addVal: '', slot: defaultSlot(),
@@ -770,9 +771,9 @@ const plansOf = (m) => (S.share && S.share.plans && S.share.plans[m]) || [];
 const hasCardio = () => plansOf('cardio').length > 0;
 const titleOf = (m) => m === 'cardio' ? 'Ngày cardio' : (hasCardio() ? 'Ngày tập' : 'Thực đơn hôm nay');
 
-function calc() {
-    const items = plansOf(S.mode);
-    const logs = S.logs[S.mode] || {};
+function calc(m = S) { /* m: hôm nay (S) hoặc hôm qua (mCur) */
+    const items = plansOf(m.mode);
+    const logs = m.logs[m.mode] || {};
     let P = 0, C = 0, F = 0, K = 0, pP = 0, pC = 0, pF = 0, pK = 0;
     const rows = items.map((it) => {
         const arr = logs[it.id] || [];
@@ -783,8 +784,10 @@ function calc() {
         pP += per(it.g, 'p'); pC += per(it.g, 'c'); pF += per(it.g, 'f'); pK += kc(it.g);
         return { it, arr, eaten, p: per(eaten, 'p'), c: per(eaten, 'c'), f: per(eaten, 'f'), k: kc(eaten) };
     });
-    const oK = S.others.reduce((a, o) => a + (o.k || 0), 0);
-    return { rows, P, C, F, K, pP, pC, pF, pK, oK, total: K + oK, pct: pK ? Math.round((K + oK) / pK * 100) : 0 };
+    const x = m.x && m.x.mode === m.mode ? m.x : null; /* hôm qua ăn theo thực đơn cũ */
+    if (x) { P += x.P; C += x.C; F += x.F; K += x.K; if (x.pK) pK = x.pK; }
+    const oK = m.others.reduce((a, o) => a + (o.k || 0), 0);
+    return { rows, xK: x ? x.K : 0, P, C, F, K, pP, pC, pF, pK, oK, total: K + oK, pct: pK ? Math.round((K + oK) / pK * 100) : 0 };
 }
 
 /* ---------- lưu / tải ---------- */
@@ -839,36 +842,74 @@ function ckOld() {
     });
     return out;
 }
-/* ---------- CÂN CỦA NGÀY TRƯỚC ----------
-   Khách quên cân / ghi sai: chạm ngày trong ô cân (tuần này, tuần trước) để điền. Số nằm ở pt_can_<mã> {ngày: {v, at}} tới khi gửi xong.
-   Chỉ sửa đúng số cân, giữ updatedAt: món, tạ của ngày đó không đổi. Ngày chưa có gì thì tạo mới như auSave. */
+/* ---------- CÂN + BỮA ĂN CỦA NGÀY TRƯỚC ----------
+   Khách quên cân / ghi sai: chạm ngày trong ô cân (tuần này, tuần trước) để điền. Số nằm ở pt_can_<mã> {ngày: {v, m, at}} tới khi gửi xong.
+   v = số cân: chỉ sửa đúng số cân, giữ updatedAt: món, tạ của ngày đó không đổi.
+   m = bữa ăn điền bù (mSave): chỉ sửa phần món, đổi updatedAt để HLV được báo; cân, tạ, bước chân, thể trạng không đổi. Ngày chưa có gì thì tạo mới như auSave. */
 const wOldKey = () => 'pt_can_' + S.token, wOld = () => lsJson(wOldKey()) || {};
 const wOldPut = (o) => { try { localStorage.setItem(wOldKey(), JSON.stringify(o)); } catch (e) {} };
-const wPut = (day, v) => { const h = S.hist[day] || (v == null ? null : S.hist[day] = auDoc(day)); if (h) h.weight = v; };
-function wOldFill() { const o = wOld(); Object.keys(o).forEach((d) => wPut(d, o[d].v)); } /* số chưa gửi kịp đè lên bản vừa tải */
+const oldHas = (e) => !!e.m || e.v != null;
+function oldMerge(d, m) { /* lúc điền chưa đọc được bản trên mạng (e.nb) mà bản đó đã có món: cộng 2 bên, không đè mất */
+    const cat = (a, b) => { const o = Object.assign({}, a); Object.keys(b).forEach((k) => { o[k] = (o[k] || []).concat(b[k]); }); return o; }, L = d.logs || {}, det = (d.detail || []).map((r) => Object.assign({}, r));
+    m.detail.forEach((r) => { const x = det.find((y) => y.n === r.n); if (x) x.ate += r.ate; else det.push(r); });
+    return Object.assign({}, m, { main: cat(L.main, m.main), cardio: cat(L.cardio, m.cardio), others: (d.others || []).concat(m.others), detail: det, planKcal: d.planKcal || m.planKcal }, Object.fromEntries(['kcal', 'p', 'c', 'f'].map((k) => [k, (d[k] || 0) + m[k]])));
+}
+function oldApply(h, e) { /* đổ phần sửa e vào bản ghi h của ngày đó */
+    if ('v' in e) h.weight = e.v;
+    if (e.m) { const { main, cardio, ...r } = e.m; Object.assign(h, r, { updatedAt: e.at, logs: Object.assign({}, h.logs, { main, cardio }) }); }
+    return h;
+}
+const wPut = (day, e) => { const h = S.hist[day] || (oldHas(e) ? S.hist[day] = auDoc(day) : null); if (h) oldApply(h, e); };
+function wOldFill() { const o = wOld(); Object.keys(o).forEach((d) => wPut(d, o[d])); S.yd = null; } /* số chưa gửi kịp đè lên bản vừa tải */
 let wOldT = 0, wOldBusy = false;
-function wOldSet(day, v) {
-    const o = wOld(); o[day] = { v, at: Date.now() }; wOldPut(o); wPut(day, v); histSave();
-    const k = 'ck_' + S.token + '_' + day, c = lsJson(k); if (c && c.p) { c.p.weight = v; try { localStorage.setItem(k, JSON.stringify(c)); } catch (e) {} } /* cả ngày đó còn chờ gửi */
-    S.save = 'busy'; paintStatus(); clearTimeout(wOldT); wOldT = setTimeout(wOldSend, 600);
+function wOldSet(day, part) { /* part: { v } hoặc { m } */
+    const o = wOld(), e = o[day] = Object.assign({}, o[day], part, { at: Date.now() }); wOldPut(o); wPut(day, e); histSave();
+    const k = 'ck_' + S.token + '_' + day, c = lsJson(k); if (c && c.p) { oldApply(c.p, e); try { localStorage.setItem(k, JSON.stringify(c)); } catch (e) {} } /* cả ngày đó còn chờ gửi */
+    S.save = 'busy'; paintStatus(); clearTimeout(wOldT); wOldT = setTimeout(() => syncOld().then(wOldSend), 600); /* cả ngày còn chờ thì gửi trước, phần sửa gửi sau */
 }
 async function wOldSend() {
     if (!Object.keys(wOld()).length) return;
     if (S.off) { S.save = 'off'; return paintStatus(); }
-    if (wOldBusy) return; wOldBusy = true;
+    if (wOldBusy || oldBusy) return; wOldBusy = true; /* syncOld đang chạy: xong nó gọi lại */
     const slow = setTimeout(() => { S.save = 'off'; paintStatus(); }, 5000);
     try {
         for (let o = wOld(), day; (day = Object.keys(o)[0]); o = wOld()) {
-            const { v, at } = o[day];
+            const e = o[day], at = e.at, up = {}; let mix = false;
+            if (e.m && e.nb) { const s = await getDoc(ckDoc(day)), d = s.exists() ? s.data() : null; if (d && d.kcal > 0) { e.m = oldMerge(d, e.m); mix = true; } }
+            if ('v' in e) up.weight = e.v;
+            if (e.m) { const { main, cardio, ...r } = e.m; Object.assign(up, r, { 'logs.main': main, 'logs.cardio': cardio, updatedAt: Date.now() }); }
             await (auQ = auQ.then(async () => {
-                try { await updateDoc(ckDoc(day), { weight: v }); }
-                catch (e) { if (e.code !== 'not-found') throw e; if (v != null) await setDoc(ckDoc(day), Object.assign(auDoc(day), { weight: v })); }
+                try { await updateDoc(ckDoc(day), up); }
+                catch (x) { if (x.code !== 'not-found') throw x; if (oldHas(e)) await setDoc(ckDoc(day), oldApply(auDoc(day), e)); }
             }));
-            const now = wOld(); if (now[day] && now[day].at === at) { delete now[day]; wOldPut(now); } /* sửa tiếp trong lúc gửi thì gửi lại */
+            if (day === mDay()) S.yNew = false;
+            if (mix) { wPut(day, e); S.yd = null; histSave(); idleRender(); }
+            const now = wOld(); if (now[day]) { if (now[day].at === at) delete now[day]; else now[day].nb = false; wOldPut(now); } /* sửa tiếp trong lúc gửi thì gửi lại */
         }
         if (!dirty && !saving) S.save = 'ok';
-    } catch (e) { auQ = Promise.resolve(); S.save = 'err'; console.warn('wOld', e); }
+    } catch (e) { auQ = Promise.resolve(); S.save = /offline|unavailable/.test(e.code + e.message) ? 'off' : 'err'; console.warn('wOld', e); }
     clearTimeout(slow); wOldBusy = false; paintStatus();
+}
+
+/* ---------- ĐIỀN BÙ BỮA ĂN HÔM QUA ----------
+   Chỉ lùi đúng 1 ngày. Nút gạt Hôm nay | Hôm qua (S.mBack). mCur() = nơi giữ món đang ghi: S (hôm nay) hoặc S.yd (hôm qua, dựng từ S.hist).
+   Đổi món xong gọi mSave(). HLV đã sửa thực đơn sau hôm qua: phần đã ăn theo thực đơn cũ giữ ở S.yd.x, không mất kcal. */
+const mDay = () => ckDays()[1];
+function mCur() {
+    if (!S.mBack) return S; if (S.yd) return S.yd;
+    const d = S.hist[mDay()] || {}, L = d.logs || {}, m = { mode: d.mode === 'cardio' && hasCardio() ? 'cardio' : 'main', logs: { main: Object.assign({}, L.main), cardio: Object.assign({}, L.cardio) }, others: (d.others || []).slice() };
+    if (d.kcal > 0 && d.planVer !== (S.share.publishedAt || 0) && (d.mode || 'main') === m.mode) {
+        const t = calc(m), gap = (a, b) => Math.max(0, (a || 0) - b), k = gap(d.kcal, t.total), old = k >= 2; /* dưới 2 kcal: chỉ là làm tròn */
+        m.x = { mode: m.mode, pK: d.planKcal || 0, K: old ? k : 0, P: old ? gap(d.p, t.P) : 0, C: old ? gap(d.c, t.C) : 0, F: old ? gap(d.f, t.F) : 0, det: (d.detail || []).filter((r) => r.ate > 0 && !t.rows.some((y) => y.it.name === r.n)) };
+    }
+    return S.yd = m;
+}
+function mSave() {
+    if (!S.mBack) return queueSave();
+    const m = mCur(), t = calc(m), old = m.x && m.x.mode === m.mode ? m.x.det : [];
+    const q = wOld()[mDay()];
+    wOldSet(mDay(), { nb: q && q.m ? !!q.nb : !!S.yNew, m: { mode: m.mode, main: m.logs.main, cardio: m.logs.cardio, others: m.others.slice(), detail: t.rows.map((r) => ({ n: r.it.name, plan: r.it.g, ate: r.eaten })).concat(old),
+        kcal: Math.round(t.total), planKcal: t.total ? Math.round(t.pK) : 0, p: Math.round(t.P), c: Math.round(t.C), f: Math.round(t.F) } });
 }
 
 let oldBusy = false;
@@ -879,7 +920,7 @@ async function syncOld() {
             const s = await getDoc(ckDoc(day)), d = s.exists() ? s.data() : null;
             if (!d || o.at > (d.updatedAt || 0)) {
                 const p = Object.assign({}, o.p, { updatedAt: Date.now(), logs: Object.assign({}, d && d.logs, o.p.logs) });
-                await setDoc(ckDoc(day), p); if (S.hist) S.hist[day] = p; n++;
+                await setDoc(ckDoc(day), p); if (S.hist) { S.hist[day] = p; wOldFill(); } n++;
             }
             const now = lsJson(k); if (now && now.at === o.at) { now.synced = true; delete now.p; localStorage.setItem(k, JSON.stringify(now)); }
         }
@@ -912,7 +953,7 @@ async function goLive() {
         if (!s.exists() || s.data().active === false) return location.reload(); /* link đã tắt: load() báo cho khách */
         const days = ckDays(), docs = await inTime(Promise.all(days.map((dd) => getDoc(ckDoc(dd)).then((x) => x.exists() ? x.data() : null))), 20000);
         const sh = s.data(); S.share = Object.assign({}, sh.remind ? null : { remind: S.share.remind }, sh); try { localStorage.setItem('pt_share_' + S.token, JSON.stringify(sh)); } catch (e) {}
-        const mine = S.hist[S.day]; S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; }); if (!docs[0] && mine) S.hist[S.day] = mine; wOldFill();
+        const mine = S.hist[S.day]; S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; }); if (!docs[0] && mine) S.hist[S.day] = mine; S.yNew = !S.hist[mDay()]; wOldFill();
         S.off = false; S.live = true; prevFrom(docs); histSave();
         if (docs[0] && (docs[0].updatedAt || 0) > (S.base || 0)) mergeToday(docs[0]);
         const o = lsJson(lsKey()); if (dirty || (o && o.synced === false)) { dirty = true; S.save = 'busy'; await inTime(flush(), 20000).catch(() => {}); }
@@ -1085,7 +1126,7 @@ async function load() {
     const days = ckDays(), loc = histLocal();
     const docs = off ? days.map((dd) => loc[dd] || null) : await Promise.all(days.map((dd) => getDoc(doc(db, 'shares', S.token, 'checkins', dd)).then((s) => s.exists() ? s.data() : null).catch(() => null)));
     S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; });
-    wOldFill(); const today = docs[0];
+    S.yNew = !S.hist[mDay()]; wOldFill(); const today = docs[0]; /* yNew: chưa có / chưa đọc được bản ghi hôm qua */
     prevFrom(docs); if (!off) histSave();
     if (today) applyDoc(today);
     // bản lưu tạm trên máy mới hơn (chưa kịp đẩy lên)
@@ -1323,7 +1364,7 @@ function draw() {
         };
         return;
     }
-    const t = calc();
+    const bk = S.mBack, M = mCur(), t = calc(M); /* bk: đang điền bù hôm qua */
     const first = myName();
     const hasC = hasCardio();
     let h = '';
@@ -1337,16 +1378,18 @@ function draw() {
     if (rhTab) { root.innerHTML = h + rhHtml(); paintStatus(); return wkAfter(); }
     h += '<div class="body">';
     h += grp('t', remCard() + weekCard() + weighHtml()) + '<div class="g g-a">';
-    if (hasC) h += segHtml('mode', [['main', 'Ngày tập'], ['cardio', 'Ngày cardio']], S.mode);
-    const byM = mlHas() && S.byMeal;
-    if (mlHas()) h += segHtml('mlview', [['', 'Ghi món đã ăn'], ['1', 'Chia theo bữa']], byM ? '1' : '');
+    h += segHtml('mday', [['', 'Hôm nay'], ['1', 'Hôm qua · ' + lastLabel(mDay()).split(' ').pop()]], bk ? '1' : '');
+    if (hasC) h += segHtml('mode', [['main', 'Ngày tập'], ['cardio', 'Ngày cardio']], M.mode);
+    const byM = !bk && mlHas() && S.byMeal;
+    if (!bk && mlHas()) h += segHtml('mlview', [['', 'Ghi món đã ăn'], ['1', 'Chia theo bữa']], byM ? '1' : '');
     // tổng kết
-    h += '<div class="card"><div class="row" style="align-items:flex-end"><div><div class="note" style="font-weight:600">Đã ăn hôm nay</div><div class="eaten">' + fmt(t.total) + ' <small>/ ' + fmt(t.pK) + ' kcal</small></div></div><div style="font-size:13px;font-weight:700;background:var(--tint);border-radius:999px;padding:6px 12px">' + t.pct + '%</div></div>';
+    h += '<div class="card"><div class="row" style="align-items:flex-end"><div><div class="note" style="font-weight:600">' + (bk ? 'Đã ăn hôm qua' : 'Đã ăn hôm nay') + '</div><div class="eaten">' + fmt(t.total) + ' <small>/ ' + fmt(t.pK) + ' kcal</small></div></div><div style="font-size:13px;font-weight:700;background:var(--tint);border-radius:999px;padding:6px 12px">' + t.pct + '%</div></div>';
     h += '<div class="bar"><i style="width:' + Math.min(100, t.pct) + '%"></i></div>';
     h += '<div class="macros"><div style="background:var(--bl-bg)"><b style="color:var(--bl)">Đạm</b>' + Math.round(t.P) + '<span> / ' + Math.round(t.pP) + 'g</span></div><div style="background:var(--yl-bg)"><b style="color:var(--yl)">Bột</b>' + Math.round(t.C) + '<span> / ' + Math.round(t.pC) + 'g</span></div><div style="background:var(--red-bg)"><b style="color:var(--red)">Mỡ</b>' + Math.round(t.F) + '<span> / ' + Math.round(t.pF) + 'g</span></div></div>';
-    h += '<div class="note">' + (t.oK > 0 ? 'Đã gồm ' + fmt(t.oK) + ' kcal từ món khác (chỉ tính kcal, chưa chia đạm bột mỡ).' : 'Chưa có món khác.') + '</div></div>';
+    h += '<div class="note">' + (t.oK > 0 ? 'Đã gồm ' + fmt(t.oK) + ' kcal từ món khác (chỉ tính kcal, chưa chia đạm bột mỡ).' : 'Chưa có món khác.') + '</div>' + (t.xK ? '<div class="note">Đã gồm ' + fmt(t.xK) + ' kcal ghi theo thực đơn cũ của hôm qua.</div>' : '') + '</div>';
     h += '</div><div class="g g-b">';
     if (byM) h += mlHtml();
+    else if (bk) h += '<div class="g-hd"><div class="h2">Món đã ăn hôm qua (tính theo gram)</div><div class="note" style="margin-top:2px">Điền bù món quên ghi. Số tự lưu, HLV thấy ngay.</div></div>';
     else h += '<div class="g-hd"><div class="h2">Món trong ngày (tính theo gram)</div><div class="note" style="margin-top:2px">Danh sách và gram mục tiêu đúng bản HLV đã chốt. Ăn thêm thì bấm Bổ sung.</div></div>';
     if (!t.rows.length) h += '<div class="card note">Thực đơn này chưa có món nào. Hãy báo HLV.</div>';
     if (!byM) t.rows.forEach((r) => {
@@ -1370,17 +1413,19 @@ function draw() {
         h += '</div>';
     });
     h += '</div><div class="g g-c">';
+    if (!bk) { /* hôm qua chỉ điền bù bữa ăn */
     // bước chân (không bắt buộc, tự lưu)
     h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="steps">Bước chân hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/></svg></div><input id="steps" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + (S.steps ? fmt(S.steps) : '') + '"><span>bước</span></div><div id="stAuto">' + auHtml('steps') + '</div></div>';
     // tổng giờ ngủ hôm nay, gồm ngủ trưa (không bắt buộc, tự lưu): nghiên cứu khuyên 7–9 giờ, nhất là khi tập nặng hoặc ăn thâm hụt
     { const sh = S.sleepH, low = sh != null && sh < 7;
       h += '<div class="card"><div class="row" style="align-items:baseline"><label class="h2" for="sleeph">Giờ ngủ hôm nay</label><span class="fd-opt">Không bắt buộc</span></div><div class="steps"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></div><input id="sleeph" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (sh != null ? String(sh).replace('.', ',') : '') + '"><span>giờ</span></div><div id="sleepTip" class="sl-tip"' + (low ? ' style="color:var(--amb-t);font-weight:700"' : '') + '>' + (low ? 'Ngủ dưới 7 giờ: cơ hồi phục kém, dễ đói. Cố gắng ngủ 7–9 giờ.' : 'Nên ngủ 7–9 giờ mỗi ngày.') + '</div><div id="slAuto">' + auHtml('sleep') + '</div></div>'; }
+    }
     // khác (thu gọn, không bắt buộc)
     const fo = !!S.fold.other;
-    h += '<div class="card' + (fo ? ' fd-on' : '') + '" style="border:2px solid var(--amber)"><button class="fd-h" data-act="fold" data-v="other" aria-expanded="' + fo + '"><div class="fd-t"><div class="h2" style="color:var(--yl)">Khác: ăn ngoài hoặc món không có trong thực đơn</div>' + (fo ? '<div class="note" style="margin-top:2px">Ghi lại để HLV nắm được. Số kcal có thể ước chừng.</div>' : '<div class="note" style="margin-top:2px">' + (S.others.length ? 'Đã ghi ' + S.others.length + ' món · ~' + fmt(t.oK) + ' kcal' : 'Không bắt buộc · chạm để mở') + '</div>') + '</div>' + CHEV + '</button>';
+    h += '<div class="card' + (fo ? ' fd-on' : '') + '" style="border:2px solid var(--amber)"><button class="fd-h" data-act="fold" data-v="other" aria-expanded="' + fo + '"><div class="fd-t"><div class="h2" style="color:var(--yl)">Khác: ăn ngoài hoặc món không có trong thực đơn</div>' + (fo ? '<div class="note" style="margin-top:2px">Ghi lại để HLV nắm được. Số kcal có thể ước chừng.</div>' : '<div class="note" style="margin-top:2px">' + (M.others.length ? 'Đã ghi ' + M.others.length + ' món · ~' + fmt(t.oK) + ' kcal' : 'Không bắt buộc · chạm để mở') + '</div>') + '</div>' + CHEV + '</button>';
     if (fo) {
     h += '<div class="fd-body">';
-    S.others.forEach((o, i) => { h += '<div class="other"><div class="t"><strong>' + esc(o.name) + '</strong><br><span style="color:var(--mute)">' + esc(o.s) + ' · ' + o.g + ' g · ~' + (o.k || 0) + ' kcal</span></div><button class="x" aria-label="Xoá món khác" data-act="delother" data-i="' + i + '">×</button></div>'; });
+    M.others.forEach((o, i) => { h += '<div class="other"><div class="t"><strong>' + esc(o.name) + '</strong><br><span style="color:var(--mute)">' + esc(o.s) + ' · ' + o.g + ' g · ~' + (o.k || 0) + ' kcal</span></div><button class="x" aria-label="Xoá món khác" data-act="delother" data-i="' + i + '">×</button></div>'; });
     h += '<div class="field"><label class="lbl" for="oname">Tên món</label><input id="oname" type="text" maxlength="60" autocomplete="off" placeholder="Ví dụ: phở bò, trà sữa, cơm tấm" value="' + esc(S.oName) + '"></div>';
     h += '<div class="grid2"><div class="field"><label class="lbl" for="og">Gram (số)</label><input id="og" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(S.oG) + '"></div><div class="field"><label class="lbl" for="ok">Kcal ước chừng (số)</label><input id="ok" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(S.oK) + '"></div></div>';
     h += '<div class="pills amb">' + SLOTS.map((s) => '<button data-act="oslot" data-v="' + s + '" class="' + (S.oSlot === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>';
@@ -1389,6 +1434,10 @@ function draw() {
     }
     h += '</div>';
 
+    if (bk) {
+        h += '<div class="foot"><button class="btn block" data-act="mday" data-v="">Xong, về hôm nay</button>' + verHtml() + '</div></div></div>';
+        root.innerHTML = h; paintStatus(); if (PH) PH.fill(root); return;
+    }
     // thể trạng
     const fb = !!S.fold.body, picked = ['energy', 'sleep', 'hunger'].filter((k) => S.body[k] != null).length + (String(S.body.note || '').trim() ? 1 : 0);
     h += '<div class="card' + (fb ? ' fd-on' : '') + '"><button class="fd-h" data-act="fold" data-v="body" aria-expanded="' + fb + '"><div class="fd-t"><div class="h2" style="font-size:17px">Thể trạng hôm nay</div><div class="note" style="margin-top:2px">' + (picked ? 'Đã điền ' + picked + '/4 mục' : 'Năng lượng, giấc ngủ, cảm giác đói, ghi chú') + '</div></div><span class="fd-opt">Không bắt buộc</span>' + CHEV + '</button></div>';
@@ -2181,7 +2230,7 @@ function lastLabel(dayStr) { const p = dayStr.split('-').map(Number); const d = 
 
 /* ---------- sự kiện ---------- */
 function updateAddUi() {
-    const r = calc().rows.find((x) => x.it.id === S.openId); if (!r) return;
+    const r = calc(mCur()).rows.find((x) => x.it.id === S.openId); if (!r) return;
     const add = num(S.addVal);
     const p = $('prev'); if (p) p.textContent = add > 0 ? 'Sau khi xác nhận: ' + r.eaten + ' + ' + add + ' = ' + (r.eaten + add) + ' g' : 'Nhập số gram ăn thêm';
     const b = $('okbtn'); if (b) b.classList.toggle('off', !(add > 0));
@@ -2189,7 +2238,7 @@ function updateAddUi() {
 function updateOtherUi() { const b = $('obtn'); if (b) b.classList.toggle('off', !(S.oName.trim().length > 0 && num(S.oG) > 0)); }
 function setWeight(v) {
     v = v == null ? null : Math.round(v * 10) / 10;
-    if (!S.wDay) S.body.weight = v; else if (v === wCur()) return; else wOldSet(S.wDay, v);
+    if (!S.wDay) S.body.weight = v; else if (v === wCur()) return; else wOldSet(S.wDay, { v });
     const inp = $('wval'); if (inp && document.activeElement !== inp) inp.value = v == null ? '' : dmy(v);
     const d = $('wdiff'); if (d) d.textContent = weighDiff();
     const k = $('wwk'); if (k) k.innerHTML = weekWHtml();
@@ -2282,25 +2331,26 @@ document.addEventListener('click', (e) => {
     if (a === 'phretry') return photoSend(v);
     if (a === 'phview') return photoView();
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
-    if (a === 'retry') { if (S.off) goLive(); else if (S.save === 'err') { dirty = true; flush(); wOldSend(); } return; }
-    if (a === 'mode') { S.mode = v; S.openId = null; S.addVal = ''; queueSave(); return render(); }
-    if (a === 'open') { S.openId = S.openId === id ? null : id; S.addVal = ''; S.slot = defaultSlot(); return render(); }
+    if (a === 'retry') { if (S.off) goLive(); else if (S.save === 'err') { dirty = true; flush(); syncOld().then(wOldSend); } return; }
+    if (a === 'mday') { S.mBack = !!v; S.openId = null; S.addVal = ''; S.slot = S.oSlot = v ? 'Tối' : defaultSlot(); render(); if (!b.closest('.seg')) { const s = document.querySelector('.seg'); if (s) s.scrollIntoView({ block: 'center' }); } return; }
+    if (a === 'mode') { const m = mCur(), had = calc(m).total; m.mode = v; S.openId = null; S.addVal = ''; if (!S.mBack || had || calc(m).total) mSave(); return render(); }
+    if (a === 'open') { S.openId = S.openId === id ? null : id; S.addVal = ''; if (!S.mBack) S.slot = defaultSlot(); return render(); } /* điền bù: giữ bữa vừa chọn */
     if (a === 'cancel') { S.openId = null; S.addVal = ''; return render(); }
     if (a === 'slot') { S.slot = v; return render(); }
     if (a === 'chip') { S.addVal = String(Math.min(9999, num(S.addVal) + Number(v))); const i = $('addg'); if (i) i.value = S.addVal; return updateAddUi(); }
     if (a === 'confirm') {
         const add = num(S.addVal); if (add <= 0) return;
-        const m = S.mode; const arr = (S.logs[m][id] || []).slice(); arr.push({ s: S.slot, g: add });
-        S.logs[m][id] = arr; S.openId = null; S.addVal = ''; queueSave(); return render();
+        const L = mCur().logs[mCur().mode], arr = (L[id] || []).slice(); arr.push({ s: S.slot, g: add });
+        L[id] = arr; S.openId = null; S.addVal = ''; mSave(); return render();
     }
-    if (a === 'undo') { const m = S.mode; const arr = (S.logs[m][id] || []).slice(); arr.pop(); S.logs[m][id] = arr; queueSave(); return render(); }
+    if (a === 'undo') { const L = mCur().logs[mCur().mode], arr = (L[id] || []).slice(); arr.pop(); L[id] = arr; mSave(); return render(); }
     if (a === 'oslot') { S.oSlot = v; return render(); }
     if (a === 'addother') {
         if (!(S.oName.trim().length > 0 && num(S.oG) > 0)) return;
-        S.others.push({ name: S.oName.trim().slice(0, 60), g: num(S.oG), k: num(S.oK), s: S.oSlot });
-        S.oName = ''; S.oG = ''; S.oK = ''; queueSave(); return render();
+        mCur().others.push({ name: S.oName.trim().slice(0, 60), g: num(S.oG), k: num(S.oK), s: S.oSlot });
+        S.oName = ''; S.oG = ''; S.oK = ''; mSave(); return render();
     }
-    if (a === 'delother') { S.others.splice(Number(b.dataset.i), 1); queueSave(); return render(); }
+    if (a === 'delother') { mCur().others.splice(Number(b.dataset.i), 1); mSave(); return render(); }
     if (a === 'wday') { S.wDay = v === S.day ? null : v; return render(); }
     if (a === 'wweek') { S.wBack = Number(v); S.wDay = S.wBack ? weekW(1).keys[6] : null; return render(); } /* tuần trước: chọn sẵn Chủ nhật */
     if (a === 'wdown' || a === 'wup') {
