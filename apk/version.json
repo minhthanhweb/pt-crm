@@ -1,5 +1,5 @@
 {
-  "code": 12,
-  "name": "1.11",
-  "notes": "Thêm 3 widget: đếm ngược tới buổi sau, lịch hôm nay và ngày mai, lịch cả tuần."
+  "code": 13,
+  "name": "1.12",
+  "notes": "Sửa hết giờ nghỉ mà không rung khi màn hình đang mở. Bấm Dừng là tắt hẳn."
 }

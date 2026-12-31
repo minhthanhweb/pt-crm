@@ -1,5 +1,5 @@
 {
-  "code": 16,
-  "name": "1.15",
-  "notes": "Giờ ngủ tự động lấy tổng cả ngày, gồm cả ngủ trưa."
+  "code": 17,
+  "name": "1.16",
+  "notes": "Sửa hết giờ nghỉ mà không rung khi màn hình đang mở. Bấm Dừng là tắt hẳn."
 }
