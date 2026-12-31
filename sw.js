@@ -1,6 +1,6 @@
 /* PT CRM Pro - service worker
    Ưu tiên tải bản mới nhất từ mạng (để cập nhật web là app đổi theo ngay),
-   chỉ dùng bản lưu tạm khi mất mạng. Firebase và các thư viện CDN không bị can thiệp. */
+   chỉ dùng bản lưu tạm khi mất mạng. File chương trình Firebase (FB) cũng lưu trên máy để mở app được lúc mất mạng; thư viện CDN khác không bị can thiệp. */
 const CACHE = 'ptcrm-shell-v6';
 /* Chỉ lưu sẵn đúng trang đang mở: khách không phải tải cả app coach (1,4MB) và ngược lại.
    File khác (tiếng Anh, mô hình 3D, phục hồi vận động...) tự được lưu sau lần dùng đầu tiên. */
@@ -8,6 +8,8 @@ const SHELL = {
     app: ['./index.html', './manifest.json', './icon-192.png', './icons.css', './icons-solid.woff2', './icons-regular.woff2', './photo-progress.js'],
     client: ['./client.html', './manifest-client.json', './client-icon-192.png', './photo-progress.js']
 };
+/* Địa chỉ có sẵn số phiên bản nên nội dung không đổi: có trên máy là dùng luôn. Đổi phiên bản Firebase ở 2 trang thì đổi cả ở đây */
+const FB = ['app', 'firestore'].map((n) => 'https://www.gstatic.com/firebasejs/10.12.2/firebase-' + n + '.js');
 const SLOW_MS = 4000; /* mạng chậm quá mức này thì mở bản lưu trên máy trước, bản mới vẫn tải tiếp cho lần mở sau */
 
 self.addEventListener('install', (event) => {
@@ -19,6 +21,7 @@ self.addEventListener('install', (event) => {
             if (!pages.length || pages.some((c) => !isClient(c))) SHELL.app.forEach((f) => files.add(f));
             const cache = await caches.open(CACHE);
             await cache.addAll([...files]);
+            await Promise.all(FB.map(async (u) => { if (!(await cache.match(u))) await cache.add(u); }));
         } catch (e) {}
         await self.skipWaiting();
     })());
@@ -36,6 +39,15 @@ self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
     const url = new URL(req.url);
+    if (url.origin === 'https://www.gstatic.com' && url.pathname.startsWith('/firebasejs/')) {
+        event.respondWith((async () => {
+            const hit = await caches.match(url.href); if (hit) return hit;
+            const res = await fetch(req);
+            if (res.ok && res.type !== 'opaque') { const copy = res.clone(); event.waitUntil(caches.open(CACHE).then((c) => c.put(url.href, copy)).catch(() => {})); }
+            return res;
+        })());
+        return;
+    }
     if (url.origin !== self.location.origin) return;
     if (/\.mp4$/.test(url.pathname)) return;   /* video hướng dẫn: không lưu vào máy cho đỡ tốn chỗ */
 

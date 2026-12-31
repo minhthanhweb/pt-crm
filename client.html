@@ -789,7 +789,7 @@ function calc() {
 /* ---------- lưu / tải ---------- */
 const docRef = () => doc(db, 'shares', S.token, 'checkins', S.day);
 const lsKey = () => 'ck_' + S.token + '_' + S.day;
-let saveTimer = null, saving = false, dirty = false;
+let saveTimer = null, saving = false, dirty = false, stuck = false; /* stuck: đang gửi mà quá 5 giây chưa xong (mất mạng) */
 
 function logsOut() {
     const rem = remState(); /* 'p' đã bật thông báo, 'c' đã thêm vào lịch máy: HLV biết khách có nhận nhắc không */
@@ -811,24 +811,105 @@ function payload() {
 
 function queueSave() {
     dirty = true; S.save = 'busy'; paintStatus();
-    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, stepsA: S.stepsA, sleepH: S.sleepH, sleepA: S.sleepA, wk: S.wk, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false })); } catch (e) {}
+    try { localStorage.setItem(lsKey(), JSON.stringify({ logs: S.logs, steps: S.steps, stepsA: S.stepsA, sleepH: S.sleepH, sleepA: S.sleepA, wk: S.wk, others: S.others, mode: S.mode, sent: S.sent, body: S.body, at: Date.now(), synced: false, p: payload() })); } catch (e) {}
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 350);
 }
 
+/* ---------- MẤT MẠNG ----------
+   Mọi thứ khách ghi luôn vào localStorage ck_<mã>_<ngày> trước (queueSave), synced = false tới khi lên được mạng.
+   - Mở app lúc mất mạng: S.off = true, dùng thực đơn + 14 ngày đã lưu (pt_share_, pt_hist_). goLive() thử lại tới khi có mạng.
+   - syncOld(): ngày trước còn sót thì gửi nốt. Trên mạng có bản mới hơn thì giữ bản trên mạng. */
+const inTime = (p, ms) => Promise.race([p, new Promise((ok, no) => setTimeout(() => no(new Error('slow')), ms))]);
+const ckDoc = (day) => doc(db, 'shares', S.token, 'checkins', day);
+const histKey = () => 'pt_hist_' + S.token;
+const lsJson = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const histSave = () => { try { localStorage.setItem(histKey(), JSON.stringify(S.hist || {})); } catch (e) {} };
+function histLocal() { /* 14 ngày đã lưu + ngày trước ghi lúc mất mạng chưa gửi */
+    const h = lsJson(histKey()) || {};
+    ckOld().forEach(({ day, o }) => { if (!h[day] || o.at > (h[day].updatedAt || 0)) h[day] = o.p; });
+    return h;
+}
+function ckOld() {
+    const pre = 'ck_' + S.token + '_', out = [], lim = ymd(new Date(Date.now() - 30 * 864e5));
+    Object.keys(localStorage).filter((k) => k.startsWith(pre)).forEach((k) => {
+        const day = k.slice(pre.length), o = lsJson(k); if (!o || day === S.day) return;
+        if (o.synced === false && o.p) out.push({ k, day, o }); else if (day < lim) localStorage.removeItem(k); /* đã gửi, quá 30 ngày: dọn máy */
+    });
+    return out;
+}
+let oldBusy = false;
+async function syncOld() {
+    if (oldBusy || S.off) return; oldBusy = true; let n = 0;
+    try {
+        for (const { k, day, o } of ckOld()) {
+            const s = await getDoc(ckDoc(day)), d = s.exists() ? s.data() : null;
+            if (!d || o.at > (d.updatedAt || 0)) {
+                const p = Object.assign({}, o.p, { updatedAt: Date.now(), logs: Object.assign({}, d && d.logs, o.p.logs) });
+                await setDoc(ckDoc(day), p); if (S.hist) S.hist[day] = p; n++;
+            }
+            const now = lsJson(k); if (now && now.at === o.at) { now.synced = true; delete now.p; localStorage.setItem(k, JSON.stringify(now)); }
+        }
+    } catch (e) { console.warn('syncOld', e); }
+    oldBusy = false;
+    if (n) { histSave(); idleRender(); S.save = 'old'; paintStatus(); }
+}
+/* vẽ lại khi khách không gõ dở / mở ô nhập */
+function idleRender() {
+    const f = document.activeElement;
+    if ((f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) || S.openId || document.querySelector('.pk-ov,.ph-ov')) return void setTimeout(idleRender, 3000);
+    render();
+}
+/* Hôm nay cũng có bản mới hơn trên mạng (khách ghi ở máy khác): giữ số vừa ghi ở máy này, chỗ nào máy này trống thì lấy của bản trên mạng */
+function mergeToday(d) {
+    const L = d.logs || {}, fill = (a, b) => Object.assign({}, b, a);
+    ['main', 'cardio'].forEach((m) => { S.logs[m] = fill(S.logs[m], L[m]); });
+    if (L.photos) S.logs.photos = fill(S.logs.photos, L.photos);
+    ['steps', 'stepsA', 'sleepH', 'sleepA'].forEach((k) => { if (S[k] == null && L[k] > 0) S[k] = L[k]; });
+    if (L.wk) { const w = S.wk || {}; S.wk = Object.assign({}, L.wk, w); ['ex', 'done', 'fb'].forEach((k) => { if (L.wk[k] || w[k]) S.wk[k] = fill(w[k], L.wk[k]); }); }
+    if (!S.others.length && Array.isArray(d.others)) S.others = d.others;
+    if (S.body.weight == null && d.weight != null) S.body.weight = Number(d.weight);
+    if (!S.sent && d.submitted) { const keep = { logs: S.logs, others: S.others, mode: S.mode, wk: S.wk, st: [S.steps, S.stepsA, S.sleepH, S.sleepA], w: S.body.weight }; applyDoc(d); S.logs = keep.logs; S.others = keep.others; S.mode = keep.mode; S.wk = keep.wk; [S.steps, S.stepsA, S.sleepH, S.sleepA] = keep.st; S.body.weight = keep.w; }
+}
+let liveBusy = false;
+async function goLive() {
+    if (!S.off || liveBusy) return; liveBusy = true;
+    try {
+        const s = await inTime(getDoc(doc(db, 'shares', S.token)), 20000);
+        if (!s.exists() || s.data().active === false) return location.reload(); /* link đã tắt: load() báo cho khách */
+        const days = ckDays(), docs = await inTime(Promise.all(days.map((dd) => getDoc(ckDoc(dd)).then((x) => x.exists() ? x.data() : null))), 20000);
+        const sh = s.data(); S.share = Object.assign({}, sh.remind ? null : { remind: S.share.remind }, sh); try { localStorage.setItem('pt_share_' + S.token, JSON.stringify(sh)); } catch (e) {}
+        const mine = S.hist[S.day]; S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; }); if (!docs[0] && mine) S.hist[S.day] = mine;
+        S.off = false; S.live = true; prevFrom(docs, days); histSave();
+        if (docs[0] && (docs[0].updatedAt || 0) > (S.base || 0)) mergeToday(docs[0]);
+        const o = lsJson(lsKey()); if (dirty || (o && o.synced === false)) { dirty = true; S.save = 'busy'; await inTime(flush(), 20000).catch(() => {}); }
+        const tab = S.tab, sel = S.wkSel; wkInit(); S.tab = tab; if (wkSess().some((x) => x.id === sel)) S.wkSel = sel; /* đang xem mục nào, buổi nào thì giữ nguyên */
+        idleRender(); auReadAll(); syncOld();
+    } catch (e) {} finally { liveBusy = false; if (S.off) { clearTimeout(goLive.t); goLive.t = setTimeout(goLive, 15000); } }
+}
+/* 14 ngày gần nhất, hôm nay đứng đầu */
+function ckDays() { const a = []; for (let i = 0; i < 14; i++) { const d = new Date(S.date); d.setDate(d.getDate() - i); a.push(ymd(d)); } return a; }
+/* cân nặng, số đo gần nhất trước hôm nay */
+function prevFrom(docs, days) {
+    for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].weight != null) { S.prevWeight = { v: docs[i].weight, day: days[i] }; break; } }
+    for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].meas && typeof docs[i].meas === 'object') { S.prevMeas = docs[i].meas; break; } }
+}
+
 async function flush() {
-    if (saving) { saveTimer = setTimeout(flush, 400); return; }
+    if (S.off) { if (dirty) { S.save = 'off'; paintStatus(); } return; } /* mở app lúc mất mạng: giữ trên máy, goLive() gửi sau */
+    if (saving) { if (stuck) { S.save = 'off'; paintStatus(); } return; } /* gửi xong bản trước thì tự gửi tiếp bản mới nhất (cuối hàm) */
     if (!dirty) return;
     saving = true; dirty = false;
+    const slow = setTimeout(() => { stuck = true; S.save = 'off'; paintStatus(); }, 5000); /* mất mạng thì Firebase không báo lỗi mà chờ mãi; có mạng lại nó tự gửi */
     try {
-        await setDoc(docRef(), payload());
+        const p = payload(); await setDoc(docRef(), p);
         S.save = dirty ? 'busy' : 'ok';
-        try { const o = JSON.parse(localStorage.getItem(lsKey()) || '{}'); o.synced = !dirty; localStorage.setItem(lsKey(), JSON.stringify(o)); } catch (e) {}
+        try { const o = JSON.parse(localStorage.getItem(lsKey()) || '{}'); o.synced = !dirty; if (!dirty) { o.at = p.updatedAt; delete o.p; } localStorage.setItem(lsKey(), JSON.stringify(o)); } catch (e) {}
     } catch (e) {
         dirty = true; S.save = 'err';
         console.warn('save failed', e);
     }
-    saving = false; paintStatus();
+    clearTimeout(slow); stuck = false; saving = false; paintStatus();
     if (dirty && S.save === 'busy') saveTimer = setTimeout(flush, 200);
 }
 
@@ -941,9 +1022,9 @@ function paintStatus() {
     { const w = $('wkSent'), d = w && wkCur(), at = d && S.wk && S.wk.done && S.wk.done[d.id]; if (at) w.textContent = wkSentTxt(at); }
     const el = $('stat'); if (!el) return;
     el.className = 'chip' + (S.save === 'err' ? ' err' : '');
-    el.textContent = S.save === 'busy' ? 'Đang lưu…' : S.save === 'err' ? 'Chưa lưu được, bấm để thử lại' : S.save === 'ok' ? 'Đã lưu' : '';
+    el.textContent = S.save === 'busy' ? 'Đang lưu…' : S.save === 'err' ? 'Chưa lưu được, bấm để thử lại' : S.save === 'off' ? 'Đã lưu trên máy, có mạng tự gửi' : S.save === 'old' ? 'Đã gửi số ghi lúc mất mạng' : S.save === 'ok' ? 'Đã lưu' : '';
     el.hidden = !el.textContent;   /* lúc bình thường ẩn, dòng dưới lời chào đã ghi "Thực đơn HLV đã chốt" */
-    clearTimeout(paintStatus.t); if (S.save === 'ok') paintStatus.t = setTimeout(() => { const e = $('stat'); if (e && S.save === 'ok') e.hidden = true; }, 2500);   /* "Đã lưu" hiện 2,5 giây rồi ẩn */
+    clearTimeout(paintStatus.t); if (S.save === 'ok' || S.save === 'old') paintStatus.t = setTimeout(() => { const e = $('stat'); if (e && (S.save === 'ok' || S.save === 'old')) e.hidden = true; }, S.save === 'old' ? 5000 : 2500);   /* "Đã lưu" hiện 2,5 giây rồi ẩn */
 }
 
 async function load() {
@@ -952,11 +1033,12 @@ async function load() {
     S.date = new Date(); S.day = ymd(S.date);
     let snap = null, off = false; /* off: phòng tập mất mạng, mở bằng bản lưu trên máy */
     const shKey = 'pt_share_' + S.token;
-    try { snap = await getDoc(doc(db, 'shares', S.token)); }
+    const saved = !!lsJson(shKey); /* có bản lưu thì chỉ chờ mạng 5 giây (biết chắc mất mạng thì 1 giây) rồi mở luôn */
+    try { const q = getDoc(doc(db, 'shares', S.token)); snap = await (saved ? inTime(q, navigator.onLine === false ? 1000 : 5000) : q); }
     catch (e) {
         try { S.share = JSON.parse(localStorage.getItem(shKey) || 'null'); } catch (x) {}
         if (!S.share) { S.fatal = 'Không tải được thực đơn. Kiểm tra mạng rồi mở lại.'; return render(); }
-        off = true;
+        off = S.off = true;
     }
     if (snap) {
         if (!snap.exists() || snap.data().active === false) { try { localStorage.removeItem(shKey); } catch (e) {} S.fatal = 'Link này không còn hiệu lực. Hãy nhờ HLV gửi link mới.'; return render(); }
@@ -968,20 +1050,20 @@ async function load() {
     S.mode = 'main';
 
     // 14 ngày gần nhất: lấy hôm nay và cân nặng gần nhất
-    const days = []; for (let i = 0; i < 14; i++) { const d = new Date(S.date); d.setDate(d.getDate() - i); days.push(ymd(d)); }
-    const docs = await Promise.all(days.map((dd) => getDoc(doc(db, 'shares', S.token, 'checkins', dd)).then((s) => s.exists() ? s.data() : null).catch(() => null)));
+    const days = ckDays(), loc = histLocal();
+    const docs = off ? days.map((dd) => loc[dd] || null) : await Promise.all(days.map((dd) => getDoc(doc(db, 'shares', S.token, 'checkins', dd)).then((s) => s.exists() ? s.data() : null).catch(() => null)));
     S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; });
     const today = docs[0];
-    for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].weight != null) { S.prevWeight = { v: docs[i].weight, day: days[i] }; break; } }
-    for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].meas && typeof docs[i].meas === 'object') { S.prevMeas = docs[i].meas; break; } }
+    prevFrom(docs, days); if (!off) histSave();
     if (today) applyDoc(today);
     // bản lưu tạm trên máy mới hơn (chưa kịp đẩy lên)
     try {
         const o = JSON.parse(localStorage.getItem(lsKey()) || 'null');
         if (o && (o.synced === false || off) && (!today || o.at > (today.updatedAt || 0))) {
             S.logs = o.logs || S.logs; if (o.steps !== undefined) S.steps = o.steps; if (o.stepsA !== undefined) S.stepsA = o.stepsA; if (o.sleepH !== undefined) S.sleepH = o.sleepH; if (o.sleepA !== undefined) S.sleepA = o.sleepA; if (o.wk) S.wk = o.wk; S.others = o.others || []; S.mode = o.mode || S.mode; S.sent = o.sent || S.sent; S.body = Object.assign(S.body, o.body || {});
-            dirty = true; flush();
+            dirty = o.synced === false; if (dirty) flush();
         }
+        S.base = Math.max((today && today.updatedAt) || 0, (o && o.at) || 0); /* bản mới nhất máy này biết */
     } catch (e) {}
     if (S.mode === 'cardio' && !hasCardio()) S.mode = 'main';
     wkInit();
@@ -989,7 +1071,7 @@ async function load() {
     render();
     greetInit();
     remSync();
-    if (!off) { S.live = true; auReadAll(); }
+    if (!off) { S.live = true; auReadAll(); syncOld(); } else goLive();
 }
 
 function applyDoc(d) {
@@ -1556,7 +1638,7 @@ function wkAllHtml(a) {
             const vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
             return '<div class="wa-l"><div class="wt-code" data-no-tr>' + esc(String(e.c || '').slice(0, 3)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div>' + (e.note ? '<div class="wt-note"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></div>' : '') + '</div>' + (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>'; }).join('') + '</div>'; }).join('');
 }
-const wkSentTxt = (at) => S.save === 'err' ? 'Đã lưu trên máy, chưa gửi được cho HLV.' : S.save === 'busy' ? 'Đang gửi…' : (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5);
+const wkSentTxt = (at) => S.save === 'off' ? 'Đã lưu trên máy, có mạng tự gửi cho HLV.' : S.save === 'err' ? 'Đã lưu trên máy, chưa gửi được cho HLV.' : S.save === 'busy' ? 'Đang gửi…' : (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5);
 function wkDoneHtml(d, at) {
     const c = wkCount(d), fb = (S.wk.fb && S.wk.fb[d.id]) || {}, nx = wkNext();
     return '<div class="row" style="justify-content:flex-start;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:var(--acc2);color:var(--on2);display:flex;align-items:center;justify-content:center;flex:none">' + I_CHECK + '</div><div><div class="h2" style="font-size:17px">Đã xong buổi tập!</div><div class="note" id="wkSent">' + wkSentTxt(at) + '</div></div></div>' +
@@ -1716,7 +1798,8 @@ function wkClick(a, b) {
 }
 function wkFb(sid) { if (!S.wk) S.wk = {}; if (!S.wk.fb) S.wk.fb = {}; return S.wk.fb[sid] || (S.wk.fb[sid] = {}); }
 /* Có mạng lại thì tự gửi phần chưa lưu */
-window.addEventListener('online', () => { if (S.save === 'err') { dirty = true; flush(); } });
+function netBack() { if (S.off) goLive(); else { if (S.save === 'err') { dirty = true; flush(); } syncOld(); } }
+window.addEventListener('online', netBack);
 
 /* ---- Đồng hồ nghỉ giữa set: đếm theo giờ thật nên khóa màn rồi mở lại vẫn đúng ---- */
 let REST = null;
@@ -2161,7 +2244,7 @@ document.addEventListener('click', (e) => {
     if (a === 'phretry') return photoSend(v);
     if (a === 'phview') return photoView();
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
-    if (a === 'retry') { if (S.save === 'err') { dirty = true; flush(); } return; }
+    if (a === 'retry') { if (S.off) goLive(); else if (S.save === 'err') { dirty = true; flush(); } return; }
     if (a === 'mode') { S.mode = v; S.openId = null; S.addVal = ''; queueSave(); return render(); }
     if (a === 'open') { S.openId = S.openId === id ? null : id; S.addVal = ''; S.slot = defaultSlot(); return render(); }
     if (a === 'cancel') { S.openId = null; S.addVal = ''; return render(); }
@@ -2214,13 +2297,15 @@ async function submit() {
     setMsg('Đang gửi…', false);
     queueSave();
     await new Promise((r) => setTimeout(r, 50));
-    clearTimeout(saveTimer); await flush();
+    clearTimeout(saveTimer); await Promise.race([flush(), new Promise((r) => setTimeout(r, 5200))]);
     if (S.save === 'ok') { setMsg((EMB ? 'Đã cập nhật lúc ' : 'Đã gửi cho HLV lúc ') + new Date().toTimeString().slice(0, 5) + (EMB ? '.' : '. Bạn có thể sửa và gửi lại.'), false); const l = $('subLbl'); if (l) l.textContent = EMB ? 'Cập nhật' : 'Cập nhật lại thể trạng'; }
+    else if (S.save === 'off') setMsg('Đã lưu trên máy, có mạng tự gửi cho HLV.', false);
     else setMsg('Chưa gửi được (mất mạng?). Dữ liệu đã lưu trên máy, bấm lại khi có mạng.', true);
 }
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && S.share && ymd(new Date()) !== S.day) return location.reload();
+    if (document.visibilityState === 'visible' && S.share) netBack();
     freshCheck();
     if (document.visibilityState === 'visible') AUK.forEach((k) => { if (au[k].ask && auNat(k) === 'ok') { au[k].ask = false; auAct(k, 'on'); } else auRead(k); });
 });

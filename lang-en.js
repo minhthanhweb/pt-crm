@@ -12,6 +12,10 @@
 (function () {
     'use strict';
     var EN = {
+        /* ---- Ghi khi mất mạng (31/12) ---- */
+        'Đã lưu trên máy, có mạng tự gửi': 'Saved on this device, sends when online',
+        'Đã lưu trên máy, có mạng tự gửi cho HLV.': 'Saved on this device. It goes to your coach when you are back online.',
+        'Đã gửi số ghi lúc mất mạng': 'Offline entries sent',
         /* ---- Cân mỗi ngày + trung bình tuần (31/12) ---- */
         'Cân nặng hôm nay': 'Today\'s weight',
         'Chưa cân': 'Not weighed yet',
