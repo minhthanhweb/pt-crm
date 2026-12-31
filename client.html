@@ -575,7 +575,8 @@ html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 .wbox input{border-radius:14px;caret-color:var(--acc)}.wbox input:focus{outline:none;background:var(--soft)} /* đang gõ: nền mờ bo góc, không viền vuông */
 #wwk{display:flex;flex-direction:column;gap:10px}
 .ww-d{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.ww-d div{border-radius:10px;background:var(--soft);padding:6px 0;text-align:center;border:1.5px solid transparent;font-variant-numeric:tabular-nums}
+.ww-d button{border-radius:10px;background:var(--soft);color:inherit;font:inherit;min-width:0;min-height:48px;padding:6px 0;text-align:center;border:1.5px solid transparent;font-variant-numeric:tabular-nums}.ww-d button:disabled{opacity:.45}.ww-d .on,.ww-d .on span,.ww-d .on.no b{background:var(--sel);color:var(--sel-ink)}
+.ww-n{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}.ww-n button{min-height:44px;padding:0 4px;border:0;background:none;font:inherit;color:var(--acc)}
 .ww-d span{display:block;font-size:11px;color:var(--mute)}.ww-d b{font-size:13px}.ww-d .no b{color:var(--mute);font-weight:500}.ww-d .now{border-color:var(--acc)}
 .ww-s{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px;font-size:14px}
 .ww-s strong{font-size:20px;font-weight:800;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -727,7 +728,7 @@ const S = {
     body: { weight: null, meas: {}, energy: null, sleep: null, hunger: null, note: '' },
     prevMeas: {},          // số đo lần gần nhất (để gợi ý)
     phUp: {},              // ảnh tiến độ đang gửi / gửi lỗi: { góc: { state: 'busy'|'err', src, blob, msg } }
-    prevWeight: null,      // {v, day} lần cân gần nhất trước hôm nay
+    wDay: null, wBack: 0,  // ô cân: ngày trước đang điền (null = hôm nay), tuần đang xem (1 = tuần trước)
     steps: null, stepsA: null, sleepH: null, sleepA: null, fold: {}, /* stepsA, sleepA: số lần cuối app tự lấy từ điện thoại */
     byMeal: false, wkAll: false, /* đang xem bảng chia bữa, đang xem cả plan tập */
     tab: 'meal', wkSel: '', wk: null, /* tab đang xem, buổi tập đang chọn, số tạ hôm nay (xem khối TẬP LUYỆN) */
@@ -749,14 +750,14 @@ const weighMust = () => S.date.getDay() === 0 && new Date().getHours() >= 16 && 
 /* Cân nặng theo tuần (T2 → CN), back = 0 tuần này, 1 tuần trước. avg = trung bình mọi lần cân trong tuần, làm tròn 0,1 */
 function weekW(back) {
     const mon = new Date(S.date); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - 7 * back);
-    const days = []; let to = mon;
+    const days = [], keys = []; let to = mon;
     for (let i = 0; i < 7; i++) {
         const d = new Date(mon); d.setDate(mon.getDate() + i); to = d;
         const k = ymd(d), x = S.hist && S.hist[k];
-        days.push(k === S.day ? S.body.weight : x && x.weight != null ? Number(x.weight) : null);
+        keys.push(k); days.push(k === S.day ? S.body.weight : x && x.weight != null ? Number(x.weight) : null);
     }
     const v = days.filter((x) => x != null);
-    return { days, n: v.length, avg: v.length ? Math.round(v.reduce((a, x) => a + x, 0) / v.length * 10) / 10 : null, lo: Math.min.apply(null, v), hi: Math.max.apply(null, v), from: dm(mon), to: dm(to) };
+    return { days, keys, n: v.length, avg: v.length ? Math.round(v.reduce((a, x) => a + x, 0) / v.length * 10) / 10 : null, lo: Math.min.apply(null, v), hi: Math.max.apply(null, v), from: dm(mon), to: dm(to) };
 }
 /* Ngày hiện số đo + ảnh: Thứ 7 hoặc Chủ nhật; nếu Thứ 7 đã đo thì Chủ nhật không hiện nữa (trừ khi hôm nay đã nhập) */
 const measDay = () => {
@@ -838,6 +839,38 @@ function ckOld() {
     });
     return out;
 }
+/* ---------- CÂN CỦA NGÀY TRƯỚC ----------
+   Khách quên cân / ghi sai: chạm ngày trong ô cân (tuần này, tuần trước) để điền. Số nằm ở pt_can_<mã> {ngày: {v, at}} tới khi gửi xong.
+   Chỉ sửa đúng số cân, giữ updatedAt: món, tạ của ngày đó không đổi. Ngày chưa có gì thì tạo mới như auSave. */
+const wOldKey = () => 'pt_can_' + S.token, wOld = () => lsJson(wOldKey()) || {};
+const wOldPut = (o) => { try { localStorage.setItem(wOldKey(), JSON.stringify(o)); } catch (e) {} };
+const wPut = (day, v) => { const h = S.hist[day] || (v == null ? null : S.hist[day] = auDoc(day)); if (h) h.weight = v; };
+function wOldFill() { const o = wOld(); Object.keys(o).forEach((d) => wPut(d, o[d].v)); } /* số chưa gửi kịp đè lên bản vừa tải */
+let wOldT = 0, wOldBusy = false;
+function wOldSet(day, v) {
+    const o = wOld(); o[day] = { v, at: Date.now() }; wOldPut(o); wPut(day, v); histSave();
+    const k = 'ck_' + S.token + '_' + day, c = lsJson(k); if (c && c.p) { c.p.weight = v; try { localStorage.setItem(k, JSON.stringify(c)); } catch (e) {} } /* cả ngày đó còn chờ gửi */
+    S.save = 'busy'; paintStatus(); clearTimeout(wOldT); wOldT = setTimeout(wOldSend, 600);
+}
+async function wOldSend() {
+    if (!Object.keys(wOld()).length) return;
+    if (S.off) { S.save = 'off'; return paintStatus(); }
+    if (wOldBusy) return; wOldBusy = true;
+    const slow = setTimeout(() => { S.save = 'off'; paintStatus(); }, 5000);
+    try {
+        for (let o = wOld(), day; (day = Object.keys(o)[0]); o = wOld()) {
+            const { v, at } = o[day];
+            await (auQ = auQ.then(async () => {
+                try { await updateDoc(ckDoc(day), { weight: v }); }
+                catch (e) { if (e.code !== 'not-found') throw e; if (v != null) await setDoc(ckDoc(day), Object.assign(auDoc(day), { weight: v })); }
+            }));
+            const now = wOld(); if (now[day] && now[day].at === at) { delete now[day]; wOldPut(now); } /* sửa tiếp trong lúc gửi thì gửi lại */
+        }
+        if (!dirty && !saving) S.save = 'ok';
+    } catch (e) { auQ = Promise.resolve(); S.save = 'err'; console.warn('wOld', e); }
+    clearTimeout(slow); wOldBusy = false; paintStatus();
+}
+
 let oldBusy = false;
 async function syncOld() {
     if (oldBusy || S.off) return; oldBusy = true; let n = 0;
@@ -879,19 +912,18 @@ async function goLive() {
         if (!s.exists() || s.data().active === false) return location.reload(); /* link đã tắt: load() báo cho khách */
         const days = ckDays(), docs = await inTime(Promise.all(days.map((dd) => getDoc(ckDoc(dd)).then((x) => x.exists() ? x.data() : null))), 20000);
         const sh = s.data(); S.share = Object.assign({}, sh.remind ? null : { remind: S.share.remind }, sh); try { localStorage.setItem('pt_share_' + S.token, JSON.stringify(sh)); } catch (e) {}
-        const mine = S.hist[S.day]; S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; }); if (!docs[0] && mine) S.hist[S.day] = mine;
-        S.off = false; S.live = true; prevFrom(docs, days); histSave();
+        const mine = S.hist[S.day]; S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; }); if (!docs[0] && mine) S.hist[S.day] = mine; wOldFill();
+        S.off = false; S.live = true; prevFrom(docs); histSave();
         if (docs[0] && (docs[0].updatedAt || 0) > (S.base || 0)) mergeToday(docs[0]);
         const o = lsJson(lsKey()); if (dirty || (o && o.synced === false)) { dirty = true; S.save = 'busy'; await inTime(flush(), 20000).catch(() => {}); }
         const tab = S.tab, sel = S.wkSel; wkInit(); S.tab = tab; if (wkSess().some((x) => x.id === sel)) S.wkSel = sel; /* đang xem mục nào, buổi nào thì giữ nguyên */
-        idleRender(); auReadAll(); syncOld();
+        idleRender(); auReadAll(); syncOld().then(wOldSend);
     } catch (e) {} finally { liveBusy = false; if (S.off) { clearTimeout(goLive.t); goLive.t = setTimeout(goLive, 15000); } }
 }
 /* 14 ngày gần nhất, hôm nay đứng đầu */
 function ckDays() { const a = []; for (let i = 0; i < 14; i++) { const d = new Date(S.date); d.setDate(d.getDate() - i); a.push(ymd(d)); } return a; }
-/* cân nặng, số đo gần nhất trước hôm nay */
-function prevFrom(docs, days) {
-    for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].weight != null) { S.prevWeight = { v: docs[i].weight, day: days[i] }; break; } }
+/* số đo gần nhất trước hôm nay */
+function prevFrom(docs) {
     for (let i = 1; i < docs.length; i++) { if (docs[i] && docs[i].meas && typeof docs[i].meas === 'object') { S.prevMeas = docs[i].meas; break; } }
 }
 
@@ -1053,8 +1085,8 @@ async function load() {
     const days = ckDays(), loc = histLocal();
     const docs = off ? days.map((dd) => loc[dd] || null) : await Promise.all(days.map((dd) => getDoc(doc(db, 'shares', S.token, 'checkins', dd)).then((s) => s.exists() ? s.data() : null).catch(() => null)));
     S.hist = {}; days.forEach((dd, i) => { if (docs[i]) S.hist[dd] = docs[i]; });
-    const today = docs[0];
-    prevFrom(docs, days); if (!off) histSave();
+    wOldFill(); const today = docs[0];
+    prevFrom(docs); if (!off) histSave();
     if (today) applyDoc(today);
     // bản lưu tạm trên máy mới hơn (chưa kịp đẩy lên)
     try {
@@ -1071,7 +1103,7 @@ async function load() {
     render();
     greetInit();
     remSync();
-    if (!off) { S.live = true; auReadAll(); syncOld(); } else goLive();
+    if (!off) { S.live = true; auReadAll(); syncOld().then(wOldSend); } else goLive();
 }
 
 function applyDoc(d) {
@@ -1143,28 +1175,33 @@ function weekChart(w) {
 /* So 2 số cân: "Giảm 0,3 kg so với <gì> (57,4 kg)" */
 const wCmp = (v, old, what) => { const df = Math.round((v - old) * 10) / 10; return (df === 0 ? 'Bằng ' + what : (df < 0 ? 'Giảm ' : 'Tăng ') + dmy(Math.abs(df)) + ' kg so với ' + what) + ' (' + dmy(old) + ' kg)'; };
 function weighDiff() {
-    const p = S.prevWeight; if (!p) return 'Nên cân buổi sáng, trước khi ăn';
-    return S.body.weight != null ? wCmp(S.body.weight, p.v, 'lần cân trước') : 'Lần cân trước: ' + dmy(p.v) + ' kg';
+    const p = wBefore(), v = wCur(); if (p == null) return 'Nên cân buổi sáng, trước khi ăn';
+    return v != null ? wCmp(v, p, 'lần cân trước') : 'Lần cân trước: ' + dmy(p) + ' kg';
 }
+/* số cân của ngày đang chọn, và lần cân gần nhất trước ngày đó */
+const wCur = () => { if (!S.wDay) return S.body.weight; const x = S.hist[S.wDay]; return x && x.weight != null ? Number(x.weight) : null; };
+const wBefore = () => { const h = S.hist || {}, k = Object.keys(h).filter((d) => d < (S.wDay || S.day) && h[d].weight != null).sort().pop(); return k ? Number(h[k].weight) : null; };
 /* 7 ngày trong tuần + trung bình tuần; Chủ nhật thành khung Tổng kết cân tuần */
 function weekWHtml() {
-    const w = weekW(0), p = weekW(1), t = (S.date.getDay() + 6) % 7, sun = t === 6;
-    let h = '<div class="ww-d">' + w.days.map((v, i) => '<div class="' + (i === t ? 'now' : '') + (v == null ? ' no' : '') + '"><span>' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i] + '</span><b>' + (v == null ? '–' : dmy(v)) + '</b></div>').join('') + '</div>';
+    const bk = S.wBack, w = weekW(bk), p = bk ? { n: 0 } : weekW(1), sun = bk || S.date.getDay() === 0;
+    let h = '<div class="ww-n"><span>' + w.from + ' – ' + w.to + '</span><button data-act="wweek" data-v="' + (bk ? 0 : 1) + '">' + (bk ? 'Tuần này ›' : '‹ Tuần trước') + '</button></div>' +
+        '<div class="ww-d">' + w.days.map((v, i) => { const k = w.keys[i]; return '<button data-act="wday" data-v="' + k + '" aria-pressed="' + (k === (S.wDay || S.day)) + '" class="' + (k === S.day ? 'now' : '') + (v == null ? ' no' : '') + (k === (S.wDay || S.day) ? ' on' : '') + '"' + (k > S.day ? ' disabled' : '') + '><span>' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'][i] + '</span><b>' + (v == null ? '–' : dmy(v)) + '</b></button>'; }).join('') + '</div>' +
+        '<div class="note">Chạm vào ngày để điền hoặc sửa số cân.</div>';
     if (!w.n) return h + (p.n ? '<div class="note">Trung bình tuần trước: ' + dmy(p.avg) + ' kg</div>' : '');
     h += '<div class="ww-s' + (sun ? ' end' : '') + '">' + (sun ? '<div class="ww-t">Tổng kết cân tuần ' + w.from + ' – ' + w.to + '</div>' : '') +
-        '<div class="row"><div><b>Trung bình tuần này</b><div class="note">' + w.n + ' lần cân</div></div><strong>' + dmy(w.avg) + ' kg</strong></div>' +
-        '<div class="note">' + (p.n ? wCmp(w.avg, p.avg, 'trung bình tuần trước') : 'Chưa có số cân tuần trước') + '</div>' +
+        '<div class="row"><div><b>' + (bk ? 'Trung bình tuần trước' : 'Trung bình tuần này') + '</b><div class="note">' + w.n + ' lần cân</div></div><strong>' + dmy(w.avg) + ' kg</strong></div>' +
+        (bk ? '' : '<div class="note">' + (p.n ? wCmp(w.avg, p.avg, 'trung bình tuần trước') : 'Chưa có số cân tuần trước') + '</div>') +
         (sun && w.n > 1 ? '<div class="note">Thấp nhất ' + dmy(w.lo) + ' kg · Cao nhất ' + dmy(w.hi) + ' kg</div>' : '') + '</div>';
     return h;
 }
 function weighHtml() {
     let h = '';
     {
-        const cur = S.body.weight, on = S.fold.w, must = weighMust(), a = weekW(0).avg;
-        h += '<div class="card' + (on ? ' fd-on' : '') + '" id="wCard"><button class="fd-h" data-act="fold" data-v="w" aria-expanded="' + !!on + '"><div class="fd-t"><div class="h2">Cân nặng hôm nay</div>' +
+        const cur = S.body.weight, val = wCur(), on = S.fold.w, must = weighMust(), a = weekW(0).avg;
+        h += '<div class="card' + (on ? ' fd-on' : '') + '" id="wCard"><button class="fd-h" data-act="fold" data-v="w" aria-expanded="' + !!on + '"><div class="fd-t"><div class="h2">' + (on && S.wDay ? 'Cân nặng ' + lastLabel(S.wDay) : 'Cân nặng hôm nay') + '</div>' +
             (on ? '' : '<div class="note" style="margin-top:2px">' + (cur != null ? 'Đã cân ' + dmy(cur) + ' kg · trung bình tuần ' + dmy(a) + ' kg' : 'Chưa cân') + '</div>') + '</div>' +
             (must ? '<div style="font-size:12px;font-weight:700;color:var(--red)">Bắt buộc hôm nay</div>' : on ? '<span class="fd-opt">Không bắt buộc</span>' : '') + CHEV + '</button>';
-        if (on) h += '<div class="fd-body"><div class="stepper"><button data-act="wdown" aria-label="Giảm 0,1 kg">−</button><div class="wbox"><input id="wval" type="text" inputmode="decimal" autocomplete="off" placeholder="--,-" aria-label="Cân nặng (kg)" value="' + (cur != null ? dmy(cur) : '') + '"> <span>kg</span><div class="note" id="wdiff">' + weighDiff() + '</div></div><button data-act="wup" aria-label="Tăng 0,1 kg">+</button></div><div id="wwk">' + weekWHtml() + '</div></div>';
+        if (on) h += '<div class="fd-body"><div class="stepper"><button data-act="wdown" aria-label="Giảm 0,1 kg">−</button><div class="wbox"><input id="wval" type="text" inputmode="decimal" autocomplete="off" placeholder="--,-" aria-label="Cân nặng (kg)" value="' + (val != null ? dmy(val) : '') + '"> <span>kg</span><div class="note" id="wdiff">' + weighDiff() + '</div></div><button data-act="wup" aria-label="Tăng 0,1 kg">+</button></div><div id="wwk">' + weekWHtml() + '</div></div>';
         h += '</div>';
     }
     if (!measDay()) return h;
@@ -1798,7 +1835,7 @@ function wkClick(a, b) {
 }
 function wkFb(sid) { if (!S.wk) S.wk = {}; if (!S.wk.fb) S.wk.fb = {}; return S.wk.fb[sid] || (S.wk.fb[sid] = {}); }
 /* Có mạng lại thì tự gửi phần chưa lưu */
-function netBack() { if (S.off) goLive(); else { if (S.save === 'err') { dirty = true; flush(); } syncOld(); } }
+function netBack() { if (S.off) goLive(); else { if (S.save === 'err') { dirty = true; flush(); } syncOld().then(wOldSend); } }
 window.addEventListener('online', netBack);
 
 /* ---- Đồng hồ nghỉ giữa set: đếm theo giờ thật nên khóa màn rồi mở lại vẫn đúng ---- */
@@ -2151,11 +2188,12 @@ function updateAddUi() {
 }
 function updateOtherUi() { const b = $('obtn'); if (b) b.classList.toggle('off', !(S.oName.trim().length > 0 && num(S.oG) > 0)); }
 function setWeight(v) {
-    S.body.weight = v == null ? null : Math.round(v * 10) / 10;
+    v = v == null ? null : Math.round(v * 10) / 10;
+    if (!S.wDay) S.body.weight = v; else if (v === wCur()) return; else wOldSet(S.wDay, v);
     const inp = $('wval'); if (inp && document.activeElement !== inp) inp.value = v == null ? '' : dmy(v);
     const d = $('wdiff'); if (d) d.textContent = weighDiff();
     const k = $('wwk'); if (k) k.innerHTML = weekWHtml();
-    queueSave();
+    if (!S.wDay) queueSave();
 }
 
 document.addEventListener('input', (e) => {
@@ -2244,7 +2282,7 @@ document.addEventListener('click', (e) => {
     if (a === 'phretry') return photoSend(v);
     if (a === 'phview') return photoView();
     if (a === 'wkhide') { try { localStorage.setItem('pt_wk_hide_' + S.token, v); } catch (err) {} return render(); }
-    if (a === 'retry') { if (S.off) goLive(); else if (S.save === 'err') { dirty = true; flush(); } return; }
+    if (a === 'retry') { if (S.off) goLive(); else if (S.save === 'err') { dirty = true; flush(); wOldSend(); } return; }
     if (a === 'mode') { S.mode = v; S.openId = null; S.addVal = ''; queueSave(); return render(); }
     if (a === 'open') { S.openId = S.openId === id ? null : id; S.addVal = ''; S.slot = defaultSlot(); return render(); }
     if (a === 'cancel') { S.openId = null; S.addVal = ''; return render(); }
@@ -2263,8 +2301,10 @@ document.addEventListener('click', (e) => {
         S.oName = ''; S.oG = ''; S.oK = ''; queueSave(); return render();
     }
     if (a === 'delother') { S.others.splice(Number(b.dataset.i), 1); queueSave(); return render(); }
+    if (a === 'wday') { S.wDay = v === S.day ? null : v; return render(); }
+    if (a === 'wweek') { S.wBack = Number(v); S.wDay = S.wBack ? weekW(1).keys[6] : null; return render(); } /* tuần trước: chọn sẵn Chủ nhật */
     if (a === 'wdown' || a === 'wup') {
-        const base = S.body.weight != null ? S.body.weight : (S.prevWeight ? S.prevWeight.v : 60);
+        const base = [wCur(), wBefore(), S.body.weight, 60].find((x) => x != null);
         return setWeight(Math.max(20, Math.min(300, base + (a === 'wup' ? 0.1 : -0.1))));
     }
     if (a === 'scale') { const k = b.dataset.k, n = Number(v); S.body[k] = S.body[k] === n ? null : n; return render(); }
@@ -2275,7 +2315,7 @@ function setMsg(t, err) { S.msg = t; S.msgErr = !!err; const m = $('msg'); if (m
 
 async function submit() {
     const wk = measDay();
-    const ws = $('wval'); if (ws) { const v = dec(ws.value); if (v != null && v >= 20 && v <= 300) S.body.weight = Math.round(v * 10) / 10; }
+    const ws = $('wval'); if (ws && !S.wDay) { const v = dec(ws.value); if (v != null && v >= 20 && v <= 300) S.body.weight = Math.round(v * 10) / 10; }
     if (weighMust()) return setMsg('Từ 16h Chủ nhật cần nhập cân nặng rồi mới gửi được.', true);
     const meas = {};
     if (wk) {
