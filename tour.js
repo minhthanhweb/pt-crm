@@ -56,7 +56,7 @@
          see = chỉ xem, chạm màn hình để qua. Nút có thể xóa / đè / gửi dữ liệu thì luôn để see
        Tuỳ chọn { unless: 'selector' } = đã có cái đó thì bỏ bước; row = làm nổi cả khung cha; m = chỉ ở chế độ đó; big = chỉ lấy hình to (bỏ icon). Chỗ nào đang không có trên màn thì bước đó tự bỏ qua.
        ===================================================================== */
-    const WORK = ['try', '#workBar', 'Chọn khách đang dạy', 'Khách có lịch hôm nay nằm sẵn ở đây, bấm 1 tên để chọn. Dạy bù thì gõ tên ở ô Tìm khách.'];
+    const WORK = ['try', '#workBar', 'Chọn khách đang dạy', 'Bấm vào đây để chọn khách. Khách có lịch hôm nay nằm trên cùng, kèm giờ dạy.'];
     const GUIDE = {
         tab1: [
             { m: 'w', s: [WORK] },
@@ -143,7 +143,10 @@
             { m: 'w', s: [WORK] },
             { cv: 'log', m: 'fsw', s: [
                 ['try', '#progOwnerSel', 'Chọn khách', 'Bấm vào đây, chọn khách cần ghi tạ.'],
-                ['try', '#progDayTabs', 'Chọn buổi tập', 'Bấm vào buổi khách đang tập để hiện đúng các bài của buổi đó.'],
+                ['try', '#progDayTabs', 'Chọn buổi tập', 'Bấm vào buổi khách đang tập để hiện đúng các bài của buổi đó.', { m: 'fs' }],
+                ['try', '#qkBar', 'Chọn buổi tập', 'Bấm vào buổi khách đang tập. Chấm nhỏ ở góc là buổi nên tập tiếp.'],
+                ['try', '#tab4 .wt-g input', 'Điền số KG', 'Điền mức tạ rồi bấm dấu tích. Để trống mà bấm tích thì app lấy số lần trước.'],
+                ['see', '#tab4 .wt-pk', 'Chọn nhanh', 'Mở bánh xe chọn số kg và reps, đỡ phải gõ.'],
                 ['try', '#progDaysContainer input[id^="pkg_"]', 'Điền số KG', 'Điền mức tạ của từng set. Số được lưu ngay, không cần bấm lưu.'],
                 ['see', '#progDaysContainer .pk-smart', 'Điền thông minh', 'Mở bánh xe chọn số quanh mức tạ lần trước, đỡ phải gõ.'],
                 ['see', '#progWeekPill', 'Xem tuần khác', 'Bấm mũi tên để xem lại các tuần trước. App giữ 4 tuần gần nhất.'],
