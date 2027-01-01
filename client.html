@@ -270,6 +270,12 @@ html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){html:not(.embed) .hd-tabs.slide>i{animation:none}}
 /* Khối trang (grp trong JS): điện thoại dọc coi như không có */
 .g{display:contents}
+/* ---- Chuyển cảnh giữa các mục (pgOpen trong phần script): trang mới trượt vào như tấm thẻ, trang cũ lùi lại phía sau ---- */
+.body{touch-action:pan-y}
+html.pg-on{overflow-x:hidden}html.pg-on .wrap{overflow:clip}
+.wrap.pg-new{position:fixed;inset:0;z-index:5;min-height:0;overflow:hidden}
+.pg-new .body{flex:1 0 auto!important;background:var(--bg);border-radius:24px;box-shadow:0 0 36px rgba(15,23,42,.24);will-change:transform}
+.pg-new.pg-all{background:var(--bg);border-radius:24px;box-shadow:0 0 36px rgba(15,23,42,.24);will-change:transform}.pg-new.pg-all .body{box-shadow:none}
 .body .foot{margin:2px -16px -16px}html.wt-on .body .foot{padding-bottom:18px}
 /* ===== ĐẦU TRANG PHẲNG, cùng kiểu app HLV: không nền riêng, nằm thẳng trên nền trang; các nút gom vào 1 ô (.hdr-tools).
    Bản nhúng trong app HLV (embed) giữ dải đậm vì thanh mục nằm trong đó ===== */
@@ -1361,6 +1367,7 @@ function verHtml() {
 }
 function render() {
     const y = ['.g-a', '.g-c'].map((q) => { const e = document.querySelector(q); return [q, e ? e.scrollTop : 0]; }); draw(); navPaint(); if (window.festPaint) festPaint();
+    if (PG) { PG.dirty = true; pgPaint(); } /* có số mới về đúng lúc đang chuyển cảnh */
     y.forEach((p) => { const e = p[1] && document.querySelector(p[0]); if (e) e.scrollTop = p[1]; }); /* cột đang cuộn dở thì giữ chỗ */
 }
 function draw() {
@@ -1622,6 +1629,7 @@ const tabList = () => ['meal'].concat(wkHas() ? 'wk' : [], rhHas() ? 'rh' : []);
 /* Thanh menu là 1 phần tử giữ nguyên qua các lần render (kính mờ không chớp), chỉ đổi vị trí ô sáng */
 let NAV = null;
 function navPaint() {
+    if (PG && !PG.rel) return; /* ngón tay đang kéo trang: ô sáng đi theo tay */
     const T = S.fatal ? [] : tabList(), show = T.length > 1; document.documentElement.classList.toggle('has-nav', show); ckBtn(show && !EMB && wkHas(), T.length);
     if (!show) { if (NAV) NAV.remove(); return; }
     if (!NAV) { NAV = document.createElement('nav'); NAV.setAttribute('aria-label', 'Các mục'); }
@@ -1808,9 +1816,47 @@ document.addEventListener('change', (ev) => {
     wkChg = { k: id + '|' + sn, at: Date.now() }; wkPut(id, sn, el.value);
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.wk) ev.target.blur(); });
+/* ---- Chuyển cảnh giữa các mục ----
+   Trang mới được vẽ vào 1 khung riêng nằm trên (id root), trang cũ giữ nguyên bên dưới (id pgOld) nên bỏ dở giữa chừng thì không mất gì.
+   p: 0 = còn ở trang cũ, 1 = đã sang trang mới. Đầu trang đứng yên; nếu đang cuộn xuống thì cả trang cùng trượt (all).
+   pgOpen: dựng 2 trang · pgPaint: vẽ theo p · pgDrop: thả tay, chạy nốt · pgDone: dọn, giữ 1 trang. */
+let PG = null;
+const pgOff = () => matchMedia('(prefers-reduced-motion:reduce)').matches; /* máy tắt hiệu ứng: đổi mục ngay như cũ */
+function pgOpen(v) {
+    pgDone(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
+    const T = tabList(), at = T.indexOf(S.tab), old = $('root'), nw = document.createElement('div'), all = scrollY > 4 && !EMB, hh = old.querySelector('.hdr').offsetHeight;
+    PG = { from: S.tab, at, dir: T.indexOf(v) > at ? 1 : -1, old, nw, all, p: 0, to: 0, hh };
+    old.style.transformOrigin = '50% ' + (scrollY + innerHeight / 2) + 'px';
+    old.id = 'pgOld'; nw.id = 'root'; nw.className = 'wrap pg-new' + (all ? ' pg-all' : ''); old.before(nw); document.documentElement.classList.add('pg-on');
+    S.tab = v; draw(); pgPaint();
+}
+function pgParts(g) { const q = (r, s) => r.querySelector(s); return { a: g.all ? g.nw : q(g.nw, '.body'), b: g.all ? g.old : q(g.old, '.body'), ha: q(g.nw, '.hdr'), hb: q(g.old, '.hdr') }; }
+function pgPaint() {
+    const g = PG, x = pgParts(g), p = g.p; if (!x.a || !x.b) return;
+    x.a.style.transform = 'translateX(' + g.dir * (1 - p) * 100 + '%)';
+    x.b.style.transform = 'translateX(' + -g.dir * p * 24 + '%) scale(' + (1 - .06 * p) + ')'; x.b.style.opacity = 1 - .6 * p;
+    if (!g.all) { if (!x.b.style.transformOrigin) x.b.style.transformOrigin = '50% ' + innerHeight * .4 + 'px'; x.ha.style.minHeight = g.hh + 'px'; const on = EMB ? !!g.rel : p >= .5; x.ha.style.opacity = +on; x.hb.style.opacity = +!on; } /* lời chào đổi 1 lần lúc quá nửa, không để 2 dòng chữ chồng lên nhau */
+}
+function pgDrop(ok, v) { /* v: tốc độ ngón tay (px/ms), vuốt nhanh thì chạy nốt nhanh */
+    const g = PG, x = pgParts(g), ms = Math.round(Math.max(220, Math.min(420, v ? (ok ? 1 - g.p : g.p) * innerWidth / v * 1.8 : 420)));
+    g.rel = true; g.to = +ok; void g.nw.offsetWidth;
+    [x.a, x.b].forEach((e) => { if (e) e.style.transition = 'transform ' + ms + 'ms cubic-bezier(.22,.8,.25,1),opacity ' + ms + 'ms ease-out'; });
+    if (ok) { S.tabFrom = S.tabFrom || (g.at + g.dir * g.p) * 100 + '%'; if (navigator.vibrate) navigator.vibrate(6); navPaint(); } else navBack((g.at + g.dir * g.p) * 100 + '%', g.at * 100 + '%');
+    g.p = g.to; pgPaint(); g.t = setTimeout(pgDone, ms + 30);
+}
+function pgDone() {
+    const g = PG; if (!g) return; PG = null; clearTimeout(g.t); document.documentElement.classList.remove('pg-on');
+    const keep = g.to ? g.nw : g.old; (g.to ? g.old : g.nw).remove(); keep.id = 'root'; keep.className = 'wrap';
+    [keep, keep.querySelector('.body'), keep.querySelector('.hdr')].forEach((e) => e && ['transform', 'transformOrigin', 'opacity', 'transition', 'minHeight'].forEach((k) => { e.style[k] = ''; }));
+    if (g.to) scrollTo(0, 0); else { S.tab = g.from; if (g.dirty) return render(); }
+    navPaint(); if (window.festPaint) festPaint();
+}
+function navBack(from, to) { if (!NAV) return; NAV.classList.remove('slide'); NAV.style.setProperty('--from', from); NAV.style.setProperty('--to', to); void NAV.offsetWidth; NAV.classList.add('slide'); }
 /* ---- Gạt giữa các mục (tabList): chạm, kéo ô trắng, hoặc vuốt ngang trên trang ---- */
 function tabGo(v, from) {
+    if (PG) pgDone();
     if (S.tab === v || !tabList().includes(v)) return;
+    if (!pgOff()) { const f = from || tabList().indexOf(S.tab) * 100 + '%'; pgOpen(v); S.tabFrom = f; return pgDrop(true); }
     S.tabFrom = from || tabList().indexOf(S.tab) * 100 + '%'; S.tab = v; if (navigator.vibrate) navigator.vibrate(6);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
     render(); scrollTo(0, 0);
@@ -1870,13 +1916,39 @@ document.addEventListener('click', (e) => {
 }, true);
 let swp = null;
 document.addEventListener('touchstart', (e) => {
-    const t = e.touches[0], el = e.target; swp = null;
+    const t = e.touches[0], el = e.target; swp = null; pgDone(); rubEnd();
     /* bỏ qua: 2 ngón, mép màn (vuốt quay lại của máy), dãy buổi tập, ô nhập, biểu đồ, bảng nổi */
     if (e.touches.length > 1 || t.clientX < 24 || t.clientX > innerWidth - 24 || !el.closest('.body') || el.closest('.wt-days,.seg,input,textarea,select,.wk-chart,.wt-tm')) return;
-    swp = { x: t.clientX, y: t.clientY, at: Date.now() };
+    for (let n = el; n && !n.classList.contains('body'); n = n.parentElement) if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return; /* khung tự cuộn ngang */
+    swp = { x: t.clientX, y: t.clientY, at: Date.now(), lx: t.clientX, lt: e.timeStamp, v: 0 };
 }, { passive: true });
+/* Trang đi theo ngón tay. Hết mục thì chỉ nhích nhẹ rồi về (rub) */
+let rub = null;
+function rubEnd() { const b = rub; rub = null; if (!b) return; b.style.transition = 'transform .32s cubic-bezier(.22,.8,.25,1)'; b.style.transform = ''; setTimeout(() => { if (rub !== b) b.style.transition = ''; }, 340); }
+document.addEventListener('touchmove', (e) => {
+    const s = swp; if (!s || pgOff() || tabList().length < 2) return;
+    const t = e.touches[0], dx = t.clientX - s.x, ax = Math.abs(dx), ay = Math.abs(t.clientY - s.y);
+    if (!s.on) {
+        if (ay > 10 && ay * 1.5 > ax) { swp = null; return; }
+        if (ax < 10 || ax < 1.5 * ay) return;
+        s.on = true; s.dir = dx < 0 ? 1 : -1; s.x0 = t.clientX; const T = tabList(), v = T[T.indexOf(S.tab) + s.dir];
+        if (v) pgOpen(v); else rub = document.querySelector('#root .body');
+    }
+    if (e.cancelable) e.preventDefault();
+    const dt = e.timeStamp - s.lt; if (dt > 0) { s.v = .5 * s.v + .5 * (t.clientX - s.lx) / dt; s.lx = t.clientX; s.lt = e.timeStamp; }
+    const go = Math.max(0, (s.x0 - t.clientX) * s.dir);
+    if (rub) { rub.style.transition = 'none'; rub.style.transform = 'translateX(' + -s.dir * 60 * (1 - Math.exp(-go / 180)) + 'px)'; return; }
+    if (!PG) return;
+    PG.p = Math.min(1, go / PG.nw.offsetWidth); pgPaint();
+    NAV.classList.remove('slide'); NAV.style.setProperty('--to', (PG.at + PG.dir * PG.p) * 100 + '%'); NAV.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === Math.round(PG.at + PG.dir * PG.p)));
+}, { passive: false });
+document.addEventListener('touchcancel', () => { swp = null; rubEnd(); if (PG && !PG.rel) pgDrop(false); }, { passive: true });
 document.addEventListener('touchend', (e) => {
-    const s = swp; swp = null; if (!s || Date.now() - s.at > 600) return;
+    const s = swp; swp = null; if (s && s.on) { /* kéo quá 1/3 màn hoặc gẩy nhanh là sang; gẩy ngược lại thì thôi */
+        rubEnd(); if (!PG || PG.rel) return; const v = e.timeStamp - s.lt > 90 ? 0 : -s.v * s.dir;
+        return pgDrop(v > .25 || (PG.p > .33 && v > -.25), Math.abs(v));
+    }
+    if (!s || !pgOff() || Date.now() - s.at > 600) return;
     const t = e.changedTouches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
     if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) { const v = tabList()[tabList().indexOf(S.tab) + (dx < 0 ? 1 : -1)]; if (v) tabGo(v); }
 }, { passive: true });
