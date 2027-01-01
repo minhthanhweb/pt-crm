@@ -100,7 +100,7 @@ function end(e) {
     if (off()) { if (e.type === 'touchend' && q.to && (q.x - q.lx) * q.dir > 60) navGo(q.to); return; }
     if (!q.to) return rub(null);
     if (!G || G.rel) return; const v = e.timeStamp - q.lt > 90 ? 0 : -q.v * q.dir; /* kéo quá 1/3 màn hoặc gẩy nhanh là sang; gẩy ngược lại thì thôi */
-    qsDrop(e.type === 'touchend' && (v > .25 || (G.p > .33 && v > -.25)), Math.abs(v));
+    qsDrop(e.type === 'touchend' && (v > .15 || (G.p > .33 && v > -.25)), Math.abs(v));
 }
 document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', end, { passive: true });
 window.qsDone = qsDone; /* switchTab gọi khi đổi mục bằng cách khác lúc đang trượt dở */
