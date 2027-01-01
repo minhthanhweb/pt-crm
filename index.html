@@ -1002,6 +1002,11 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         #workBar { display: none; }
         /* chọn khách 1 chỗ: ẩn ô chọn khách riêng của Tăng tạ, Check-in */
         html[data-work] div:has(> #progOwnerSel), html[data-work] #ckClientSel, html[data-work] #ckHeadLbl { display: none !important; }
+        /* Tăng tạ: bỏ cụm chọn tuần + So sánh plan / Xóa số / Gửi / Xuất Excel (vẫn có ở Đơn giản, Đầy đủ), chỉ giữ dòng tuần tập nặng / deload */
+        html[data-work] #progHeadCard > :first-child { display: none; }
+        html[data-work] #progHeadCard { padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+        html[data-work] #progHeadCard > #progDeload { margin: 0; }
+        html[data-work] #progHeadCard:has(> #progDeload.hidden) { display: none; }
         html[data-work] #workBar:not(:empty) { display: block; }
         #workBar label { display: block; margin: 0 0 4px 2px; font-size: 11px; font-weight: 700; color: #64748b; } html.dark #workBar label { color: #94a3b8; }
         #workBar select { width: 100%; min-height: 48px; text-overflow: ellipsis; }
@@ -11084,6 +11089,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 selectedProgOwnerId = appState.clients[0] ? appState.clients[0].id : '';
             }
             purgeOldWeeks();
+            if (uiWork) { const w = progWk(); w.viewingWeek = w.currentWeek; } /* Ghi nhanh không có ô chọn tuần: luôn là tuần này */
             progDeloadRender();
             taRender();
             if (selectedProgOwnerId && ckShares()[selectedProgOwnerId] && !ckProgFull[selectedProgOwnerId]) { ckProgFull[selectedProgOwnerId] = true; ckSyncSoon(); }
