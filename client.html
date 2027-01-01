@@ -1406,7 +1406,7 @@ function draw() {
             const add = num(S.addVal);
             h += '<div class="panel"><div class="lbl">Bổ sung vào bữa nào?</div><div class="pills">' + SLOTS.map((s) => '<button data-act="slot" data-v="' + s + '" class="' + (S.slot === s ? 'on' : '') + '">' + s + '</button>').join('') + '</div>';
             h += '<label class="lbl" for="addg">Số gram ăn thêm (chỉ nhập số)</label><div class="num"><input id="addg" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="0" value="' + esc(S.addVal) + '"><span>g</span></div>';
-            h += '<div class="chips">' + [50, 100, 150, 200].map((n) => '<button data-act="chip" data-v="' + n + '">+' + n + '</button>').join('') + '</div>';
+            h += '<div class="chips">' + [10, 50, 100, 150, 200].map((n) => '<button data-act="chip" data-v="' + n + '">+' + n + '</button>').join('') + '</div>';
             h += '<div class="prev" id="prev">' + (add > 0 ? 'Sau khi xác nhận: ' + r.eaten + ' + ' + add + ' = ' + (r.eaten + add) + ' g' : 'Nhập số gram ăn thêm') + '</div>';
             h += '<div class="two"><button class="btn ghost" data-act="cancel">Huỷ</button><button id="okbtn" class="btn main' + (add > 0 ? '' : ' off') + '" data-act="confirm" data-id="' + esc(r.it.id) + '">Xác nhận</button></div></div>';
         }
