@@ -525,6 +525,13 @@ html:not(.embed) .wt-tm.mini.end{animation:rmEnd .7s ease-in-out infinite altern
 .ckb .t{flex:1;min-width:0;line-height:1.2;cursor:pointer}.ckb .t b{display:block;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}.ckb .t span{display:block;font-size:12px;font-weight:600;color:#c6d3df;white-space:nowrap}
 html.wt-on:not(.embed) .ckb{translate:0 -76px} /* đang có đồng hồ nghỉ thì nằm trên nó */
 @media (prefers-reduced-motion:reduce){.ckb{animation:none}}
+/* ===== THANH CUỘN KÉO ĐƯỢC (#sbar, khối JS cùng tên): thay thanh cuộn mờ của Android, vốn chỉ để nhìn. Vùng chạm rộng hơn vạch nhìn thấy; nằm dưới menu và các bảng nổi */
+html.sb-on{scrollbar-width:none}html.sb-on::-webkit-scrollbar{display:none}
+#sbar{position:fixed;top:0;right:env(safe-area-inset-right);z-index:59;width:26px;opacity:0;pointer-events:none;touch-action:none;transition:opacity .3s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#sbar.on{opacity:1;pointer-events:auto}
+#sbar i{position:absolute;top:2px;bottom:2px;right:2px;width:5px;border-radius:5px;background:var(--bd);transition:width .15s,background .15s}
+#sbar.drag i{width:11px;background:var(--mute)}
+@media print{#sbar{display:none}}
 /* ===== ĐỒNG HỒ BẤM GIỜ: nút tròn kính lỏng đứng cạnh menu (.ck, chỉ khi có plan tập: html.has-ck), chạm thì hiện thanh .ckb, bấm nút ba chấm trên thanh thì mở bảng #ckOv. Đang chạy thì nút hiện luôn số giờ.
    --cs: cỡ nút; menu nhường chỗ --cs + 6px cho nút */
 html{--cs:66px}
@@ -1868,6 +1875,24 @@ document.addEventListener('click', (e) => {
     if (e.isTrusted) S.segFrom = { act: b.dataset.act, from: at * 100 + '%' };
     if (navigator.vibrate) navigator.vibrate(6);
 }, true);
+/* ---- THANH CUỘN KÉO ĐƯỢC: cuộn thì hiện, nhấn giữ vạch rồi kéo là lướt nhanh, thôi chạm 1,5 giây thì ẩn. iPhone có sẵn, máy tính dùng chuột nên không cần ---- */
+(function () {
+    if (EMB || !matchMedia('(pointer:coarse)').matches || 'ongesturestart' in window) return;
+    const R = document.documentElement, el = document.createElement('div'); let d = null, hide = 0, raf = 0;
+    el.id = 'sbar'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i>'; document.body.appendChild(el); R.classList.add('sb-on');
+    const size = () => { const H = innerHeight, max = R.scrollHeight - H, h = Math.max(64, H * H / R.scrollHeight); return { max, h, run: H - h }; };
+    const off = () => { clearTimeout(hide); hide = setTimeout(() => { if (!d) el.classList.remove('on'); }, 1500); };
+    const paint = () => { raf = 0; const z = size(); if (z.max < 40) { if (!d) el.classList.remove('on'); return; }
+        el.style.height = z.h + 'px'; el.style.transform = 'translateY(' + Math.max(0, Math.min(1, scrollY / z.max)) * z.run + 'px)'; el.classList.add('on'); off(); };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+    el.addEventListener('pointerdown', (e) => { if (e.button || d) return; d = { id: e.pointerId, y: e.clientY - el.getBoundingClientRect().top };
+        el.setPointerCapture(e.pointerId); el.classList.add('drag'); if (navigator.vibrate) navigator.vibrate(10); });
+    el.addEventListener('pointermove', (e) => { if (!d || e.pointerId !== d.id) return; const z = size();
+        if (z.run > 0) scrollTo({ top: Math.max(0, Math.min(1, (e.clientY - d.y) / z.run)) * z.max, behavior: 'instant' }); });
+    const end = (e) => { if (!d || e.pointerId !== d.id) return; d = null; el.classList.remove('drag'); off(); };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((n) => el.addEventListener(n, end));
+    el.addEventListener('contextmenu', (e) => e.preventDefault()); /* nhấn giữ không bật menu của máy */
+})();
 let swp = null;
 document.addEventListener('touchstart', (e) => {
     const t = e.touches[0], el = e.target; swp = null;
