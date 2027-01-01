@@ -129,6 +129,7 @@
         tab5: [
             { m: 'w', s: [WORK] },
             { cv: 'cfg', m: 'fsw', s: [
+                ['go', '#schedOvOne', 'Khách đang chọn', 'Bấm vào đây để xem lịch và lộ trình của riêng 1 khách.', { m: 'w', unless: '#schedOvOne.on' }],
                 ['try', '#schedClientSel, #sdDuo select', 'Chọn khách', 'Bấm vào đây, chọn khách cần xếp lịch.', { row: 'self', m: 'fs' }],
                 ['go', '#schedCfgToggle, #sdDuo button[onclick^="toggleSchedCfg"]', 'Mở phần chỉnh lịch', 'Bấm Chỉnh sửa để đặt ngày tập và số buổi.', { unless: '#schedCfgCard.fl-open' }],
                 ['see', '#schedTotal', 'Số buổi và ngày bắt đầu', 'Nhập tổng số buổi của gói và ngày tập đầu tiên.', { row: '.grid' }],

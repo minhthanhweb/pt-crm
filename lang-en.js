@@ -215,6 +215,7 @@
         'Về Plan tập': 'Back to Workout plan',
         'Bấm vào đây để quay lại plan tập.': 'Tap here to return to the workout plan.',
         'Bấm vào đây, chọn khách cần xếp lịch.': 'Tap here and pick the client to schedule.',
+        'Bấm vào đây để xem lịch và lộ trình của riêng 1 khách.': 'Tap here to see the schedule and roadmap of just one client.',
         'Mở phần chỉnh lịch': 'Open schedule settings',
         'Bấm Chỉnh sửa để đặt ngày tập và số buổi.': 'Tap Edit to set training days and the number of sessions.',
         'Số buổi và ngày bắt đầu': 'Sessions and start date',

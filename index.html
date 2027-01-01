@@ -807,7 +807,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         .cl-tile-i { background: linear-gradient(160deg, #93c5fd, #60a5fa 50%, #3b82f6); --tsh: rgba(37,99,235,.5); }
         .cl-tile-j { background: linear-gradient(160deg, #86efac, #4ade80 50%, #22c55e); --tsh: rgba(22,163,74,.5); }
         html[data-ui="simple"] #tab5:not([data-cv]) > #schedOvCard, html[data-ui="simple"] #tab5:not([data-cv]) > #schedCfgCard, html[data-ui="simple"] #tab5:not([data-cv]) > #schedMainCol,
-        html[data-ui="simple"] #tab5[data-cv="week"] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv="week"] > #schedMainCol, html[data-ui="simple"] #tab5[data-cv="cfg"] > #schedOvCard { display: none !important; }
+        html[data-ui="simple"] #tab5[data-cv="week"] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv="week"] > #schedMainCol, html[data-ui="simple"]:not([data-work]) #tab5[data-cv="cfg"] > #schedOvCard { display: none !important; }
         html[data-ui="simple"] #tab5 > .cl-tiles, html[data-ui="simple"] #tab5 > .cl-back { order: -2; }
         html[data-ui="simple"] #tab5[data-cv] > #schedOvCard, html[data-ui="simple"] #tab5[data-cv] > #schedCfgCard, html[data-ui="simple"] #tab5[data-cv] > #schedMainCol { animation: clTileIn .35s cubic-bezier(.34,1.3,.5,1) both; }
         .cl-tile-k { background: linear-gradient(160deg, #6ee7b7, #34d399 45%, #059669); --tsh: rgba(5,150,105,.5); }
@@ -1000,6 +1000,13 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         @media (min-width: 900px) { .td-sec-cl { grid-column: 1 / -1; order: 1; } .td-cl-g { justify-content: start; gap: 8px 48px; } }
         /* Thanh chọn khách */
         #workBar { display: none; }
+        /* Ghi nhanh, đổi khách (workPick): nội dung mờ đi lúc bánh xe thu lại rồi hiện dần. Chừa sẵn chỗ thanh cuộn để trang dài / ngắn không xô ngang */
+        /* Ghi nhanh > Lịch: bỏ ghi chú màu từng khách; xem Tất cả khách thì chỉ có lịch, lộ trình 1 khách nằm ở Khách đang chọn */
+        html[data-work] #schedOvLegend, html[data-work] #tab5[data-ov="all"] > #schedCfgCard, html[data-work] #tab5[data-ov="all"] > #schedMainCol { display: none !important; }
+        @media (hover: hover) and (pointer: fine) { html[data-work] { scrollbar-gutter: stable; } }
+        html[data-work] .tab-panel { transition: opacity .2s ease; }
+        html[data-work].wk-swap .tab-panel { opacity: 0; pointer-events: none; transition-duration: .16s; }
+        @media (prefers-reduced-motion: reduce) { html[data-work] .tab-panel { transition: none; } }
         /* chọn khách 1 chỗ: ẩn ô chọn khách riêng của Tăng tạ, Check-in */
         html[data-work] div:has(> #progOwnerSel), html[data-work] #ckClientSel, html[data-work] #ckHeadLbl { display: none !important; }
         /* Tăng tạ: bỏ cụm chọn tuần + So sánh plan / Xóa số / Gửi / Xuất Excel (vẫn có ở Đơn giản, Đầy đủ), chỉ giữ dòng tuần tập nặng / deload */
@@ -7144,16 +7151,26 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             let ses = []; try { ses = todaySessions().filter((x, i, a) => !x.c.self && a.findIndex(y => y.c.id === x.c.id) === i); } catch (e) {}
             const rest = (on('tab5') ? attClients() : on('tab4') ? appState.clients : realClients()).filter(c => !ses.some(x => x.c.id === c.id));
             const curC = appState.clients.find(c => c.id === cur); if (curC && !rest.includes(curC) && !ses.some(x => x.c === curC)) rest.unshift(curC);
-            if (!ses.length && !rest.length) { el.innerHTML = ''; return; }
+            if (!ses.length && !rest.length) { el.innerHTML = ''; el.dataset.sig = ''; return; }
             const opt = (c, t) => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.name)}${t ? ' · ' + t : ''}</option>`;
             const en = document.documentElement.lang === 'en', day = en ? 'today' : 'hôm nay'; /* nằm chung ô với tên khách nên dịch tại chỗ */
             const st = (x) => x.st === 'done' ? day + (en ? ', done' : ', đã dạy') : x.st === 'absent' ? day + (en ? ', absent' : ', vắng') : day + ' ' + esc(x.slot || '');
-            el.innerHTML = `<label for="workSel"><i class="fa-solid fa-user-check mr-1"></i>Chọn khách</label><select id="workSel" onchange="workPick(this.value)" class="px-3.5 py-2 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40">${ses.map(x => opt(x.c, st(x))).join('')}${rest.map(c => opt(c, c.self ? (en ? 'mine' : 'của tôi') : '')).join('')}</select>`;
+            const html = `<label for="workSel"><i class="fa-solid fa-user-check mr-1"></i>Chọn khách</label><select id="workSel" onchange="workPick(this.value)" class="px-3.5 py-2 text-sm font-bold rounded-xl border-2 border-indigo-200 bg-indigo-50/40">${ses.map(x => opt(x.c, st(x))).join('')}${rest.map(c => opt(c, c.self ? (en ? 'mine' : 'của tôi') : '')).join('')}</select>`;
+            /* Danh sách không đổi thì giữ nguyên ô, chỉ đổi khách đang chọn (ô bị dựng lại thì nháy) */
+            const sig = html.replace(/ selected>/g, ' >'), sel = document.getElementById('workSel');
+            if (sel && el.dataset.sig === sig) { if (sel.value !== cur) sel.value = cur; return; }
+            el.innerHTML = html; el.dataset.sig = sig;
         }
+        /* Đổi khách: nội dung cũ mờ đi cùng lúc bánh xe thu lại, thu xong mới vẽ khách mới rồi hiện dần (vẽ ngay thì khựng giữa chừng) */
         function workPick(id) {
+            const h = document.documentElement;
             pickClient(id);
-            workRenderTab();
-            renderToday(); /* vẽ lại thông tin khách đang chọn + thanh khách */
+            if (!document.getElementById('tab5').classList.contains('hidden')) schedOvMode = 'one'; /* mục Lịch: chọn khách là xem lịch + lộ trình khách đó */
+            h.classList.add('wk-swap'); clearTimeout(workPick.t);
+            workPick.t = setTimeout(() => {
+                try { workRenderTab(); renderToday(); /* vẽ lại thông tin khách đang chọn + thanh khách */ }
+                finally { setTimeout(() => h.classList.remove('wk-swap'), 50); } /* chờ bảng xếp xong chỗ */
+            }, 230);
         }
         function setUiMode(m) {
             if (m !== 'simple' && m !== 'full' && m !== 'work') return;
@@ -11731,6 +11748,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 });
             });
 
+            document.getElementById('tab5').dataset.ov = blocks.length ? schedOvMode : ''; /* chưa có lịch nào thì vẫn hiện khung chỉnh lịch */
             document.getElementById('schedOvLegend').innerHTML = clients.map(c => {
                 const n = blocks.filter(b => b.cid === c.id).length;
                 return `<button type="button" onclick="schedPickClient('${c.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 text-[11px] font-bold cursor-pointer ${n ? '' : 'opacity-50'}"><span style="width:10px;height:10px;border-radius:9999px;background:${clientColor(c.id)};display:inline-block"></span>${esc(c.name)}<span class="text-slate-500 font-semibold">${n} buổi/tuần</span></button>`;
@@ -14549,6 +14567,7 @@ service cloud.firestore {
             if (typeof pickClient === 'function') pickClient(id); else selectedSchedClientId = id;
             switchTab('tab5');
             const t5 = document.getElementById('tab5');
+            if (uiWork) schedOvMode = 'one'; /* Ghi nhanh: lộ trình chỉ có ở Khách đang chọn */
             if (document.documentElement.dataset.ui === 'simple') { schedView('cfg'); backTo(t5, 'tab1'); }
             renderSchedule();
             const ds = localYMD(new Date());
