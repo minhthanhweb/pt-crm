@@ -203,7 +203,7 @@ document.addEventListener('click', (ev) => {
         if (chg.k === id + '|' + sn && Date.now() - chg.at < 600) return; /* vừa gõ số rồi bấm ✓: ô đã được ghi lúc rời ô nhập */
         if (val(id, sn)) return put(id, sn, ''); /* bấm lại = bỏ ghi set này */
         const l = last(e, sn), up = sn > 1 ? val(id, sn - 1) : ''; if (l || up) return put(id, sn, l ? l.v : up); /* ô trống: lấy lần trước, chưa có thì lấy set vừa ghi */
-        return b.closest('.wt-g').querySelector('[data-qk="w"]').focus();
+        return pick(id, sn, b, true); /* bài chưa có số nào: mở bánh xe chọn, không bật bàn phím */
     }
     const q = qlEdit();
     if (a === 'feel') { const f = q.fb[d.id] || (q.fb[d.id] = {}); f.e = f.e === +v ? 0 : +v; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.v === f.e)); return saveState(); }
@@ -216,21 +216,22 @@ document.addEventListener('click', (ev) => {
 });
 
 /* ---- Chọn nhanh: bánh xe kg + số lẻ + reps, chạm ngoài = chốt (giống trang khách) ---- */
-function pick(id, sn, btn) {
+function pick(id, sn, btn, fresh) { /* fresh: chưa có mốc, bắt đầu từ 20 kg (thanh đòn), chạm ra ngoài khi chưa chọn gì thì không ghi */
     const e = exOf(id); if (document.activeElement) document.activeElement.blur(); /* số đang gõ dở được lưu trước */
-    const ref = e && refOf(e, sn); if (!ref) return;
-    const IH = 44, FR = [0, .25, .5, .75], base = Math.floor(ref.kg), lo = Math.max(0, base - 10), seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const ref = e && (refOf(e, sn) || (fresh && { kg: 20, t: 'Chọn số kg', n: 1 })); if (!ref) return;
+    const IH = 44, FR = [0, .25, .5, .75], base = Math.floor(ref.kg), lo = Math.max(0, base - (ref.n ? 20 : 10)), seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
     const sec = /s$/i.test(String(e.r || '').trim()), rp = parseInt(repAt(id, sn, vw) || ref.r || e.r, 10); /* bài tính giây thì không có cột reps */
-    const cols = [{ a: seq(lo, base + 10), f: (k) => k + '<small> kg</small>', at: base - lo }, { a: FR, f: (k) => '+' + kgS(k), at: Math.round((ref.kg - base) * 4) % 4 }];
+    const cols = [{ a: seq(lo, base + (ref.n ? 180 : 10)), f: (k) => k + '<small> kg</small>', at: base - lo }, { a: FR, f: (k) => '+' + kgS(k), at: Math.round((ref.kg - base) * 4) % 4 }];
     if (!sec) { const a = seq(1, Math.max(30, (rp || 0) + 5)); cols.push({ a, f: (k) => k + '<small> reps</small>', at: (rp > 0 ? rp : 10) - 1 }); }
     const at = btn.getBoundingClientRect(), w = Math.min(innerWidth - 16, sec ? 250 : 330), h = 280, clamp = (v, m) => Math.max(8, Math.min(m, v));
     const ov = document.createElement('div'); ov.className = 'qk qp-ov';
     ov.innerHTML = '<div class="qp" role="dialog" aria-label="Chọn nhanh" style="width:' + w + 'px;left:' + clamp(at.left + at.width / 2 - w / 2, innerWidth - w - 8) + 'px;top:' + clamp(at.top + at.height / 2 - h / 2, innerHeight - h - 8) + 'px">' +
-        '<div class="qp-cap"><span>' + ref.t + ' <b>' + kgS(ref.kg) + '</b></span><span class="qp-d"></span></div>' +
+        '<div class="qp-cap"><span>' + ref.t + (ref.n ? '' : ' <b>' + kgS(ref.kg) + '</b>') + '</span><span class="qp-d"></span></div>' +
         '<div class="qp-body' + (sec ? ' two' : '') + '"><i class="qp-hl"></i>' + cols.map((c) => '<div class="qp-l" data-no-tr>' + c.a.map((k) => '<div>' + c.f(k) + '</div>').join('') + '</div>').join('') + '</div></div>';
     document.body.appendChild(ov);
     const d = ov.querySelector('.qp-d'), kg = () => cols[0].a[cols[0].at] + FR[cols[1].at];
-    const cap = () => { const x = Math.round((kg() - ref.kg) * 100) / 100; d.textContent = x ? (x > 0 ? '+' : '−') + kgS(Math.abs(x)) + ' kg' : ref.t === 'Lần trước' ? '= lần trước' : ''; d.className = 'qp-d' + (x > 0 ? ' up' : x < 0 ? ' dn' : ''); };
+    let moved = false;
+    const cap = () => { if (ref.n) return; const x = Math.round((kg() - ref.kg) * 100) / 100; d.textContent = x ? (x > 0 ? '+' : '−') + kgS(Math.abs(x)) + ' kg' : ref.t === 'Lần trước' ? '= lần trước' : ''; d.className = 'qp-d' + (x > 0 ? ' up' : x < 0 ? ' dn' : ''); };
     const close = (save) => {
         if (ov.classList.contains('out')) return; ov.classList.add('out'); setTimeout(() => ov.remove(), 200); document.removeEventListener('keydown', key);
         if (!save) return;
@@ -241,7 +242,7 @@ function pick(id, sn, btn) {
         const c = cols[ci], items = [...list.children], to = (i) => list.scrollTo({ top: Math.max(0, Math.min(items.length - 1, i)) * IH, behavior: 'smooth' });
         const paint = () => { const p = list.scrollTop / IH, k = Math.max(0, Math.min(items.length - 1, Math.round(p)));
             items.forEach((el, i) => { const q = i - p; if (Math.abs(q) > 4) return; el.style.transform = 'rotateX(' + -q * 20 + 'deg) scale(' + (1 - Math.min(1, Math.abs(q) / 3) * .12) + ')'; el.style.opacity = 1 - Math.min(1, Math.abs(q) / 3) * .7; });
-            if (k !== c.at) { c.at = k; if (navigator.vibrate) navigator.vibrate(4); cap(); } };
+            if (k !== c.at) { c.at = k; moved = true; if (navigator.vibrate) navigator.vibrate(4); cap(); } };
         list.scrollTop = c.at * IH; paint();
         list.addEventListener('scroll', () => requestAnimationFrame(paint), { passive: true });
         /* bấm số đang nằm giữa = chốt và đóng; bấm số khác thì cuộn tới số đó */
@@ -255,7 +256,7 @@ function pick(id, sn, btn) {
             document.addEventListener('mousemove', mv); document.addEventListener('mouseup', up); });
     });
     cap(); document.addEventListener('keydown', key);
-    ov.addEventListener('click', (ev) => { if (ev.target === ov) close(true); }); /* chạm ra ngoài = chốt, giống app HLV */
+    ov.addEventListener('click', (ev) => { if (ev.target === ov) close(!ref.n || moved); }); /* chạm ra ngoài = chốt, giống app HLV */
     ['touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach((n) => ov.addEventListener(n, (ev) => ev.stopPropagation(), { passive: true })); /* không kéo theo thao tác vuốt chuyển mục của trang */
 }
 

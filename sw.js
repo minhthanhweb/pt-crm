@@ -5,7 +5,7 @@ const CACHE = 'ptcrm-shell-v6';
 /* Chỉ lưu sẵn đúng trang đang mở: khách không phải tải cả app coach (1,4MB) và ngược lại.
    File khác (tiếng Anh, mô hình 3D, phục hồi vận động...) tự được lưu sau lần dùng đầu tiên. */
 const SHELL = {
-    app: ['./index.html', './manifest.json', './icon-192.png', './icons.css', './icons-solid.woff2', './icons-regular.woff2', './photo-progress.js', './ghi-nhanh-ta.js', './ghi-nhanh-ta.css'],
+    app: ['./index.html', './manifest.json', './icon-192.png', './icons.css', './icons-solid.woff2', './icons-regular.woff2', './photo-progress.js', './ghi-nhanh-ta.js', './ghi-nhanh-ta.css', './ghi-nhanh-vuot.js'],
     client: ['./client.html', './manifest-client.json', './client-icon-192.png', './photo-progress.js']
 };
 /* Địa chỉ có sẵn số phiên bản nên nội dung không đổi: có trên máy là dùng luôn. Đổi phiên bản Firebase ở 2 trang thì đổi cả ở đây */

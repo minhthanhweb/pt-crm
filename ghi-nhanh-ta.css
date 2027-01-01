@@ -192,3 +192,17 @@ html .qk.wt-tm.pause{--rg:#fbbf24}
 html.dark[data-pal] .qk.qk .wt-g input[data-qk]:not([type="checkbox"]){background-color:var(--card)!important;border-color:var(--bd)!important;color:var(--ink)!important}
 html.dark[data-pal] .qk.qk .wt-g.on input[data-qk]:not([type="checkbox"]){background-color:var(--tint)!important;border-color:var(--done-bd)!important}
 html.dark[data-pal] .qk.qk .field textarea[data-qk]{background-color:var(--card)!important;border-color:var(--bd)!important;color:var(--ink)!important}
+
+/* ---- Vuốt đổi mục ở Ghi nhanh (ghi-nhanh-vuot.js) ---- */
+html[data-work] main { touch-action: pan-y pinch-zoom; }
+html.qs-on { overflow-x: hidden; }
+#qsOld { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; transform: translateX(var(--qs-o, 0)); }
+#qsOld > div { position: absolute; left: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+#qsOld *, html.qs-noan .tab-panel > * { animation: none !important; }
+#qsOld * { transition: none !important; }
+html.qs-on:not(.qs-all) body > main > .tab-panel:not(.hidden), html.qs-all body > main { transform: translateX(var(--qs-x, 0)); transition: none !important; }
+/* điện thoại: đầu trang cuộn theo trang nên trượt cùng; máy lớn đầu trang ghim nên đứng yên */
+@media (max-width: 767px), (max-height: 500px) and (orientation: landscape) { html.qs-all body > #appHeader > div > :not(#appNav), html.qs-all body > #appHeader::before, html.qs-all body > #appHeader::after { transform: translateX(var(--qs-x, 0)); } }
+html.qs-run #qsOld { transition: transform var(--qs-t, .3s) cubic-bezier(.22,.8,.25,1), opacity var(--qs-t, .3s) ease-out; }
+html.qs-run body > main, html.qs-run body > main > .tab-panel:not(.hidden), html.qs-run body > #appHeader > div > :not(#appNav), html.qs-run body > #appHeader::before, html.qs-run body > #appHeader::after { transition: transform var(--qs-t, .3s) cubic-bezier(.22,.8,.25,1) !important; }
+#navThumb.qs-th { transition: none !important; animation: none !important; }

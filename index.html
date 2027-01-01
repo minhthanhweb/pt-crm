@@ -3444,11 +3444,11 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Email</label>
-                        <input id="accUsername" type="email" autocomplete="email" placeholder="VD: ten@gmail.com" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                        <template class="acc-in"><input id="accUsername" type="email" autocomplete="email" placeholder="VD: ten@gmail.com" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300"></template>
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 mb-1">Mật khẩu (tối thiểu 6 ký tự)</label>
-                        <input id="accPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){handleCloudAuth(false)}" placeholder="Nhập mật khẩu..." class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                        <template class="acc-in"><input id="accPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter'){handleCloudAuth(false)}" placeholder="Nhập mật khẩu..." class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300"></template>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -3479,10 +3479,10 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 </div>
                 <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <div class="text-xs font-extrabold text-slate-700"><i class="fa-solid fa-key text-amber-600 mr-1"></i>Đổi mật khẩu</div>
-                    <input id="pwCurrent" type="password" autocomplete="current-password" placeholder="Mật khẩu hiện tại" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                    <template class="acc-in"><input id="pwCurrent" type="password" autocomplete="current-password" placeholder="Mật khẩu hiện tại" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300"></template>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input id="pwNew" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300">
-                        <input id="pwNew2" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" onkeydown="if(event.key==='Enter'){handleChangePassword()}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300">
+                        <template class="acc-in"><input id="pwNew" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300"></template>
+                        <template class="acc-in"><input id="pwNew2" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" onkeydown="if(event.key==='Enter'){handleChangePassword()}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-300"></template>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="button" onclick="handleChangePassword()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl cursor-pointer">Đổi mật khẩu</button>
@@ -5177,6 +5177,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         const lazyTabs = new Set(); /* mục đang ẩn chờ vẽ lại, xem renderAll */
         function switchTab(tabId) {
             navPend = '';
+            if (!switchTab.peek && window.qsDone) qsDone(); /* đang vuốt dở (ghi-nhanh-vuot.js): dọn trước. peek = mới hé xem lúc vuốt, chưa tính là đã sang */
             if (typeof uiWork !== 'undefined' && uiWork && UI_WORK_HIDE.includes(tabId)) tabId = 'tab1'; /* chế độ Ghi nhanh: mục bị ẩn thì về Khách */
             const prevTab = document.querySelector('.tab-panel:not(.hidden)')?.id;
             if (prevTab && prevTab !== tabId) tabScrollY[prevTab] = window.scrollY || 0; /* nhớ chỗ đang cuộn, quay lại thì về đúng chỗ */
@@ -5185,6 +5186,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             const panel = document.getElementById(tabId);
             if (panel) panel.classList.remove('hidden');
+            if (!switchTab.peek) document.documentElement.classList.remove('qs-noan');
             workApplyCv(tabId);
             if (tabId === 'tab8') lazyFlush(); else if (tabId === 'tab2' && lazyTabs.has(tabId)) renderFoodLibrary();
             lazyTabs.delete(tabId);
@@ -5194,14 +5196,15 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             if (tabId === 'tab4') renderProgression();
             if (tabId === 'tab5') renderSchedule();
             if (tabId === 'tab6') renderRevenue();
-            if (tabId !== 'tab7') ckSeenSnap = {};
+            if (switchTab.peek) { /* ghi-nhanh-vuot.js làm phần này khi sang hẳn */ }
+            else if (tabId !== 'tab7') ckSeenSnap = {};
             else if (window.notifyAsk) notifyAsk();
             if (tabId === 'tab7') renderCheckins();
             if (tabId === 'tab8') renderLib();
             if (prevTab !== tabId && typeof libClearFrom === 'function') libClearFrom();
             if (uiWork) renderToday();
             if (typeof selSave === 'function' && selRestored) selSave();
-            navMark(tabId); /* để cuối: đo menu sau khi vẽ xong mục, trình duyệt chỉ phải tính lại trang 1 lần */
+            if (!switchTab.peek) navMark(tabId); /* để cuối: đo menu sau khi vẽ xong mục, trình duyệt chỉ phải tính lại trang 1 lần */
         }
 
         /* Ô sáng kính lỏng trượt theo tab đang chọn (thanh menu đáy trên điện thoại dọc) */
@@ -12742,7 +12745,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             if (!shown || reduce) { g.classList.add('hidden'); promoStop(); return; }
             g.classList.add('gate-out');
             const root = document.documentElement; root.classList.remove('app-enter'); void root.offsetWidth; root.classList.add('app-enter');
-            setTimeout(() => { g.classList.add('hidden'); g.classList.remove('gate-out'); promoStop(); }, 520);
+            setTimeout(() => { g.classList.add('hidden'); g.classList.remove('gate-out'); promoStop(); document.getElementById('gateBody').innerHTML = ''; /* bỏ ô mật khẩu khỏi trang, xem accInputs */ }, 520);
             setTimeout(() => root.classList.remove('app-enter'), 1200);
         }
         function renderGate(state, info) {
@@ -13119,12 +13122,21 @@ service cloud.firestore {
             renderExpInfo();
         }
 
+        /* Ô email / mật khẩu chỉ có mặt khi bảng Tài khoản (hoặc màn đăng nhập) đang mở. Để sẵn trong trang thì Chrome tưởng các ô Kg, reps
+           là ô đăng nhập, bấm vào là hiện bảng mật khẩu đã lưu che mất ô */
+        function accInputs(on) {
+            document.querySelectorAll('#accountModal template.acc-in').forEach(t => {
+                const x = t.nextElementSibling, has = x && x.tagName === 'INPUT';
+                if (on && !has) t.after(t.content.cloneNode(true)); else if (!on && has) x.remove();
+            });
+        }
         function openAccountModal() {
+            accInputs(true);
             updateAccountUI();
             ['accErr', 'accInfo', 'pwErr', 'pwInfo'].forEach(id => { const x = document.getElementById(id); if (x) x.textContent = ''; });
             document.getElementById('accountModal').classList.replace('hidden', 'flex');
         }
-        function closeAccountModal() { document.getElementById('accountModal').classList.replace('flex', 'hidden'); }
+        function closeAccountModal() { accInputs(false); document.getElementById('accountModal').classList.replace('flex', 'hidden'); }
         /* Cài đặt (chạm 1 lần vào logo): mở từ đây sang Tài khoản, Sáng/Tối, Bảng màu */
         function settingsFill() {
             const acc = appState.account;
@@ -13901,7 +13913,7 @@ service cloud.firestore {
             // đánh dấu đã xem
             const maxU = docs.reduce((a, d) => Math.max(a, d.updatedAt || 0), 0);
             if (ckSeenSnap[cid] == null) ckSeenSnap[cid] = sh.seenAt || 0;
-            if (maxU > (sh.seenAt || 0) && !(window.PTTour && PTTour.peek)) { /* đang xem nhanh cả app thì không tính là đã xem */ sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
+            if (maxU > (sh.seenAt || 0) && !(window.PTTour && PTTour.peek) && !switchTab.peek) { /* đang xem nhanh cả app, hoặc mới vuốt hé sang, thì không tính là đã xem */ sh.seenAt = maxU; saveState(); ckUpdateBadge(); }
         }
 
         /* ---- Ảnh tiến độ: danh sách lấy thẳng từ Storage (đủ cả ảnh cũ hơn 60 ngày), chỉ tải khi đang mở khách đó ---- */
@@ -14252,7 +14264,7 @@ service cloud.firestore {
                 setBadge('ĐANG ĐĂNG NHẬP…', 'busy');
                 if (isRegister) await window.FB.register(email, pw);
                 else await window.FB.login(email, pw);
-                document.getElementById('accPassword').value = '';
+                { const x = document.getElementById('accPassword'); if (x) x.value = ''; }
                 if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
                 closeAccountModal();
             } catch (e) {
@@ -14309,7 +14321,7 @@ service cloud.firestore {
             if (!window.FB || !window.FB.user()) { errEl.textContent = 'Bạn cần đăng nhập trước.'; return; }
             try {
                 await window.FB.changePassword(cur, n1);
-                ['pwCurrent', 'pwNew', 'pwNew2'].forEach(id => { document.getElementById(id).value = ''; });
+                ['pwCurrent', 'pwNew', 'pwNew2'].forEach(id => { const x = document.getElementById(id); if (x) x.value = ''; });
                 infoEl.textContent = 'Đã đổi mật khẩu thành công!';
                 showToast('Đã đổi mật khẩu thành công!');
             } catch (e) {
@@ -14617,6 +14629,7 @@ service cloud.firestore {
      ========================================================================= -->
 <script src="photo-progress.js"></script>
 <script src="ghi-nhanh-ta.js"></script>
+<script src="ghi-nhanh-vuot.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider }
@@ -15402,7 +15415,7 @@ window.appNotify = function (title, body, tag) {
     function simpleSwipeInit() {
         let S = null;
         const panel = () => document.querySelector('.tab-panel:not(.hidden)');
-        const ok = (t) => document.documentElement.dataset.ui === 'simple' && !TMR.ov && panel() && !panel().dataset.cv
+        const ok = (t) => document.documentElement.dataset.ui === 'simple' && !uiWork && !TMR.ov && panel() && !panel().dataset.cv
             && !document.querySelector('.fixed.inset-0:not(.hidden):not(#accessGate), .whl-ov, .lp-ov, #sdPopWrap, #mealXlModal, #progRpModal')
             && document.getElementById('accessGate')?.classList.contains('hidden') !== false
             && t instanceof Element && !t.closest('header, #appNav, input, select, textarea, table, .overflow-x-auto, .lq-seg, .tmr-ov');

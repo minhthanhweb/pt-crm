@@ -1819,6 +1819,7 @@
         '= giữ mức': '= keep level',
         '= lần trước': '= last time',
         'Set trước': 'Previous set',
+        'Chọn số kg': 'Pick the weight',
         'Chọn nhanh': 'Quick pick',
         'Chọn nhanh số kg và reps, set {n}': 'Quick pick weight and reps, set {n}',
         'App tự chia từ thực đơn phía trên. Sửa món hoặc gram ở trên thì bảng này tự cập nhật.': 'The app splits it from the menu above. Change foods or grams above and this table updates.',
