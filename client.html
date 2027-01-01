@@ -272,7 +272,7 @@ html.has-nav .gr-bub{bottom:calc(166px + env(safe-area-inset-bottom))}
 .g{display:contents}
 /* ---- Chuyển cảnh giữa các mục (pgOpen trong phần script): trang mới trượt vào như tấm thẻ, trang cũ lùi lại phía sau ---- */
 .body{touch-action:pan-y}
-html.pg-on{overflow-x:hidden}html.pg-on .wrap{overflow:clip}
+html.pg-on{overflow-x:hidden}html.pg-on .wrap:not(.pg-new){overflow:clip}
 .wrap.pg-new{position:fixed;inset:0;z-index:5;min-height:0;overflow:hidden}
 .pg-new .body{flex:1 0 auto!important;background:var(--bg);border-radius:24px;box-shadow:0 0 36px rgba(15,23,42,.24);will-change:transform}
 .pg-new.pg-all{background:var(--bg);border-radius:24px;box-shadow:0 0 36px rgba(15,23,42,.24);will-change:transform}.pg-new.pg-all .body{box-shadow:none}
@@ -1367,7 +1367,7 @@ function verHtml() {
 }
 function render() {
     const y = ['.g-a', '.g-c'].map((q) => { const e = document.querySelector(q); return [q, e ? e.scrollTop : 0]; }); draw(); navPaint(); if (window.festPaint) festPaint();
-    if (PG) { PG.dirty = true; pgPaint(); } /* có số mới về đúng lúc đang chuyển cảnh */
+    if (PG) { PG.dirty = true; if (PG.all) PG.nw.scrollTop = PG.y; pgPaint(); } /* có số mới về đúng lúc đang chuyển cảnh */
     y.forEach((p) => { const e = p[1] && document.querySelector(p[0]); if (e) e.scrollTop = p[1]; }); /* cột đang cuộn dở thì giữ chỗ */
 }
 function draw() {
@@ -1816,6 +1816,11 @@ document.addEventListener('change', (ev) => {
     wkChg = { k: id + '|' + sn, at: Date.now() }; wkPut(id, sn, el.value);
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.wk) ev.target.blur(); });
+/* ---- Mỗi mục nhớ chỗ đang xem (cuộn trang + 2 cột khi xoay ngang), đổi qua đổi lại thì về đúng chỗ. Chỉ nhớ trong lần mở này ---- */
+const POS = {}, POS_COL = ['.g-a', '.g-c'];
+function posSave() { POS[S.tab] = { y: scrollY, c: POS_COL.map((q) => { const e = $('root').querySelector(q); return e ? e.scrollTop : 0; }) }; }
+const posY = (v) => POS[v] && !EMB ? POS[v].y : 0; /* bản nhúng: menu nằm trên đầu trang, khung ngoài tự cuộn */
+function posCols(v) { if (POS[v]) POS_COL.forEach((q, i) => { const e = $('root').querySelector(q); if (e) e.scrollTop = POS[v].c[i]; }); }
 /* ---- Chuyển cảnh giữa các mục ----
    Trang mới được vẽ vào 1 khung riêng nằm trên (id root), trang cũ giữ nguyên bên dưới (id pgOld) nên bỏ dở giữa chừng thì không mất gì.
    p: 0 = còn ở trang cũ, 1 = đã sang trang mới. Đầu trang đứng yên; nếu đang cuộn xuống thì cả trang cùng trượt (all).
@@ -1824,11 +1829,12 @@ let PG = null;
 const pgOff = () => matchMedia('(prefers-reduced-motion:reduce)').matches; /* máy tắt hiệu ứng: đổi mục ngay như cũ */
 function pgOpen(v) {
     pgDone(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
-    const T = tabList(), at = T.indexOf(S.tab), old = $('root'), nw = document.createElement('div'), all = scrollY > 4 && !EMB, hh = old.querySelector('.hdr').offsetHeight;
-    PG = { from: S.tab, at, dir: T.indexOf(v) > at ? 1 : -1, old, nw, all, p: 0, to: 0, hh };
+    const T = tabList(), at = T.indexOf(S.tab), old = $('root'), nw = document.createElement('div'), all = (scrollY > 4 || posY(v) > 4) && !EMB, hh = old.querySelector('.hdr').offsetHeight;
+    posSave(); PG = { y: posY(v), from: S.tab, at, dir: T.indexOf(v) > at ? 1 : -1, old, nw, all, p: 0, to: 0, hh };
     old.style.transformOrigin = '50% ' + (scrollY + innerHeight / 2) + 'px';
     old.id = 'pgOld'; nw.id = 'root'; nw.className = 'wrap pg-new' + (all ? ' pg-all' : ''); old.before(nw); document.documentElement.classList.add('pg-on');
-    S.tab = v; draw(); pgPaint();
+    S.tab = v; draw(); if (window.festPaint) festPaint(); pgPaint(); /* festPaint: điền hình nút ngày lễ ở đầu trang mới */
+    posCols(v); if (all) nw.scrollTop = PG.y;
 }
 function pgParts(g) { const q = (r, s) => r.querySelector(s); return { a: g.all ? g.nw : q(g.nw, '.body'), b: g.all ? g.old : q(g.old, '.body'), ha: q(g.nw, '.hdr'), hb: q(g.old, '.hdr') }; }
 function pgPaint() {
@@ -1848,7 +1854,7 @@ function pgDone() {
     const g = PG; if (!g) return; PG = null; clearTimeout(g.t); document.documentElement.classList.remove('pg-on');
     const keep = g.to ? g.nw : g.old; (g.to ? g.old : g.nw).remove(); keep.id = 'root'; keep.className = 'wrap';
     [keep, keep.querySelector('.body'), keep.querySelector('.hdr')].forEach((e) => e && ['transform', 'transformOrigin', 'opacity', 'transition', 'minHeight'].forEach((k) => { e.style[k] = ''; }));
-    if (g.to) scrollTo(0, 0); else { S.tab = g.from; if (g.dirty) return render(); }
+    if (g.to) scrollTo(0, g.y); else { S.tab = g.from; if (g.dirty) return render(); }
     navPaint(); if (window.festPaint) festPaint();
 }
 function navBack(from, to) { if (!NAV) return; NAV.classList.remove('slide'); NAV.style.setProperty('--from', from); NAV.style.setProperty('--to', to); void NAV.offsetWidth; NAV.classList.add('slide'); }
@@ -1857,9 +1863,9 @@ function tabGo(v, from) {
     if (PG) pgDone();
     if (S.tab === v || !tabList().includes(v)) return;
     if (!pgOff()) { const f = from || tabList().indexOf(S.tab) * 100 + '%'; pgOpen(v); S.tabFrom = f; return pgDrop(true); }
-    S.tabFrom = from || tabList().indexOf(S.tab) * 100 + '%'; S.tab = v; if (navigator.vibrate) navigator.vibrate(6);
+    S.tabFrom = from || tabList().indexOf(S.tab) * 100 + '%'; posSave(); S.tab = v; if (navigator.vibrate) navigator.vibrate(6);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); /* ô đang gõ dở được lưu trước khi đổi mục */
-    render(); scrollTo(0, 0);
+    render(); posCols(v); scrollTo(0, posY(v));
 }
 /* Thanh gạt (menu đáy + segHtml): gẩy nhẹ từ 10px là sang mục bên cạnh, không cần kéo hết ô; kéo xa thì dừng ở ô gần nhất; đưa ngón tay quay ngược lại thì thôi */
 function flickMove(t, x, n) {
