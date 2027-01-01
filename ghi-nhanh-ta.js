@@ -17,7 +17,7 @@ const rhT = (s) => esc(s.split('|')[document.documentElement.lang === 'en' ? 1 :
 const kgN = (v) => { const m = String(v == null ? '' : v).replace(',', '.').match(/^\s*(\d+(\.\d+)?)/); return m ? parseFloat(m[1]) : null; };
 const kgS = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 const $q = (q) => document.querySelector('#tab4 ' + q);
-let L = [], cid = '', vw = 1, minW = 1, sel = '', segFrom = ''; /* L: các buổi của khách đang chọn; vw: tuần đang xem; sel: id buổi đang mở */
+let L = [], cid = '', vw = 1, minW = 1, sel = '', segFrom = '', auto = false; /* L: các buổi của khách đang chọn; vw: tuần đang xem; sel: id buổi đang mở; auto: app tự chọn buổi, tới khi HLV bấm vào bảng */
 
 /* ---- Số liệu ---- */
 const cli = () => appState.clients.find((c) => c.id === cid);
@@ -132,8 +132,10 @@ function head(box) { box.innerHTML = '<div class="qk" style="flex:1">' + seg('vi
 function render(wrap) {
     const wk = progWk(), fresh = cid !== selectedProgOwnerId, first = !cid; cid = selectedProgOwnerId; vw = wk.viewingWeek; minW = Math.max(1, wk.currentWeek - 3);
     L = shareWorkoutList(cid); if (!L.length) return false;
-    /* vừa đổi khách: mở sẵn buổi đang ghi dở, không có thì buổi nên tập tiếp. Vừa mở app thì giữ buổi đang xem lần trước */
-    if (fresh) { sel = ''; if (!first || progDayPick === 1) { const c = L.filter((d) => !fin(d) && count(d).done).pop() || next(); if (c) { sel = c.id; progDayPick = c.no; } } }
+    /* vừa đổi khách: mở sẵn buổi đang ghi dở, không có thì buổi nên tập tiếp. Vừa mở app thì giữ buổi đang xem lần trước.
+       Số khách ghi tải về sau vài giây nên còn chọn lại tới khi HLV bấm vào bảng (auto) */
+    if (fresh) { sel = ''; auto = !first || progDayPick === 1; }
+    if (auto && progDayPick) { const c = L.filter((d) => !fin(d) && count(d).done).pop() || next(); if (c) { sel = c.id; progDayPick = c.no; } }
     if (progDayPick) if (cur().no !== progDayPick || !L.some((d) => d.id === sel)) sel = (L.find((d) => d.no === progDayPick && !fin(d)) || L.find((d) => d.no === progDayPick) || L[0]).id;
     if (!progDayPick) return false;
     const d = cur(), nos = new Set(L.map((x) => x.no)).size, cols = nos > 6 ? Math.ceil(nos / 2) : Math.max(nos, 3); progDayPick = d.no;
@@ -165,7 +167,7 @@ function put(id, sn, v, r) {
 }
 let chg = { k: '', at: 0 };
 document.addEventListener('change', (ev) => {
-    const el = ev.target, k = el.dataset && el.dataset.qk; if (!k || k === 'note') return; const id = el.dataset.id, sn = +el.dataset.sn;
+    const el = ev.target, k = el.dataset && el.dataset.qk; if (!k || k === 'note') return; auto = false; const id = el.dataset.id, sn = +el.dataset.sn;
     if (k === 'r') { const keep = repAt(id, sn, vw), r = el.value.replace(/\D/g, '').slice(0, 3); if (r !== keep) { setRep(id, sn, r); taSnap(cid); saveState(); } return paint(id, sn); }
     chg = { k: id + '|' + sn, at: Date.now() }; put(id, sn, el.value);
 });
@@ -173,7 +175,7 @@ document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.isC
 let noteT = 0;
 document.addEventListener('input', (ev) => { if (ev.target.id !== 'qkNote') return; const q = qlEdit().fb, id = cur().id; (q[id] || (q[id] = {})).note = ev.target.value.trim(); clearTimeout(noteT); noteT = setTimeout(saveState, 600); });
 document.addEventListener('click', (ev) => {
-    const b = ev.target.closest && ev.target.closest('#tab4 [data-qa]'); if (!b) return;
+    const b = ev.target.closest && ev.target.closest('#tab4 [data-qa]'); if (!b) return; auto = false;
     const a = b.dataset.qa, v = b.dataset.v, id = b.dataset.id, sn = +b.dataset.sn, d = cur();
     if (b.dataset.from) segFrom = { a, at: +b.dataset.from };
     if (a === 'view') return progPickDay(v ? 0 : (d && d.no) || 1);
