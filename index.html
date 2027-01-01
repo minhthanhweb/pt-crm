@@ -1001,8 +1001,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         /* Thanh chọn khách */
         #workBar { display: none; }
         /* Ghi nhanh, đổi khách (workPick): nội dung mờ đi lúc bánh xe thu lại rồi hiện dần. Chừa sẵn chỗ thanh cuộn để trang dài / ngắn không xô ngang */
-        /* Ghi nhanh > Lịch: bỏ ghi chú màu từng khách; xem Tất cả khách thì chỉ có lịch, lộ trình 1 khách nằm ở Khách đang chọn */
-        html[data-work] #schedOvLegend, html[data-work] #tab5[data-ov="all"] > #schedCfgCard, html[data-work] #tab5[data-ov="all"] > #schedMainCol { display: none !important; }
+        /* Ghi nhanh > Lịch: bỏ ghi chú màu từng khách; xem Tất cả khách thì chỉ có lịch (không có ô Khách), lộ trình 1 khách nằm ở Khách đang chọn */
+        html[data-work] #schedOvLegend, html[data-work] #tab5[data-ov="all"] div:has(> #schedOvClientSel), html[data-work] #tab5[data-ov="all"] > #schedCfgCard, html[data-work] #tab5[data-ov="all"] > #schedMainCol { display: none !important; }
         @media (hover: hover) and (pointer: fine) { html[data-work] { scrollbar-gutter: stable; } }
         html[data-work] .tab-panel { transition: opacity .2s ease; }
         html[data-work].wk-swap .tab-panel { opacity: 0; pointer-events: none; transition-duration: .16s; }
