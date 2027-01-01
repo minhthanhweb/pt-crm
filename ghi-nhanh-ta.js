@@ -4,7 +4,7 @@
    - Plan: shareWorkoutList(khách), đúng dữ liệu trang khách nhận. Số kg: clientWeights theo tuần đang xem, ghi bằng progUpdateWeight như bảng cũ.
    - Reps, buổi đã xong, cảm nhận HLV ghi: khách.ql['ngày T2 của tuần'] = { r: { id bài: { set: reps } }, done: { id buổi: giờ xong }, fb: { id buổi: { e: 1-4, note } } }, giữ 4 tuần như số tạ.
      Khách tự ghi reps / bấm hoàn thành trên link riêng thì cũng hiện ở đây.
-   - Chọn buổi dùng chung progDayPick: 0 = Cả tuần (bảng cũ), n = buổi n.
+   - Chọn buổi dùng chung progDayPick: 0 = Cả plan (chỉ để xem), n = buổi n.
    Kiểu dáng: ghi-nhanh-ta.css.
    ===================================================================== */
 window.QK = (function () {
@@ -109,7 +109,7 @@ function rowHtml(e, sn) {
 }
 function exHtml(e, k) {
     const n = sets(e), all = Array.from({ length: n }, (_, i) => i + 1), vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
-    return '<div class="wt-ex' + (exDone(e) ? ' done' : '') + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + esc(String(e.c || '').trim().slice(0, 3) || k + 1) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(meta(e)) + '</div></div>' +
+    return '<div class="wt-ex' + (exDone(e) ? ' done' : '') + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + code(e, k) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(meta(e)) + '</div></div>' +
         (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>' +
         (e.note ? '<div class="wt-note"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></div>' : '') +
         (e.x ? '' : (e.f && !all.some((i) => last(e, i)) ? '<div class="note">Làm mới, ghi lại từ đầu</div>' : '') +
@@ -126,9 +126,24 @@ function endHtml(d) {
         (nx ? '<button type="button" class="btn block" data-qa="go" data-v="' + esc(nx.id) + '">Tiếp theo: ' + name(nx) + '</button>' : '') +
         (at.own ? '<button type="button" class="btn ghost" data-qa="edit">Sửa cảm nhận, ghi chú</button>' : '');
 }
-/* Thanh gạt Từng buổi | Cả tuần */
-function head(box) { box.innerHTML = '<div class="qk" style="flex:1">' + seg('view', [['', 'Từng buổi'], ['1', 'Cả tuần']], progDayPick ? '' : '1') + '</div>'; box.classList.remove('hidden'); }
-/* Trả về false khi đang xem Cả tuần hoặc chưa có plan: renderProgression vẽ bảng cũ */
+/* Cả plan: mọi buổi trên 1 trang, chỉ để xem. Mỗi buổi 1 bảng; cột Nghỉ, Video chỉ có khi buổi đó có dữ liệu */
+const setsN = (d) => d.ex.reduce((t, e) => t + sets(e), 0), code = (e, i) => esc(String(e.c || '').trim().slice(0, 3) || i + 1);
+function allHtml() {
+    return '<div class="card"><div class="h2" style="font-size:18px">Toàn bộ plan tập</div><div class="wt-sum"><div><b>' + L.length + '</b>Số buổi</div><div><b>' + L.reduce((t, d) => t + d.ex.length, 0) + '</b>Số bài</div><div><b>' + L.reduce((t, d) => t + setsN(d), 0) + '</b>Số set</div></div>' +
+        (L.length > 1 ? '<div class="wa-ix">' + L.map((d) => '<button type="button" data-qa="jump" data-v="' + esc(d.id) + '"><span><small>' + name(d) + '</small><b>' + esc(d.t) + '</b></span><em data-no-tr>' + d.ex.length + rhT(' bài| ex.') + '</em><em data-no-tr>' + setsN(d) + rhT(' set| sets') + '</em><em aria-hidden="true">›</em></button>').join('') + '</div>' : '') +
+        '</div><div class="qk-x">' + L.map(tblHtml).join('') + '</div>';
+}
+function tblHtml(d) {
+    const link = (e) => /^https?:\/\//i.test(e.v || '') ? e.v : '', rest = d.ex.some((e) => e.rest), vid = d.ex.some(link), at = (doneOf(d) || {}).at;
+    return '<div class="card wa-s" data-day="' + esc(d.id) + '"><div class="row wa-h" style="align-items:flex-start"><div style="min-width:0"><div class="note" style="font-weight:700">' + name(d) + '</div><div class="h2" style="font-size:17px;overflow-wrap:anywhere">' + esc(d.t) + '</div><div class="note">' + d.ex.length + ' bài · ' + setsN(d) + ' set</div></div>' + (fin(d) ? '<span class="ml-now" data-no-tr>✓ ' + (at ? progDM(new Date(at)) : rhT('Đủ|Done')) + '</span>' : '') + '</div>' +
+        '<table class="wa-t"><thead data-no-tr><tr><th class="i">#</th><th class="n">' + rhT('Bài tập|Exercise') + '</th><th class="s">' + rhT('Set|Sets') + '</th><th class="r">Reps</th>' + (rest ? '<th class="z">' + rhT('Nghỉ|Rest') + '</th>' : '') + (vid ? '<th class="v">Video</th>' : '') + '</tr></thead>' +
+        d.ex.map((e, i) => '<tbody><tr><td class="i" data-no-tr>' + code(e, i) + '</td><td class="n" data-no-tr>' + esc(e.n) + '</td><td class="s">' + (e.x ? Number(e.s) || 1 : sets(e)) + '</td><td class="r"><span>' + esc(e.r || '?') + '</span>' + (e.rir ? '<small>' + esc(e.rir) + '</small>' : '') + '</td>' + (rest ? '<td class="z">' + esc(e.rest || '–') + '</td>' : '') +
+            (vid ? '<td class="v">' + (link(e) ? '<a class="wt-vid" href="' + esc(link(e)) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + '</a>' : '') + '</td>' : '') + '</tr>' +
+            (e.note ? '<tr class="nt"><td></td><td colspan="' + (3 + rest + vid) + '"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></td></tr>' : '') + '</tbody>').join('') + '</table></div>';
+}
+/* Thanh gạt Từng buổi | Cả plan */
+function head(box) { box.innerHTML = '<div class="qk" style="flex:1">' + seg('view', [['', 'Từng buổi'], ['1', 'Cả plan']], progDayPick ? '' : '1') + '</div>'; box.classList.remove('hidden'); }
+/* Trả về false khi chưa có plan */
 function render(wrap) {
     const wk = progWk(), fresh = cid !== selectedProgOwnerId, first = !cid; cid = selectedProgOwnerId; vw = wk.viewingWeek; minW = Math.max(1, wk.currentWeek - 3);
     L = shareWorkoutList(cid); if (!L.length) return false;
@@ -137,7 +152,7 @@ function render(wrap) {
     if (fresh) { sel = ''; auto = !first || progDayPick === 1; }
     if (auto && progDayPick) { const c = L.filter((d) => !fin(d) && count(d).done).pop() || next(); if (c) { sel = c.id; progDayPick = c.no; } }
     if (progDayPick) if (cur().no !== progDayPick || !L.some((d) => d.id === sel)) sel = (L.find((d) => d.no === progDayPick && !fin(d)) || L.find((d) => d.no === progDayPick) || L[0]).id;
-    if (!progDayPick) return false;
+    if (!progDayPick) { wrap.innerHTML = '<div class="qk"><div class="qk-b">' + allHtml() + '</div></div>'; return true; }
     const d = cur(), nos = new Set(L.map((x) => x.no)).size, cols = nos > 6 ? Math.ceil(nos / 2) : Math.max(nos, 3); progDayPick = d.no;
     wrap.innerHTML = '<div class="qk"><div class="qk-b"><div class="wk-ds' + (cols === 6 ? ' n6' : '') + '" id="qkBar" style="--c:' + cols + '">' + barHtml() + '</div><div id="qkCa">' + caHtml() + '</div><div class="card" id="qkHead">' + headHtml(d) + '</div><div class="qk-x">' + d.ex.map(exHtml).join('') +
         '</div><div class="card" id="qkEnd">' + endHtml(d) + '</div><div class="note" style="text-align:center">Số tạ tự lưu và vào thẳng bảng Tăng tạ.</div></div></div>';
@@ -180,6 +195,7 @@ document.addEventListener('click', (ev) => {
     if (b.dataset.from) segFrom = { a, at: +b.dataset.from };
     if (a === 'view') return progPickDay(v ? 0 : (d && d.no) || 1);
     if (a === 'day' || a === 'ca' || a === 'go') { sel = v; progDayPick = cur().no; redraw(); selSave(); if (a === 'go') $q('#qkHead').scrollIntoView({ block: 'center' }); return; }
+    if (a === 'jump') { const c = [...document.querySelectorAll('#tab4 .wa-s')].find((x) => x.dataset.day === v); if (c) c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
     if (a === 'pick') return pick(id, sn, b);
     if (a === 'bw') return put(id, 1, 'BW');
     if (a === 'ok') {

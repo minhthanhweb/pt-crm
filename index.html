@@ -11115,7 +11115,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 document.getElementById('progDaysContainer').innerHTML = `<div class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Chưa có khách hàng. Hãy thêm khách ở <strong>Thông tin khách</strong> và tạo Plan Tập ở <strong>Mục 3</strong> để theo dõi tạ.</div>`;
                 return;
             }
-            /* Ghi nhanh: giao diện giống trang khách (ghi-nhanh-ta.js). Cả tuần thì vẫn là bảng bên dưới */
+            /* Ghi nhanh: giao diện giống trang khách (ghi-nhanh-ta.js). */
             const quick = uiWork && window.QK && selectedProgOwnerId !== 'PT_SELF' && shareWorkoutDays(selectedProgOwnerId).length > 0;
             if (quick && QK.render(document.getElementById('progDaysContainer'))) { QK.head(dayTabs); document.getElementById('progChartBox').innerHTML = ''; return; }
             let daysToShow = [];
@@ -11145,7 +11145,7 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
                 daysToShow.forEach(d => { if (!(d.no in titles)) titles[d.no] = d.title || ''; });
                 dayTabs.innerHTML = '<div class="lq-chips" data-lqk="prog"><i class="lq-thumb" aria-hidden="true"></i>' + chip(0, 'Cả tuần', `${nDays} buổi`) + Array.from({ length: nDays }, (_, k) => chip(k + 1, `Buổi ${k + 1}`, titles[k + 1])).join('') + '</div>';
                 dayTabs.classList.remove('hidden');
-                if (quick) QK.head(dayTabs); else lqChipsSync(dayTabs.firstChild, 'prog');
+                lqChipsSync(dayTabs.firstChild, 'prog');
                 if (progDayPick > 0) daysToShow = daysToShow.filter(d => d.no === progDayPick);
             }
 

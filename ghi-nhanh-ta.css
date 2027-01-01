@@ -161,6 +161,22 @@ html .qk.wt-tm.pause{--rg:#fbbf24}
 @media (max-width:385px){.qk .wt-g{grid-template-columns:26px minmax(44px,1fr) 88px 52px 44px;gap:6px}}
 @media (max-width:350px){.qk .wt-g input{font-size:16px;letter-spacing:-.4px}.qk .wt-g{grid-template-columns:22px minmax(36px,1fr) 82px 46px 44px;gap:6px}}
 .qk .msg.err{color:var(--red);font-weight:600}
+/* Cả plan: mỗi buổi 1 bảng (.wa-t), đầu trang có mục lục các buổi (.wa-ix) */
+.qk .ml-now{display:inline-block;font-size:11px;font-weight:700;color:var(--acc);background:var(--tint);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.qk .wa-s{gap:0;padding:0;overflow:hidden;scroll-margin-top:calc(84px + env(safe-area-inset-top))}.qk .wa-h{padding:14px 14px 12px}
+.qk .wa-t{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px;line-height:1.35;font-variant-numeric:tabular-nums}
+.qk .wa-t th{background:var(--tint);color:var(--mute);font-size:11.5px;font-weight:700;padding:8px 3px;text-align:center;white-space:nowrap}
+.qk .wa-t td{padding:9px 3px;text-align:center;vertical-align:middle;font-weight:700;overflow-wrap:anywhere}
+.qk .wa-t tbody{border-top:1px solid var(--row)}.qk .wa-t tbody:nth-of-type(even){background:var(--soft)}
+.qk .wa-t .n{text-align:left;padding-left:4px}.qk .wa-t td.n{font-weight:700}
+.qk .wa-t .i{width:32px;padding-left:10px;color:var(--mute);font-size:12.5px}.qk .wa-t .s{width:34px}.qk .wa-t .r{width:58px}.qk .wa-t .z{width:50px}.qk .wa-t .v{width:46px;padding:0 4px 0 0}
+.qk .wa-t td.z{font-weight:500;color:var(--mute);font-size:13px}.qk .wa-t td small{display:block;font-size:11px;font-weight:600;color:var(--mute)}
+.qk .wa-t .wt-vid{width:42px;min-width:42px;margin:0;padding:0;justify-content:center}
+.qk .wa-t .nt td{padding:0 12px 10px 4px;text-align:left;font-size:12.5px;font-weight:500;color:var(--yl)}
+@media (max-width:359px){.qk .wa-t{font-size:12.5px}.qk .wa-t .i{width:26px;padding-left:6px}.qk .wa-t .s{width:28px}.qk .wa-t .r{width:44px}.qk .wa-t .z{width:38px}.qk .wa-t .v{width:38px;padding:0}.qk .wa-t th{font-size:10.5px;padding:8px 1px}.qk .wa-t td{padding:9px 1px}.qk .wa-t .wt-vid{width:38px;min-width:38px}}
+.qk .wa-ix{display:flex;flex-direction:column}
+.qk .wa-ix button{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 12px;gap:6px;align-items:center;min-height:46px;padding:7px 0;border:0;border-top:1px solid var(--row);background:none;color:inherit;text-align:right;font-size:13px;line-height:1.3;font-variant-numeric:tabular-nums}
+.qk .wa-ix button>:first-child{text-align:left}.qk .wa-ix b{display:block;font-size:14px;overflow-wrap:anywhere}.qk .wa-ix small{font-size:12px;color:var(--mute)}.qk .wa-ix em{font-style:normal;color:var(--mute)}
 
 /* ---- Riêng cho app HLV ---- */
 .qk,.qk *{box-sizing:border-box}
