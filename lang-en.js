@@ -3094,6 +3094,8 @@
         'Set đã ghi': 'Sets logged',
         'Tổng kg đã nâng': 'Total kg lifted',
         'Bài tăng tạ': 'Lifts improved',
+        'Bài đã tập': 'Exercises done',
+        'Tập lại buổi này hôm nay': 'Redo this workout today',
         'Sửa cảm nhận, ghi chú': 'Edit feedback and notes',
         'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.': 'Weights save automatically and your coach sees them right away.',
         'Số tạ tự lưu và vào thẳng bảng Tăng tạ.': 'Weights save automatically and go straight to Progression.',
