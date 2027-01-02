@@ -154,7 +154,7 @@
     }
     /* Đổi góc chụp: giữ ngày đang xem nếu ngày đó có góc này, không thì lấy ảnh đầu và ảnh cuối */
     function setSlot(slot, wantB) {
-        V.slot = slot;
+        V.slot = slot; V.zoom = null;
         const d = daysOf(slot); wantB = wantB || V.b;
         V.b = d.includes(wantB) ? wantB : d[d.length - 1];
         const before = d.filter((x) => x < V.b);
@@ -183,13 +183,58 @@
         if (!V.b) h += '<div class="pp-none">Chưa có ảnh nào.</div>';
         else if (slide) h += '<div class="pp-slide" style="--cut:' + V.cut + '%">' + thumb(has(V.a, V.slot), 'Trước') + '<div class="pp-over">' + thumb(has(V.b, V.slot), 'Sau') + '</div><span class="pp-tag">Trước</span><span class="pp-tag pp-r">Sau</span><i class="pp-bar" role="slider" tabindex="0" aria-label="Kéo để so" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(V.cut) + '"></i></div>';
         else h += '<div class="pp-duo">' + pane(V.a, 'a') + pane(V.b, 'b') + '</div>';
-        h += '</div><div class="pp-ctl"><div class="pp-seg">' + seg('side', 'Cạnh nhau') + seg('slide', 'Kéo để so') + '</div>';
-        h += '<div class="pp-seg pp-angles">' + SLOTS.map((s) => '<button type="button" data-pp-act="slot" data-v="' + s[0] + '" class="' + (V.slot === s[0] ? 'on' : '') + '"' + (daysOf(s[0]).length ? '' : ' disabled') + '>' + s[1] + '</button>').join('') + '</div>';
+        h += '</div><div class="pp-ctl"><div class="pp-seg" data-seg="mode" style="--n:2"><i class="pp-pill"></i>' + seg('side', 'Cạnh nhau') + seg('slide', 'Kéo để so') + '</div>';
+        h += '<div class="pp-seg pp-angles" data-seg="slot" style="--n:' + SLOTS.length + '"><i class="pp-pill"></i>' + SLOTS.map((s) => '<button type="button" data-pp-act="slot" data-v="' + s[0] + '" class="' + (V.slot === s[0] ? 'on' : '') + '"' + (daysOf(s[0]).length ? '' : ' disabled') + '>' + s[1] + '</button>').join('') + '</div>';
         if (V.b) h += '<div class="pp-picks">' + picker(V.a, 'a') + picker(V.b, 'b') + '</div>';
         h += '<div class="pp-sum"></div></div>';
         V.el.innerHTML = h;
+        V.el.querySelectorAll('.pp-seg').forEach(pillPlace);
+        zoomShow(false);
         fill(V.el); paintSum();
     }
+    /* ---------- Thanh chọn có ô trắng: chạm để chọn, hoặc giữ rồi kéo ngang, thả ra là chọn ô gần nhất ----------
+       --n = số ô, --i = vị trí ô trắng (số lẻ khi đang kéo). V.pill nhớ vị trí cũ để ô trắng trượt tới chỗ mới sau khi vẽ lại. */
+    const segBtns = (box) => [...box.querySelectorAll('button')];
+    function pillPlace(box) {
+        const k = box.dataset.seg, pill = box.querySelector('.pp-pill'), bs = segBtns(box), i = Math.max(0, bs.findIndex((b) => b.classList.contains('on')));
+        const old = (V.pill = V.pill || {})[k];
+        pill.classList.toggle('off', !!bs[i].disabled);
+        if (old != null && old !== i) { pill.style.setProperty('--i', old); void pill.offsetWidth; }
+        pill.classList.add('go'); pill.style.setProperty('--i', i); V.pill[k] = i;
+    }
+    let segEnd = 0;   /* vừa kéo xong: bỏ cú click mà trình duyệt bắn kèm */
+    function segDrag(box, e) {
+        const bs = segBtns(box); if (e.button || bs.filter((b) => !b.disabled).length < 2) return;
+        const v = V, k = box.dataset.seg, pill = box.querySelector('.pp-pill'), from = V.pill[k], x0 = e.clientX, id = e.pointerId;
+        const step = bs[1].offsetLeft - bs[0].offsetLeft, left = box.getBoundingClientRect().left + bs[0].offsetLeft;
+        const at = (x) => (x - left - bs[0].offsetWidth / 2) / step;   /* ngón tay đang ở ô thứ mấy */
+        const grab = Math.abs(at(x0) - from) <= 0.5 ? at(x0) - from : 0;   /* nắm trúng ô trắng thì giữ nguyên chỗ nắm */
+        let pos = from, pick = from, on = false;
+        const near = () => bs.reduce((m, b, i) => (!b.disabled && (m < 0 || Math.abs(i - pos) < Math.abs(m - pos)) ? i : m), -1);
+        const move = (x) => {
+            if (x.pointerId !== id) return;
+            if (!on) { if (Math.abs(x.clientX - x0) < 6) return; on = true; pill.classList.remove('go'); box.classList.add('drag'); }
+            pos = Math.max(0, Math.min(bs.length - 1, at(x.clientX) - grab)); pill.style.setProperty('--i', pos);
+            const n = near(); if (n === pick) return;
+            pick = n; bs.forEach((b, i) => b.classList.toggle('on', i === n)); if (navigator.vibrate) navigator.vibrate(8);
+        };
+        const end = (x) => {
+            if (x.pointerId !== id) return;
+            removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+            if (V !== v || !box.isConnected) return;
+            if (!on) {   /* chỉ chạm: chọn luôn lúc nhấc tay, vì chạm ngay sau khi kéo thì trình duyệt hay nuốt mất click */
+                const b = x.type === 'pointerup' && e.target.closest('button'); if (!b || b.disabled) return;
+                segEnd = Date.now(); return choose(k, b.dataset.v);
+            }
+            segEnd = Date.now(); box.classList.remove('drag');
+            if (x.type === 'pointercancel') pick = from;
+            v.pill[k] = pos;
+            if (pick === from) { bs.forEach((b, i) => b.classList.toggle('on', i === from)); return pillPlace(box); }
+            choose(k, bs[pick].dataset.v);
+        };
+        addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    }
+    function choose(k, val) { if (k === 'mode') { V.mode = val; V.zoom = null; } else setSlot(val); paint(); }
     async function paintSum() {
         const v = V, a = V.a, b = V.b; if (!b) return;
         const w = async (d) => { try { return d && v.weight ? await v.weight(d) : null; } catch (e) { return null; } };
@@ -208,11 +253,10 @@
         V.armed = ''; paint();
     }
     async function onClick(e) {
-        const b = e.target.closest('[data-pp-act]'); if (!b || !V || b.disabled) return;
+        const b = e.target.closest('[data-pp-act]'); if (!b || !V || b.disabled || (b.closest('.pp-seg') && Date.now() - segEnd < 80)) return;
         const act = b.dataset.ppAct;
         if (act === 'close') return close();
-        if (act === 'mode') { V.mode = b.dataset.v; return paint(); }
-        if (act === 'slot') { setSlot(b.dataset.v); return paint(); }
+        if (act === 'mode' || act === 'slot') return choose(act, b.dataset.v);
         if (act === 'del') {
             const path = b.dataset.path, v = V;
             if (V.armed !== path) { V.armed = path; return paint(); }
@@ -226,12 +270,63 @@
         }
     }
     function onDrag(e) {
-        const box = e.target.closest('.pp-slide'); if (!box || !V) return;
+        const sg = V && e.target.closest('.pp-seg'); if (sg) return segDrag(sg, e);
+        const box = V && e.target.closest('.pp-slide, .pp-pane'); if (!box || e.button || !e.isPrimary) return;
+        if (tapTwice(box, e)) return;
+        const bar = box.querySelector('.pp-bar');
+        if (V.zoom && !(bar && Math.abs(e.clientX - bar.getBoundingClientRect().left) < 28)) return zoomPan(box, e);
+        if (!bar) return;
         e.preventDefault();
         const move = (x) => { const r = box.getBoundingClientRect(); setCut((x.clientX - r.left) / r.width * 100); };
         const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
         move(e); addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
     }
+    /* ---------- Phóng to: chạm / nhấp đúp vào ảnh để phóng đúng chỗ đó, lần nữa thì về cỡ cũ. Đang phóng thì kéo để xem chỗ khác.
+       Ảnh trước và ảnh sau luôn phóng cùng chỗ để so. V.zoom = { k: số lần, x, y: độ dời } | null ---------- */
+    const ZOOM = 2.5;
+    let tap = null;
+    function tapTwice(box, e) {
+        const t = tap, now = Date.now();
+        if (t && t.box === box && !t.moved && now - t.at < 350 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 30) {
+            tap = null; e.preventDefault();
+            if (t.cut !== V.cut && box.matches('.pp-slide')) setCut(t.cut);   /* lần chạm đầu đã kéo vạch so theo: trả về chỗ cũ */
+            zoomToggle(box, e); return true;
+        }
+        const me = tap = { box, x: e.clientX, y: e.clientY, at: now, cut: V.cut, moved: false };
+        const move = (x) => { if (Math.hypot(x.clientX - me.x, x.clientY - me.y) > 10) me.moved = true; };
+        const end = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+        addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+        return false;
+    }
+    function zoomToggle(box, e) {
+        if (V.zoom) V.zoom = null;
+        else {
+            const r = box.getBoundingClientRect();
+            if (![...box.querySelectorAll('img')].some((i) => i.naturalWidth)) return;
+            V.zoom = zoomFit(box, { k: ZOOM, x: (e.clientX - r.left) * (1 - ZOOM), y: (e.clientY - r.top) * (1 - ZOOM) });
+        }
+        zoomShow(true);
+    }
+    /* Không cho kéo ảnh ra khỏi khung; chiều nào ảnh nhỏ hơn khung thì để giữa */
+    function zoomFit(box, z) {
+        const i = [...box.querySelectorAll('img')].find((m) => m.naturalWidth), W = box.clientWidth, H = box.clientHeight; if (!i) return z;
+        const f = Math.min(W / i.naturalWidth, H / i.naturalHeight);
+        const lim = (v, full, img) => { const gap = (full - img) / 2; return z.k * img <= full ? full * (1 - z.k) / 2 : Math.max(full - z.k * (gap + img), Math.min(-z.k * gap, v)); };
+        return { k: z.k, x: lim(z.x, W, i.naturalWidth * f), y: lim(z.y, H, i.naturalHeight * f) };
+    }
+    function zoomShow(smooth) {
+        const st = V.el.querySelector('.pp-stage'), z = V.zoom;
+        st.classList.toggle('zoom', !!z); st.classList.toggle('glide', smooth);
+        st.querySelectorAll('.pp-img').forEach((i) => { i.style.transform = z ? 'translate(' + z.x + 'px,' + z.y + 'px) scale(' + z.k + ')' : ''; });
+    }
+    function zoomPan(box, e) {
+        e.preventDefault();
+        const v = V, z = V.zoom, x0 = e.clientX, y0 = e.clientY, id = e.pointerId;
+        const move = (x) => { if (x.pointerId !== id || V !== v || !V.zoom) return; V.zoom = zoomFit(box, { k: z.k, x: z.x + x.clientX - x0, y: z.y + x.clientY - y0 }); zoomShow(false); };
+        const end = (x) => { if (x.pointerId !== id) return; removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+        addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    }
+    addEventListener('resize', () => { if (V && V.zoom) { V.zoom = null; zoomShow(false); } });   /* xoay máy: về cỡ cũ */
     function setCut(n) {
         const box = V && V.el.querySelector('.pp-slide'); if (!box) return;
         V.cut = Math.max(0, Math.min(100, n)); box.style.setProperty('--cut', V.cut + '%');
@@ -262,7 +357,10 @@
 .pp-duo{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;height:100%;max-width:1100px}
 .pp-pane{position:relative;min-width:0;min-height:0;overflow:hidden;border-radius:6px;background:#15181d;display:flex;align-items:center;justify-content:center}
 .pp-ov .pp-img{object-fit:contain;position:absolute;inset:0}
-.pp-tag{position:absolute;z-index:2;top:8px;left:8px;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.62);font-size:12px;font-weight:700}
+.pp-stage .pp-img{transform-origin:0 0}.pp-stage.glide .pp-img{transition:transform .24s cubic-bezier(.3,.9,.3,1)}
+.pp-pane{touch-action:manipulation;cursor:zoom-in;user-select:none;-webkit-user-select:none}
+.pp-stage.zoom .pp-pane,.pp-stage.zoom .pp-slide{touch-action:none;cursor:grab}
+.pp-tag{pointer-events:none;position:absolute;z-index:2;top:8px;left:8px;padding:4px 10px;border-radius:6px;background:rgba(0,0,0,.62);font-size:12px;font-weight:700}
 .pp-tag.pp-r{left:auto;right:8px}
 .pp-none{padding:24px;text-align:center;font-size:14px;line-height:1.5;color:#a9b0b9;max-width:260px}
 .pp-slide{position:relative;height:100%;aspect-ratio:3/4;max-width:100%;overflow:hidden;border-radius:6px;background:#15181d;touch-action:none;cursor:ew-resize}
@@ -270,9 +368,13 @@
 .pp-bar{position:absolute;z-index:3;top:0;bottom:0;left:var(--cut);width:2px;margin-left:-1px;background:#fff}
 .pp-bar::after{content:"";position:absolute;top:50%;left:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,.4);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23111' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 14l-6 6 6 6M24 14l6 6-6 6'/%3E%3C/svg%3E") center/40px}
 .pp-ctl{flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;width:100%;max-width:560px;margin:0 auto}
-.pp-seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#1c2026}
-.pp-seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:700;color:#b6bdc6}
-.pp-seg button.on{background:#f4f5f6;color:#0b0d10}
+.pp-seg{position:relative;display:flex;gap:4px;padding:4px;border-radius:12px;background:#1c2026;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pp-pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - (var(--n) - 1)*4px)/var(--n));border-radius:9px;background:#f4f5f6;transform:translateX(calc(var(--i,0)*(100% + 4px)))}
+.pp-pill.go{transition:transform .24s cubic-bezier(.3,.9,.3,1)}
+.pp-pill.off{opacity:.35}
+.pp-seg.drag{cursor:grabbing}
+.pp-seg button{position:relative;flex:1 1 0;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:pan-y;transition:color .15s;min-height:40px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:700;color:#b6bdc6}
+.pp-seg button.on{color:#0b0d10}
 .pp-angles button{padding:0 2px;white-space:nowrap}
 .pp-seg button:disabled{opacity:.35;cursor:default}
 .pp-picks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -288,7 +390,7 @@
 @media (orientation:landscape) and (max-height:600px){
 .pp-ov{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
 .pp-top{grid-column:2}.pp-stage{grid-column:1;grid-row:1/3;padding:8px}.pp-ctl{grid-column:2;overflow-y:auto;padding-top:0}}
-@media (prefers-reduced-motion:reduce){.pp-ov,.pp-wait{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.pp-ov,.pp-wait{animation:none}.pp-pill.go,.pp-stage.glide .pp-img{transition:none}}`;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
     const PTPhotos = window.PTPhotos = {
