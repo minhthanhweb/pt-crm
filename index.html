@@ -13936,7 +13936,7 @@ service cloud.firestore {
             const x = ckPhotoShots(selectedCkClientId, d);
             return `<div class="ph-in">${ks.map(k => `<button type="button" class="ph-fig" onclick="ckPhotoOpen('${d.day}','${k}')">${PTPhotos.thumb(x[k], PTPhotos.slotName(k))}<small>${PTPhotos.slotName(k)}</small></button>`).join('')}</div>`;
         }
-        /* Khách vừa gửi ảnh: báo riêng, gửi liền 3 góc chỉ báo 1 lần */
+        /* Khách vừa gửi ảnh: báo riêng, gửi liền 4 mặt chỉ báo 1 lần */
         const ckPhotoSaid = {};
         function ckPhotoNotify(c, prev, d) {
             if (!ckPhotosOn()) return false;

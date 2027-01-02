@@ -653,7 +653,8 @@ html.wt-on .foot,html.wt-on .body{padding-bottom:96px}
 .wk-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:99px;background:var(--wh);color:var(--mute);font-size:16px;line-height:1}
 .msg.err{color:var(--red);font-weight:600}
 /* Ảnh tiến độ */
-.ph-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:340px){.ph-grid{gap:6px}.ph-grid .ph-tile{font-size:11.5px;letter-spacing:-.02em}}
 .ph-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font-size:13px;cursor:pointer;text-align:center}
 .ph-tile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .ph-tile:focus-within .ph-pic{outline:3px solid var(--focus);outline-offset:1px}
@@ -2216,18 +2217,19 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('ckOv')) ckClose(); });
 
-/* ---------- Ảnh tiến độ: 3 góc chụp, app tự nén rồi gửi ngay (không cần bấm nút Gửi). Hiện cùng số đo cuối tuần (weighHtml), mở sẵn ---------- */
-/* đường dẫn ảnh hôm nay { front|side|back: ... } nằm trong S.logs.photos nên được lưu cùng phần ăn */
+/* ---------- Ảnh tiến độ: 4 mặt (trước, trái, phải, sau), app tự nén rồi gửi ngay (không cần bấm nút Gửi). Hiện cùng số đo cuối tuần (weighHtml), mở sẵn ---------- */
+/* đường dẫn ảnh hôm nay { front|side|right|back: ... } (side = bên trái) nằm trong S.logs.photos nên được lưu cùng phần ăn */
 const photosToday = () => S.logs.photos || (S.logs.photos = {});
 const photoOpen = () => S.fold.photo !== false;
 const PH_POSE = {
     front: '<circle cx="24" cy="9" r="5"/><path d="M16 18h16l3 15M16 18l-3 15M18 18l1 15-2 22M30 18l-1 15 2 22M24 36v19"/>',
-    side: '<circle cx="25" cy="9" r="5"/><path d="M21 18c-3 6-2 11 0 16l-1 21M27 18c3 5 2 11 0 16l1 21M24 20l1 14"/>',
+    side: '<circle cx="25" cy="9" r="5"/><path d="M20 8l-2 2 2 1M21 18c-3 6-2 11 0 16l-1 21h-5M27 18c3 5 2 11 0 16l1 21h-8M24 20l1 14"/>',
+    right: '<g transform="matrix(-1 0 0 1 48 0)"><circle cx="25" cy="9" r="5"/><path d="M20 8l-2 2 2 1M21 18c-3 6-2 11 0 16l-1 21h-5M27 18c3 5 2 11 0 16l1 21h-8M24 20l1 14"/></g>',
     back: '<circle cx="24" cy="9" r="5"/><path d="M16 18h16l3 15M16 18l-3 15M18 18l1 15-2 22M30 18l-1 15 2 22M24 20v12M24 38v17"/>'
 };
 function photoHtml() {
     const on = photoOpen(), n = Object.keys(photosToday()).length;
-    let h = '<button class="fd-h" data-act="fold" data-v="photo" aria-expanded="' + on + '"><div class="fd-t"><div class="h2" style="font-size:17px">Ảnh tiến độ</div><div class="note" style="margin-top:2px">' + (n ? 'Đã gửi ' + n + '/3 ảnh hôm nay' : 'Chụp mỗi tuần 1 lần để thấy mình thay đổi') + '</div></div><span class="fd-opt">Không bắt buộc</span>' + CHEV + '</button>';
+    let h = '<button class="fd-h" data-act="fold" data-v="photo" aria-expanded="' + on + '"><div class="fd-t"><div class="h2" style="font-size:17px">Ảnh tiến độ</div><div class="note" style="margin-top:2px">' + (n ? 'Đã gửi ' + n + '/' + PH.SLOTS.length + ' ảnh hôm nay' : 'Chụp mỗi tuần 1 lần để thấy mình thay đổi') + '</div></div><span class="fd-opt">Không bắt buộc</span>' + CHEV + '</button>';
     if (!on) return h;
     h += '<div class="fd-body"><div class="ph-grid">' + PH.SLOTS.map(([k, name]) => {
         const up = S.phUp[k], path = photosToday()[k], busy = up && up.state === 'busy', err = up && up.state === 'err';

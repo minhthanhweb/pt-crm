@@ -9,7 +9,7 @@
 (function () {
     'use strict';
     const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-    const SLOTS = [['front', 'Mặt trước'], ['side', 'Bên hông'], ['back', 'Mặt sau']];
+    const SLOTS = [['front', 'Mặt trước'], ['side', 'Bên trái'], ['right', 'Bên phải'], ['back', 'Mặt sau']];   /* 'side' là tên cũ của bên trái, giữ nguyên để ảnh đã gửi vẫn xem được */
     const MAX_EDGE = 1280, MAX_BYTES = 150 * 1024;
     const DAY_MS = 864e5;
 
@@ -36,10 +36,13 @@
         const p = path.split('/'), id = p[2].replace(/\.jpg$/, '');
         return { info: m.doc(PTPhotos.db, 'shares', p[1], 'photos', id), data: m.doc(PTPhotos.db, 'shares', p[1], 'photoData', id) };
     }
+    /* Rules trên Firebase chỉ nhận tên góc front | side | back. Ảnh bên phải lưu là "side" với chữ r trước mốc giờ
+       (side_r + 8 ký tự), nhờ vậy thêm góc này không phải Publish lại Rules. */
+    const fileSlot = (slot, at) => (slot === 'right' ? 'side_r' : slot + '_') + at.toString(36);
     async function upload(token, day, slot, blob) {
         if (navigator.onLine === false) throw Object.assign(new Error('offline'), { code: 'unavailable' });
         const m = await fire(), at = Date.now();
-        const path = 'progress/' + token + '/' + day + '_' + slot + '_' + at.toString(36) + '.jpg';
+        const path = 'progress/' + token + '/' + day + '_' + fileSlot(slot, at) + '.jpg';
         const r = refs(m, path), b = m.writeBatch(PTPhotos.db);
         b.set(r.info, { at });
         b.set(r.data, { jpg: m.Bytes.fromUint8Array(new Uint8Array(await blob.arrayBuffer())) });
@@ -71,10 +74,10 @@
     function group(paths) {
         const days = {}, stamp = {};
         paths.forEach((path) => {
-            const x = /\/(\d{4}-\d{2}-\d{2})_(front|side|back)_([a-z0-9]+)\.jpg$/.exec(path); if (!x) return;
-            const key = x[1] + x[2], at = parseInt(x[3], 36);
+            const x = /\/(\d{4}-\d{2}-\d{2})_(front|side|back)_(r(?=[a-z0-9]{8}\.))?([a-z0-9]+)\.jpg$/.exec(path); if (!x) return;
+            const slot = x[3] ? 'right' : x[2], key = x[1] + slot, at = parseInt(x[4], 36);
             if (stamp[key] >= at) return;   /* cùng ngày cùng góc: lấy ảnh gửi sau cùng */
-            stamp[key] = at; (days[x[1]] = days[x[1]] || {})[x[2]] = path;
+            stamp[key] = at; (days[x[1]] = days[x[1]] || {})[slot] = path;
         });
         return Object.keys(days).sort().map((day) => ({ day, shots: days[day] }));
     }
@@ -270,6 +273,7 @@
 .pp-seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:#1c2026}
 .pp-seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:700;color:#b6bdc6}
 .pp-seg button.on{background:#f4f5f6;color:#0b0d10}
+.pp-angles button{padding:0 2px;white-space:nowrap}
 .pp-seg button:disabled{opacity:.35;cursor:default}
 .pp-picks{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .pp-pick{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;min-width:0}
