@@ -869,6 +869,12 @@ function ckOld() {
    Khách quên cân / ghi sai: chạm ngày trong ô cân (tuần này, tuần trước) để điền. Số nằm ở pt_can_<mã> {ngày: {v, m, at}} tới khi gửi xong.
    v = số cân: chỉ sửa đúng số cân, giữ updatedAt: món, tạ của ngày đó không đổi.
    m = bữa ăn điền bù (mSave): chỉ sửa phần món, đổi updatedAt để HLV được báo; cân, tạ, bước chân, thể trạng không đổi. Ngày chưa có gì thì tạo mới như auSave. */
+/* Sửa vài trường của 1 ngày. Trả false khi ngày đó chưa có bản ghi (nơi gọi tự tạo mới).
+   Rules xem cả trường day nên ngày chưa có bản ghi bị báo 'permission-denied' chứ không phải 'not-found': phải đọc lại mới biết */
+async function upDay(ref, up) {
+    try { await updateDoc(ref, up); return true; }
+    catch (x) { if (x.code === 'not-found' || (x.code === 'permission-denied' && !(await getDoc(ref)).exists())) return false; throw x; }
+}
 const wOldKey = () => 'pt_can_' + S.token, wOld = () => lsJson(wOldKey()) || {};
 const wOldPut = (o) => { try { localStorage.setItem(wOldKey(), JSON.stringify(o)); } catch (e) {} };
 const oldHas = (e) => !!e.m || e.v != null;
@@ -902,8 +908,7 @@ async function wOldSend() {
             if ('v' in e) up.weight = e.v;
             if (e.m) { const { main, cardio, ...r } = e.m; Object.assign(up, r, { 'logs.main': main, 'logs.cardio': cardio, updatedAt: Date.now() }); }
             await (auQ = auQ.then(async () => {
-                try { await updateDoc(ckDoc(day), up); }
-                catch (x) { if (x.code !== 'not-found') throw x; if (oldHas(e)) await setDoc(ckDoc(day), oldApply(auDoc(day), e)); }
+                if (!await upDay(ckDoc(day), up) && oldHas(e)) await setDoc(ckDoc(day), oldApply(auDoc(day), e));
             }));
             if (day === mDay()) S.yNew = false;
             if (mix) { wPut(day, e); S.yd = null; histSave(); idleRender(); }
@@ -1102,9 +1107,9 @@ const auDoc = (day, k, n) => ({ day, updatedAt: 0, name: S.share.clientName || '
 let auQ = Promise.resolve();
 async function auSave(k, day, n) {
     const T = AU[k], ref = doc(db, 'shares', S.token, 'checkins', day);
-    try { await updateDoc(ref, { ['logs.' + T.f]: n, ['logs.' + T.fa]: n }); }
-    catch (e) {
-        if (e.code !== 'not-found') return console.warn(k, e); /* lần đọc sau gửi lại khi số đổi hoặc mở lại app */
+    let has; try { has = await upDay(ref, { ['logs.' + T.f]: n, ['logs.' + T.fa]: n }); }
+    catch (e) { return console.warn(k, e); } /* lần đọc sau gửi lại khi số đổi hoặc mở lại app */
+    if (!has) {
         if (day === S.day && (dirty || saving || S.save === 'ok')) { dirty = true; return flush(); }
         try { await setDoc(ref, auDoc(day, k, n)); } catch (x) { console.warn(k, x); }
     }
