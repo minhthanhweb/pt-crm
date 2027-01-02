@@ -461,6 +461,7 @@ html:not(.embed) :is(.wt-tm,.ckb,.a2hs){right:calc(var(--gr) + 340px + var(--gp)
 .wt-ex.done .wt-code{background:var(--acc2);color:var(--on2)}
 .wt-n{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}
 .wt-m{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:2px}
+.wt-st{font-size:12.5px;font-weight:800;color:var(--acc);margin-top:2px}.wt-st:empty{display:none}
 .wt-vid{flex:none;height:44px;min-width:44px;margin:-6px -4px -6px 0;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--red);text-decoration:none}
 .wt-note{font-size:13px;line-height:1.5;background:var(--yl-bg);color:var(--yl);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
 .wt-g{display:grid;grid-template-columns:30px minmax(48px,1fr) 94px 60px 46px;gap:8px;align-items:center}
@@ -491,6 +492,7 @@ html:not(.embed) :is(.wt-tm,.ckb,.a2hs){right:calc(var(--gr) + 340px + var(--gp)
 .wt-g.on .wt-ok{background:var(--acc2);border-color:var(--acc2);color:var(--on2)}
 .wt-g.on input{border-color:var(--done-bd);background:var(--tint)}
 .wt-g.on .wt-s{color:var(--acc)}
+.wt-g.was input::placeholder{color:var(--ink);font-weight:800} /* set đã tập hôm trước trong tuần: hiện số đã ghi, không phải số gợi ý */
 .wt-bw{align-self:flex-start;border:0;background:none;padding:8px 0;margin:-4px 0 -6px;font-size:13px;font-weight:700;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 .wt-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;font-size:12px;color:var(--mute)}
 .wt-sum b{display:block;font-size:20px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -1514,6 +1516,22 @@ const wkCur = () => { const a = wkSess(); return a.find((d) => d.id === S.wkSel)
 const wkEx = (id) => { for (const d of wkSess()) { const x = d.ex.find((e) => e.id === id); if (x) return x; } return null; };
 const wkRaw = (id) => (S.wk && S.wk.ex && S.wk.ex[id]) || {};
 const wkVal = (id, sn, k) => { const m = wkRaw(id)[k || 'w']; return m && m[sn] != null ? String(m[sn]) : ''; };
+/* Số đã ghi cho set này ở ngày TRƯỚC trong cùng tuần: { v, r, d } hoặc null. Dùng để hiện tích bài đã tập khi mở lại buổi.
+   Bấm "Tập lại buổi này hôm nay" (S.wk.re[id buổi]) thì bỏ qua, buổi trống lại để ghi mới. Sang tuần mới tự trống. */
+const wkRe = (d) => !!(d && S.wk && S.wk.re && S.wk.re[d.id]);
+function wkWas(e, sn) {
+    if (wkVal(e.id, sn) || wkRe(wkSess().find((d) => d.ex.some((x) => x.id === e.id)))) return null;
+    const by = wkDays(), mon = monOf(S.day), ok = (k) => k >= mon && k < S.day && by[k][e.id] && by[k][e.id].w && by[k][e.id].w[sn];
+    const k = Object.keys(by).filter(ok).sort().pop(); if (!k) return null;
+    const m = by[k][e.id]; return { v: String(m.w[sn]), r: m.r && m.r[sn] ? String(m.r[sn]) : '', d: k };
+}
+const wkDayT = (k) => { const p = k.split('-').map(Number); return rhT(wkDays7[new Date(p[0], p[1] - 1, p[2]).getDay()]); };
+/* Dòng trạng thái dưới tên bài: ✓ Đã tập T5 / 1/3 set / trống khi chưa tập */
+function wkStHtml(e) {
+    const n = wkSets(e); let c = 0, day = '';
+    for (let i = 1; i <= n; i++) { const w = wkWas(e, i); if (w || wkVal(e.id, i)) c++; if (w && w.d > day) day = w.d; }
+    return !c ? '' : c < n ? c + '/' + n + ' set' : '✓ ' + rhT('Đã tập|Done') + (day ? ' ' + wkDayT(day) : '');
+}
 const wkSets = (ex) => ex.x ? 0 : Math.min( /* x = bài giãn, giữ: không ghi kg */ 10, Math.max(1, Number(ex.s) || 2));
 const I_WAND = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 11-11M13 7l4 4"/><path d="M18 2.5v4M16 4.5h4M7 3v3M5.5 4.5h3M20 14v3M18.5 15.5h3"/></svg>';
 const kgN = (v) => { const m = String(v == null ? '' : v).replace(',', '.').match(/^\s*(\d+(\.\d+)?)/); return m ? parseFloat(m[1]) : null; };
@@ -1610,11 +1628,12 @@ function wkRemember() {
     const keep = {}; Object.keys(o).sort().slice(-10).forEach((d) => { keep[d] = o[d]; });
     try { localStorage.setItem(wkOldKey(), JSON.stringify(keep)); } catch (e) {}
 }
-function wkCount(d) {
+/* wk = true: tính cả set đã ghi ngày trước trong tuần; không thì chỉ hôm nay */
+function wkCount(d, wk) {
     let done = 0, all = 0, vol = 0, up = 0;
     d.ex.forEach((e) => { let better = false;
-        for (let i = 1; i <= wkSets(e); i++) { all++; const v = wkVal(e.id, i); if (!v) continue; done++;
-            const k = kgN(v), l = wkLast(e, i), lk = l ? kgN(l.v) : null; vol += (k || 0) * (parseInt(wkVal(e.id, i, 'r'), 10) || parseInt(e.r, 10) || 0);
+        for (let i = 1; i <= wkSets(e); i++) { all++; const was = wk && wkWas(e, i), v = was ? was.v : wkVal(e.id, i); if (!v) continue; done++;
+            const k = kgN(v), l = was ? null : wkLast(e, i), lk = l ? kgN(l.v) : null; vol += (k || 0) * (parseInt(was ? was.r : wkVal(e.id, i, 'r'), 10) || parseInt(e.r, 10) || 0);
             if (k != null && lk != null && k > lk) better = true; }
         if (better) up++; });
     return { done, all, vol, up };
@@ -1706,19 +1725,19 @@ function wkPick(id, sn, btn) {
     ['touchstart', 'touchmove', 'touchend', 'pointerdown'].forEach((n) => ov.addEventListener(n, (ev) => ev.stopPropagation(), { passive: true })); /* không kéo theo thao tác vuốt chuyển mục của trang */
 }
 function wkRow(e, sn) {
-    const v = wkVal(e.id, sn), r = wkVal(e.id, sn, 'r'), l = wkLast(e, sn), txt = l && kgN(l.v) == null;
-    return '<div class="wt-g' + (v ? ' on' : '') + '" data-row="' + esc(e.id) + '|' + sn + '"><div class="wt-s">' + sn + '</div><div class="wt-p">' + wkPrevHtml(e, sn) + '</div>' +
-        '<div class="wt-k"><input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (l ? esc(kgN(l.v) != null ? kgS(kgN(l.v)) : l.v) : '') + '" value="' + esc(v.replace('.', ',')) + '"><button class="wt-pk" data-act="wkpick" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-label="Chọn nhanh số kg và reps, set ' + sn + '"' + (wkRef(e, sn) ? '' : ' hidden') + '>' + I_WAND + '</button></div>' +
-        '<input data-wk="r" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="numeric" maxlength="4" enterkeyhint="done" autocomplete="off" aria-label="Số reps set ' + sn + '" placeholder="' + esc(String(e.r || '').slice(0, 6)) + '" value="' + esc(r) + '">' +
-        '<button class="wt-ok" data-act="wkok" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-pressed="' + !!v + '" aria-label="Xong set ' + sn + '">' + I_CHECK + '</button></div>';
+    const v = wkVal(e.id, sn), r = wkVal(e.id, sn, 'r'), l = wkLast(e, sn), txt = l && kgN(l.v) == null, was = wkWas(e, sn), kg = was || l;
+    return '<div class="wt-g' + (v ? ' on' : was ? ' on was' : '') + '" data-row="' + esc(e.id) + '|' + sn + '"><div class="wt-s">' + sn + '</div><div class="wt-p">' + wkPrevHtml(e, sn) + '</div>' +
+        '<div class="wt-k"><input data-wk="w" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="' + (txt ? 'text' : 'decimal') + '" maxlength="12" enterkeyhint="done" autocomplete="off" aria-label="Số kg set ' + sn + '" placeholder="' + (kg ? esc(kgN(kg.v) != null ? kgS(kgN(kg.v)) : kg.v) : '') + '" value="' + esc(v.replace('.', ',')) + '"><button class="wt-pk" data-act="wkpick" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-label="Chọn nhanh số kg và reps, set ' + sn + '"' + (wkRef(e, sn) ? '' : ' hidden') + '>' + I_WAND + '</button></div>' +
+        '<input data-wk="r" data-id="' + esc(e.id) + '" data-sn="' + sn + '" type="text" inputmode="numeric" maxlength="4" enterkeyhint="done" autocomplete="off" aria-label="Số reps set ' + sn + '" placeholder="' + esc((was && was.r) || String(e.r || '').slice(0, 6)) + '" value="' + esc(r) + '">' +
+        '<button class="wt-ok" data-act="wkok" data-id="' + esc(e.id) + '" data-sn="' + sn + '" aria-pressed="' + !!(v || was) + '" aria-label="Xong set ' + sn + '">' + I_CHECK + '</button></div>';
 }
-const wkExDone = (e) => { if (e.x) return false; for (let i = 1; i <= wkSets(e); i++) if (!wkVal(e.id, i)) return false; return true; };
+const wkExDone = (e) => { if (e.x) return false; for (let i = 1; i <= wkSets(e); i++) if (!wkVal(e.id, i) && !wkWas(e, i)) return false; return true; };
 function wkHeadHtml(d) {
-    const c = wkCount(d), pct = c.all ? Math.round(c.done / c.all * 100) : 0;
+    const c = wkCount(d, true), pct = c.all ? Math.round(c.done / c.all * 100) : 0;
     return '<div class="row"><div style="min-width:0"><div class="h2" style="font-size:18px;overflow-wrap:anywhere">' + esc(d.t) + '</div><div class="note">' + d.ex.length + ' bài · ' + c.all + ' set</div></div><div class="eaten" style="white-space:nowrap">' + c.done + '<small> / ' + c.all + ' set</small></div></div><div class="bar"><i style="width:' + pct + '%"></i></div>';
 }
 function wkHtml() {
-    const d = wkCur(), a = wkSess(), fb = (S.wk && S.wk.fb && S.wk.fb[d.id]) || {}, at = S.wk && S.wk.done && S.wk.done[d.id];
+    const d = wkCur(), a = wkSess(), fb = (S.wk && S.wk.fb && S.wk.fb[d.id]) || {}, at = S.wk && S.wk.done && S.wk.done[d.id], old = wkOld(d);
     const seg = segHtml('wkview', [['', 'Từng buổi'], ['1', 'Cả plan']], S.wkAll ? '1' : '');
     if (S.wkAll) return '<div class="body wk-all"><div class="g g-a">' + seg + wkAllHtml(a) + '</div></div>';
     let h = '<div class="body"><div class="g g-a">' + seg + '<div class="wk-ds' + (wkCols(a) === 6 ? ' n6' : '') + '" id="wkBar" style="--c:' + wkCols(a) + '">' + wkBarHtml() + '</div>' + wkCaHtml();
@@ -1726,7 +1745,7 @@ function wkHtml() {
     d.ex.forEach((e, k) => {
         const n = wkSets(e), vid = /^https?:\/\//i.test(e.v || '') ? e.v : '';
         const noNum = !Array.from({ length: n }, (_, i) => i + 1).some((i) => wkVal(e.id, i) || wkLast(e, i));
-        h += '<div class="wt-ex' + (wkExDone(e) ? ' done' : '') + '" data-ex="' + esc(e.id) + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + esc(wkNo(e, k)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div></div>' +
+        h += '<div class="wt-ex' + (wkExDone(e) ? ' done' : '') + '" data-ex="' + esc(e.id) + '"><div class="wt-top"><div class="wt-code" data-no-tr>' + esc(wkNo(e, k)) + '</div><div class="wt-n"><span data-no-tr>' + esc(e.n) + '</span><div class="wt-m">' + esc(wkMeta(e)) + '</div><div class="wt-st" data-no-tr>' + wkStHtml(e) + '</div></div>' +
             (vid ? '<a class="wt-vid" href="' + esc(vid) + '" target="_blank" rel="noopener" aria-label="Xem video hướng dẫn">' + I_PLAY + 'Video</a>' : '') + '</div>';
         if (e.note) h += '<div class="wt-note"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></div>';
         if (e.x) { h += '</div>'; return; }
@@ -1735,7 +1754,7 @@ function wkHtml() {
         if (noNum) h += '<button class="wt-bw" data-act="wkbw" data-id="' + esc(e.id) + '">Bài này không dùng tạ</button>';
         h += '</div>';
     });
-    h += '</div><div class="g g-c"><div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
+    h += '</div><div class="g g-c"><div class="card" id="wkEnd">' + (at ? wkDoneHtml(d, at) : old ? wkDoneHtml(d, old.at, old) : '<div class="h2">Buổi tập thấy thế nào?</div><div class="pills">' + [1, 2, 3, 4].map((n) => '<button data-act="wkfeel" data-v="' + n + '" class="' + (fb.e === n ? 'on' : '') + '">' + FEEL[n] + '</button>').join('') + '</div><div class="field"><label class="lbl" for="wknote">' + (EMB ? 'Ghi chú buổi tập' : 'Nhắn HLV về buổi tập') + '</label><textarea id="wknote" maxlength="400" placeholder="Ví dụ: set cuối hơi đuối, vai phải hơi đau…">' + esc(fb.note || '') + '</textarea></div><button class="btn block" data-act="wkdone">Hoàn thành buổi tập</button><div class="msg" id="wkmsg"></div>') + '</div>';
     return h + '<div class="note" style="text-align:center">' + (EMB ? 'Số tạ tự lưu và vào thẳng bảng Tăng tạ.' : 'Số tạ tự lưu, HLV thấy ngay trong bảng theo dõi.') + '</div></div></div>';
 }
 /* Số thứ tự bài: mã HLV đặt (A1, B2...), không đặt thì đánh số 1, 2, 3 */
@@ -1756,13 +1775,20 @@ function wkTblHtml(d) {
             (e.note ? '<tr class="nt"><td></td><td colspan="' + (3 + rest + vid) + '"><b>HLV dặn:</b> <span>' + esc(e.note) + '</span></td></tr>' : '') + '</tbody>').join('') + '</table></div>';
 }
 const wkSentTxt = (at) => S.save === 'off' ? 'Đã lưu trên máy, có mạng tự gửi cho HLV.' : S.save === 'err' ? 'Đã lưu trên máy, chưa gửi được cho HLV.' : S.save === 'busy' ? 'Đang gửi…' : (EMB ? 'Đã lưu lúc ' : 'Đã gửi HLV lúc ') + new Date(at).toTimeString().slice(0, 5);
-function wkDoneHtml(d, at) {
-    const c = wkCount(d), fb = (S.wk.fb && S.wk.fb[d.id]) || {}, nx = wkNext();
-    return '<div class="row" style="justify-content:flex-start;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:var(--acc2);color:var(--on2);display:flex;align-items:center;justify-content:center;flex:none">' + I_CHECK + '</div><div><div class="h2" style="font-size:17px">Đã xong buổi tập!</div><div class="note" id="wkSent">' + wkSentTxt(at) + '</div></div></div>' +
-        '<div class="wt-sum"><div><b>' + c.done + '/' + c.all + '</b>Set đã ghi</div><div><b>' + fmt(c.vol) + '</b>Tổng kg đã nâng</div><div><b>' + c.up + '</b>Bài tăng tạ</div></div>' +
+/* Buổi đã xong ngày trước trong tuần và hôm nay chưa ghi gì thêm: { at, day, wk } để hiện thẻ Đã xong thay cho phần cảm nhận trống */
+function wkOld(d) {
+    if (wkRe(d) || wkCount(d).done) return null;
+    const x = wkDoneDay(d), day = x && ymd(x); if (!day || day === S.day) return null;
+    const wk = (S.hist[day].logs || {}).wk || {}, at = wk.done && wk.done[d.id], c = wkCount(d, true);
+    return at || c.done === c.all ? { at, day, wk } : null;
+}
+function wkDoneHtml(d, at, old) {
+    const c = wkCount(d, true), fb = ((old ? old.wk : S.wk).fb || {})[d.id] || {}, nx = wkNext();
+    return '<div class="row" style="justify-content:flex-start;gap:12px"><div style="width:44px;height:44px;border-radius:50%;background:var(--acc2);color:var(--on2);display:flex;align-items:center;justify-content:center;flex:none">' + I_CHECK + '</div><div><div class="h2" style="font-size:17px">Đã xong buổi tập!</div><div class="note" ' + (old ? 'data-no-tr>' + rhT('Đã tập|Trained') + ' ' + wkDayT(old.day) + ' (' + dm(new Date(old.day + 'T12:00')) + ')' : 'id="wkSent">' + wkSentTxt(at)) + '</div></div></div>' +
+        '<div class="wt-sum"><div><b>' + c.done + '/' + c.all + '</b>Set đã ghi</div><div><b>' + fmt(c.vol) + '</b>Tổng kg đã nâng</div>' + (old ? '<div><b>' + d.ex.filter(wkExDone).length + '/' + d.ex.filter((e) => !e.x).length + '</b>Bài đã tập</div>' : '<div><b>' + c.up + '</b>Bài tăng tạ</div>') + '</div>' +
         (fb.e || fb.note ? '<div class="log">' + (fb.e ? '<b>' + FEEL[fb.e] + '</b>' : '') + (fb.e && fb.note ? ' · ' : '') + (fb.note ? '<span data-no-tr>' + esc(fb.note) + '</span>' : '') + '</div>' : '') +
         (nx ? '<button class="btn block" data-act="wkgo" data-v="' + esc(nx.id) + '">Tiếp theo: ' + wkName(nx) + '</button>' : '') +
-        '<button class="btn ghost" data-act="wkedit">Sửa cảm nhận, ghi chú</button>';
+        (old ? '<button class="btn ghost" data-act="wkre">Tập lại buổi này hôm nay</button>' : '<button class="btn ghost" data-act="wkedit">Sửa cảm nhận, ghi chú</button>');
 }
 function wkAfter() { const on = document.querySelector('.wt-day.on'), box = on && on.parentElement; if (box) box.scrollLeft = on.offsetLeft - box.offsetLeft - 16; }
 /* =====================================================================
@@ -1793,12 +1819,13 @@ function rhHtml() {
 function wkPaint(id, sn) {
     const e = wkEx(id), d = wkCur(); if (!e) return;
     const row = Array.from(document.querySelectorAll('[data-row]')).find((x) => x.dataset.row === id + '|' + sn);
-    if (row) { const v = wkVal(id, sn); row.classList.toggle('on', !!v); row.querySelector('.wt-p').innerHTML = wkPrevHtml(e, sn); row.querySelector('.wt-ok').setAttribute('aria-pressed', !!v);
+    if (row) { const v = wkVal(id, sn); const was = wkWas(e, sn); row.classList.toggle('on', !!(v || was)); row.classList.toggle('was', !!was); row.querySelector('.wt-p').innerHTML = wkPrevHtml(e, sn); row.querySelector('.wt-ok').setAttribute('aria-pressed', !!(v || was));
         [['w', v.replace('.', ',')], ['r', wkVal(id, sn, 'r')]].forEach((p) => { const i = row.querySelector('[data-wk="' + p[0] + '"]'); if (i !== document.activeElement || p[0] === 'w') i.value = p[1]; });
-        const card = row.closest('.wt-ex'); card.classList.toggle('done', wkExDone(e)); const bw = card.querySelector('.wt-bw'); if (bw && v) bw.remove();
+        const card = row.closest('.wt-ex'); card.classList.toggle('done', wkExDone(e)); card.querySelector('.wt-st').innerHTML = wkStHtml(e); const bw = card.querySelector('.wt-bw'); if (bw && v) bw.remove();
         card.querySelectorAll('.wt-pk').forEach((b) => { b.hidden = !wkRef(e, +b.dataset.sn); }); }
     $('wkHead').innerHTML = wkHeadHtml(d); $('wkBar').innerHTML = wkBarHtml();
     if (S.wk && S.wk.done && S.wk.done[d.id]) $('wkEnd').innerHTML = wkDoneHtml(d, S.wk.done[d.id]);
+    else if (!!document.querySelector('#wkEnd [data-act=wkre]') !== !!wkOld(d)) render(); /* vừa ghi thêm vào buổi đã xong hôm trước: đổi lại phần cảm nhận */
 }
 /* Ghi 1 set. Lần đầu có số: điền reps theo plan (nếu plan là 1 con số) và chạy giờ nghỉ */
 function wkPut(id, sn, v) {
@@ -1972,6 +1999,7 @@ function wkClick(a, b) {
         const sn = b.dataset.sn, e = wkEx(id); restBeep.unlock();
         if (wkChg.k === id + '|' + sn && Date.now() - wkChg.at < 600) return; /* vừa gõ số rồi bấm ✓: ô đã được ghi lúc rời ô nhập */
         if (wkVal(id, sn)) return wkPut(id, sn, ''); /* bấm lại = bỏ ghi set này */
+        if (wkWas(e, sn)) return b.closest('.wt-g').querySelector('[data-wk="w"]').focus(); /* set đã tập hôm trước: không tự ghi thêm cho hôm nay, muốn sửa thì gõ số */
         const l = wkLast(e, sn), up = sn > 1 ? wkVal(id, sn - 1) : ''; /* ô trống: lấy số lần trước, chưa có thì lấy set vừa ghi */
         if (l || up) return wkPut(id, sn, l ? l.v : up);
         const i = b.closest('.wt-g').querySelector('[data-wk="w"]'); return i.focus();
@@ -1979,9 +2007,10 @@ function wkClick(a, b) {
     if (a === 'wkbw') { wkPut(id, 1, 'BW'); return; }
     if (a === 'wkfeel') { const f = wkFb(d.id); f.e = f.e === +v ? 0 : +v; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.v === f.e)); return queueSave(); }
     if (a === 'wkdone') {
-        if (!wkCount(d).done) { const m = $('wkmsg'); m.className = 'msg err'; m.textContent = 'Ghi ít nhất 1 set trước khi hoàn thành.'; return; }
-        if (!S.wk.done) S.wk.done = {}; S.wk.done[d.id] = Date.now(); restStop(); queueSave(); render(); $('wkEnd').scrollIntoView({ block: 'center' }); return;
+        if (!wkCount(d, true).done) { const m = $('wkmsg'); m.className = 'msg err'; m.textContent = 'Ghi ít nhất 1 set trước khi hoàn thành.'; return; }
+        if (!S.wk) S.wk = {}; if (!S.wk.done) S.wk.done = {}; S.wk.done[d.id] = Date.now(); restStop(); queueSave(); render(); $('wkEnd').scrollIntoView({ block: 'center' }); return;
     }
+    if (a === 'wkre') { if (!S.wk) S.wk = {}; (S.wk.re = S.wk.re || {})[d.id] = 1; render(); $('wkHead').scrollIntoView({ block: 'center' }); return; }
     if (a === 'wkedit') { delete S.wk.done[d.id]; queueSave(); render(); $('wkEnd').scrollIntoView({ block: 'center' }); }
 }
 function wkFb(sid) { if (!S.wk) S.wk = {}; if (!S.wk.fb) S.wk.fb = {}; return S.wk.fb[sid] || (S.wk.fb[sid] = {}); }
@@ -2425,7 +2454,7 @@ document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
     if (a === 'rhsel') { S.rhSel = v; return render(); }
-    if (a === 'tab' || /^wk(day|ca|go|jump|view|ok|pick|bw|feel|done|edit)$/.test(a)) return wkClick(a, b);
+    if (a === 'tab' || /^wk(day|ca|go|jump|view|ok|pick|bw|feel|done|edit|re)$/.test(a)) return wkClick(a, b);
     if (a === 'mlview') { S.byMeal = !!v; S.openId = null; return render(); }
     if (a === 'wkzoom') { if (!b.closest('.zoom-ov')) openZoom(b); return; }
     if (a === 'wkchart') { S.wkOpen = !S.wkOpen; return render(); }
