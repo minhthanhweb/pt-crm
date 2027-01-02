@@ -13675,12 +13675,13 @@ service cloud.firestore {
             const cl = appState.clients.find(c => c.id === cid);
             if (!cl || !(cl.gender === 'M' || cl.gender === 'F')) return showToast('Hãy chọn giới tính của khách (Nam hoặc Nữ) trước.', 'error');
             ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: 0, old: [], ...(sharePalNew[cid] ? { pal: sharePalNew[cid] } : {}) };
-            const ok = await sharePublish(true);
+            const ok = await sharePublish(true, cid);
             if (!ok) delete ckShares()[cid];
             saveState(); renderShareModal(); ckUpdateBadge();
         }
-        async function sharePublish(quiet) {
-            const cid = selectedMealClientId, sh = ckShares()[cid], user = window.FB && window.FB.user();
+        /* forCid: đăng cho đúng người này, không phụ thuộc khách đang chọn (khách đang chọn có thể đổi trong lúc chờ mạng) */
+        async function sharePublish(quiet, forCid) {
+            const cid = forCid || selectedMealClientId, sh = ckShares()[cid], user = window.FB && window.FB.user();
             const client = appState.clients.find(c => c.id === cid);
             if (!sh || !user || !client) return false;
             const snap = buildShareSnapshot(cid);
@@ -13717,7 +13718,7 @@ service cloud.firestore {
             try { await window.FB.setShareActive(sh.token, false); } catch (e) { return showToast('Không thu hồi được link cũ. Kiểm tra mạng và Rules.', 'error'); }
             const old = (sh.old || []).concat([sh.token]);
             ckShares()[cid] = { token: genShareToken(), active: true, createdAt: Date.now(), seenAt: sh.seenAt || 0, old, imp: sh.imp || {}, wkOff: !!sh.wkOff, ...(sh.pal ? { pal: sh.pal } : {}) };
-            const ok = await sharePublish(true);
+            const ok = await sharePublish(true, cid);
             if (ok) showToast('Đã thu hồi link cũ và tạo link mới.');
             saveState(); renderShareModal();
         }
@@ -13819,8 +13820,8 @@ service cloud.firestore {
         async function ckMeAutoPub() {
             const sh = ckShares()[SELF_ID];
             if (ckMePubBusy || !sh || !sh.pubHash || !(window.FB && window.FB.user && window.FB.user()) || sh.pubHash === sharePlanHash(SELF_ID)) return;
-            ckMePubBusy = true; const keep = selectedMealClientId; selectedMealClientId = SELF_ID; sharePublish.silent = true;
-            let ok = false; try { ok = await sharePublish(true); } catch (e) {} finally { sharePublish.silent = false; selectedMealClientId = keep; ckMePubBusy = false; }
+            ckMePubBusy = true; sharePublish.silent = true; /* không được đổi selectedMealClientId ở đây: bảng Gửi đang mở sẽ chép nhầm link của khách khác */
+            let ok = false; try { ok = await sharePublish(true, SELF_ID); } catch (e) {} finally { sharePublish.silent = false; ckMePubBusy = false; }
             if (ok) { const fr = document.querySelector('#ckMeEmbed iframe'); if (fr) try { fr.contentWindow.location.reload(); } catch (e) {} }
         }
         /* số liệu tuần của Cá nhân: chỉ dùng cho khung xem nhanh khi giữ ô Check-in của tôi (28/12: người dùng bỏ khung Tổng kết tuần / 100 ở đây) */
