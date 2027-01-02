@@ -888,6 +888,19 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
         html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckMeEmbed { display: block; }
         html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckChartCard,
         html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckHeadCard, html[data-ui] #tab7[data-cv="ckme"][data-mev="ci"] > #ckListCard { display: none !important; }
+        /* Ghi nhanh > Check-in: nút gạt Nhật ký / Thể trạng (#tab7[data-wv="body"]). Thể trạng = số mới nhất, ảnh trước và sau, biểu đồ */
+        #ckWorkSeg, #ckBodyCard { display: none; }
+        html[data-work] #ckWorkSeg { display: block; } #ckWorkSeg .lq-seg { max-width: 460px; }
+        html[data-work] #tab7[data-wv="body"]:not(.hidden) { display: flex; flex-direction: column; }
+        html[data-work] #tab7[data-wv="body"] > #ckHeadCard, html[data-work] #tab7[data-wv="body"] > #ckListCard, html[data-work] #tab7[data-wv="body"] #ckPhotoSel, html[data-work] #tab7[data-wv="body"] > #ckChartCard > div:first-child, html[data-work] #tab7[data-wv="body"] > #ckMeBtn { display: none !important; }
+        html[data-work] #tab7[data-wv="body"] > #ckBodyCard:not(:empty), html[data-work] #tab7[data-wv="body"] > #ckChartCard { display: block !important; }
+        html[data-work]:not(.no-photo) #tab7[data-wv="body"]:not(.ck-nolink) > #ckPhotoCard { display: block !important; order: 1; }
+        html[data-work] #tab7.ck-nolink[data-wv="body"] > #ckPhotoCard { display: none !important; }
+        html[data-work] #tab7[data-wv="body"] > #ckChartCard { order: 2; }
+        .ck-body-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 10px; }
+        .ck-body-g > div { padding: 12px 14px; border-radius: 14px; background: #f8fafc; } html.dark .ck-body-g > div { background: rgba(255,255,255,.05); }
+        .ck-body-g small { display: block; font-size: 12px; color: #64748b; font-variant-numeric: tabular-nums; } html.dark .ck-body-g small { color: #94a3b8; }
+        .ck-body-g b { display: block; margin: 2px 0; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
         #ckMeEmbed { border-radius: 22px; overflow: hidden; border: 1px solid #e2e8f0; background: #f4f7f6; box-shadow: 0 10px 30px -18px rgba(15,42,67,.35); }
         html.dark #ckMeEmbed { border-color: rgba(255,255,255,.1); background: var(--flat-card, #131c2e); }
         html.dark .ck-me-empty { color: #a3a3a3; } html.dark .ck-me-empty b { color: #ededed; }
@@ -3324,6 +3337,8 @@ if(/Android/i.test(navigator.userAgent))['keydown','keyup'].forEach(function(t){
             <button type="button" id="ckMeBtn" onclick="ckView(document.getElementById('tab7').dataset.cv === 'ckme' ? '' : 'ckme')" class="ck-me-btn"></button>
             <div id="ckMeSeg"></div>
             <div id="ckMeEmbed"></div>
+            <div id="ckWorkSeg"></div>
+            <div id="ckBodyCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5"></div>
             <div id="ckChartCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <label class="text-[11px] font-bold uppercase tracking-wider text-indigo-600"><i class="fa-solid fa-user mr-1"></i> Khách</label>
@@ -13802,6 +13817,33 @@ service cloud.firestore {
         /* "Check-in hôm nay": nhúng client.html của hồ sơ Cá nhân ngay trong app, không cần mở link */
         let ckMeView = safeGet('pt_crm_me_view') === 'sum' ? 'sum' : 'ci';
         function ckMeSetView(v) { ckMeView = v === 'sum' ? 'sum' : 'ci'; safeSet('pt_crm_me_view', ckMeView); const t = document.getElementById('tab7'); if (t && t.dataset.cv === 'ckme') t.dataset.mev = ckMeView; renderCheckins(); }
+        /* Ghi nhanh > Check-in: 1 chạm đổi giữa Nhật ký và Thể trạng, đổi khách vẫn ở nguyên phần đang xem */
+        function ckBodyOn() { return uiWork && document.getElementById('tab7').dataset.wv === 'body'; }
+        function ckWorkView(v) { const t = document.getElementById('tab7'); if (v === 'body') t.dataset.wv = v; else delete t.dataset.wv; renderCheckins(); }
+        function ckWorkSegPaint() {
+            const el = document.getElementById('ckWorkSeg'), on = ckBodyOn(); if (!el) return; if (!uiWork) { el.innerHTML = ''; return; }
+            const b = (k, ico, t, cur) => `<button type="button" class="${cur ? 'on' : ''}" aria-pressed="${cur}" onclick="${cur ? '' : `ckWorkView('${k}')`}"><i class="fa-solid ${ico} mr-1"></i>${t}</button>`;
+            el.innerHTML = lqSegHtml('ckwv', on, b('log', 'fa-clipboard-list', 'Nhật ký', !on), b('body', 'fa-heart-pulse', 'Thể trạng', on));
+        }
+        /* Số mới nhất của từng chỉ số + thay đổi so với lần đầu. docs: ngày mới nhất trước. Cân = trung bình tuần */
+        function ckBodyPaint(docs) {
+            const el = document.getElementById('ckBodyCard'); if (!el) return; if (!docs || !ckBodyOn()) { el.innerHTML = ''; return; }
+            const cell = (name, val, s1, s2) => `<div><small>${name}</small><b>${val}</b><small>${s1}</small>${s2 ? `<small>${s2}</small>` : ''}</div>`;
+            const dm = (day) => ckDM(ymdParse(day)), ws = ckWeeksW(docs), wa = ws[0], w0 = ws[ws.length - 1];
+            let h = cell('Cân nặng', wa ? dmComma(wa.avg) + ' kg' : '--', wa ? 'TB tuần ' + dm(wa.mon) : 'Chưa cân', ws.length > 1 ? ckSigned(wa.avg - w0.avg) + ' kg từ ' + dm(w0.mon) : '');
+            ckProgMetrics(selectedCkClientId, docs).filter(m => m.key.indexOf('m:') === 0).forEach(m => {
+                const d = docs.filter(x => ckVal(x, m.key) != null), a = d[0], z = d[d.length - 1];
+                h += cell(esc(m.label), a ? dmComma(ckVal(a, m.key)) + ' cm' : '--', a ? 'Đo ' + dm(a.day) : 'Chưa đo', d.length > 1 ? ckSigned(ckVal(a, m.key) - ckVal(z, m.key)) + ' cm từ ' + dm(z.day) : '');
+            });
+            /* 7 ngày qua: trung bình các ngày có ghi */
+            const from = localYMD(ckAddDays(new Date(), -6)), d7 = docs.filter(d => d.day >= from);
+            const avg = (f) => { const v = d7.map(f).filter(x => x > 0); return v.length ? v.reduce((a, x) => a + Number(x), 0) / v.length : null; };
+            const sl = avg(d => d.logs && d.logs.sleepH), st = avg(d => d.logs && d.logs.steps), en = avg(d => d.energy), sq = avg(d => d.sleep), t7 = 'TB 7 ngày qua';
+            if (sl != null || sq != null) h += cell('Giấc ngủ', sl != null ? dmComma(sl) + ' giờ' : dmComma(sq) + '/5', t7);
+            if (en != null) h += cell('Năng lượng', dmComma(en) + '/5', t7);
+            if (st != null) h += cell('Bước chân', Math.round(st).toLocaleString('vi-VN'), t7);
+            el.innerHTML = '<div class="ck-body-g">' + h + '</div>';
+        }
         function ckMeEmbedPaint() {
             const box = document.getElementById('ckMeEmbed'); if (!box) return;
             const sh = ckShares()[SELF_ID];
@@ -13867,6 +13909,7 @@ service cloud.firestore {
             { const a = document.getElementById('ckShareTxt'); if (a) a.textContent = inMe ? 'Trang check-in của tôi' : 'Link khách'; const b = document.getElementById('ckApplyTxt'); if (b) b.textContent = inMe ? 'Cập nhật cân nặng vào hồ sơ của tôi' : 'Cập nhật cân nặng vào hồ sơ khách'; }
             { const sg = document.getElementById('ckMeSeg'); if (sg) { if (inMe) { const b = (k, ico, t) => `<button type="button" class="${ckMeView === k ? 'on' : ''}" onclick="${ckMeView === k ? '' : `ckMeSetView('${k}')`}"><i class="fa-solid ${ico} mr-1"></i>${t}</button>`;
                 sg.innerHTML = lqSegHtml('ckmev', ckMeView === 'sum', b('ci', 'fa-clipboard-check', 'Check-in hôm nay'), b('sum', 'fa-chart-line', 'Tổng quan')); } else sg.innerHTML = ''; } }
+            ckWorkSegPaint(); ckBodyPaint(null);
             if (!pool.length) { sel.innerHTML = ''; const s2 = document.getElementById('ckChartSel'); if (s2) s2.innerHTML = ''; const e = '<div class="p-6 text-center text-xs text-slate-500">Chưa có khách hàng.</div>'; document.getElementById('ckList').innerHTML = e; const cb = document.getElementById('ckChartBox'); if (cb) cb.innerHTML = e; document.getElementById('ckTiles').innerHTML = ''; document.getElementById('ckStatus').textContent = ''; return; }
             if (!pool.find(c => c.id === selectedCkClientId)) selectedCkClientId = (pool.find(c => ckShares()[c.id]) || pool[0]).id;
             sel.innerHTML = pool.map(c => { const n = ckNewCount(c.id); return `<option value="${c.id}" ${c.id === selectedCkClientId ? 'selected' : ''}>${esc(c.name)}${ckShares()[c.id] ? (n && !c.self ? ` (${n} mới)` : '') : (c.self ? ' (chưa tạo trang)' : ' (chưa có link)')}</option>`; }).join('');
@@ -13875,6 +13918,7 @@ service cloud.firestore {
             const cbox = document.getElementById('ckChartBox');
             const status = document.getElementById('ckStatus'), tiles = document.getElementById('ckTiles'), list = document.getElementById('ckList');
             const applyBtn = document.getElementById('ckApplyW');
+            tab7.classList.toggle('ck-nolink', !sh);
             ckPhotoPaint();
             if (!sh) {
                 status.textContent = '';
@@ -13889,6 +13933,7 @@ service cloud.firestore {
             const seenBefore = ckSeenSnap[cid] != null ? ckSeenSnap[cid] : (sh.seenAt || 0);
             const logged = Boolean(window.FB && window.FB.user && window.FB.user());
             status.innerHTML = logged ? ('Link ' + (sh.active === false ? '<b class="text-rose-600">đang tắt</b>' : '<b class="text-emerald-600">đang bật</b>') + (sh.publishedAt ? ' · đăng thực đơn lần cuối ' + fmtDT(sh.publishedAt) : '') + ' · tổng ' + docs.length + ' ngày có check-in') : 'Cần đăng nhập Cloud để xem check-in.';
+            ckBodyPaint(docs);
             // tiles
             const lw = ckLatestWeight(docs);
             const today = new Date(); const last7 = [];
@@ -14131,7 +14176,7 @@ service cloud.firestore {
         function ckProgPick(key, box) { const S = box ? ckBox : ckProg; S.key = key; if (box) ckBoxPaint(); else ckProgPaint(); }
         function ckBoxPaint() {
             const el = document.getElementById('ckChartBox'), t = document.getElementById('tab7');
-            if (!el || !t || (t.dataset.cv !== 'ckchart' && t.dataset.cv !== 'ckme') || !ckShares()[selectedCkClientId]) return;
+            if (!el || !t || (t.dataset.cv !== 'ckchart' && t.dataset.cv !== 'ckme' && !ckBodyOn()) || !ckShares()[selectedCkClientId]) return;
             ckProgPaint(true);
         }
         function ckProgPaint(box) {

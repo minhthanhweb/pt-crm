@@ -2104,6 +2104,12 @@
         'Mục tiêu theo': 'Target by',
         'Mức tạ': 'Weight',
         'Mức đói': 'Hunger',
+        /* Ghi nhanh > Check-in > Thể trạng */
+        'Thể trạng': 'Body', 'Nhật ký': 'Log', 'Chưa cân': 'Not weighed yet', 'Chưa đo': 'Not measured yet', 'TB 7 ngày qua': '7-day average',
+        'TB tuần {n}/{n}': 'Week of {n}/{n}', 'Đo {n}/{n}': 'Measured {n}/{n}', '{n} giờ': '{n} hours',
+        '{n} kg từ {n}/{n}': '{n} kg since {n}/{n}', '+{n} kg từ {n}/{n}': '+{n} kg since {n}/{n}', '−{n} kg từ {n}/{n}': '−{n} kg since {n}/{n}',
+        '{n} cm từ {n}/{n}': '{n} cm since {n}/{n}', '+{n} cm từ {n}/{n}': '+{n} cm since {n}/{n}', '−{n} cm từ {n}/{n}': '−{n} cm since {n}/{n}',
+        'Xem thể trạng': 'See body progress', 'Bấm Thể trạng để xem cân nặng, số đo, ảnh trước và sau và biểu đồ của khách đang chọn.': 'Tap Body to see the selected client\'s weight, measurements, before and after photos and chart.',
         'NGÀY CARDIO': 'CARDIO DAY',
         'NGÀY TẬP': 'TRAINING DAY',
         'Ngày': 'Date',

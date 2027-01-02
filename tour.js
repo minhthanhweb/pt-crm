@@ -159,7 +159,7 @@
                 ['see', '#progChartBox svg', 'Đọc biểu đồ', 'Mỗi cột là mức tạ cao nhất của 1 tuần. Cột cao dần là khách đang lên tạ.', { big: 1 }]] }
         ],
         tab7: [
-            { m: 'w', s: [WORK] },
+            { m: 'w', s: [WORK, ['see', '#ckWorkSeg', 'Xem thể trạng', 'Bấm Thể trạng để xem cân nặng, số đo, ảnh trước và sau và biểu đồ của khách đang chọn.']] },
             { cv: 'cklog', m: 'fsw', s: [
                 ['try', '#ckClientSel', 'Chọn khách', 'Bấm vào đây, chọn khách muốn xem check-in.'],
                 ['see', '#ckHeadCard button[onclick="ckOpenShare()"]', 'Link khách', 'Bấm để tạo link và gửi cho khách. Khách mở link là ghi được, không cần tài khoản.'],
